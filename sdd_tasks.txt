@@ -1,0 +1,47 @@
+# Tasks: Calendar Improvements
+## Review Workload Forecast
+
+Decision needed before apply: No
+Chained PRs recommended: No
+Chain strategy: stacked-to-main
+400-line budget risk: Low
+
+| Field | Value |
+|-------|-------|
+| Estimated changed lines | 150-200 |
+| 400-line budget risk | Low |
+| Chained PRs recommended | No |
+| Suggested split | Single PR |
+| Delivery strategy | ask-on-risk |
+| Chain strategy | stacked-to-main |
+
+### Suggested Work Units
+| Unit | Goal | Likely PR | Notes |
+|------|------|-----------|-------|
+| 1 | Database & VM Implementation | PR 1 | Base setup, schema migration, viewmodel refactoring, unit tests |
+| 2 | UI Implementation & Integration | PR 1 | Filter update and UI rendering in lists |
+
+## Phase 1: Database Infrastructure
+- [ ] 1.1 Modify [database.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/database/database.dart#L59-L71) to add nullable `alarmsJson` text column (`TextColumn get alarmsJson => text().nullable()();`) to the `Activities` table.
+- [ ] 1.2 Update the schema version to 5 in [database.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/database/database.dart#L207) and add migration logic from version 4 to 5 (`if (from < 5) { await m.addColumn(activities, activities.alarmsJson); }`) in the `migration` getter.
+- [ ] 1.3 Run drift code generator (`dart run build_runner build --delete-conflicting-outputs`) to update the database schema and generate [database.g.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/database/database.g.dart).
+
+## Phase 2: Calendar ViewModel & Alarm Logic
+- [ ] 2.1 Update [calendar_vm.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/viewmodel/calendar_vm.dart#L95) `addActivity` method to accept nullable `alarmsJson` (String?) and insert it into the database via `ActivitiesCompanion.insert`.
+- [ ] 2.2 Update [calendar_vm.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/viewmodel/calendar_vm.dart#L128) `updateActivity` method to accept nullable `alarmsJson` (String?), read the existing activity to retrieve the old `alarmsJson`, cancel existing alarms, update the database entry, and schedule the new alarms.
+- [ ] 2.3 Refactor [calendar_vm.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/viewmodel/calendar_vm.dart#L178) `deleteActivity` to read the activity's `alarmsJson`, cancel all associated alarms, and then delete the activity.
+- [ ] 2.4 Update [calendar_vm.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/viewmodel/calendar_vm.dart#L165) `toggleActivityCompletion` to cancel all alarms if marked complete, or reschedule them (if in the future) if toggled back to pending.
+- [ ] 2.5 Implement helper methods in [calendar_vm.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/viewmodel/calendar_vm.dart) to handle scheduling and cancelling alarms using deterministic IDs (`id * 10 + index`) and calling `alarm_pkg.Alarm.set` and `alarm_pkg.Alarm.stop`.
+
+## Phase 3: UI Integration
+- [ ] 3.1 Update [activity_form_screen.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/view/activity_form_screen.dart#L86-L111) `initState` to parse `widget.activity?.alarmsJson` from JSON string into `_alarms` list (parsing mapped list of `value` and `unit` back to `_AlarmEntry`).
+- [ ] 3.2 Update [activity_form_screen.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/view/activity_form_screen.dart#L199-L291) `_save` to serialize the `_alarms` list to a JSON string and pass it to the viewmodel's `addActivity` or `updateActivity` calls, removing direct UI calls to `alarm_pkg.Alarm.set`.
+- [ ] 3.3 Refactor date filtering in [calendar_screen.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/view/calendar_screen.dart#L546-L569) to use `state.selectedDay` for date filtering. Redefine `Today` filter to match `state.selectedDay`, and redefine `Scheduled` (Programado) to match activities on or after `state.selectedDay` that are not completed.
+- [ ] 3.4 Render a small alarm icon next to card details in [calendar_screen.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/view/calendar_screen.dart#L928-L956) if `act.alarmsJson` is not null and not empty.
+- [ ] 3.5 Render a small alarm icon in [activity_timeline_screen.dart](file:///run/media/alexbyxd/Nuevo%20vol1/Sam/app/lib/features/calendar/view/activity_timeline_screen.dart#L547-L583) timeline cards if `act.alarmsJson` is not null and not empty.
+
+## Phase 4: Verification & Testing
+- [ ] 4.1 Verify Drift database schema migration from version 4 to 5.
+- [ ] 4.2 Validate adding, updating, and deleting activities, checking database entries for correct `alarmsJson` structure.
+- [ ] 4.3 Validate alarm scheduling, updating, and cancellation lifecycle operations at runtime, ensuring deterministic IDs are created and stopped.
+- [ ] 4.4 Test date filtering behavior with different selected days to ensure 'Hoy' and 'Programado' filter items correctly respect `state.selectedDay`.

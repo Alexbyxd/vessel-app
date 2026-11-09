@@ -1,0 +1,506 @@
+<!doctype html>
+
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+        <title>Daily Schedule Timeline</title>
+        <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+        <style data-purpose="custom-fonts">
+            @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+            body {
+                font-family: "Inter", sans-serif;
+                background-color: #fafafa; /* Soft off-white background */
+                -webkit-font-smoothing: antialiased;
+            }
+        </style>
+        <style data-purpose="timeline-styles">
+            /* Custom styles for the vertical timeline line */
+            .timeline-container {
+                position: relative;
+            }
+            .timeline-line {
+                position: absolute;
+                left: 4.5rem; /* Adjust based on time column width */
+                top: 0;
+                bottom: 0;
+                width: 1px;
+                background-color: #e5e7eb; /* Tailwind gray-200 */
+                z-index: 0;
+            }
+            .timeline-content {
+                position: relative;
+                z-index: 1;
+            }
+        </style>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: {
+                                dark: "#1C4A5A" /* Deep teal from header */,
+                                teal: "#248277" /* Vibrant teal for highlights */,
+                                lightTeal: "#A9D6BE" /* Soft green card */,
+                                yellow: "#F3DCA2" /* Soft yellow card */,
+                                pink: "#F2C6C2" /* Soft pink card */,
+                                grayText: "#6B7280" /* Subtitle text */,
+                            },
+                        },
+                        boxShadow: {
+                            nav: "0 -4px 6px -1px rgba(0, 0, 0, 0.05), 0 -2px 4px -1px rgba(0, 0, 0, 0.03)",
+                        },
+                    },
+                },
+            };
+        </script>
+    </head>
+    <body
+        class="text-gray-900 flex flex-col h-screen overflow-hidden max-w-md mx-auto relative bg-[#FBF9F6]"
+    >
+        <!-- BEGIN: Header & Date Picker -->
+        <header class="pt-12 pb-4 px-6 bg-[#FBF9F6] sticky top-0 z-20">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-brand-dark tracking-tight">
+                    Daily Schedule
+                </h1>
+                <p class="text-brand-dark/80 font-medium mt-1 text-sm">
+                    Wednesday, July 3
+                </p>
+            </div>
+            <!-- Date Picker (Horizontal Scroll) -->
+            <div class="flex justify-between items-center px-2">
+                <!-- Sun -->
+                <div class="flex flex-col items-center gap-2 cursor-pointer">
+                    <span class="text-xs text-gray-500 font-medium">Sun</span>
+                    <span class="text-sm font-semibold text-gray-700">30</span>
+                </div>
+                <!-- Mon -->
+                <div class="flex flex-col items-center gap-2 cursor-pointer">
+                    <span class="text-xs text-gray-500 font-medium">Mon</span>
+                    <span class="text-sm font-semibold text-gray-700">1</span>
+                </div>
+                <!-- Tue -->
+                <div class="flex flex-col items-center gap-2 cursor-pointer">
+                    <span class="text-xs text-gray-500 font-medium">Tue</span>
+                    <span class="text-sm font-semibold text-gray-700">2</span>
+                </div>
+                <!-- Wed (Active) -->
+                <div
+                    class="flex flex-col items-center gap-2 bg-brand-teal text-white rounded-full py-3 px-4 shadow-md transform scale-110"
+                >
+                    <span class="text-xs font-medium opacity-90">Wed</span>
+                    <span class="text-lg font-bold leading-none mt-1">3</span>
+                </div>
+                <!-- Thu -->
+                <div class="flex flex-col items-center gap-2 cursor-pointer">
+                    <span class="text-xs text-gray-500 font-medium">Thu</span>
+                    <span class="text-sm font-semibold text-gray-700">4</span>
+                </div>
+                <!-- Fri -->
+                <div class="flex flex-col items-center gap-2 cursor-pointer">
+                    <span class="text-xs text-gray-500 font-medium">Fri</span>
+                    <span class="text-sm font-semibold text-gray-700">5</span>
+                </div>
+                <!-- Sat -->
+                <div class="flex flex-col items-center gap-2 cursor-pointer">
+                    <span class="text-xs text-gray-500 font-medium">Sat</span>
+                    <span class="text-sm font-semibold text-gray-700">6</span>
+                </div>
+            </div>
+        </header>
+        <!-- END: Header & Date Picker -->
+        <!-- BEGIN: Main Timeline Area -->
+        <main
+            class="flex-1 overflow-y-auto pb-24 px-4 timeline-container bg-[#FBF9F6]"
+        >
+            <div class="timeline-line hidden sm:block"></div>
+            <!-- Vertical Line -->
+            <div class="flex flex-col gap-6 pt-4">
+                <!-- Timeline Item 1 -->
+                <div class="flex items-start gap-4 timeline-content">
+                    <!-- Time -->
+                    <div class="w-16 pt-3 flex-shrink-0 text-right">
+                        <span class="text-sm font-medium text-gray-700"
+                            >06:30 AM</span
+                        >
+                    </div>
+                    <!-- Card -->
+                    <div class="flex-1 bg-[#A1C9A8] rounded-3xl p-5 shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-10 h-10 rounded-full bg-white/40 flex items-center justify-center flex-shrink-0"
+                            >
+                                <svg
+                                    class="w-6 h-6 text-gray-900"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    viewbox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0M10.5 8.25h3l-3 4.5h3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    ></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-lg font-bold text-gray-900 leading-tight"
+                                >
+                                    Morning Yoga Session
+                                </h3>
+                                <div
+                                    class="flex items-center gap-1 mt-1 text-gray-800 text-sm"
+                                >
+                                    <svg
+                                        class="w-4 h-4"
+                                        fill="currentColor"
+                                        viewbox="0 0 20 20"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                        <path
+                                            clip-rule="evenodd"
+                                            d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
+                                            fill-rule="evenodd"
+                                        ></path>
+                                    </svg>
+                                    <span>Park Pavilion, City Center</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Timeline Item 2 -->
+                <div class="flex items-start gap-4 timeline-content">
+                    <!-- Time -->
+                    <div class="w-16 pt-3 flex-shrink-0 text-right">
+                        <span class="text-sm font-medium text-gray-700"
+                            >08:30 AM</span
+                        >
+                    </div>
+                    <!-- Card -->
+                    <div class="flex-1 bg-[#F5DF9E] rounded-3xl p-5 shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-10 h-10 rounded-full bg-white/40 flex items-center justify-center flex-shrink-0"
+                            >
+                                <svg
+                                    class="w-6 h-6 text-gray-900"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    viewbox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0M12 12.75h.008v.008H12v-.008z"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    ></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-lg font-bold text-gray-900 leading-tight"
+                                >
+                                    Project Kick-off Meeting
+                                </h3>
+                                <div
+                                    class="flex items-center gap-1 mt-1 text-gray-800 text-sm"
+                                >
+                                    <svg
+                                        class="w-4 h-4"
+                                        fill="currentColor"
+                                        viewbox="0 0 20 20"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                        <path
+                                            clip-rule="evenodd"
+                                            d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
+                                            fill-rule="evenodd"
+                                        ></path>
+                                    </svg>
+                                    <span>Conference Room A, Office</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Timeline Item 3 (Highlight) -->
+                <div class="flex items-start gap-4 timeline-content">
+                    <!-- Time -->
+                    <div class="w-16 pt-3 flex-shrink-0 text-right">
+                        <span class="text-sm font-medium text-gray-700"
+                            >10:00 AM</span
+                        >
+                    </div>
+                    <!-- Card -->
+                    <div class="flex-1 bg-[#238176] rounded-3xl p-5 shadow-md">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0"
+                            >
+                                <svg
+                                    class="w-6 h-6 text-white"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    viewbox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    ></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-lg font-bold text-white leading-tight"
+                                >
+                                    Lunch with Sarah
+                                </h3>
+                                <div
+                                    class="flex items-center gap-1 mt-1 text-white/90 text-sm"
+                                >
+                                    <svg
+                                        class="w-4 h-4"
+                                        fill="currentColor"
+                                        viewbox="0 0 20 20"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                        <path
+                                            clip-rule="evenodd"
+                                            d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
+                                            fill-rule="evenodd"
+                                        ></path>
+                                    </svg>
+                                    <span>The Green Olive, Main St.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Timeline Item 4 -->
+                <div class="flex items-start gap-4 timeline-content">
+                    <!-- Time -->
+                    <div class="w-16 pt-3 flex-shrink-0 text-right">
+                        <span class="text-sm font-medium text-gray-700"
+                            >12:30 PM</span
+                        >
+                    </div>
+                    <!-- Card -->
+                    <div class="flex-1 bg-[#A1C9A8] rounded-3xl p-5 shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-10 h-10 rounded-full bg-white/40 flex items-center justify-center flex-shrink-0"
+                            >
+                                <svg
+                                    class="w-6 h-6 text-gray-900"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    viewbox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118.75 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    ></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-lg font-bold text-gray-900 leading-tight"
+                                >
+                                    Client Presentation Prep
+                                </h3>
+                                <div
+                                    class="flex items-center gap-1 mt-1 text-gray-800 text-sm"
+                                >
+                                    <svg
+                                        class="w-4 h-4"
+                                        fill="currentColor"
+                                        viewbox="0 0 20 20"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                        <path
+                                            clip-rule="evenodd"
+                                            d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
+                                            fill-rule="evenodd"
+                                        ></path>
+                                    </svg>
+                                    <span>Home Office</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Timeline Item 5 -->
+                <div class="flex items-start gap-4 timeline-content pb-6">
+                    <!-- Time -->
+                    <div class="w-16 pt-3 flex-shrink-0 text-right">
+                        <span class="text-sm font-medium text-gray-700"
+                            >03:00 PM</span
+                        >
+                    </div>
+                    <!-- Card -->
+                    <div class="flex-1 bg-[#F5DF9E] rounded-3xl p-5 shadow-sm">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-10 h-10 rounded-full bg-white/40 flex items-center justify-center flex-shrink-0"
+                            >
+                                <svg
+                                    class="w-6 h-6 text-gray-900"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    viewbox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    ></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3
+                                    class="text-lg font-bold text-gray-900 leading-tight"
+                                >
+                                    Evening Run
+                                </h3>
+                                <div
+                                    class="flex items-center gap-1 mt-1 text-gray-800 text-sm"
+                                >
+                                    <svg
+                                        class="w-4 h-4"
+                                        fill="currentColor"
+                                        viewbox="0 0 20 20"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                    >
+                                        <path
+                                            clip-rule="evenodd"
+                                            d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z"
+                                            fill-rule="evenodd"
+                                        ></path>
+                                    </svg>
+                                    <span>Riverside Trail</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <!-- END: Main Timeline Area -->
+        <!-- BEGIN: Bottom Navigation -->
+        <nav
+            class="absolute bottom-0 w-full bg-white/90 backdrop-blur-md border-t border-gray-200 px-6 py-4 flex justify-between items-center z-30 shadow-nav rounded-t-[2.5rem]"
+        >
+            <!-- Home -->
+            <button
+                class="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:text-brand-dark transition-colors"
+            >
+                <svg
+                    class="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewbox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    ></path>
+                </svg>
+            </button>
+            <!-- Tasks -->
+            <button
+                class="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:text-brand-dark transition-colors"
+            >
+                <svg
+                    class="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewbox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    ></path>
+                </svg>
+            </button>
+            <!-- Clock -->
+            <button
+                class="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:text-brand-dark transition-colors"
+            >
+                <svg
+                    class="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewbox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    ></path>
+                </svg>
+            </button>
+            <!-- List -->
+            <button
+                class="w-12 h-12 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:text-brand-dark transition-colors"
+            >
+                <svg
+                    class="w-6 h-6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    viewbox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    ></path>
+                </svg>
+            </button>
+            <!-- Calendar (Active) -->
+            <button
+                class="flex items-center justify-center gap-2 rounded-full bg-brand-teal text-white py-3 px-5 shadow-md"
+            >
+                <svg
+                    class="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewbox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    ></path>
+                </svg>
+                <span class="font-semibold text-sm">Calendar</span>
+            </button>
+        </nav>
+        <!-- END: Bottom Navigation -->
+    </body>
+</html>

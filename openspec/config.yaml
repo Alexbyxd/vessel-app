@@ -1,0 +1,48 @@
+project: app
+context: |
+  A Flutter mobile application.
+  Uses Dart SDK ^3.12.2 and flutter_test for testing.
+  Conventions follow separation of concerns with MVVM and repository patterns.
+strict_tdd: true
+testing:
+  runner:
+    command: "flutter test"
+    framework: "flutter_test"
+  layers:
+    unit:
+      available: true
+      tool: "flutter_test"
+    integration:
+      available: false
+      tool: "—"
+    e2e:
+      available: false
+      tool: "—"
+  coverage:
+    available: true
+    command: "flutter test --coverage"
+  quality_tools:
+    linter:
+      available: true
+      command: "flutter analyze"
+    type_checker:
+      available: true
+      command: "flutter analyze"
+    formatter:
+      available: true
+      command: "dart format ."
+phase_rules:
+  proposal:
+    enabled: true
+  spec:
+    enabled: true
+  design:
+    enabled: true
+  tasks:
+    enabled: true
+  apply:
+    enabled: true
+  verify:
+    enabled: true
+  archive:
+    enabled: true

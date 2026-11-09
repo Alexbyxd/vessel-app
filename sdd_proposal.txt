@@ -1,0 +1,53 @@
+# Proposal: Calendar Improvements
+
+## Intent
+Optimize date filtering and state management on the calendar screen and timeline, and implement secure persistence and lifecycle management for alarms.
+
+## Scope
+### In Scope
+- Rely on `state.selectedDay` for date filtering across filter buttons and screens instead of static `DateTime.now()`.
+- Add `alarmsJson` text column to the `Activities` database table.
+- Implement database migration from schema version v4 to v5.
+- Update `CalendarViewModel` to handle alarm persistence and cancellations.
+- Display scheduled alarm indicator/icon on activity timelines.
+
+### Out of Scope
+- Creating new database tables.
+- Adding complex recurring alarm patterns (only simple alarms are handled).
+
+## Capabilities
+### New Capabilities
+- None
+
+### Modified Capabilities
+- None
+
+## Approach
+Add a nullable `alarmsJson` column in the database (v4 to v5 migration). Encode/decode alarm structures as JSON when saving or loading activities. Replace `DateTime.now()` with `state.selectedDay` in views to fix date-filtering behavior.
+
+## Affected Areas
+| Area | Impact | Description |
+|------|--------|-------------|
+| `lib/database/database.dart` | Modified | Add `alarmsJson` column; update schema version to 5 and add migration. |
+| `lib/features/calendar/viewmodel/calendar_vm.dart` | Modified | Update VM operations (`addActivity`, `updateActivity`, `deleteActivity`) to handle alarms. |
+| `lib/features/calendar/view/calendar_screen.dart` | Modified | Bind filters to `state.selectedDay`; show alarm indicator. |
+| `lib/features/calendar/view/activity_form_screen.dart` | Modified | Read/write alarms from VM; encode to JSON on save; cancel alarms on edit. |
+| `lib/features/calendar/view/activity_timeline_screen.dart` | Modified | Display alarm icon on active list items. |
+
+## Risks
+| Risk | Likelihood | Mitigation |
+|------|------------|------------|
+| Database migration failure for existing users | Low | Write robust unit tests for migration from v4 to v5. |
+| Memory leaks or orphaned alarms on deletion | Med | Ensure alarms are cancelled in database VM operations before deletion. |
+
+## Rollback Plan
+Revert code changes and database schema version to v4. A migration script down to v4 will drop the `alarmsJson` column.
+
+## Dependencies
+- `alarm` package
+
+## Success Criteria
+- [ ] List filters correctly display activities matching the selected calendar date instead of system current time.
+- [ ] Alarms persist across application restarts.
+- [ ] Deleting/editing an activity cancels its associated scheduled alarms.
+- [ ] Alarm icon is visible on activity list items that have alarms scheduled.

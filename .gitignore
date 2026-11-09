@@ -1,0 +1,94 @@
+# Dart/Flutter/Pub
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub/
+.pub-cache/
+build/
+*.dart_tool/
+**/doc/api/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flutter specific
+flutter_*.png
+ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.gr.dart
+*.config.dart
+generated_plugin_registrant.dart
+
+# Build outputs
+*.apk
+*.aab
+*.ipa
+*.app
+*.dmg
+*.msi
+*.exe
+*.deb
+*.rpm
+
+# Coverage
+coverage/
+*.lcov
+
+# Local config / secrets
+*.local.dart
+.env
+.env.local
+secrets.dart
+
+# Logs
+*.log
+*.pid
+
+# Test
+*.test.dart.snapshot
+
+# Misc
+*.class
+*.pyc
+*.swp
+*.tmp
+*.temp
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+atom/
+.build/
+.buildlog/
+*.symbols
+*.map.json
+
+# Build runner cache
+**/.dart_tool/build/
+
+# Flutter launcher icons (generated)
+android/app/src/main/res/mipmap-*/ic_launcher*.png
+ios/Runner/Assets.xcassets/AppIcon.appiconset/*
+
+# Web build
+web/build/
+
+# Linux/macOS/Windows build outputs
+linux/build/
+macos/build/
+windows/build/

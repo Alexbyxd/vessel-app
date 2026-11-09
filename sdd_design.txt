@@ -1,0 +1,62 @@
+# Technical Design: Calendar Improvements
+
+## Technical Approach
+Implement persistent calendar alarms and proper date navigation by:
+1. Migrating the Drift SQLite schema to version 5 to include an `alarmsJson` text column in the `activities` table.
+2. Refactoring date filtering to use the user-selected day `state.selectedDay` as the primary source of truth, aligning 'Hoy' and 'Programado' with this selected day.
+3. Decoupling system alarm scheduling and cancellation from the UI views, shifting the responsibility to the `CalendarViewModel` to ensure robust lifecycle tracking.
+4. Adding an alarm indicator icon on the activity timeline view.
+
+## Architecture Decisions
+
+### Decision: Database Schema Migration
+- **Choice**: Upgrade the Drift database schema to version 5. Add a nullable `alarmsJson` text column to the `Activities` table.
+- **Alternatives considered**: 
+  - A separate `Alarms` table linked to `Activities` via a foreign key (over-engineered, adds relational schema complexity).
+  - Scheduling alarms on the system package without persistence (causes alarms to be lost upon device restart).
+- **Rationale**: An `alarmsJson` column is simple, lightweight, and cleanly handles a list of alarms per activity without extra table joins.
+
+### Decision: Date Filtering Source of Truth
+- **Choice**: Use `state.selectedDay` as the source of truth for date calculations. Redefine 'Hoy' to match the active selected day, and redefine 'Programado' to match future uncompleted tasks (scheduled after the end of the selected day).
+- **Rationale**: Fixes calendar navigation. Users expected to see the selected day's activities in 'Hoy' when navigating rather than always filtering against the actual device's system date.
+
+### Decision: Alarm Lifecycle Management
+- **Choice**: Schedule and cancel device alarms inside `CalendarViewModel` during add, update, delete, and completion toggles. Alarm IDs will be generated deterministically using `(activityId * 10 + index)`.
+- **Rationale**: Decouples UI logic from side effects. Deterministic IDs allow the VM to cancel all possible alarm slots (0 to 9) for a given activity ID when updating or deleting, without querying the database for active alarm IDs first.
+
+## Data Flow
+```
+User -> Edit Form -> saves Alarms -> ViewModel -> cancels old package Alarms & sets new ones -> SQLite database (alarmsJson)
+List / Details View -> reads database (alarmsJson) -> displays Alarm indicator / details
+Delete Action -> VM reads alarmsJson -> cancels scheduled package alarms -> deletes SQLite record
+```
+
+## File Changes
+| File | Action | Description |
+|------|--------|-------------|
+| lib/database/database.dart | Modify | Add `alarmsJson` text column to `Activities`; increment `schemaVersion` to 5 and add migration logic. |
+| lib/features/calendar/viewmodel/calendar_vm.dart | Modify | Integrate alarm lifecycle scheduling & cancellation directly into CRUD methods. |
+| lib/features/calendar/view/calendar_screen.dart | Modify | Update filter calculations for 'Hoy' and 'Programado' to rely on `state.selectedDay`. Pass alarm parameters to VM. |
+| lib/features/calendar/view/activity_form_screen.dart | Modify | Load existing alarms from `alarmsJson` on entry; delegate alarm scheduling to the VM upon submit. |
+| lib/features/calendar/view/activity_timeline_screen.dart | Modify | Render a small alarm icon (`MingCuteIcons.mgc_alarm_2_line`) next to activity titles if `alarmsJson` is not empty. |
+
+## Interfaces / Contracts
+Data structure inside `alarmsJson` (list of entries):
+```json
+[
+  {
+    "value": 10,
+    "unit": "minutes"
+  }
+]
+```
+
+## Testing Strategy
+| Layer | What to Test | Approach |
+|-------|-------------|----------|
+| Unit | Database Migration | Add a test in `test/database_test.dart` checking schema migration from v4 to v5 (presence of alarmsJson). |
+| Unit | Serialization/Deserialization | Test alarm JSON mapping between UI representation and database string. |
+| Integration | Filter calculations | Verify that 'Hoy' matches selected day and 'Programado' matches future uncompleted tasks. |
+
+## Migration / Rollout
+Drift database migration schema version 4 to 5.
