@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' show ShadcnApp;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/features/finance/view/finance_screen.dart';
 import 'package:vessel_app/features/finance/widgets/transaction_detail_modal.dart';
+
+import '../../helpers/pump_app.dart';
 
 void main() {
   group('Finance Modals Unit & Widget Tests', () {
@@ -21,7 +22,7 @@ void main() {
       await db.close();
     });
 
-    testWidgets('TransactionDetailModal renders luxury styling and voucher table',
+    testWidgets('TransactionDetailModal renders Faro sheet for an expense',
         (tester) async {
       final tx = Transaction(
         id: 42,
@@ -41,17 +42,16 @@ void main() {
         color: 0xFF9C3F59,
       );
 
-      await tester.pumpWidget(
-        ShadcnApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                return ElevatedButton(
-                  onPressed: () => showTransactionDetailModal(context, tx, cat),
-                  child: const Text('Open Modal'),
-                );
-              },
-            ),
+      await pumpSamApp(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () => showTransactionDetailModal(context, tx, cat),
+                child: const Text('Open Modal'),
+              );
+            },
           ),
         ),
       );
@@ -60,19 +60,24 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
-      // Verify amount, description, and voucher elements
-      expect(find.text('-Bs. 150.50'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('transaction_detail_sheet')),
+        findsOneWidget,
+      );
+      expect(find.text('Detalle de transacción'), findsOneWidget);
+      expect(find.text('−Bs. 150,50'), findsOneWidget);
       expect(find.text('Gasto'), findsWidgets);
+      expect(find.text('Solo lectura'), findsOneWidget);
       expect(find.text('Supermercado Central'), findsOneWidget);
-      expect(find.text('Alimentación'), findsOneWidget);
+      expect(find.text('Alimentación'), findsWidgets);
       expect(find.text('Efectivo'), findsOneWidget);
+      expect(find.text('14:30'), findsOneWidget);
       expect(find.text('#42'), findsOneWidget);
       expect(find.text('Cerrar'), findsOneWidget);
 
-      // Tap Cerrar button
       await tester.tap(find.text('Cerrar'));
       await tester.pumpAndSettle();
-      expect(find.text('-Bs. 150.50'), findsNothing);
+      expect(find.text('−Bs. 150,50'), findsNothing);
     });
 
     testWidgets('TransactionDetailModal renders income styling correctly',
@@ -95,17 +100,16 @@ void main() {
         color: 0xFF2A6767,
       );
 
-      await tester.pumpWidget(
-        ShadcnApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                return ElevatedButton(
-                  onPressed: () => showTransactionDetailModal(context, tx, cat),
-                  child: const Text('Open Income Modal'),
-                );
-              },
-            ),
+      await pumpSamApp(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () => showTransactionDetailModal(context, tx, cat),
+                child: const Text('Open Income Modal'),
+              );
+            },
           ),
         ),
       );
@@ -114,15 +118,19 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('+Bs. 1200.00'), findsOneWidget);
+      expect(find.text('+Bs. 1.200,00'), findsOneWidget);
       expect(find.text('Ingreso'), findsWidgets);
       expect(find.text('Tarjeta'), findsOneWidget);
       expect(find.text('Pago Freelance'), findsOneWidget);
+      expect(find.text('10:15'), findsOneWidget);
+      expect(find.text('#99'), findsOneWidget);
+      expect(find.text('Solo lectura'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
     });
 
-    testWidgets('FinanceScreen opens Add Transaction, Transfer and Adjust Modals',
-        (tester) async {
-      // Seed balances & category
+    testWidgets('FinanceScreen opens Add Transaction sheet', (tester) async {
       await db.into(db.balances).insert(
             BalancesCompanion.insert(
               id: const Value(1),
@@ -141,41 +149,31 @@ void main() {
             ),
           );
 
-      await tester.pumpWidget(
+      await pumpSamApp(
+        tester,
         ProviderScope(
           overrides: [
             dbProvider.overrideWithValue(db),
           ],
-          child: const ShadcnApp(
-            home: FinanceScreen(),
-          ),
+          child: const FinanceScreen(),
         ),
       );
 
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 700));
 
-      // 1. Open Nueva Transacción bottom sheet
-      final addTxBtn = find.text('Nueva');
-      if (addTxBtn.evaluate().isNotEmpty) {
-        await tester.tap(addTxBtn.first);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const ValueKey('add_transaction_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
 
-        expect(find.text('Nueva Transacción'), findsOneWidget);
-        expect(find.text('Gasto'), findsWidgets);
-        expect(find.text('Ingreso'), findsWidgets);
-        expect(find.text('Efectivo'), findsWidgets);
-        expect(find.text('Tarjeta'), findsWidgets);
-        expect(find.text('Comida'), findsWidgets);
-        expect(find.text('Agregar Transacción'), findsOneWidget);
+      expect(find.text('Nueva Transacción'), findsOneWidget);
+      expect(find.text('Gasto'), findsWidgets);
+      expect(find.text('Ingreso'), findsWidgets);
+      expect(find.text('Efectivo'), findsWidgets);
+      expect(find.text('Tarjeta'), findsWidgets);
+      expect(find.text('Comida'), findsWidgets);
+      expect(find.text('Agregar Transacción'), findsWidgets);
 
-        // Close bottom sheet
-        await tester.tap(find.text('Nueva Transacción'));
-        await tester.pump();
-      }
-
-      // Cleanup
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
     });

@@ -1,306 +1,531 @@
-import 'package:flutter/material.dart' hide Divider;
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show Button, Divider;
-import 'package:ming_cute_icons/ming_cute_icons.dart';
+import 'package:flutter/material.dart';
 import 'package:vessel_app/database/database.dart';
-import 'package:vessel_app/shared/utils/ming_cute_icons_map.dart';
+import 'package:vessel_app/features/dashboard/view/widgets/faro_ui.dart';
+import 'package:vessel_app/features/finance/view/widgets/faro_finance_primitives.dart';
+import 'package:vessel_app/features/finance/view/widgets/finance_widgets.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
-/// Shows a nautical-themed transaction detail modal with catalejo animation.
+/// Shows the Faro Pastel read-only transaction detail sheet: category hero,
+/// signed amount, Gasto/Ingreso badge and the labelled bitácora rows.
 Future<void> showTransactionDetailModal(
   BuildContext context,
   Transaction tx,
   Category cat,
-) {
+) async {
+  final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   final isExpense = tx.type == 'expense';
-  final catColor = Color(cat.color ?? 0xFF9C3F59);
+  final storedColor = cat.color == null ? null : Color(cat.color!);
+  final catColor = faroCategoryColor(cat.name, storedColor);
+  final amountText = financeFormatSigned(tx.amount, isExpense: isExpense);
+  final description = tx.description?.trim() ?? '';
+  final isCash = tx.paymentMethod == 'cash';
+  final methodLabel = isCash ? 'Efectivo' : 'Tarjeta';
+  final methodIcon = isCash ? Icons.payments_rounded : Icons.credit_card_rounded;
+  final badgeBackground =
+      isExpense ? FaroColors.pinkSoft : FaroColors.mint;
+  final badgeForeground =
+      isExpense ? FaroColors.pinkInk : FaroColors.mintInk;
+  final amountColor = isExpense ? FaroColors.ink : FaroColors.mintInk;
 
-  return showModalBottomSheet<void>(
+  await showModalBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
     useRootNavigator: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) {
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: FaroColors.paper.withValues(alpha: 0),
+    barrierColor: FaroColors.ink.withValues(alpha: 0.46),
+    sheetAnimationStyle: AnimationStyle(
+      curve: FaroMotion.sheetCurve,
+      duration: reduce ? Duration.zero : FaroMotion.sheet,
+      reverseCurve: FaroMotion.ease,
+      reverseDuration:
+          reduce ? Duration.zero : const Duration(milliseconds: 260),
+    ),
+    builder: (sheetContext) {
+      final rows = <Widget>[
+        if (description.isNotEmpty)
+          _DetailRow(
+            icon: Icons.edit_rounded,
+            background: FaroColors.lavender,
+            foreground: FaroColors.lavenderDeep,
+            label: 'Descripción',
+            value: description,
+          ),
+        _DetailRow(
+          icon: Icons.restaurant_rounded,
+          background: FaroColors.peach,
+          foreground: FaroColors.orangeDeep,
+          label: 'Categoría',
+          value: cat.name,
+          trailingDot: catColor,
+        ),
+        _DetailRow(
+          icon: methodIcon,
+          background: FaroColors.mint,
+          foreground: FaroColors.mintInk,
+          label: 'Método de pago',
+          value: methodLabel,
+        ),
+        _DetailRow(
+          icon: Icons.calendar_today_rounded,
+          background: FaroColors.lavender,
+          foreground: FaroColors.lavenderDeep,
+          label: 'Fecha',
+          value: _formatDateDetail(tx.timestamp),
+        ),
+        _DetailRow(
+          icon: Icons.schedule_rounded,
+          background: FaroColors.butter,
+          foreground: FaroColors.pinkInk,
+          label: 'Hora',
+          value: financeTransactionTime(tx.timestamp),
+        ),
+        _DetailRow(
+          icon: Icons.tag_rounded,
+          background: FaroColors.lavender,
+          foreground: FaroColors.lavenderDeep,
+          label: 'ID',
+          value: '#${tx.id}',
+        ),
+      ];
+
       return Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFCFBF7),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(28),
-                topRight: Radius.circular(28),
-              ),
-              border: Border.all(
-                color: const Color(0xFFF0E9D3),
-                width: 1.0,
-              ),
+        key: const ValueKey('transaction_detail_sheet'),
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(
+          color: FaroColors.paper,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(34),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              10,
+              18,
+              MediaQuery.viewInsetsOf(sheetContext).bottom + 22,
             ),
-            padding: EdgeInsets.only(
-              top: 16,
-              left: 24,
-              right: 24,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 28,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Drag handle
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE5E2E1),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: FaroColors.ink.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(FaroRadii.full),
                     ),
                   ),
-                  const SizedBox(height: 20),
-
-                  // Large category icon with dual-ring nautical emblem
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    FaroCategoryTile(
+                      category: cat,
+                      color: catColor,
+                      size: 42,
+                      radius: 14,
+                      semanticLabel: 'Categoría ${cat.name}',
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'Detalle de transacción',
+                              style: FaroText.titleScreen.copyWith(
+                                color: FaroColors.ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Registro de tu bitácora',
+                            style: FaroText.bodyMd.copyWith(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: FaroColors.ink.withValues(alpha: 0.64),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _CloseButton(
+                      onTap: () => Navigator.of(sheetContext).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(FaroRadii.xl),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isExpense
+                          ? <Color>[
+                              FaroColors.peach.withValues(alpha: 0.92),
+                              FaroColors.pinkSoft.withValues(alpha: 0.72),
+                            ]
+                          : <Color>[
+                              FaroColors.mint.withValues(alpha: 0.92),
+                              FaroColors.lavender.withValues(alpha: 0.72),
+                            ],
+                    ),
+                    border: Border.all(
+                      color: FaroColors.paper.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          FaroCategoryTile(
+                            category: cat,
+                            color: catColor,
+                            size: 52,
+                            radius: 17,
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Row(
+                                  children: <Widget>[
+                                    const Icon(
+                                      Icons.payments_rounded,
+                                      size: 12,
+                                      color: FaroColors.ink,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'MONTO',
+                                      style: FaroText.microLabel.copyWith(
+                                        fontSize: 9,
+                                        height: 12 / 9,
+                                        letterSpacing: 1.5,
+                                        color: FaroColors.ink
+                                            .withValues(alpha: 0.62),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    amountText,
+                                    style: FaroText.headlineXl.copyWith(
+                                      fontSize: 32,
+                                      height: 35 / 32,
+                                      color: amountColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeBackground,
+                              borderRadius:
+                                  BorderRadius.circular(FaroRadii.full),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(
+                                  isExpense
+                                      ? Icons.arrow_upward_rounded
+                                      : Icons.arrow_downward_rounded,
+                                  size: 13,
+                                  color: badgeForeground,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  isExpense ? 'Gasto' : 'Ingreso',
+                                  style: FaroText.bodyMd.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: badgeForeground,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       Container(
-                        width: 92,
-                        height: 92,
+                        padding: const EdgeInsets.only(top: 10),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: catColor.withValues(alpha: 0.25),
-                            width: 2,
+                          border: Border(
+                            top: BorderSide(
+                              color: FaroColors.ink.withValues(alpha: 0.14),
+                            ),
                           ),
                         ),
-                      ),
-                      Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          color: catColor.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: catColor.withValues(alpha: 0.4),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: catColor.withValues(alpha: 0.2),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
+                        child: Row(
+                          children: <Widget>[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: FaroColors.paper.withValues(alpha: 0.72),
+                                borderRadius:
+                                    BorderRadius.circular(FaroRadii.full),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Container(
+                                    width: 16,
+                                    height: 16,
+                                    decoration: BoxDecoration(
+                                      color: catColor,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: FaroCategoryTile(
+                                      category: cat,
+                                      color: catColor,
+                                      size: 16,
+                                      radius: 6,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    cat.name,
+                                    style: FaroText.bodyMd.copyWith(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: FaroColors.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
+                            const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 12,
+                              color: FaroColors.ink,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Solo lectura',
+                              style: FaroText.microLabel.copyWith(
+                                fontSize: 9,
+                                height: 12 / 9,
+                                letterSpacing: 0.6,
+                                color: FaroColors.ink.withValues(alpha: 0.68),
+                              ),
                             ),
                           ],
-                        ),
-                        child: Icon(
-                          _getCategoryIcon(cat.icon),
-                          color: catColor,
-                          size: 36,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-
-                  // Amount (large)
-                  Text(
-                    '${isExpense ? '-' : '+'}Bs. ${tx.amount.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.bold,
-                      color: isExpense
-                          ? const Color(0xFF9C3F59)
-                          : const Color(0xFF2A6767),
-                      fontFamily: 'Plus Jakarta Sans',
-                      letterSpacing: -0.5,
-                    ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
                   ),
-                  const SizedBox(height: 10),
-
-                  // Type badge with nautical icon
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
+                  decoration: BoxDecoration(
+                    color: FaroColors.paperPill,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      for (var i = 0; i < rows.length; i++) ...<Widget>[
+                        rows[i],
+                        if (i != rows.length - 1)
+                          Divider(
+                            height: 1,
+                            color: FaroColors.ink.withValues(alpha: 0.10),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FaroPressable(
+                  key: const ValueKey('transaction_detail_close'),
+                  onTap: () => Navigator.of(sheetContext).pop(),
+                  semanticLabel: 'Cerrar detalle de transacción',
+                  scale: 0.96,
+                  child: Container(
+                    height: 52,
                     decoration: BoxDecoration(
-                      color: isExpense
-                          ? const Color(0xFF9C3F59).withValues(alpha: 0.10)
-                          : const Color(0xFF2A6767).withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isExpense
-                            ? const Color(0xFF9C3F59).withValues(alpha: 0.25)
-                            : const Color(0xFF2A6767).withValues(alpha: 0.25),
-                        width: 1.0,
-                      ),
+                      color: FaroColors.ink,
+                      borderRadius: BorderRadius.circular(FaroRadii.full),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: FaroColors.ink.withValues(alpha: 0.85),
+                          blurRadius: 20,
+                          spreadRadius: -14,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isExpense
-                              ? MingCuteIcons.mgc_sailboat_line
-                              : MingCuteIcons.mgc_anchor_line,
-                          size: 16,
-                          color: isExpense
-                              ? const Color(0xFF9C3F59)
-                              : const Color(0xFF2A6767),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.close_rounded,
+                          size: 17,
+                          color: FaroColors.paper,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Text(
-                          isExpense ? 'Gasto' : 'Ingreso',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                          'Cerrar',
+                          style: FaroText.bodyMd.copyWith(
                             fontSize: 13,
-                            color: isExpense
-                                ? const Color(0xFF9C3F59)
-                                : const Color(0xFF2A6767),
-                            fontFamily: 'Plus Jakarta Sans',
+                            fontWeight: FontWeight.w900,
+                            color: FaroColors.paper,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Luxury voucher / credentials table card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: const Color(0xFFF0E9D3),
-                        width: 1.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF536164).withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        if (tx.description != null &&
-                            tx.description!.isNotEmpty) ...[
-                          _detailRow(
-                            MingCuteIcons.mgc_document_3_line,
-                            'Descripción',
-                            tx.description!,
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 4),
-                            child: Divider(height: 1),
-                          ),
-                        ],
-                        _detailRow(
-                          MingCuteIcons.mgc_folder_line,
-                          'Categoría',
-                          cat.name,
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 4),
-                          child: Divider(height: 1),
-                        ),
-                        _detailRow(
-                          tx.paymentMethod == 'cash'
-                              ? MingCuteIcons.mgc_coin_line
-                              : MingCuteIcons.mgc_bank_card_line,
-                          'Método de pago',
-                          tx.paymentMethod == 'cash' ? 'Efectivo' : 'Tarjeta',
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 4),
-                          child: Divider(height: 1),
-                        ),
-                        _detailRow(
-                          MingCuteIcons.mgc_calendar_line,
-                          'Fecha',
-                          _formatDateDetail(tx.timestamp),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 4),
-                          child: Divider(height: 1),
-                        ),
-                        _detailRow(
-                          MingCuteIcons.mgc_time_line,
-                          'Hora',
-                          _formatTransactionTime(tx.timestamp),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 4),
-                          child: Divider(height: 1),
-                        ),
-                        _detailRow(MingCuteIcons.mgc_tag_line, 'ID', '#${tx.id}'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Close button
-                  SizedBox(
-                    width: double.infinity,
-                    child: Button.primary(
-                      onPressed: () => Navigator.pop(ctx),
-                      leading: const Icon(MingCuteIcons.mgc_close_line, size: 18),
-                      child: const Text(
-                        'Cerrar',
-                        style: TextStyle(
-                          fontFamily: 'Plus Jakarta Sans',
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          )
-          .animate()
-          .scaleXY(begin: 0.3, duration: 600.ms, curve: Curves.easeOutQuart)
-          .blurXY(begin: 12, duration: 500.ms, curve: Curves.easeOut)
-          .fade(duration: 300.ms);
+          ),
+        ),
+      );
     },
   );
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
 
-IconData _getCategoryIcon(String? iconName) {
-  if (iconName != null && mingCuteIconsMap.containsKey(iconName)) {
-    return mingCuteIconsMap[iconName]!;
-  }
-  switch (iconName) {
-    case 'food':
-      return MingCuteIcons.mgc_cookie_line;
-    case 'transport':
-      return MingCuteIcons.mgc_car_line;
-    case 'entertainment':
-      return MingCuteIcons.mgc_game_2_line;
-    case 'utilities':
-      return MingCuteIcons.mgc_flash_line;
-    case 'health':
-      return MingCuteIcons.mgc_heart_line;
-    case 'salary':
-      return MingCuteIcons.mgc_bank_card_line;
-    case 'freelance':
-      return MingCuteIcons.mgc_computer_line;
-    default:
-      return MingCuteIcons.mgc_coin_line;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FaroPressable(
+      onTap: onTap,
+      semanticLabel: 'Cerrar',
+      scale: 0.94,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: const BoxDecoration(
+          color: FaroColors.paperPill,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.close_rounded,
+          size: 19,
+          color: FaroColors.ink,
+        ),
+      ),
+    );
   }
 }
 
-String _formatTransactionTime(DateTime dt) {
-  final hour = dt.hour.toString().padLeft(2, '0');
-  final minute = dt.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.label,
+    required this.value,
+    this.trailingDot,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final String label;
+  final String value;
+  final Color? trailingDot;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 15, color: foreground),
+          ),
+          const SizedBox(width: 9),
+          Text(
+            label,
+            style: FaroText.microLabel.copyWith(
+              fontSize: 9.5,
+              height: 13 / 9.5,
+              letterSpacing: 0.8,
+              color: FaroColors.ink.withValues(alpha: 0.72),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                if (trailingDot != null) ...<Widget>[
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: trailingDot,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: FaroText.bodyMd.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: FaroColors.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 String _formatDateDetail(DateTime dt) {
-  const months = [
+  const months = <String>[
     'Ene',
     'Feb',
     'Mar',
@@ -315,31 +540,4 @@ String _formatDateDetail(DateTime dt) {
     'Dic',
   ];
   return '${dt.day} de ${months[dt.month - 1]}, ${dt.year}';
-}
-
-Widget _detailRow(IconData icon, String label, String value) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        Icon(icon, size: 18, color: const Color(0xFF2A6767)),
-        const SizedBox(width: 12),
-        Text(label, style: TextStyle(fontSize: 13, color: Colors.grey[600])),
-        const Spacer(),
-        Flexible(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-            textAlign: TextAlign.end,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    ),
-  );
 }
