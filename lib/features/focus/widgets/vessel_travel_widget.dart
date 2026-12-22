@@ -1,10 +1,15 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:vessel_app/features/focus/viewmodel/focus_vm.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
 
-/// Luxury Vessel Travel Widget for the Focus (Concentración) module.
-/// Renders an animated nautical landscape with dynamic waves, clouds, dock/island scenery,
-/// and a luxury sailboat responding to pomodoro phases and sinking states.
+/// Nautical vignette for the Focus (Concentración) module, restyled with the
+/// Soft Tock tokens from `app/DESIGN.md`.
+///
+/// Renders an animated landscape with dynamic waves, clouds, dock/island
+/// scenery and a sailboat responding to pomodoro phases and sinking states.
+/// When `MediaQuery.disableAnimations` is true the ticker stops and the scene
+/// renders a static frame instead.
 class VesselTravelWidget extends StatefulWidget {
   final FocusPhase phase;
   final bool isPaused;
@@ -26,6 +31,7 @@ class VesselTravelWidget extends StatefulWidget {
 class _VesselTravelWidgetState extends State<VesselTravelWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _tickerController;
+  bool? _reduceMotion;
 
   @override
   void initState() {
@@ -33,7 +39,21 @@ class _VesselTravelWidgetState extends State<VesselTravelWidget>
     _tickerController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 10),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_reduceMotion == reduceMotion) return;
+    _reduceMotion = reduceMotion;
+    if (reduceMotion) {
+      _tickerController.stop();
+    } else if (!_tickerController.isAnimating) {
+      _tickerController.repeat();
+    }
   }
 
   @override
@@ -44,22 +64,30 @@ class _VesselTravelWidgetState extends State<VesselTravelWidget>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _tickerController,
-      builder: (context, child) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: CustomPaint(
-            painter: VesselTravelPainter(
-              phase: widget.phase,
-              isPaused: widget.isPaused,
-              isSinking: widget.isSinking,
-              sinkingProgress: widget.sinkingProgress,
-              animationValue: _tickerController.value,
-            ),
+    final reduceMotion = _reduceMotion ?? false;
+
+    return Semantics(
+      image: true,
+      label: 'Ilustración de la travesía del velero',
+      child: ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadii.standard.xl),
+          child: AnimatedBuilder(
+            animation: _tickerController,
+            builder: (context, child) {
+              return CustomPaint(
+                painter: VesselTravelPainter(
+                  phase: widget.phase,
+                  isPaused: widget.isPaused,
+                  isSinking: widget.isSinking,
+                  sinkingProgress: widget.sinkingProgress,
+                  animationValue: reduceMotion ? 0.0 : _tickerController.value,
+                ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -83,22 +111,22 @@ class VesselTravelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double waveBaseHeight = size.height * 0.72;
 
-    // 1. Draw Sky Gradient
+    // 1. Sky gradient built from the token palette.
     final List<Color> gradientColors;
     if (isSinking) {
-      gradientColors = [
-        const Color(0xFF381C24),
-        const Color(0xFF1E1D1F),
+      gradientColors = <Color>[
+        AppColors.inverseSurface,
+        AppColors.onSurface,
       ];
     } else if (phase == FocusPhase.rest) {
-      gradientColors = [
-        const Color(0xFFF9EFEB),
-        const Color(0xFFFCFBF7),
+      gradientColors = <Color>[
+        AppColors.primaryFixed.withValues(alpha: 0.55),
+        AppColors.surface,
       ];
     } else {
-      gradientColors = [
-        const Color(0xFFE5F1F1),
-        const Color(0xFFFCFBF7),
+      gradientColors = <Color>[
+        AppColors.tertiaryFixed.withValues(alpha: 0.60),
+        AppColors.surface,
       ];
     }
 
@@ -111,23 +139,23 @@ class VesselTravelPainter extends CustomPainter {
       ..shader = skyGradient.createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, skyPaint);
 
-    // 2. Draw Parallax Ambient Clouds
+    // 2. Parallax ambient clouds.
     final cloudPaint = Paint()
-      ..color = const Color(0xFFFFFFFF).withValues(alpha: isSinking ? 0.20 : 0.80);
+      ..color = AppColors.surfaceContainerLowest
+          .withValues(alpha: isSinking ? 0.20 : 0.80);
 
     final cx1 =
         (animationValue * size.width * 0.8) % (size.width + 140) - 70;
     final cy1 = size.height * 0.18;
     _drawCloud(canvas, cx1, cy1, 0.75, cloudPaint);
 
-    final cx2 =
-        (animationValue * size.width * 1.2 + size.width * 0.5) %
+    final cx2 = (animationValue * size.width * 1.2 + size.width * 0.5) %
             (size.width + 140) -
         70;
     final cy2 = size.height * 0.32;
     _drawCloud(canvas, cx2, cy2, 0.55, cloudPaint);
 
-    // 3. Draw Static / Scenic Elements
+    // 3. Static / scenic elements.
     if (phase == FocusPhase.idle && !isSinking) {
       _drawDock(canvas, size, waveBaseHeight);
     }
@@ -136,7 +164,7 @@ class VesselTravelPainter extends CustomPainter {
       _drawIsland(canvas, size, waveBaseHeight);
     }
 
-    // 4. Calculate Wave Offsets & Dynamic Flow
+    // 4. Wave offsets & dynamic flow.
     double speedFactor = 0.6;
     if (isSinking) {
       speedFactor = 2.8;
@@ -148,9 +176,9 @@ class VesselTravelPainter extends CustomPainter {
     final bgWaveOffset = waveTime;
     final fgWaveOffset = waveTime * 1.4 + pi / 4;
 
-    // Draw Background Wave
+    // Background wave.
     final bgWavePaint = Paint()
-      ..color = const Color(0xFF2A6767).withValues(alpha: 0.35)
+      ..color = AppColors.tertiary.withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
     final bgPath = Path();
     bgPath.moveTo(0, size.height);
@@ -163,9 +191,10 @@ class VesselTravelPainter extends CustomPainter {
     bgPath.close();
     canvas.drawPath(bgPath, bgWavePaint);
 
-    // Draw Wave Foam Crest Accent
+    // Foam crest accent.
     final foamPaint = Paint()
-      ..color = const Color(0xFFF0E9D3).withValues(alpha: isSinking ? 0.2 : 0.45)
+      ..color = AppColors.surfaceContainerLowest
+          .withValues(alpha: isSinking ? 0.2 : 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final foamPath = Path();
@@ -175,9 +204,9 @@ class VesselTravelPainter extends CustomPainter {
     }
     canvas.drawPath(foamPath, foamPaint);
 
-    // Draw Foreground Deep Wave
+    // Foreground deep wave.
     final fgWavePaint = Paint()
-      ..color = const Color(0xFF2A6767)
+      ..color = AppColors.tertiary
       ..style = PaintingStyle.fill;
     final fgPath = Path();
     fgPath.moveTo(0, size.height);
@@ -189,7 +218,7 @@ class VesselTravelPainter extends CustomPainter {
     fgPath.close();
     canvas.drawPath(fgPath, fgWavePaint);
 
-    // 5. Draw Sailboat
+    // 5. Sailboat.
     double bobSpeed = 1.0;
     double bobAmp = 3.0;
     if (isSinking) {
@@ -212,32 +241,30 @@ class VesselTravelPainter extends CustomPainter {
         waveBaseHeight + sin(centerX * 0.022 + fgWaveOffset) * 6;
     final boatY = waveAtCenter + bobbingY + sinkingY;
 
-    final sailsRaised =
-        (phase == FocusPhase.study && !isPaused) ||
+    final sailsRaised = (phase == FocusPhase.study && !isPaused) ||
         (phase == FocusPhase.rest && !isSinking);
 
     canvas.save();
     canvas.translate(centerX, boatY - 4);
     canvas.rotate(tiltAngle + sinkingTilt);
 
-    // Mast
+    // Mast.
     final mastPaint = Paint()
-      ..color = const Color(0xFF536164)
+      ..color = AppColors.secondary
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(const Offset(0, 1), const Offset(0, -36), mastPaint);
 
-    // Sails
+    // Sails.
     if (sailsRaised) {
       final sailPaint = Paint()
-        ..color = const Color(0xFFFFFFFF)
+        ..color = AppColors.surfaceContainerLowest
         ..style = PaintingStyle.fill;
       final sailOutline = Paint()
-        ..color = const Color(0xFF536164).withValues(alpha: 0.5)
+        ..color = AppColors.secondary.withValues(alpha: 0.5)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0;
 
-      // Main sail (left)
       final mainSail = Path()
         ..moveTo(0, -33)
         ..lineTo(-18, -8)
@@ -246,7 +273,6 @@ class VesselTravelPainter extends CustomPainter {
       canvas.drawPath(mainSail, sailPaint);
       canvas.drawPath(mainSail, sailOutline);
 
-      // Jib sail (right)
       final jibSail = Path()
         ..moveTo(0, -30)
         ..lineTo(14, -10)
@@ -255,12 +281,11 @@ class VesselTravelPainter extends CustomPainter {
       canvas.drawPath(jibSail, sailPaint);
       canvas.drawPath(jibSail, sailOutline);
     } else {
-      // Folded sails on boom
       final foldedSailPaint = Paint()
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.85)
+        ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.85)
         ..style = PaintingStyle.fill;
       final foldedSailOutline = Paint()
-        ..color = const Color(0xFF536164).withValues(alpha: 0.5)
+        ..color = AppColors.secondary.withValues(alpha: 0.5)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0;
       final foldedSail = Path()
@@ -273,9 +298,9 @@ class VesselTravelPainter extends CustomPainter {
       canvas.drawPath(foldedSail, foldedSailOutline);
     }
 
-    // Flag / Pennant
+    // Flag / pennant.
     final flagPaint = Paint()
-      ..color = const Color(0xFF9C3F59)
+      ..color = AppColors.primary
       ..style = PaintingStyle.fill;
     final flagPath = Path()
       ..moveTo(0, -36)
@@ -284,12 +309,12 @@ class VesselTravelPainter extends CustomPainter {
       ..close();
     canvas.drawPath(flagPath, flagPaint);
 
-    // Hull (Primary Berry Wine #9C3F59 with subtle hairline detail)
+    // Hull.
     final hullPaint = Paint()
-      ..color = const Color(0xFF9C3F59)
+      ..color = AppColors.primary
       ..style = PaintingStyle.fill;
     final hullOutline = Paint()
-      ..color = const Color(0xFFF0E9D3).withValues(alpha: 0.8)
+      ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.8)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final hullPath = Path()
@@ -301,19 +326,19 @@ class VesselTravelPainter extends CustomPainter {
     canvas.drawPath(hullPath, hullPaint);
     canvas.drawPath(hullPath, hullOutline);
 
-    // Keel / Waterline accent
+    // Waterline accent.
     final waterlinePaint = Paint()
-      ..color = const Color(0xFFF0E9D3).withValues(alpha: 0.6)
+      ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.6)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     canvas.drawLine(const Offset(-18, 1), const Offset(18, 1), waterlinePaint);
 
     canvas.restore();
 
-    // 6. Draw Storm Rain and Lightning Overlay in Sinking State
+    // 6. Storm rain and lightning in the sinking state.
     if (isSinking) {
       final rainPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.35)
+        ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.35)
         ..strokeWidth = 1.2;
       final rand = Random(42);
       for (int i = 0; i < 35; i++) {
@@ -323,11 +348,10 @@ class VesselTravelPainter extends CustomPainter {
         canvas.drawLine(Offset(rx, ry), Offset(rx - 8, ry + 18), rainPaint);
       }
 
-      // Lightning strike based on animationValue
       final flash = sin(animationValue * 35 * pi);
       if (flash > 0.85) {
         final lightningPaint = Paint()
-          ..color = const Color(0xFFFFF176)
+          ..color = AppColors.primaryFixed
           ..strokeWidth = 2.5
           ..strokeCap = StrokeCap.round
           ..style = PaintingStyle.stroke;
@@ -341,18 +365,15 @@ class VesselTravelPainter extends CustomPainter {
           ..lineTo(size.width * 0.49, size.height * 0.78);
         canvas.drawPath(lPath, lightningPaint);
 
-        // Flash screen overlay
         final flashPaint = Paint()
-          ..color = Colors.white.withValues(alpha: 0.18);
+          ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.18);
         canvas.drawRect(Offset.zero & size, flashPaint);
       }
     }
   }
 
   void _drawDock(Canvas canvas, Size size, double waveBaseHeight) {
-    // Dock wood
-    final dockPaint = Paint()..color = const Color(0xFF8D6E63);
-    // Platform
+    final dockPaint = Paint()..color = AppColors.outline;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(10, waveBaseHeight - 24, 45, 6),
@@ -360,19 +381,16 @@ class VesselTravelPainter extends CustomPainter {
       ),
       dockPaint,
     );
-    // Post left
     canvas.drawRect(
       Rect.fromLTWH(20, waveBaseHeight - 19, 5, 28),
       dockPaint,
     );
-    // Post right
     canvas.drawRect(
       Rect.fromLTWH(42, waveBaseHeight - 19, 5, 28),
       dockPaint,
     );
 
-    // Cleat / bollard
-    final cleatPaint = Paint()..color = const Color(0xFF536164);
+    final cleatPaint = Paint()..color = AppColors.secondary;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(34, waveBaseHeight - 28, 8, 4),
@@ -383,10 +401,9 @@ class VesselTravelPainter extends CustomPainter {
   }
 
   void _drawIsland(Canvas canvas, Size size, double waveBaseHeight) {
-    // Sand mound
-    final sandPaint = Paint()..color = const Color(0xFFF0E9D3);
+    final sandPaint = Paint()..color = AppColors.primaryFixed;
     final sandBorder = Paint()
-      ..color = const Color(0xFFD9C693)
+      ..color = AppColors.outlineVariant
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     final islandRect =
@@ -394,9 +411,8 @@ class VesselTravelPainter extends CustomPainter {
     canvas.drawOval(islandRect, sandPaint);
     canvas.drawOval(islandRect, sandBorder);
 
-    // Palm trunk
     final trunkPaint = Paint()
-      ..color = const Color(0xFF8D6E63)
+      ..color = AppColors.outline
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
@@ -410,8 +426,7 @@ class VesselTravelPainter extends CustomPainter {
       );
     canvas.drawPath(trunkPath, trunkPaint);
 
-    // Palm leaves
-    final leafPaint = Paint()..color = const Color(0xFF2A6767);
+    final leafPaint = Paint()..color = AppColors.tertiary;
     canvas.drawCircle(
       Offset(size.width - 54, waveBaseHeight - 38),
       8,
@@ -433,8 +448,7 @@ class VesselTravelPainter extends CustomPainter {
       leafPaint,
     );
 
-    // Treasure chest
-    final chestPaint = Paint()..color = const Color(0xFF9C3F59);
+    final chestPaint = Paint()..color = AppColors.primary;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(size.width - 32, waveBaseHeight - 10, 15, 11),
@@ -442,7 +456,7 @@ class VesselTravelPainter extends CustomPainter {
       ),
       chestPaint,
     );
-    final lockPaint = Paint()..color = const Color(0xFFF0E9D3);
+    final lockPaint = Paint()..color = AppColors.surfaceContainerLowest;
     canvas.drawRect(
       Rect.fromLTWH(size.width - 26, waveBaseHeight - 7, 3, 4),
       lockPaint,

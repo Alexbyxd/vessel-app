@@ -2,25 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart' hide TextField;
+import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show Button, InputFeature, TextField;
-import '../models/activity_location.dart';
+import 'package:vessel_app/shared/ui/app_alert.dart';
+import 'package:vessel_app/shared/ui/app_button.dart';
+import 'package:vessel_app/shared/ui/app_snack_bar.dart';
+import 'package:vessel_app/shared/ui/app_text_field.dart';
+import 'package:vessel_app/shared/ui/glass_surface.dart';
+import 'package:vessel_app/shared/ui/press_scale.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
 
-// ── Nautical Palette Constants ─────────────────
-const _kBurgundy = Color(0xFF7E2742);
-const _kTeal = Color(0xFF095050);
-const _kTealMedium = Color(0xFF1A5C5F);
-const _kParchment = Color(0xFFFAF6F2);
-const _kParchmentCard = Color(0xFFFCFBF7);
-const _kBorder = Color(0xFFF0E9D3);
-const _kTextPrimary = Color(0xFF1C1B1B);
-const _kTextSecondary = Color(0xFF544245);
-const _kTextMuted = Color(0xFF877275);
+import '../models/activity_location.dart';
 
 enum LocationPickerMode {
   picker,
@@ -99,18 +94,18 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   bool _isLocating = false;
   bool _isSearching = false;
   bool _isGeocoding = false;
-  List<NominatimResult> _suggestions = [];
+  List<NominatimResult> _suggestions = <NominatimResult>[];
   Timer? _debounceTimer;
 
-  // Default coordinate if no initial location is provided (Plaza Mayor, Madrid / central reference)
   static const LatLng _defaultCenter = LatLng(40.4168, -3.7038);
 
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
-    _nameController =
-        TextEditingController(text: widget.initialLocation?.name ?? '');
+    _nameController = TextEditingController(
+      text: widget.initialLocation?.name ?? '',
+    );
 
     if (widget.initialLocation != null &&
         widget.initialLocation!.hasCoordinates) {
@@ -139,7 +134,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     if (trimmed.length < 3) {
       if (_suggestions.isNotEmpty || _isSearching) {
         setState(() {
-          _suggestions = [];
+          _suggestions = <NominatimResult>[];
           _isSearching = false;
         });
       }
@@ -168,8 +163,9 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
         HttpHeaders.userAgentHeader,
         'com.example.sam_app/1.0',
       );
-      final response =
-          await request.close().timeout(const Duration(seconds: 5));
+      final response = await request
+          .close()
+          .timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         final body = await response.transform(utf8.decoder).join();
@@ -177,8 +173,11 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
         if (mounted) {
           setState(() {
             _suggestions = data
-                .map((item) =>
-                    NominatimResult.fromJson(item as Map<String, dynamic>))
+                .map(
+                  (item) => NominatimResult.fromJson(
+                    item as Map<String, dynamic>,
+                  ),
+                )
                 .toList();
             _isSearching = false;
           });
@@ -186,7 +185,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
       } else {
         if (mounted) {
           setState(() {
-            _suggestions = [];
+            _suggestions = <NominatimResult>[];
             _isSearching = false;
           });
         }
@@ -194,7 +193,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _suggestions = [];
+          _suggestions = <NominatimResult>[];
           _isSearching = false;
         });
       }
@@ -209,7 +208,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
       _nameController.text = suggestion.name.isNotEmpty
           ? suggestion.name
           : suggestion.displayName;
-      _suggestions = [];
+      _suggestions = <NominatimResult>[];
       _isSearching = false;
     });
     _searchFocusNode.unfocus();
@@ -233,8 +232,9 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
         HttpHeaders.userAgentHeader,
         'com.example.sam_app/1.0',
       );
-      final response =
-          await request.close().timeout(const Duration(seconds: 5));
+      final response = await request
+          .close()
+          .timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         final body = await response.transform(utf8.decoder).join();
@@ -242,8 +242,9 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
         if (data is Map<String, dynamic>) {
           final displayName = data['display_name'] as String?;
           final name = data['name'] as String?;
-          final placeName =
-              (name != null && name.isNotEmpty) ? name : (displayName ?? '');
+          final placeName = (name != null && name.isNotEmpty)
+              ? name
+              : (displayName ?? '');
 
           if (mounted && placeName.isNotEmpty) {
             if (_nameController.text.trim().isEmpty) {
@@ -265,26 +266,24 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     }
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    AppSnackBar.show(context, message: message, tone: AppAlertTone.error);
+  }
+
   Future<void> _getCurrentLocation() async {
     if (_isLocating) return;
 
     setState(() {
       _isLocating = true;
-      _suggestions = [];
+      _suggestions = <NominatimResult>[];
     });
     _searchFocusNode.unfocus();
 
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Los servicios de ubicación están desactivados.'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
+        _showMessage('Los servicios de ubicación están desactivados.');
         return;
       }
 
@@ -292,29 +291,15 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Permiso de ubicación denegado.'),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
+          _showMessage('Permiso de ubicación denegado.');
           return;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Permiso de ubicación denegado permanentemente. Habilítalo en los ajustes.',
-              ),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
+        _showMessage(
+          'Permiso de ubicación denegado permanentemente. Habilítalo en los ajustes.',
+        );
         return;
       }
 
@@ -336,14 +321,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
       _mapController.move(point, 15.0);
       _reverseGeocode(point);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('No se pudo obtener la ubicación GPS: $e'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      _showMessage('No se pudo obtener la ubicación GPS: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -358,7 +336,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
 
     setState(() {
       _selectedPoint = point;
-      _suggestions = [];
+      _suggestions = <NominatimResult>[];
     });
     _searchFocusNode.unfocus();
     _reverseGeocode(point);
@@ -366,12 +344,18 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
 
   void _zoomIn() {
     final newZoom = (_mapController.camera.zoom + 1.0).clamp(2.0, 18.0);
-    _mapController.move(_selectedPoint ?? _mapController.camera.center, newZoom);
+    _mapController.move(
+      _selectedPoint ?? _mapController.camera.center,
+      newZoom,
+    );
   }
 
   void _zoomOut() {
     final newZoom = (_mapController.camera.zoom - 1.0).clamp(2.0, 18.0);
-    _mapController.move(_selectedPoint ?? _mapController.camera.center, newZoom);
+    _mapController.move(
+      _selectedPoint ?? _mapController.camera.center,
+      newZoom,
+    );
   }
 
   void _centerOnMarker() {
@@ -383,7 +367,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   void _clearCoordinates() {
     setState(() {
       _selectedPoint = null;
-      _suggestions = [];
+      _suggestions = <NominatimResult>[];
     });
   }
 
@@ -403,38 +387,30 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     final initialCenter = _selectedPoint ?? _defaultCenter;
 
     return Dialog(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0),
+      surfaceTintColor: AppColors.surfaceContainerLowest.withValues(alpha: 0),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 600, maxHeight: 720),
         decoration: BoxDecoration(
-          color: _kParchmentCard,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: _kBorder, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: AppColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(AppRadii.standard.xl),
+          border: Border.all(
+            color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+          ),
+          boxShadow: AppShadows.standard.dock,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadii.standard.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Header ─────────────────────────────────
+            children: <Widget>[
               _buildHeader(isViewer),
-
-              // ── Search / Name Input (Picker mode) ──────
               if (!isViewer) _buildNameInput(),
-
-              // ── Map Container ──────────────────────────
               Expanded(
                 child: Stack(
-                  children: [
+                  children: <Widget>[
                     FlutterMap(
                       mapController: _mapController,
                       options: MapOptions(
@@ -445,18 +421,15 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                           flags: InteractiveFlag.all,
                         ),
                       ),
-                      children: [
+                      children: <Widget>[
                         TileLayer(
                           urlTemplate:
                               'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                           userAgentPackageName: 'com.example.sam_app/1.0',
-                          tileBuilder: (context, tileWidget, tile) {
-                            return tileWidget;
-                          },
                         ),
                         if (_selectedPoint != null)
                           MarkerLayer(
-                            markers: [
+                            markers: <Marker>[
                               Marker(
                                 point: _selectedPoint!,
                                 width: 48,
@@ -468,13 +441,11 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                           ),
                       ],
                     ),
-
-                    // Floating Map Controls (Zoom / Recenter / GPS)
                     Positioned(
                       top: 14,
                       right: 14,
                       child: Column(
-                        children: [
+                        children: <Widget>[
                           _buildMapControlButton(
                             icon: MingCuteIcons.mgc_add_line,
                             onPressed: _zoomIn,
@@ -486,7 +457,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                             onPressed: _zoomOut,
                             tooltip: 'Alejar',
                           ),
-                          if (!isViewer) ...[
+                          if (!isViewer) ...<Widget>[
                             const SizedBox(height: 8),
                             _buildMapControlButton(
                               icon: MingCuteIcons.mgc_navigation_fill,
@@ -495,7 +466,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                               isLoading: _isLocating,
                             ),
                           ],
-                          if (_selectedPoint != null) ...[
+                          if (_selectedPoint != null) ...<Widget>[
                             const SizedBox(height: 8),
                             _buildMapControlButton(
                               icon: MingCuteIcons.mgc_target_line,
@@ -506,8 +477,6 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                         ],
                       ),
                     ),
-
-                    // Instruction Banner (Picker Mode without selected point)
                     if (!isViewer &&
                         _selectedPoint == null &&
                         _suggestions.isEmpty)
@@ -521,31 +490,35 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: _kParchmentCard.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: _kBorder),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.05),
-                                blurRadius: 4,
+                            color: AppColors.surfaceContainerLowest.withValues(
+                              alpha: 0.92,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.standard.md,
+                            ),
+                            border: Border.all(
+                              color: AppColors.outlineVariant.withValues(
+                                alpha: 0.6,
                               ),
-                            ],
+                            ),
+                            boxShadow: AppShadows.standard.card,
                           ),
-                          child: const Row(
-                            children: [
-                              Icon(
+                          child: Row(
+                            children: <Widget>[
+                              const Icon(
                                 MingCuteIcons.mgc_information_line,
                                 size: 16,
-                                color: _kTealMedium,
+                                color: AppColors.primary,
                               ),
-                              SizedBox(width: 8),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   'Tocá el mapa o buscá una dirección',
-                                  style: TextStyle(
+                                  style: AppTypography.bodyMd.copyWith(
                                     fontSize: 12,
+                                    height: 15 / 12,
                                     fontWeight: FontWeight.w600,
-                                    color: _kTextSecondary,
+                                    color: AppColors.onSurfaceVariant,
                                   ),
                                 ),
                               ),
@@ -553,8 +526,6 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                           ),
                         ),
                       ),
-
-                    // Search Suggestions Dropdown Overlay
                     if (_suggestions.isNotEmpty)
                       Positioned(
                         top: 8,
@@ -563,32 +534,35 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                         child: Container(
                           constraints: const BoxConstraints(maxHeight: 220),
                           decoration: BoxDecoration(
-                            color: _kParchmentCard,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: _kBorder, width: 1.5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
+                            color: AppColors.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.standard.lg,
+                            ),
+                            border: Border.all(
+                              color: AppColors.outlineVariant.withValues(
+                                alpha: 0.6,
                               ),
-                            ],
+                            ),
+                            boxShadow: AppShadows.standard.card,
                           ),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(15),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.standard.lg,
+                            ),
                             child: ListView.separated(
                               shrinkWrap: true,
                               padding: EdgeInsets.zero,
                               itemCount: _suggestions.length,
-                              separatorBuilder: (context, index) =>
-                                  const Divider(
+                              separatorBuilder: (context, index) => Container(
                                 height: 1,
-                                color: _kBorder,
+                                color: AppColors.outlineVariant.withValues(
+                                  alpha: 0.4,
+                                ),
                               ),
                               itemBuilder: (context, index) {
                                 final item = _suggestions[index];
                                 return Material(
-                                  color: Colors.transparent,
+                                  type: MaterialType.transparency,
                                   child: ListTile(
                                     dense: true,
                                     contentPadding: const EdgeInsets.symmetric(
@@ -598,31 +572,29 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                                     leading: Container(
                                       padding: const EdgeInsets.all(6),
                                       decoration: BoxDecoration(
-                                        color: _kTealMedium
-                                            .withValues(alpha: 0.1),
+                                        color: AppColors.secondaryContainer,
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(
                                         MingCuteIcons.mgc_map_pin_line,
                                         size: 16,
-                                        color: _kTealMedium,
+                                        color: AppColors.primary,
                                       ),
                                     ),
                                     title: Text(
                                       item.name,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: _kTextPrimary,
+                                      style: AppTypography.bodyMd.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.onSurface,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     subtitle: Text(
                                       item.displayName,
-                                      style: const TextStyle(
+                                      style: AppTypography.bodyMd.copyWith(
                                         fontSize: 11,
-                                        color: _kTextMuted,
+                                        color: AppColors.onSurfaceVariant,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -635,8 +607,6 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                           ),
                         ),
                       ),
-
-                    // Coordinates & Location details chip (Bottom)
                     if (_selectedPoint != null ||
                         (isViewer &&
                             widget.initialLocation?.name != null &&
@@ -650,8 +620,6 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                   ],
                 ),
               ),
-
-              // ── Bottom Action Bar ──────────────────────
               _buildBottomActions(isViewer),
             ],
           ),
@@ -661,58 +629,79 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   }
 
   Widget _buildHeader(bool isViewer) {
-    return Container(
+    return GlassSurface(
+      borderRadius: 0,
       padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-      decoration: const BoxDecoration(
-        color: _kParchmentCard,
-        border: Border(bottom: BorderSide(color: _kBorder, width: 1)),
-      ),
       child: Row(
-        children: [
+        children: <Widget>[
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: _kBurgundy.withValues(alpha: 0.1),
+            decoration: const BoxDecoration(
+              color: AppColors.primaryFixed,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               MingCuteIcons.mgc_map_pin_line,
               size: 20,
-              color: _kBurgundy,
+              color: AppColors.onPrimaryContainer,
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+              children: <Widget>[
                 Text(
                   isViewer ? 'Ubicación en el Mapa' : 'Seleccionar Ubicación',
-                  style: const TextStyle(
-                    fontFamily: 'serif',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.headlineSm.copyWith(
                     fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: _kBurgundy,
+                    color: AppColors.onSurface,
                   ),
                 ),
                 Text(
                   isViewer
                       ? 'Vista detallada de la coordenada'
                       : 'Buscá una dirección o tocá un punto en el mapa',
-                  style: const TextStyle(
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMd.copyWith(
                     fontSize: 12,
-                    color: _kTextMuted,
+                    height: 15 / 12,
+                    color: AppColors.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          Button.ghost(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Icon(
-              MingCuteIcons.mgc_close_line,
-              size: 20,
-              color: _kTextSecondary,
+          PressScale(
+            semanticLabel: 'Cerrar',
+            onTap: () => Navigator.of(context).pop(),
+            scale: 0.96,
+            child: ExcludeSemantics(
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest.withValues(
+                    alpha: 0.72,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadii.standard.md),
+                  border: Border.all(
+                    color: AppColors.surfaceContainerLowest.withValues(
+                      alpha: 0.9,
+                    ),
+                  ),
+                ),
+                child: const Center(
+                  child: Icon(
+                    MingCuteIcons.mgc_close_line,
+                    size: 20,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -723,52 +712,57 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   Widget _buildNameInput() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: _kParchment,
-      child: TextField(
-        controller: _nameController,
-        focusNode: _searchFocusNode,
-        onChanged: _onSearchChanged,
-        style: const TextStyle(fontSize: 14, color: _kTextPrimary),
-        placeholder: const Text(
-          'Buscar lugar o ingresar nombre...',
-          style: TextStyle(color: _kTextMuted, fontSize: 13),
-        ),
-        features: [
-          const InputFeature.leading(
-            Icon(
-              MingCuteIcons.mgc_search_line,
-              size: 18,
-              color: _kTealMedium,
+      color: AppColors.surfaceContainerLow,
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            MingCuteIcons.mgc_search_line,
+            size: 18,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: AppTextField(
+              controller: _nameController,
+              focusNode: _searchFocusNode,
+              onChanged: _onSearchChanged,
+              hint: 'Buscar lugar o ingresar nombre...',
+              semanticLabel: 'Buscar lugar',
             ),
           ),
-          if (_isSearching || _isGeocoding)
-            const InputFeature.trailing(
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(_kTealMedium),
-                ),
+          if (_isSearching || _isGeocoding) ...<Widget>[
+            const SizedBox(width: 8),
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.primary,
               ),
-            )
-          else if (_nameController.text.isNotEmpty)
-            InputFeature.trailing(
-              GestureDetector(
+            ),
+          ] else if (_nameController.text.isNotEmpty) ...<Widget>[
+            const SizedBox(width: 8),
+            Semantics(
+              label: 'Limpiar búsqueda',
+              button: true,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () {
                   setState(() {
                     _nameController.clear();
-                    _suggestions = [];
+                    _suggestions = <NominatimResult>[];
                     _isSearching = false;
                   });
                 },
                 child: const Icon(
                   MingCuteIcons.mgc_close_circle_line,
                   size: 18,
-                  color: _kTextMuted,
+                  color: AppColors.onSurfaceVariant,
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -777,17 +771,17 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   Widget _buildNauticalPin() {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: <Widget>[
         Container(
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: _kBurgundy,
+            color: AppColors.primary,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.5),
-            boxShadow: [
+            border: Border.all(color: AppColors.onPrimary, width: 2.5),
+            boxShadow: <BoxShadow>[
               BoxShadow(
-                color: _kBurgundy.withValues(alpha: 0.4),
+                color: AppColors.primary.withValues(alpha: 0.4),
                 blurRadius: 8,
                 offset: const Offset(0, 4),
               ),
@@ -797,7 +791,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
             child: Icon(
               MingCuteIcons.mgc_sailboat_fill,
               size: 18,
-              color: Colors.white,
+              color: AppColors.onPrimary,
             ),
           ),
         ),
@@ -805,7 +799,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
           width: 3,
           height: 8,
           decoration: BoxDecoration(
-            color: _kBurgundy,
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -821,25 +815,21 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : onPressed,
-          borderRadius: BorderRadius.circular(12),
+      child: PressScale(
+        semanticLabel: tooltip,
+        onTap: isLoading ? null : onPressed,
+        scale: 0.96,
+        child: ExcludeSemantics(
           child: Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: _kParchmentCard,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _kBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              color: AppColors.surfaceContainerLowest.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(AppRadii.standard.md),
+              border: Border.all(
+                color: AppColors.outlineVariant.withValues(alpha: 0.6),
+              ),
+              boxShadow: AppShadows.standard.card,
             ),
             child: Center(
               child: isLoading
@@ -848,10 +838,10 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(_kTeal),
+                        color: AppColors.primary,
                       ),
                     )
-                  : Icon(icon, size: 20, color: _kTeal),
+                  : Icon(icon, size: 20, color: AppColors.primary),
             ),
           ),
         ),
@@ -864,52 +854,52 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
         ? (widget.initialLocation?.name ?? '')
         : _nameController.text.trim();
     final lat = _selectedPoint?.latitude ?? widget.initialLocation?.latitude;
-    final lng = _selectedPoint?.longitude ?? widget.initialLocation?.longitude;
+    final lng =
+        _selectedPoint?.longitude ?? widget.initialLocation?.longitude;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: _kParchmentCard.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: AppColors.surfaceContainerLowest.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+        border: Border.all(
+          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+        ),
+        boxShadow: AppShadows.standard.card,
       ),
       child: Row(
-        children: [
+        children: <Widget>[
           const Icon(
             MingCuteIcons.mgc_map_pin_fill,
             size: 18,
-            color: _kBurgundy,
+            color: AppColors.primary,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: [
+              children: <Widget>[
                 if (name.isNotEmpty)
                   Text(
                     name,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: _kTextPrimary,
-                    ),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMd.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.onSurface,
+                    ),
                   ),
                 if (lat != null && lng != null)
                   Text(
                     'Lat: ${lat.toStringAsFixed(5)}, Lng: ${lng.toStringAsFixed(5)}',
-                    style: const TextStyle(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMd.copyWith(
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: _kTealMedium,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
                     ),
                   ),
               ],
@@ -922,7 +912,7 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
               icon: const Icon(
                 MingCuteIcons.mgc_close_circle_line,
                 size: 18,
-                color: _kTextMuted,
+                color: AppColors.onSurfaceVariant,
               ),
               onPressed: _clearCoordinates,
               tooltip: 'Quitar punto',
@@ -935,28 +925,52 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   Widget _buildBottomActions(bool isViewer) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      decoration: const BoxDecoration(
-        color: _kParchmentCard,
-        border: Border(top: BorderSide(color: _kBorder, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        border: Border(
+          top: BorderSide(
+            color: AppColors.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (isViewer) {
             return Row(
               mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Button.primary(
+              children: <Widget>[
+                AppButton(
+                  label: 'Cerrar',
+                  expand: false,
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text(
-                    'Cerrar',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
                 ),
               ],
             );
           }
 
           final isNarrow = constraints.maxWidth < 360;
+          final clearButton = AppButton(
+            label: 'Limpiar',
+            variant: AppButtonVariant.outlined,
+            expand: false,
+            onPressed: () {
+              _nameController.clear();
+              _clearCoordinates();
+              Navigator.of(context).pop(const ActivityLocation());
+            },
+          );
+          final cancelButton = AppButton(
+            label: 'Cancelar',
+            variant: AppButtonVariant.text,
+            expand: false,
+            onPressed: () => Navigator.of(context).pop(),
+          );
+          final acceptButton = AppButton(
+            label: 'Aceptar',
+            expand: false,
+            icon: MingCuteIcons.mgc_check_line,
+            onPressed: _confirm,
+          );
 
           if (isNarrow) {
             return Wrap(
@@ -965,67 +979,25 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               runSpacing: 8,
-              children: [
-                Button.outline(
-                  onPressed: () {
-                    _nameController.clear();
-                    _clearCoordinates();
-                    Navigator.of(context).pop(const ActivityLocation());
-                  },
-                  child: const Text('Limpiar'),
-                ),
+              children: <Widget>[
+                clearButton,
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Button.ghost(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancelar'),
-                    ),
-                    Button.primary(
-                      onPressed: _confirm,
-                      leading: const Icon(
-                        MingCuteIcons.mgc_check_line,
-                        size: 16,
-                      ),
-                      child: const Text(
-                        'Aceptar',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+                  children: <Widget>[cancelButton, acceptButton],
                 ),
               ],
             );
           }
 
           return Row(
-            children: [
-              Button.outline(
-                onPressed: () {
-                  _nameController.clear();
-                  _clearCoordinates();
-                  Navigator.of(context).pop(const ActivityLocation());
-                },
-                child: const Text('Limpiar'),
-              ),
+            children: <Widget>[
+              clearButton,
               const Spacer(),
-              Button.ghost(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancelar'),
-              ),
+              cancelButton,
               const SizedBox(width: 8),
-              Button.primary(
-                onPressed: _confirm,
-                leading: const Icon(
-                  MingCuteIcons.mgc_check_line,
-                  size: 16,
-                ),
-                child: const Text(
-                  'Aceptar',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+              acceptButton,
             ],
           );
         },
