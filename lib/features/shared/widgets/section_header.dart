@@ -1,7 +1,9 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' show Button;
 import 'package:ming_cute_icons/ming_cute_icons.dart';
+import 'package:vessel_app/shared/ui/press_scale.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
 
 class SectionHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -26,104 +28,85 @@ class SectionHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final PreferredSizeWidget? bottomWidget = bottom;
-    final Color contentColor =
-        titleColor ??
-        (isTealTheme
-            ? const Color(0xFF2A6767) // Teal
-            : const Color(0xFF9C3F59)); // Berry
+    final Color contentColor = titleColor ??
+        (isTealTheme ? AppColors.tertiary : AppColors.primary);
 
     final bool canPop = Navigator.canPop(context);
+    final glass = AppGlass.standard;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
-    Widget? leadingWidget;
-    Widget? trailingWidget;
-
+    Widget leadingWidget;
     if (canPop) {
-      leadingWidget = Container(
+      leadingWidget = _HeaderIconButton(
         margin: const EdgeInsets.only(left: 8),
-        decoration: leadingOpacity != null
-            ? BoxDecoration(
-                color: Colors.white.withValues(alpha: leadingOpacity!),
-                shape: BoxShape.circle,
-              )
-            : null,
-        child: Button.ghost(
-          child: Icon(
-            MingCuteIcons.mgc_arrow_left_line,
-            color: contentColor,
-            size: 24,
-          ),
-          onPressed: () {
-            Navigator.maybePop(context);
-          },
-        ),
+        icon: MingCuteIcons.mgc_arrow_left_line,
+        color: contentColor,
+        semanticLabel: 'Volver',
+        leadingOpacity: leadingOpacity,
+        onTap: () => Navigator.maybePop(context),
       );
     } else {
-      leadingWidget = Container(
+      leadingWidget = _HeaderIconButton(
         margin: const EdgeInsets.only(left: 8),
-        decoration: leadingOpacity != null
-            ? BoxDecoration(
-                color: Colors.white.withValues(alpha: leadingOpacity!),
-                shape: BoxShape.circle,
-              )
-            : null,
-        child: Button.ghost(
-          child: Icon(
-            MingCuteIcons.mgc_menu_line,
-            color: contentColor,
-            size: 24,
-          ),
-          onPressed: () {
-            final scaffold = Scaffold.maybeOf(context);
-            if (scaffold != null && scaffold.hasDrawer) {
-              scaffold.openDrawer();
-            }
-          },
-        ),
+        icon: MingCuteIcons.mgc_menu_line,
+        color: contentColor,
+        semanticLabel: 'Abrir menú',
+        leadingOpacity: leadingOpacity,
+        onTap: () {
+          final scaffold = Scaffold.maybeOf(context);
+          if (scaffold != null && scaffold.hasDrawer) {
+            scaffold.openDrawer();
+          }
+        },
       );
     }
 
+    final Widget trailingWidget;
     if (showSettingsOrBack) {
-      trailingWidget = Container(
+      trailingWidget = _HeaderIconButton(
         margin: const EdgeInsets.only(right: 8),
-        child: Button.ghost(
-          child: Icon(
-            MingCuteIcons.mgc_more_2_line, // Vertical options
-            color: contentColor,
-            size: 24,
-          ),
-          onPressed: () {
-            // Default options action
-          },
-        ),
+        icon: MingCuteIcons.mgc_more_2_line,
+        color: contentColor,
+        semanticLabel: 'Más opciones',
+        onTap: () {},
       );
     } else {
       trailingWidget = const SizedBox(width: 48);
     }
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          decoration: BoxDecoration(
-            color: backgroundGradient != null
-                ? null
-                : const Color(0xFFFCF9F8).withValues(alpha: 0.8),
-            gradient: backgroundGradient,
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFF8EAA).withValues(alpha: 0.1),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
+    final useGradient = backgroundGradient != null || !reduceMotion;
+
+    final Widget bar = Container(
+      key: const ValueKey('section_header_surface'),
+      decoration: BoxDecoration(
+        color: useGradient ? null : AppColors.surface,
+        gradient: useGradient
+            ? (backgroundGradient ??
+                LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[glass.tintTop, glass.tintBottom],
+                ))
+            : null,
+        border: Border.all(color: glass.border),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.primaryContainer.withValues(alpha: 0.1),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
           ),
-          child: SafeArea(
+        ],
+      ),
+      child: Stack(
+        children: <Widget>[
+          SafeArea(
             bottom: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
+              children: <Widget>[
                 SizedBox(
-                  height: 64.0,
+                  height: 62.0,
                   child: NavigationToolbar(
                     leading: leadingWidget,
                     middle: Text(
@@ -132,7 +115,7 @@ class SectionHeader extends StatelessWidget implements PreferredSizeWidget {
                         color: contentColor,
                         fontWeight: FontWeight.bold,
                         fontSize: 24,
-                        fontFamily: 'Plus Jakarta Sans',
+                        fontFamily: AppTypography.fontFamily,
                       ),
                     ),
                     trailing: trailingWidget,
@@ -143,12 +126,90 @@ class SectionHeader extends StatelessWidget implements PreferredSizeWidget {
               ],
             ),
           ),
-        ),
+          if (!reduceMotion)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Container(
+                key: const ValueKey('section_header_specular'),
+                height: 1,
+                color: glass.specular,
+              ),
+            ),
+        ],
       ),
+    );
+
+    return ClipRect(
+      child: reduceMotion
+          ? bar
+          : BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: glass.blur,
+                sigmaY: glass.blur,
+              ),
+              child: bar,
+            ),
     );
   }
 
   @override
   Size get preferredSize =>
       Size.fromHeight(64.0 + (bottom?.preferredSize.height ?? 0.0));
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    required this.icon,
+    required this.color,
+    required this.semanticLabel,
+    required this.onTap,
+    this.margin,
+    this.leadingOpacity,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String semanticLabel;
+  final VoidCallback onTap;
+  final EdgeInsetsGeometry? margin;
+  final double? leadingOpacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final glass = AppGlass.standard;
+    final background = leadingOpacity != null
+        ? AppColors.surfaceContainerLowest.withValues(alpha: leadingOpacity!)
+        : AppColors.onSurface.withValues(alpha: 0.06);
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.94,
+        child: Padding(
+          padding: margin ?? EdgeInsets.zero,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: background,
+              shape: leadingOpacity != null ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius:
+                  leadingOpacity != null ? null : BorderRadius.circular(14),
+              border: Border.all(
+                color: glass.border.withValues(alpha: 0.85),
+              ),
+            ),
+            child: Center(
+              child: Icon(icon, color: color, size: 24),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

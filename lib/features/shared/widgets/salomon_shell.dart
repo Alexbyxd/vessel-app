@@ -1,17 +1,60 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey, SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:vessel_app/shared/ui/app_system_ui.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
+
+class _ShellDestination {
+  const _ShellDestination({
+    required this.path,
+    required this.icon,
+    required this.label,
+  });
+
+  final String path;
+  final IconData icon;
+  final String label;
+}
+
+const List<_ShellDestination> _destinations = <_ShellDestination>[
+  _ShellDestination(
+    path: '/home',
+    icon: MingCuteIcons.mgc_home_6_line,
+    label: 'Inicio',
+  ),
+  _ShellDestination(
+    path: '/finance',
+    icon: MingCuteIcons.mgc_wallet_4_line,
+    label: 'Finanzas',
+  ),
+  _ShellDestination(
+    path: '/focus',
+    icon: MingCuteIcons.mgc_compass_2_line,
+    label: 'Enfoque',
+  ),
+  _ShellDestination(
+    path: '/diary',
+    icon: MingCuteIcons.mgc_quill_pen_line,
+    label: 'Diario',
+  ),
+  _ShellDestination(
+    path: '/calendar',
+    icon: MingCuteIcons.mgc_calendar_line,
+    label: 'Agenda',
+  ),
+];
 
 class SalomonShell extends StatefulWidget {
-  final Widget child;
-
   const SalomonShell({
     super.key,
     required this.child,
   });
+
+  final Widget child;
 
   @override
   State<SalomonShell> createState() => _SalomonShellState();
@@ -22,129 +65,62 @@ class _SalomonShellState extends State<SalomonShell> {
 
   int _getCurrentIndex(BuildContext context) {
     final String location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/finance')) return 1;
-    if (location.startsWith('/focus')) return 2;
-    if (location.startsWith('/diary')) return 3;
-    if (location.startsWith('/calendar')) return 4;
-    return 0; // Default to /home (dashboard)
+    final int index = _destinations.indexWhere(
+      (destination) => location.startsWith(destination.path),
+    );
+    return index < 0 ? 0 : index;
   }
 
-  void _onTabSelected(int index) {
-    switch (index) {
-      case 0:
-        context.go('/home');
-        break;
-      case 1:
-        context.go('/finance');
-        break;
-      case 2:
-        context.go('/focus');
-        break;
-      case 3:
-        context.go('/diary');
-        break;
-      case 4:
-        context.go('/calendar');
-        break;
+  void _onDestinationSelected(int index) {
+    context.go(_destinations[index].path);
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification is UserScrollNotification &&
+        notification.metrics.axis == Axis.vertical) {
+      if (notification.direction == ScrollDirection.reverse) {
+        if (_isVisible) {
+          setState(() => _isVisible = false);
+        }
+      } else if (notification.direction == ScrollDirection.forward) {
+        if (!_isVisible) {
+          setState(() => _isVisible = true);
+        }
+      }
     }
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
     final currentIndex = _getCurrentIndex(context);
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      extendBody: true, // Allows page content to scroll smoothly behind the floating bar
-      body: NotificationListener<ScrollNotification>(
-        onNotification: (ScrollNotification notification) {
-          if (notification is UserScrollNotification) {
-            if (notification.metrics.axis == Axis.vertical) {
-              if (notification.direction == ScrollDirection.reverse) {
-                if (_isVisible) {
-                  setState(() => _isVisible = false);
-                }
-              } else if (notification.direction == ScrollDirection.forward) {
-                if (!_isVisible) {
-                  setState(() => _isVisible = true);
-                }
-              }
-            }
-          }
-          return false;
-        },
-        child: widget.child,
-      ),
-      bottomNavigationBar: AnimatedSlide(
-        offset: _isVisible ? Offset.zero : const Offset(0, 1.6),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        child: SafeArea(
-          bottom: true,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.of(Theme.of(context).brightness),
+      child: Scaffold(
+        extendBody: true,
+        body: NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: widget.child,
+        ),
+        bottomNavigationBar: AnimatedSlide(
+          offset: _isVisible ? Offset.zero : const Offset(0, 1.6),
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 320),
+          curve: FaroMotion.ease,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 0.0, 16.0, 16.0),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(100),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  height: 66,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFCFBF7).withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(
-                      color: const Color(0xFFF0E9D3),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF2A6767).withValues(alpha: 0.10),
-                        blurRadius: 28,
-                        offset: const Offset(0, 8),
-                      ),
-                      BoxShadow(
-                        color: const Color(0xFF9C3F59).withValues(alpha: 0.04),
-                        blurRadius: 12,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildItem(
-                        0,
-                        MingCuteIcons.mgc_home_6_line,
-                        'Inicio',
-                        currentIndex == 0,
-                      ),
-                      _buildItem(
-                        1,
-                        MingCuteIcons.mgc_wallet_4_line,
-                        'Finanzas',
-                        currentIndex == 1,
-                      ),
-                      _buildItem(
-                        2,
-                        MingCuteIcons.mgc_compass_2_line,
-                        'Enfoque',
-                        currentIndex == 2,
-                      ),
-                      _buildItem(
-                        3,
-                        MingCuteIcons.mgc_quill_pen_line,
-                        'Diario',
-                        currentIndex == 3,
-                      ),
-                      _buildItem(
-                        4,
-                        MingCuteIcons.mgc_calendar_line,
-                        'Agenda',
-                        currentIndex == 4,
-                      ),
-                    ],
-                  ),
-                ),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
+            child: Semantics(
+              label: 'Navegación principal',
+              container: true,
+              explicitChildNodes: true,
+              child: _FaroGlassDock(
+                currentIndex: currentIndex,
+                reduceMotion: reduceMotion,
+                onSelected: _onDestinationSelected,
               ),
             ),
           ),
@@ -152,88 +128,150 @@ class _SalomonShellState extends State<SalomonShell> {
       ),
     );
   }
+}
 
-  Widget _buildItem(int index, IconData icon, String label, bool isActive) {
-    // Theme color pairing: Teal for Finance & Focus, Berry for Home, Diary, Agenda
-    final Color activeBgColor = (index == 1 || index == 2)
-        ? const Color(0xFF2A6767)
-        : const Color(0xFF9C3F59);
+class _FaroGlassDock extends StatelessWidget {
+  const _FaroGlassDock({
+    required this.currentIndex,
+    required this.reduceMotion,
+    required this.onSelected,
+  });
 
-    return Expanded(
-      flex: isActive ? 2 : 1,
-      child: Center(
-        child: GestureDetector(
-          onTap: () => _onTabSelected(index),
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            padding: EdgeInsets.symmetric(
-              horizontal: isActive ? 12 : 8,
-              vertical: 8,
-            ),
-            height: 48,
-            decoration: BoxDecoration(
-              color: isActive
-                  ? activeBgColor
-                  : const Color(0xFF2A6767).withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(100),
-              border: isActive
-                  ? Border.all(
-                      color: const Color(0xFFF0E9D3).withValues(alpha: 0.5),
-                      width: 1,
-                    )
-                  : null,
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: activeBgColor.withValues(alpha: 0.28),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  color: isActive ? Colors.white : const Color(0xFF536164),
-                  size: 20,
-                )
-                .animate(
-                  key: ValueKey('icon_${index}_$isActive'),
-                )
-                .scale(
-                  begin: const Offset(0.85, 0.85),
-                  end: const Offset(1.0, 1.0),
-                  duration: 200.ms,
-                  curve: Curves.easeOutBack,
-                ),
-                if (isActive) ...[
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.5,
-                        fontFamily: 'Plus Jakarta Sans',
-                        letterSpacing: -0.2,
-                      ),
-                    )
-                    .animate(
-                      key: ValueKey('text_${index}_$isActive'),
-                    )
-                    .fadeIn(duration: 160.ms)
-                    .slideX(begin: 0.15, end: 0, duration: 180.ms, curve: Curves.easeOut),
+  final int currentIndex;
+  final bool reduceMotion;
+  final ValueChanged<int> onSelected;
+
+  static const double _height = 64;
+  static const double _horizontalPadding = 8;
+  static const double _indicatorSize = 42;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(FaroRadii.full);
+
+    Widget surface = DecoratedBox(
+      decoration: BoxDecoration(
+        color: reduceMotion ? FaroColors.ink : FaroGlass.dockTint,
+        borderRadius: radius,
+        border: Border.all(color: FaroGlass.borderDark, width: 1),
+      ),
+      child: SizedBox(
+        height: _height,
+        width: double.infinity,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double slotWidth =
+                (constraints.maxWidth - _horizontalPadding * 2) /
+                    _destinations.length;
+            final double indicatorLeft = _horizontalPadding +
+                slotWidth * currentIndex +
+                (slotWidth - _indicatorSize) / 2;
+
+            return Stack(
+              children: <Widget>[
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Container(
+                    height: 1,
+                    color: FaroGlass.specularDark,
                   ),
-                ],
+                ),
+                AnimatedPositioned(
+                  duration:
+                      reduceMotion ? Duration.zero : FaroMotion.container,
+                  curve: FaroMotion.ease,
+                  left: indicatorLeft,
+                  top: (_height - _indicatorSize) / 2,
+                  width: _indicatorSize,
+                  height: _indicatorSize,
+                  child: const IgnorePointer(child: _DockIndicator()),
+                ),
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _horizontalPadding,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        for (int index = 0;
+                            index < _destinations.length;
+                            index++)
+                          Expanded(
+                            child: _FaroDockItem(
+                              destination: _destinations[index],
+                              isActive: currentIndex == index,
+                              reduceMotion: reduceMotion,
+                              onTap: () => onSelected(index),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+
+    if (!reduceMotion) {
+      surface = BackdropFilter(
+        filter: ui.ImageFilter.compose(
+          outer: ui.ColorFilter.matrix(_saturationMatrix(FaroGlass.saturation)),
+          inner: ui.ImageFilter.blur(
+            sigmaX: FaroGlass.blur,
+            sigmaY: FaroGlass.blur,
+          ),
+        ),
+        child: surface,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: FaroShadows.dock,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: surface,
+      ),
+    );
+  }
+}
+
+class _DockIndicator extends StatelessWidget {
+  const _DockIndicator();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: FaroColors.lavenderDeep,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: FaroColors.lavenderDeep.withValues(alpha: 0.9),
+            blurRadius: 16,
+            spreadRadius: -8,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: SizedBox.expand(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const <double>[0, 0.55],
+              colors: <Color>[
+                FaroColors.onPurple.withValues(alpha: 0.28),
+                FaroColors.onPurple.withValues(alpha: 0),
               ],
             ),
           ),
@@ -243,4 +281,144 @@ class _SalomonShellState extends State<SalomonShell> {
   }
 }
 
+class _FaroDockItem extends StatefulWidget {
+  const _FaroDockItem({
+    required this.destination,
+    required this.isActive,
+    required this.reduceMotion,
+    required this.onTap,
+  });
 
+  final _ShellDestination destination;
+  final bool isActive;
+  final bool reduceMotion;
+  final VoidCallback onTap;
+
+  @override
+  State<_FaroDockItem> createState() => _FaroDockItemState();
+}
+
+class _FaroDockItemState extends State<_FaroDockItem> {
+  bool _pressed = false;
+  bool _focused = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value || !mounted) return;
+    setState(() => _pressed = value);
+  }
+
+  void _setFocused(bool value) {
+    if (_focused == value || !mounted) return;
+    setState(() => _focused = value);
+  }
+
+  void _activate() {
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isActive = widget.isActive;
+    final Color iconColor = isActive
+        ? FaroColors.onPurple
+        : FaroColors.onPurple.withValues(alpha: 0.62);
+    final double scale =
+        (!widget.reduceMotion && _pressed) ? 0.96 : 1.0;
+    final Duration pressDuration =
+        widget.reduceMotion ? Duration.zero : FaroMotion.press;
+    final Duration focusDuration =
+        widget.reduceMotion ? Duration.zero : FaroMotion.state;
+
+    return Semantics(
+      label: widget.destination.label,
+      button: true,
+      selected: isActive,
+      excludeSemantics: true,
+      onTap: _activate,
+      child: FocusableActionDetector(
+        enabled: true,
+        mouseCursor: SystemMouseCursors.click,
+        onFocusChange: _setFocused,
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (ActivateIntent intent) {
+              _activate();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          onTap: _activate,
+          child: AnimatedScale(
+            scale: scale,
+            duration: pressDuration,
+            curve: FaroMotion.ease,
+            child: SizedBox(
+              height: 48,
+              width: double.infinity,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: focusDuration,
+                  curve: FaroMotion.ease,
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: _focused
+                        ? Border.all(
+                            color: FaroColors.onPurple,
+                            width: 2,
+                          )
+                        : null,
+                  ),
+                  child: Icon(
+                    widget.destination.icon,
+                    size: 21,
+                    color: iconColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+List<double> _saturationMatrix(double saturation) {
+  const double lumR = 0.2126;
+  const double lumG = 0.7152;
+  const double lumB = 0.0722;
+  final double inv = 1 - saturation;
+  return <double>[
+    lumR * inv + saturation,
+    lumG * inv,
+    lumB * inv,
+    0,
+    0,
+    lumR * inv,
+    lumG * inv + saturation,
+    lumB * inv,
+    0,
+    0,
+    lumR * inv,
+    lumG * inv,
+    lumB * inv + saturation,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+}
