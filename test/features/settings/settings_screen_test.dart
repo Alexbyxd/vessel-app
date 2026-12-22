@@ -1,14 +1,37 @@
 import 'dart:io';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/native.dart';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
+import 'package:vessel_app/features/settings/models/settings_state.dart';
 import 'package:vessel_app/features/settings/services/backup_service.dart';
 import 'package:vessel_app/features/settings/services/preferences_service.dart';
 import 'package:vessel_app/features/settings/view/settings_screen.dart';
+import 'package:vessel_app/features/settings/viewmodel/settings_vm.dart';
+import 'package:vessel_app/shared/ui/app_alert.dart';
+import 'package:vessel_app/shared/ui/app_button.dart';
+import 'package:vessel_app/shared/ui/app_sheet.dart';
+import 'package:vessel_app/shared/ui/glass_surface.dart';
+import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
+
+import '../../helpers/pump_app.dart';
+
+class _StateSettingsVm extends SettingsVm {
+  _StateSettingsVm(this._state);
+
+  final SettingsState _state;
+
+  @override
+  SettingsState build() => _state;
+
+  @override
+  Future<void> loadSettings() async {}
+}
 
 void main() {
   group('SettingsScreen Widget Tests', () {
@@ -36,9 +59,22 @@ void main() {
       }
     });
 
-    testWidgets('Renders all 3 sections and user data properly', (tester) async {
-      await tester.pumpWidget(
+    Future<void> pumpSettings(
+      WidgetTester tester, {
+      bool disableAnimations = false,
+      SettingsState? state,
+      bool settle = true,
+    }) async {
+      final effectiveState = state ??
+          SettingsState(
+            userProfile: await db.userProfileDao.getUserProfile(),
+            dbSizeBytes: 2048,
+            isLoading: false,
+          );
+      await pumpSamApp(
+        tester,
         ProviderScope(
+          key: UniqueKey(),
           overrides: [
             dbProvider.overrideWithValue(db),
             preferencesServiceProvider.overrideWithValue(
@@ -47,36 +83,196 @@ void main() {
             backupServiceProvider.overrideWithValue(
               BackupService(documentsDirectoryProvider: () async => tempDir),
             ),
+            settingsVmProvider.overrideWith(
+              () => _StateSettingsVm(effectiveState),
+            ),
           ],
-          child: const shadcn.ShadcnApp(
-            home: SettingsScreen(),
-          ),
+          child: const SettingsScreen(),
+        ),
+        disableAnimations: disableAnimations,
+      );
+      await tester.pump();
+      if (settle) {
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+    }
+
+    testWidgets('renders glass header, profile and all sections with user data',
+        (tester) async {
+      await pumpSettings(tester);
+
+      // Glass floating header.
+      expect(find.byKey(const ValueKey('settings_glass_header')), findsOneWidget);
+      expect(find.byType(GlassSurface), findsOneWidget);
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('Configuración y gestión de bitácora.'), findsOneWidget);
+
+      // Profile card data.
+      expect(find.text('Capitán Barbosa'), findsOneWidget);
+      expect(
+        find.text('50 años • Cumpleaños: 10/04/1975'),
+        findsOneWidget,
+      );
+
+      // Finanzas section.
+      expect(find.text('Finanzas'), findsOneWidget);
+      expect(find.text('Límite mensual (Paz Mental)'), findsOneWidget);
+      expect(find.text('Guardar'), findsOneWidget);
+      expect(find.text('Sin límite'), findsOneWidget);
+      expect(find.text('Símbolo de moneda'), findsOneWidget);
+      expect(find.text('Bs.'), findsWidgets);
+      expect(find.text('\$'), findsOneWidget);
+
+      // Datos y respaldo section.
+      expect(find.text('Datos y respaldo'), findsOneWidget);
+      expect(find.text('Exportar copia de seguridad'), findsOneWidget);
+      expect(find.text('Exportar transacciones (CSV)'), findsOneWidget);
+      expect(find.text('Restaurar copia de seguridad'), findsOneWidget);
+      expect(find.text('Tamaño en disco (SQLite)'), findsOneWidget);
+      expect(find.text('100% Local-First'), findsOneWidget);
+
+      // Danger zone and about section.
+      final danger = tester.widget<Container>(
+        find.byKey(const ValueKey('settings_danger_zone')),
+      );
+      expect(
+        (danger.decoration! as BoxDecoration).color,
+        AppColors.errorContainer,
+      );
+      expect(find.text('Zona de peligro'), findsOneWidget);
+      expect(find.text('Restablecer de Fábrica'), findsOneWidget);
+      expect(find.text('Acerca de la Bitácora'), findsOneWidget);
+      expect(find.text('v1.0.0'), findsOneWidget);
+    });
+
+    testWidgets('shows budget validation error in a shaking AppAlert',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpSettings(tester);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      expect(find.byType(AppAlert), findsOneWidget);
+      expect(
+        find.text('Ingresá un monto de presupuesto válido.'),
+        findsOneWidget,
+      );
+
+      final node = tester.getSemantics(find.byKey(AppAlert.semanticsKey));
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+
+      final shake = tester.widget<Transform>(
+        find.byKey(const ValueKey('settings_budget_error_shake')),
+      );
+      expect(shake.transform.getTranslation().x, isNot(0));
+
+      await tester.pumpAndSettle();
+      final settled = tester.widget<Transform>(
+        find.byKey(const ValueKey('settings_budget_error_shake')),
+      );
+      expect(settled.transform.getTranslation().x, 0);
+      handle.dispose();
+    });
+
+    testWidgets('Sin límite action clears the budget input',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpSettings(tester);
+
+      final field = find.byType(TextField).first;
+      await tester.enterText(field, '500');
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller?.text, '500');
+
+      expect(find.bySemanticsLabel('Dejar el límite mensual sin límite'),
+          findsOneWidget);
+      await tester.tap(find.text('Sin límite'));
+      await tester.pump();
+
+      expect(tester.widget<TextField>(field).controller?.text, isEmpty);
+      expect(find.byType(AppAlert), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('db size row shows a ShimmerSkeleton while loading',
+        (tester) async {
+      await pumpSettings(
+        tester,
+        disableAnimations: true,
+        state: const SettingsState(isLoading: true, dbSizeBytes: 0),
+      );
+
+      expect(find.text('Tamaño en disco (SQLite)'), findsOneWidget);
+      expect(find.byType(ShimmerSkeleton), findsOneWidget);
+      expect(find.text('Calculando…'), findsOneWidget);
+    });
+
+    testWidgets('db size row shows the formatted size once loaded',
+        (tester) async {
+      await pumpSettings(
+        tester,
+        disableAnimations: true,
+        state: SettingsState(
+          userProfile: await db.userProfileDao.getUserProfile(),
+          isLoading: false,
+          dbSizeBytes: 2048,
         ),
       );
 
+      expect(find.byType(ShimmerSkeleton), findsNothing);
+      expect(find.text('2.0 KB'), findsOneWidget);
+    });
+
+    testWidgets('danger zone opens an AppSheet confirmation and cancels safely',
+        (tester) async {
+      await pumpSettings(tester);
+
+      await tester.ensureVisible(find.text('Restablecer de Fábrica'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restablecer de Fábrica'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppSheet.sheetKey), findsOneWidget);
+      expect(find.text('¿Restablecer de Fábrica?'), findsOneWidget);
+      expect(find.textContaining('irreversible'), findsOneWidget);
+
+      final dangerButton = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Sí, borrar todo'),
+      );
+      expect(dangerButton.variant, AppButtonVariant.danger);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('¿Restablecer de Fábrica?'), findsNothing);
+      expect(find.text('Capitán Barbosa'), findsOneWidget);
+    });
+
+    testWidgets('reduced motion renders the final state immediately',
+        (tester) async {
+      await pumpSettings(tester, disableAnimations: true, settle: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('Finanzas'), findsOneWidget);
+      expect(find.text('Datos y respaldo'), findsOneWidget);
+      expect(find.text('Zona de peligro'), findsOneWidget);
+
+      final fade = tester.widget<FadeTransition>(
+        find.byKey(const ValueKey('settings_section_fade_0')),
+      );
+      expect(fade.opacity.value, 1.0);
+
+      await tester.tap(find.text('Guardar'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
 
-      // Verify Header
-      expect(find.text('Ajustes del Faro'), findsOneWidget);
-      expect(find.text('Configuración y\nGestión de Bitácora.'), findsOneWidget);
-
-      // Verify Section 1: Perfil y Preferencias
-      expect(find.text('Perfil y Preferencias'), findsOneWidget);
-      expect(find.text('PRESUPUESTO MENSUAL (PAZ MENTAL)'), findsOneWidget);
-      expect(find.text('SÍMBOLO DE MONEDA'), findsOneWidget);
-
-      // Verify Section 2: Gestión de Datos
-      expect(find.text('Gestión de Datos'), findsOneWidget);
-      expect(find.text('Exportar Copia de Seguridad'), findsOneWidget);
-      expect(find.text('Exportar Transacciones (CSV)'), findsOneWidget);
-      expect(find.text('Restaurar Copia de Seguridad'), findsOneWidget);
-      expect(find.text('ZONA DE PELIGRO'), findsOneWidget);
-
-      // Verify Section 3: Acerca de la Bitácora
-      expect(find.text('Acerca de la Bitácora'), findsOneWidget);
-      expect(find.text('v1.0.0'), findsOneWidget);
-      expect(find.text('100% Local-First'), findsOneWidget);
+      expect(find.byType(AppAlert), findsOneWidget);
+      final shake = tester.widget<Transform>(
+        find.byKey(const ValueKey('settings_budget_error_shake')),
+      );
+      expect(shake.transform.getTranslation().x, 0);
     });
   });
 }
