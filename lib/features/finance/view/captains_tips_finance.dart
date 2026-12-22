@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ming_cute_icons/ming_cute_icons.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 const Map<String, List<String>> _tips = {
   'dashboard-positive-net': [
@@ -97,7 +97,7 @@ String getFinancialTip(String situation, DateTime date) {
   return list[index];
 }
 
-/// Reusable luxury card component to display captain nautical financial tips.
+/// Reusable Faro card to display captain nautical financial tips.
 class CaptainTipLuxuryCard extends StatelessWidget {
   final String? situation;
   final String? customTip;
@@ -121,7 +121,9 @@ class CaptainTipLuxuryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tipText = customTip ??
-        (situation != null ? getFinancialTip(situation!, date ?? DateTime.now()) : '');
+        (situation != null
+            ? getFinancialTip(situation!, date ?? DateTime.now())
+            : '');
 
     if (tipText.isEmpty) {
       return const SizedBox.shrink();
@@ -129,64 +131,54 @@ class CaptainTipLuxuryCard extends StatelessWidget {
 
     return Container(
       margin: margin ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: padding ?? const EdgeInsets.all(16),
+      padding: padding ?? const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8F0),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFF0E9D3),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2A6767).withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: FaroColors.ink,
+        borderRadius: BorderRadius.circular(FaroRadii.xl),
+        boxShadow: FaroShadows.card,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
-              color: const Color(0xFF2A6767).withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+              color: FaroColors.spark.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(FaroRadii.sm),
             ),
             child: Icon(
-              icon ?? MingCuteIcons.mgc_compass_3_line,
-              color: const Color(0xFF2A6767),
-              size: 22,
+              icon ?? Icons.explore_rounded,
+              color: FaroColors.spark,
+              size: 18,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: [
-                if (title != null && title!.isNotEmpty) ...[
+              children: <Widget>[
+                if (title != null && title!.isNotEmpty) ...<Widget>[
                   Text(
-                    title!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2A6767),
-                      fontFamily: 'Plus Jakarta Sans',
+                    title!.toUpperCase(),
+                    style: FaroText.microLabel.copyWith(
+                      fontSize: 9,
+                      height: 12 / 9,
+                      letterSpacing: 1.2,
+                      color: FaroColors.paper.withValues(alpha: 0.78),
                     ),
                   ),
                   const SizedBox(height: 4),
                 ],
                 Text(
                   '“$tipText”',
-                  style: const TextStyle(
-                    fontSize: 13,
+                  style: FaroText.bodyMd.copyWith(
+                    fontSize: 11,
+                    height: 1.4,
                     fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF544245),
-                    height: 1.45,
-                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: FontWeight.w700,
+                    color: FaroColors.paper.withValues(alpha: 0.88),
                   ),
                 ),
               ],
