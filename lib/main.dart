@@ -1,14 +1,16 @@
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/material.dart' as material;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:alarm/alarm.dart' as alarm_pkg;
 import 'package:vessel_app/app/router.dart';
 import 'package:vessel_app/app/theme.dart';
+import 'package:vessel_app/shared/ui/app_system_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() async {
-  material.WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
+  await configureEdgeToEdge();
   // Alarm plugin only supports Android/iOS. On Linux/Windows/macOS/Web
   // skipping init lets the app reach the first frame (Linux shows the
   // window only after the first frame).
@@ -34,10 +36,10 @@ class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(material.BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
 
-    return ShadcnApp.router(
+    return MaterialApp.router(
       title: 'Vessel',
       routerConfig: router,
       localizationsDelegates: const [
@@ -49,15 +51,10 @@ class MyApp extends ConsumerWidget {
         Locale('es', 'ES'),
       ],
       locale: const Locale('es', 'ES'),
-      theme: ThemeData(
-        colorScheme: AppTheme.shadcnLight,
-        radius: 0.7,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: AppTheme.shadcnDark,
-        radius: 0.7,
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
+      debugShowCheckedModeBanner: false,
     );
   }
 }
