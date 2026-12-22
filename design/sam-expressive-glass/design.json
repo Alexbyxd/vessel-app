@@ -1,0 +1,98 @@
+{
+  "title": "Sam · Rediseño total — Material 3 Expressive + Liquid Glass",
+  "brief": "Rediseño completo de todas las pantallas de Sam (Inicio, Finanzas, Enfoque, Diario, Agenda, Ajustes, Onboarding, Splash) en la dirección 'Cromo pastel' (M3 Expressive + Liquid Glass híbrido único), sobre los tokens de color de app/DESIGN.md y con el repertorio de animación completo: FadeThrough, SharedAxis, ContainerTransform, ButtonScale, LikeBounce, ErrorShake, StaggeredList, FadeInUp, ShimmerSkeleton, CustomLoader, SwipeCard, ParallaxHeader.",
+  "feature": "odd/tasks/expressive-glass-redesign.md",
+  "artboards": [
+    {
+      "file": "01-inicio.html",
+      "title": "01 · Inicio",
+      "tradeoff": "Hero tonal con gauge + fila de acciones rápidas + resumen y movimientos recomponen la jerarquía del Inicio: más acción a un toque, a costa de una pantalla más alta y con más superficies.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "02-finanzas.html",
+      "title": "02 · Finanzas",
+      "tradeoff": "Saldos efectivo/tarjeta como dos bloques grandes, categorías y movimientos con método legible (Efectivo/Tarjeta): claridad sobre densidad, con metas de ahorro empujadas a una hoja.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "03-enfoque.html",
+      "title": "03 · Enfoque",
+      "tradeoff": "El bloque de concentración manda con cifra gigante y franja de avatar en lugar de tarjetas de métricas: foco total en el temporizador, pero las estadísticas históricas quedan en segundo plano.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "04-diario.html",
+      "title": "04 · Diario",
+      "tradeoff": "Selector de ánimo como chips grandes con LikeBounce y la entrada de hoy como superficie dominante: escribís más rápido, aunque el historial se comprime a filas compactas.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "05-agenda.html",
+      "title": "05 · Agenda",
+      "tradeoff": "Franja semanal fija y lista del día con hora/lugar/color: la más escaneable en mobile, con la contra de que las vistas de mes completo quedan fuera de la pantalla.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "06-ajustes.html",
+      "title": "06 · Ajustes",
+      "tradeoff": "Ajustes agrupados por tono (finanzas, apariencia, datos) con la acción destructiva aislada en error-container: seguro de tocar, un poco más largo de recorrer.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-onboarding.html",
+      "title": "07 · Onboarding",
+      "tradeoff": "Un paso por pantalla con progreso visible y Saltar siempre disponible: menos deserción, más taps para llegar al final.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-splash.html",
+      "title": "08 · Splash",
+      "tradeoff": "Identidad 'Vessel / faro' con CustomLoader propio: marca presente desde el primer frame, sin progreso numérico real.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-transiciones.html",
+      "title": "09 · Transiciones de página",
+      "tradeoff": "FadeThrough, SharedAxis (X e Y) y ContainerTransform con replay manual: cubre el repertorio Material 3 Expressive, con 480ms de transformación que pide hardware decente.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-microinteracciones.html",
+      "title": "10 · Micro-interacciones",
+      "tradeoff": "ButtonScale, LikeBounce y ErrorShake demos reproducibles: feedback táctil claro, sin sonido ni háptica que no se pueden mostrar en HTML.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "11-motion-listas.html",
+      "title": "11 · Entrada de listas",
+      "tradeoff": "StaggeredList (60ms por ítem) y FadeInUp sobre movimientos reales: la lista se siente viva, pero el retardo acumulado penaliza listas muy largas.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "12-motion-carga.html",
+      "title": "12 · Estados de carga",
+      "tradeoff": "ShimmerSkeleton con la forma real del Inicio y CustomLoader del faro: la espera no salta de layout; el shimmer continuo consume GPU en pantallas de bajo gama.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "13-motion-gestos.html",
+      "title": "13 · Gestos",
+      "tradeoff": "SwipeCard con umbral de apertura y ParallaxHeader con scroll interno, ambos con acciones de teclado equivalentes: gesto cómodo sin quedar solo en gesto.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

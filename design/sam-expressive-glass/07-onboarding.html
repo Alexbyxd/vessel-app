@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>07 · Onboarding — Sam</title>
+<!-- Paleta: tokens de app/DESIGN.md (Soft Tock). Dirección 02 · Cromo pastel. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --surface:#fcf9f8; --s-low:#f6f3f2; --s-lowest:#ffffff; --s-cont:#f0eded; --s-high:#eae7e7; --s-highest:#e5e2e1;
+    --on:#1c1b1b; --on-var:#544245; --inv:#313030; --inv-on:#f3f0ef;
+    --outline:#877275; --outline-v:#dac0c4;
+    --primary:#9c3f59; --on-primary:#ffffff; --primary-c:#ff8eaa; --on-primary-c:#79233e;
+    --primary-f:#ffd9df; --primary-fd:#ffb1c2; --on-primary-f:#3f0018;
+    --secondary:#536164; --on-secondary:#ffffff; --secondary-c:#d6e5e9; --on-secondary-v:#3c494d;
+    --tertiary:#2a6767; --on-tertiary:#ffffff; --tertiary-c:#7fbbba; --tertiary-f:#b1eeed; --tertiary-fd:#95d1d1; --on-tertiary-c:#004c4c;
+    --error:#ba1a1a; --on-error:#ffffff; --error-c:#ffdad6; --on-error-c:#93000a;
+    --r-md:12px; --r-lg:16px; --r-xl:24px; --r-tile:26px; --r-card:30px;
+    --shadow: 0 18px 34px -22px rgba(156,63,89,.34), 0 2px 8px -4px rgba(28,27,27,.10);
+    --press: 140ms cubic-bezier(.2,0,0,1);
+    --state: 180ms cubic-bezier(.2,0,0,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--surface); color:var(--on);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    background:
+      radial-gradient(280px 240px at 100% 0%, rgba(255,217,223,.95), transparent 72%),
+      radial-gradient(260px 230px at 0% 6%, rgba(214,229,233,.92), transparent 72%),
+      radial-gradient(320px 300px at 90% 90%, rgba(177,238,237,.60), transparent 74%),
+      radial-gradient(320px 280px at 4% 94%, rgba(255,177,194,.55), transparent 72%),
+      var(--surface);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .ic-sm{width:15px;height:15px;stroke-width:2.1}
+  :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+  /* ---------- fila de marca ---------- */
+  .brandrow{position:relative;z-index:2;display:flex;align-items:center;gap:9px;padding:12px 16px 0;height:52px}
+  .seal{
+    width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--on-primary-c);
+    background:linear-gradient(150deg, var(--primary-f), var(--primary-fd) 80%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.85), 0 10px 20px -14px rgba(156,63,89,.55);
+  }
+  .seal .ic{width:19px;height:19px;stroke-width:1.9}
+  .brandrow .word{font-size:17px;font-weight:840;letter-spacing:-.03em}
+  .skip{
+    margin-left:auto; height:34px; padding:0 14px; cursor:pointer; font-family:inherit;
+    font-size:12.5px; font-weight:750; color:var(--on-var); background:rgba(255,255,255,.72);
+    border:1px solid rgba(255,255,255,.92); border-radius:999px;
+    box-shadow:0 10px 20px -16px rgba(28,27,27,.5);
+    transition:transform var(--press), background var(--state), color var(--state);
+  }
+  .skip:active{transform:scale(.96)}
+
+  /* ---------- titular ---------- */
+  .intro{position:relative;z-index:2;padding:16px 16px 0}
+  .stepchip{
+    display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;
+    font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--on-primary-c); background:rgba(156,63,89,.09); border:1px solid rgba(156,63,89,.20);
+  }
+  .stepchip .ic{width:13px;height:13px;stroke-width:2.2}
+  .intro h1{margin:11px 0 0;font-size:31px;line-height:1.04;font-weight:850;letter-spacing:-.035em}
+  .intro p{margin:7px 0 0;font-size:13px;line-height:1.35;font-weight:500;color:var(--on-var)}
+
+  /* ---------- progreso de pasos ---------- */
+  .progress{
+    position:relative;z-index:2;margin:16px 16px 0;padding:11px 14px 10px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+    background:var(--s-low); border:1px solid rgba(255,255,255,.9);
+    border-radius:var(--r-xl); box-shadow:var(--shadow);
+  }
+  .progress::before{
+    content:"";position:absolute;left:calc(14px + 16.666%);right:calc(14px + 16.666%);top:26px;
+    height:2px;background:var(--outline-v);border-radius:2px;
+  }
+  .progress::after{
+    content:"";position:absolute;left:calc(14px + 16.666%);width:calc(16.666%);top:26px;
+    height:2px;background:var(--primary);border-radius:2px;
+  }
+  .step{position:relative;display:grid;justify-items:center;gap:4px}
+  .step .node{
+    width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:var(--s-lowest); border:1.5px solid var(--outline-v); color:var(--outline);
+  }
+  .step .node .ic{width:15px;height:15px}
+  .step.done .node{background:var(--tertiary-f);border-color:var(--tertiary);color:var(--on-tertiary-c)}
+  .step.now .node{background:var(--primary);border-color:var(--primary);color:var(--on-primary);box-shadow:0 0 0 4px rgba(156,63,89,.14);animation:ringPulse 2.4s ease-in-out infinite}
+  .step span{font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--outline)}
+  .step.done span{color:var(--on-tertiary-c);font-weight:750}
+  .step.now span{color:var(--primary);font-weight:800}
+  @keyframes ringPulse{0%,100%{box-shadow:0 0 0 4px rgba(156,63,89,.14)}50%{box-shadow:0 0 0 8px rgba(156,63,89,.04)}}
+
+  /* ---------- paso actual ---------- */
+  .stage{position:relative;z-index:2;margin:16px 16px 0}
+  .card{
+    background:var(--s-lowest); border:1px solid rgba(255,255,255,.9);
+    border-radius:var(--r-card); box-shadow:var(--shadow); padding:15px;
+  }
+  .card-head{display:flex;align-items:flex-start;gap:10px}
+  .hic{width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--on-primary-c);background:var(--primary-f)}
+  .hic .ic{width:19px;height:19px}
+  .card-head h2{margin:0;font-size:16px;line-height:1.15;font-weight:840;letter-spacing:-.025em}
+  .card-head p{margin:2px 0 0;font-size:11.5px;line-height:1.3;font-weight:500;color:var(--on-var)}
+
+  .bal{
+    display:grid;gap:8px;margin-top:8px;padding:9px 10px;
+    background:var(--s-low); border:1px solid rgba(28,27,27,.05); border-radius:18px;
+  }
+  .bal-top{display:flex;align-items:center;gap:9px}
+  .bic{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center}
+  .bic .ic{width:17px;height:17px}
+  .b-ter{color:var(--on-tertiary-c);background:var(--tertiary-f)}
+  .b-pri{color:var(--on-primary-c);background:var(--primary-f)}
+  .bal-top .txt{margin-right:auto;min-width:0}
+  .bal-top b{display:block;font-size:13px;line-height:1.15;font-weight:800;letter-spacing:-.015em}
+  .bal-top small{display:block;font-size:10.5px;line-height:13px;font-weight:500;color:var(--on-var)}
+  .curchip{
+    flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:8px;
+    font-size:10.5px;font-weight:800;letter-spacing:.02em;
+  }
+  .curchip.ter{color:var(--on-tertiary-c);background:var(--tertiary-f)}
+  .curchip.pri{color:var(--on-primary-c);background:var(--primary-f)}
+  .field{
+    display:flex;align-items:center;height:38px;padding:0 12px;border-radius:12px;
+    background:var(--s-lowest); border:1px solid var(--outline-v);
+  }
+  .field:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(156,63,89,.14)}
+  .field input{
+    width:100%; border:0; background:transparent; outline:none; text-align:right;
+    font-family:inherit; font-size:16px; font-weight:800; letter-spacing:-.02em;
+    color:var(--on); font-variant-numeric:tabular-nums;
+  }
+
+  .hint{
+    display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:8px 10px;
+    background:var(--s-cont); border-radius:var(--r-md);
+  }
+  .hint .ic{color:var(--tertiary);margin-top:1px}
+  .hint p{margin:0;font-size:10.5px;line-height:14px;font-weight:500;color:var(--on-var)}
+
+  .micro{
+    display:block;margin:10px 0 6px;font-size:10px;line-height:14px;font-weight:800;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--on-var);
+  }
+  .cats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .cats li{
+    display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;
+    font-size:11px;font-weight:750;color:var(--on-secondary-v);background:var(--secondary-c);
+  }
+  .cats li.inc{color:var(--on-tertiary-c);background:var(--tertiary-f)}
+  .cats li i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+
+  /* ---------- panel secundario: paso siguiente ---------- */
+  .preview{
+    margin-top:10px; padding:13px; border-radius:var(--r-tile);
+    background:linear-gradient(150deg, var(--primary-f) 0%, var(--primary-fd) 56%, var(--secondary-c) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), var(--shadow);
+    position:relative; overflow:hidden;
+  }
+  .preview::before{
+    content:"";position:absolute;inset:-40% -10% auto -10%;height:76%;pointer-events:none;
+    background:radial-gradient(58% 100% at 26% 0%, rgba(255,255,255,.85), transparent 72%);
+  }
+  .pv-head{position:relative;display:flex;align-items:center;gap:8px}
+  .pv-head .micro{margin:0;color:var(--on-primary-c)}
+  .pv-chip{
+    margin-left:auto;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+    font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--on-primary);background:var(--primary);
+  }
+  .pv-rows{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}
+  .pv-rows div{display:grid;gap:1px}
+  .pv-rows small{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--on-primary-c)}
+  .pv-rows b{font-size:12.5px;font-weight:800;letter-spacing:-.015em;color:var(--on-primary-f)}
+  .pv-total{grid-column:1 / -1;display:flex;align-items:baseline;gap:8px}
+  .pv-total b{font-size:19px;font-weight:850;letter-spacing:-.03em;color:var(--on-primary-f)}
+
+  /* ---------- acciones ---------- */
+  .actions{
+    position:absolute;z-index:3;left:16px;right:16px;bottom:28px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;
+    font-family:inherit;font-weight:800;border-radius:var(--r-lg);border:0;
+    transition:transform var(--press), background var(--state), box-shadow var(--state);
+  }
+  .btn:active{transform:scale(.96)}
+  .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .btn.ghost{
+    height:52px;padding:0 18px;font-size:13.5px;color:var(--on-var);
+    background:rgba(255,255,255,.72); border:1px solid var(--outline-v);
+  }
+  .btn.primary{
+    flex:1; height:52px; padding:0 20px; font-size:14.5px; letter-spacing:-.01em;
+    color:var(--on-primary); background:var(--primary);
+    box-shadow:0 16px 26px -16px rgba(156,63,89,.95);
+  }
+  .btn.pressed{transform:scale(.96)}
+
+  /* FadeInUp: estado base visible; el JS reproduce la entrada en bucle */
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .rise.play{animation:fadeInUp .46s cubic-bezier(.2,0,0,1) both}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.4v11"/><path d="M11 4.6 5.8 14.4H11z"/><path d="M13 9.6l4.4 4.8H13z"/><path d="M4.4 17.2h15.2l-2 3.4H6.4z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.4"/><path d="M5.4 19.4c1-3.2 3.5-5 6.6-5s5.6 1.8 6.6 5"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 8.4v7.2M14.2 10.2c-.5-.8-1.4-1.1-2.3-1.1-1.3 0-2.2.7-2.2 1.7 0 2.4 4.6 1.2 4.6 3.6 0 1-1 1.8-2.4 1.8-1.1 0-2-.4-2.5-1.2"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.6" y="6" width="16.8" height="12" rx="2.8"/><path d="M3.6 10.4h16.8M7 14.6h3.4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.4 4.4v15.2"/><path d="M6.4 5.6h10.4l-1.8 3.6 1.8 3.6H6.4z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 5.4 6.2v5.4c0 3.6 2.6 6.6 6.6 8.2 4-1.6 6.6-4.6 6.6-8.2V6.2z"/><path d="M9.2 12.2 11.4 14.4 15 10"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h13.4"/><path d="M13 6.6 18.4 12 13 17.4"/></symbol>
+  <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5.6"/><path d="M11 6.6 5.6 12 11 17.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="brandrow rise">
+    <span class="seal" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+    <span class="word">Vessel</span>
+    <button class="skip" type="button" aria-label="Saltar el registro e ir directo a Inicio">Saltar</button>
+  </header>
+
+  <div class="intro rise">
+    <span class="stepchip"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg>Paso 2 de 3 · Tesorería</span>
+    <h1>Tesorería Inicial</h1>
+    <p>Ingresá tus saldos iniciales para calibrar la tesorería.</p>
+  </div>
+
+  <nav class="progress rise" aria-label="Progreso del registro">
+    <div class="step done" aria-current="false">
+      <span class="node"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+      <span>Perfil</span>
+    </div>
+    <div class="step now" aria-current="step">
+      <span class="node"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>
+      <span>Tesorería</span>
+    </div>
+    <div class="step">
+      <span class="node"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></span>
+      <span>Bitácora</span>
+    </div>
+  </nav>
+
+  <main class="stage">
+    <section class="card rise" aria-labelledby="h-fondos">
+      <div class="card-head">
+        <span class="hic" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span>
+        <div>
+          <h2 id="h-fondos">Fondos de Apertura</h2>
+          <p>Definí los saldos iniciales de tesorería para tus registros diarios.</p>
+        </div>
+      </div>
+
+      <div class="bal">
+        <div class="bal-top">
+          <span class="bic b-ter" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+          <span class="txt"><b>Efectivo en Mano</b><small>Billetes y monedas físicas</small></span>
+          <span class="curchip ter" aria-hidden="true">Bs.</span>
+        </div>
+        <label class="field">
+          <input type="text" inputmode="decimal" value="1.240,00" aria-label="Efectivo en mano en bolívares" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="bal">
+        <div class="bal-top">
+          <span class="bic b-pri" aria-hidden="true"><svg class="ic"><use href="#i-card"/></svg></span>
+          <span class="txt"><b>Cuentas y Tarjetas</b><small>Bancos, débito y billeteras</small></span>
+          <span class="curchip pri" aria-hidden="true">Bs.</span>
+        </div>
+        <label class="field">
+          <input type="text" inputmode="decimal" value="3.860,50" aria-label="Cuentas y tarjetas en bolívares" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="hint">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-shield"/></svg>
+        <p>Podrás actualizar tus saldos y registrar movimientos en cualquier momento desde la Bitácora.</p>
+      </div>
+
+      <span class="micro" id="lbl-cats">Se crean tus categorías base</span>
+      <ul class="cats" aria-labelledby="lbl-cats">
+        <li><i aria-hidden="true"></i>Comida</li>
+        <li><i aria-hidden="true"></i>Transporte</li>
+        <li><i aria-hidden="true"></i>Entretenimiento</li>
+        <li><i aria-hidden="true"></i>Servicios</li>
+        <li><i aria-hidden="true"></i>Salud</li>
+        <li class="inc"><i aria-hidden="true"></i>Salario</li>
+        <li class="inc"><i aria-hidden="true"></i>Freelance</li>
+      </ul>
+    </section>
+
+    <section class="preview rise" aria-labelledby="h-preview">
+      <div class="pv-head">
+        <span class="micro" id="h-preview">Vista previa · Paso 3 de 3</span>
+        <span class="pv-chip">LISTO</span>
+      </div>
+      <div class="pv-rows">
+        <div><small>Nombre</small><b>Alejandro Valdés</b></div>
+        <div><small>Edad</small><b>26 años</b></div>
+        <div class="pv-total"><small>Total inicial</small><b>Bs. 5.100,50</b></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="actions rise">
+    <button class="btn ghost" type="button"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-l"/></svg>Atrás</button>
+    <button class="btn primary press-demo" type="button">Continuar<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-r"/></svg></button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+
+  // FadeInUp en bucle: el estado base ya muestra el contenido (primer frame real).
+  var rises = Array.prototype.slice.call(document.querySelectorAll('.rise'));
+  function playRise() {
+    rises.forEach(function (el, i) {
+      el.classList.remove('play');
+      void el.offsetWidth;
+      el.style.animationDelay = (i * 60) + 'ms';
+      el.classList.add('play');
+    });
+  }
+  setTimeout(playRise, 2200);
+  setInterval(playRise, 6000);
+
+  // ButtonScale: pulsación periódica de demostración.
+  var demos = Array.prototype.slice.call(document.querySelectorAll('.press-demo'));
+  setInterval(function () {
+    demos.forEach(function (b) {
+      b.classList.add('pressed');
+      setTimeout(function () { b.classList.remove('pressed'); }, 160);
+    });
+  }, 3000);
+})();
+</script>
+</body>
+</html>

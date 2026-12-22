@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>08 · Splash — Vessel</title>
+<!-- Paleta: tokens de app/DESIGN.md (Soft Tock). Dirección 02 · Cromo pastel. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --surface:#fcf9f8; --s-low:#f6f3f2; --s-lowest:#ffffff; --s-cont:#f0eded; --s-high:#eae7e7; --s-highest:#e5e2e1;
+    --on:#1c1b1b; --on-var:#544245; --inv:#313030; --inv-on:#f3f0ef;
+    --outline:#877275; --outline-v:#dac0c4;
+    --primary:#9c3f59; --on-primary:#ffffff; --primary-c:#ff8eaa; --on-primary-c:#79233e;
+    --primary-f:#ffd9df; --primary-fd:#ffb1c2; --on-primary-f:#3f0018;
+    --secondary:#536164; --secondary-c:#d6e5e9; --on-secondary-v:#3c494d;
+    --tertiary:#2a6767; --on-tertiary:#ffffff; --tertiary-c:#7fbbba; --tertiary-f:#b1eeed; --tertiary-fd:#95d1d1; --on-tertiary-c:#004c4c;
+    --error:#ba1a1a; --on-error:#ffffff; --error-c:#ffdad6; --on-error-c:#93000a;
+    --shadow: 0 18px 34px -22px rgba(156,63,89,.34), 0 2px 8px -4px rgba(28,27,27,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--surface); color:var(--on);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    background:
+      radial-gradient(300px 260px at 100% 0%, rgba(255,217,223,.98), transparent 72%),
+      radial-gradient(260px 230px at 0% 6%, rgba(214,229,233,.92), transparent 72%),
+      radial-gradient(360px 300px at 50% 46%, rgba(255,255,255,.75), transparent 72%),
+      radial-gradient(340px 300px at 92% 88%, rgba(177,238,237,.62), transparent 74%),
+      radial-gradient(320px 280px at 4% 90%, rgba(255,177,194,.55), transparent 72%),
+      var(--surface);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- héroe ---------- */
+  .hero{
+    position:absolute; z-index:3; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding:0 24px 74px; text-align:center;
+  }
+
+  /* CustomLoader: anillo de arco dibujado + haz del faro */
+  .emblem{position:relative; width:232px; height:232px; flex:none; display:grid; place-items:center}
+  .ring{position:absolute; inset:0; width:232px; height:232px; transform:rotate(-90deg); animation:spinArc 2.6s linear infinite}
+  .ring .track{fill:none; stroke:rgba(28,27,27,.10); stroke-width:7; stroke-linecap:round}
+  .ring .arc{fill:none; stroke-width:8; stroke-linecap:round}
+  .ring-inner{position:absolute; inset:16px; width:200px; height:200px; animation:spinArc 22s linear infinite reverse}
+  .ring-inner circle{fill:none; stroke:var(--outline-v); stroke-width:1.5; stroke-dasharray:1.5 9; stroke-linecap:round}
+  @keyframes spinArc{to{transform:rotate(360deg)}}
+
+  .lamp{
+    position:relative; width:152px; height:152px; border-radius:48px; display:grid; place-items:center;
+    background:linear-gradient(152deg, var(--primary-f) 0%, var(--primary-fd) 54%, var(--secondary-c) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 26px 44px -26px rgba(156,63,89,.65);
+    overflow:hidden;
+  }
+  .lamp::before{
+    content:""; position:absolute; inset:-42% -12% auto -12%; height:76%; pointer-events:none;
+    background:radial-gradient(58% 100% at 28% 0%, rgba(255,255,255,.85), transparent 72%);
+  }
+  .lamp svg.lh{position:relative; width:118px; height:118px; overflow:visible}
+
+  .beam-pivot{position:absolute; left:50%; top:42%; width:0; height:0; pointer-events:none; z-index:2}
+  .beam{
+    position:absolute; left:26px; top:-42px; width:150px; height:84px; transform-origin:0 50%;
+    clip-path:polygon(0 50%, 100% 0, 100% 100%);
+    background:linear-gradient(90deg, rgba(255,255,255,.94), rgba(255,255,255,0) 92%);
+    animation:beamSweep 5.4s ease-in-out infinite;
+  }
+  @keyframes beamSweep{
+    0%,100%{transform:rotate(-17deg); opacity:.95}
+    50%{transform:rotate(17deg); opacity:.5}
+  }
+
+  /* CustomLoader: barra indeterminada */
+  .loader{margin-top:28px; display:grid; justify-items:center; gap:10px}
+  .loadbar{
+    position:relative; width:156px; height:4px; border-radius:999px;
+    background:var(--s-highest); overflow:hidden;
+  }
+  .loadbar i{
+    position:absolute; inset:0 auto 0 0; width:44%; border-radius:999px;
+    background:linear-gradient(90deg, var(--primary-fd), var(--primary));
+    animation:slideBar 1.8s cubic-bezier(.45,0,.55,1) infinite;
+  }
+  @keyframes slideBar{
+    0%{transform:translateX(0)}
+    50%{transform:translateX(128%)}
+    100%{transform:translateX(0)}
+  }
+  .loader span{font-size:12px; font-weight:650; letter-spacing:.01em; color:var(--on-var)}
+
+  /* ---------- marca ---------- */
+  .word{margin:24px 0 0; font-size:50px; line-height:1; font-weight:860; letter-spacing:-.045em; color:var(--on)}
+  .rule{margin:14px 0 0; width:184px; height:2px; border-radius:2px; background:linear-gradient(90deg, rgba(156,63,89,0), var(--primary-fd) 22%, var(--primary-c) 50%, var(--primary-fd) 78%, rgba(156,63,89,0))}
+  :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  header.brand{display:contents}
+  .eyebrow{margin:12px 0 0; font-size:10px; line-height:14px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--on-var)}
+  .tagline{margin:10px 0 0; max-width:320px; font-size:13.5px; line-height:19px; font-weight:550; color:var(--on-var)}
+
+  /* ---------- mar / pie ---------- */
+  .sea{position:absolute; z-index:1; left:0; bottom:0; width:860px; height:132px; pointer-events:none}
+  .sea .w1{fill:rgba(255,177,194,.62)}
+  .sea .w2{fill:rgba(149,209,209,.52)}
+  .sea .w3{fill:rgba(255,255,255,.72)}
+  .sea-wrap{position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none}
+  .sea-anim{position:absolute; left:0; bottom:0; width:860px; height:132px; animation:seaDrift 14s linear infinite}
+  .sea-anim.slow{animation:seaDrift 22s linear infinite reverse}
+  @keyframes seaDrift{to{transform:translateX(-430px)}}
+
+  .foot{position:absolute; z-index:4; left:0; right:0; bottom:28px; display:grid; justify-items:center; gap:10px; text-align:center}
+  .glass-pill{
+    display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 14px; border-radius:999px;
+    font-size:10.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--on);
+    border:1px solid rgba(255,255,255,.92);
+    background:linear-gradient(158deg, rgba(255,255,255,.72), rgba(255,255,255,.52));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 22px 40px -22px rgba(156,63,89,.55);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+  }
+  .glass-pill .ic{width:14px; height:14px; color:var(--on-tertiary-c); stroke-width:2.1}
+  .coords{margin:0; font-size:10.5px; font-weight:600; letter-spacing:.02em; color:var(--on-var)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .beam{opacity:.85; transform:rotate(-12deg)}
+    .loadbar i{transform:translateX(62%)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.4" y="10.4" width="13.2" height="9.4" rx="2.8"/><path d="M8.6 10.4V8.2a3.4 3.4 0 0 1 6.8 0v2.2"/></symbol>
+</svg>
+
+<div class="art">
+  <main class="hero">
+    <div class="emblem">
+      <svg class="ring" viewBox="0 0 232 232" aria-hidden="true">
+        <defs>
+          <linearGradient id="arcGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#9c3f59"/><stop offset="1" stop-color="#79233e"/>
+          </linearGradient>
+        </defs>
+        <circle class="track" cx="116" cy="116" r="108"/>
+        <circle class="arc" cx="116" cy="116" r="108" pathLength="100" stroke-dasharray="62 100" stroke="url(#arcGrad)"/>
+      </svg>
+      <svg class="ring-inner" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="98"/>
+      </svg>
+
+      <span class="lamp">
+        <svg class="lh" viewBox="0 0 96 96" role="img" aria-label="Faro encendido sobre su puerto">
+          <circle cx="48" cy="33" r="14" fill="#ffffff" opacity=".85"/>
+          <!-- roca y muelle -->
+          <path d="M20 82 Q34 73 48 76 Q63 79 76 83 L76 86 H20 Z" fill="#d6e5e9" stroke="#3c494d" stroke-width="2" stroke-linejoin="round"/>
+          <!-- torre -->
+          <path d="M41.6 43 L37.4 78 H58.6 L54.4 43 Z" fill="#ffd9df" stroke="#79233e" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M40.2 51.5 H55.8 M38.9 62 H57.1" stroke="#9c3f59" stroke-width="4.4" stroke-linecap="round"/>
+          <!-- puerta -->
+          <path d="M45.4 78 V70.4 a2.6 2.6 0 0 1 5.2 0 V78" fill="#79233e"/>
+          <!-- linterna -->
+          <rect x="42" y="28" width="12" height="15" rx="2.8" fill="#b1eeed" stroke="#004c4c" stroke-width="2.2"/>
+          <!-- corona -->
+          <path d="M39 28 L48 16.6 L57 28 Z" fill="#9c3f59" stroke="#3f0018" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M38.6 43 H57.4" stroke="#3f0018" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </span>
+
+      <div class="beam-pivot" aria-hidden="true"><div class="beam"></div></div>
+    </div>
+
+    <header class="brand">
+      <h1 class="word">Vessel</h1>
+      <div class="rule" aria-hidden="true"></div>
+      <p class="eyebrow">Bitácora &amp; control de navegación</p>
+      <p class="tagline">Tu tesorería, tu diario y tu agenda, en puerto seguro.</p>
+    </header>
+
+    <div class="loader">
+      <div class="loadbar" role="progressbar" aria-label="Cargando tu bitácora"><i></i></div>
+      <span>Preparando tu puerto…</span>
+    </div>
+  </main>
+
+  <div class="sea-wrap" aria-hidden="true">
+    <div class="sea-anim slow">
+      <svg class="sea" viewBox="0 0 860 132" preserveAspectRatio="none">
+        <path class="w2" d="M0 88 Q107.5 68 215 88 T430 88 T645 88 T860 88 V132 H0 Z"/>
+      </svg>
+    </div>
+    <div class="sea-anim">
+      <svg class="sea" viewBox="0 0 860 132" preserveAspectRatio="none">
+        <path class="w1" d="M0 64 Q53.75 44 107.5 64 T215 64 T322.5 64 T430 64 T537.5 64 T645 64 T752.5 64 T860 64 V132 H0 Z"/>
+      </svg>
+    </div>
+    <div class="sea-anim" style="animation-duration:18s;animation-direction:reverse">
+      <svg class="sea" viewBox="0 0 860 132" preserveAspectRatio="none">
+        <path class="w3" d="M0 102 Q53.75 90 107.5 102 T215 102 T322.5 102 T430 102 T537.5 102 T645 102 T752.5 102 T860 102 V132 H0 Z"/>
+      </svg>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span class="glass-pill"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>100% Local-First</span>
+    <p class="coords">Rumbo sereno · 34° 36′ S, 58° 22′ W</p>
+  </footer>
+</div>
+</body>
+</html>

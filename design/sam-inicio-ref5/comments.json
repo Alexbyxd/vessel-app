@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "4k3raclk",
+      "file": "01-inicio-ref5.html",
+      "selector": "body > div > section:nth-of-type(2)",
+      "excerpt": "Gastos de la semana Semana Mes 22 Lun 56 Mar 38 Mié 82 Jue 44 Vie",
+      "comment": "el grafico es muy simple,mejoralo",
+      "createdAt": "2026-12-21T19:07:56.672Z",
+      "status": "resolved",
+      "sentAt": "2026-12-21T19:08:26.820Z",
+      "resolvedAt": "2026-12-21T19:15:46.085Z",
+      "resolution": "Gráfico compuesto (total Bs. 371,00 + chip delta, barras píldora con guías, burbuja negra Bs. 82 en Jue, línea rosa con +12/−8, split Efectivo/Tarjeta); card de ánimo con carita menta y tira de 7 días; card de agenda con anillo 50% y checklist."
+    },
+    {
+      "id": "v1yzjplv",
+      "file": "01-inicio-ref5.html",
+      "selector": "body > div > section:nth-of-type(3) > div:nth-of-type(1)",
+      "excerpt": "Estado de ánimo Calmado Estable",
+      "comment": "igual muy comun mejoralo",
+      "createdAt": "2026-12-21T19:08:12.404Z",
+      "status": "resolved",
+      "sentAt": "2026-12-21T19:08:26.820Z",
+      "resolvedAt": "2026-12-21T19:15:46.085Z",
+      "resolution": "Gráfico compuesto (total Bs. 371,00 + chip delta, barras píldora con guías, burbuja negra Bs. 82 en Jue, línea rosa con +12/−8, split Efectivo/Tarjeta); card de ánimo con carita menta y tira de 7 días; card de agenda con anillo 50% y checklist."
+    },
+    {
+      "id": "2sdvf0xo",
+      "file": "01-inicio-ref5.html",
+      "selector": "body > div > section:nth-of-type(3) > div:nth-of-type(2)",
+      "excerpt": "Actividades de hoy 2 de 4 completadas",
+      "comment": "mejoralo",
+      "createdAt": "2026-12-21T19:08:16.669Z",
+      "status": "resolved",
+      "sentAt": "2026-12-21T19:08:26.820Z",
+      "resolvedAt": "2026-12-21T19:15:46.085Z",
+      "resolution": "Gráfico compuesto (total Bs. 371,00 + chip delta, barras píldora con guías, burbuja negra Bs. 82 en Jue, línea rosa con +12/−8, split Efectivo/Tarjeta); card de ánimo con carita menta y tira de 7 días; card de agenda con anillo 50% y checklist."
+    },
+    {
+      "id": "2o93u94h",
+      "file": "01-inicio-ref5.html",
+      "selector": "body > div",
+      "excerpt": "Hola, Capitán 👋 Armonía: 78% · domingo, 20 de diciembre Tu puerto hoy EN TIEMPO REAL NIVEL DE ARMONÍA 78 % Tranquilo y calmo Faro de Paz Mental Gastos, enfoque y agenda en orden. Bs. 2.140,50 Gastos de hoy Bs. 125,00 Enfoque hoy 3 sesiones Gastos de la semana Semana Mes Bs. 371,00 +Bs. 32 vs. seman",
+      "comment": "agrega liquid glass y material 3 expressive",
+      "createdAt": "2026-12-21T19:31:03.326Z",
+      "status": "resolved",
+      "sentAt": "2026-12-21T19:31:05.405Z",
+      "resolvedAt": "2026-12-21T19:52:56.682Z",
+      "resolution": "Liquid Glass en capas flotantes (dock negro translucent blur 26/sat 170 con especular, FAB lavanda, campana, pill EN TIEMPO REAL, toggle y chip del hero) + M3 Expressive (ButtonScale, nav container transform 480ms, morph Semana/Mes con datos, LikeBounce en campana, stagger FadeInUp, formas cookie/squircle), con fallback opaco y reduced-motion."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Sam · Inicio fiel a ref5",
+  "brief": "Rediseño SOLO de la pantalla principal (Inicio) de Sam, siguiendo fielmente design/referencias/ref5.jpg: fondo crema, header tipo 'Hello, Jacob' con avatar y campana, hero morado con 78% y doodle del faro + botón flecha negro, dos tiles pastel (durazno/lavanda), tarjeta blanca con barras degradado naranja→lavanda y toggle Semana/Mes, mini tarjeta de estado y nav inferior en píldora negra con activo en círculo lavanda.",
+  "artboards": [
+    {
+      "file": "01-inicio-ref5.html",
+      "title": "01 · Inicio — ref5 fiel",
+      "tradeoff": "Sigue la paleta pastel y la composición de ref5 (crema, morado, durazno, lavanda, nav negra) en lugar de los tokens Soft Tock de app/DESIGN.md; más lúdico y con más color, pero rompe el sistema de tokens anterior — y aún no está pasado a Flutter.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

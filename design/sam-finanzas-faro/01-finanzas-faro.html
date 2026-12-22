@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Finanzas — Sam · Faro Pastel</title>
+<!-- Mockup Finanzas dentro de Faro Pastel (design/system.md + app/DESIGN.md).
+     Anatomía real de finance_screen.dart: masthead + '+', búsqueda (mobile: sin atajo de teclado),
+     tabs Transacciones/Metas de Ahorro, hero SALDO TOTAL con datos relacionados (variación vs. noviembre,
+     tendencia de 7 días, reparto Efectivo/Tarjeta, saldo frente al límite mensual, Ingresos/Gastos con ⓘ),
+     Paz Mental + LÍMITE MENSUAL, meta destacada, categorías (ranking = leaderboard ref5),
+     acciones rápidas, movimientos recientes, El Faro del Capitán y dock de vidrio con Finanzas activo.
+     Artboard 430×1720: pantalla completa desplegada para revisar cada sección sin scroll.
+     Solo tokens de design/system.md; sin URLs externas; motion con prefers-reduced-motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --on-strong:rgba(43,44,49,.72); --muted-ink:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-soft:#8D95D6; --lav:#D9D7FB; --lav-deep:#807FD5;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --rose:#E8617F; --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --spark:#FFD58A; --pink-ink:#B8465F;
+    --track:#F2F0E0; --pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --leave:90ms; --enter:210ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:1720px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:1720px; overflow:hidden; isolation:isolate;
+    padding:14px 16px; display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- motion (tokens de design/system.md) ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes growX{from{transform:scaleX(.18);opacity:.55}to{transform:scaleX(1);opacity:1}}
+  @keyframes barUp{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+  @keyframes ringFill{from{stroke-dashoffset:var(--c)}}
+  @keyframes numPop{0%{transform:scale(.9);opacity:.35}55%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+  @keyframes fadeThroughOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.985)}}
+  @keyframes fadeThroughIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+  @keyframes popAmt{0%{transform:scale(1)}45%{transform:scale(1.055)}100%{transform:scale(1)}}
+  @keyframes deltaIn{from{opacity:0;translate:-6px 0}to{opacity:1;translate:0 0}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:translateX(-70%) rotate(16deg)}
+    22%{opacity:.9}
+    100%{opacity:0;transform:translateX(70%) rotate(16deg)}
+  }
+  @keyframes heroIn{from{opacity:0;transform:scale(.965) translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes beamSweep{0%{opacity:.42;transform:rotate(-12deg)}50%{opacity:.95;transform:rotate(0deg)}100%{opacity:.55;transform:rotate(12deg)}}
+  @keyframes twinkle{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.08)}}
+
+  /* ---------- masthead (FinanceMasthead: avatar + título + saludo + fecha + '+' de vidrio) ---------- */
+  .head{display:flex;align-items:flex-start;gap:11px;padding:2px 2px 0}
+  .ava{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:linear-gradient(160deg,#FCE1A6,#F7C9A6);
+    box-shadow:0 0 0 2.5px var(--paper), 0 0 0 4px #F7D7B0, 0 8px 16px -10px rgba(43,44,49,.45)}
+  .ava svg{width:28px;height:28px}
+  .who{min-width:0;flex:1}
+  .who h1{margin:0;display:flex;align-items:center;gap:7px;font-size:25px;line-height:1;font-weight:900;letter-spacing:-.035em}
+  .h1-ico{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;background:var(--lav);color:#4B3F86}
+  .h1-ico .ic{width:15px;height:15px;stroke-width:2.3}
+  .who p{margin:4px 0 0;font-size:11.5px;font-weight:650;color:var(--muted-ink)}
+  .who p b{color:var(--ink);font-weight:850}
+  .who time{display:block;margin-top:2px;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--on-strong)}
+  .plus{
+    width:44px;height:44px;flex:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease);
+  }
+  .plus:active{transform:scale(.96)}
+
+  /* ---------- búsqueda mobile (sin kbd: micrófono a la derecha) + tabs con íconos ---------- */
+  .search{display:flex;align-items:center;gap:9px;height:44px;padding:0 0 0 14px;margin-top:10px;border-radius:999px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 10px 20px -18px rgba(43,44,49,.5)}
+  .search>.ic{width:17px;height:17px;color:var(--muted);stroke-width:2.2}
+  .search .s-txt{flex:1;min-width:0;font-size:12px;font-weight:650;color:var(--muted-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s-mic{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;
+    background:transparent;color:var(--ink);cursor:pointer;transition:transform var(--press) var(--ease)}
+  .s-mic::before{content:"";position:absolute;left:2px;top:10px;bottom:10px;width:1px;background:rgba(43,44,49,.10)}
+  .s-mic .ic{width:17px;height:17px;stroke-width:2.2;color:var(--ink)}
+  .s-mic:active{transform:scale(.96)}
+
+  .tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:9px;padding:3px;
+    border-radius:999px;background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.35)}
+  .tabs button{position:relative;z-index:1;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:800;color:var(--muted-ink);
+    background:transparent;transition:color var(--state) var(--ease), transform var(--press) var(--ease)}
+  .tabs button .ic{width:13px;height:13px;stroke-width:2.4}
+  .tabs button::after{content:"";position:absolute;inset:-4px 0}
+  .tabs button:active{transform:scale(.985)}
+  .tabs button.on{color:#FFFFFF}
+  .tabs .thumb{position:absolute;left:3px;top:3px;width:calc(50% - 4px);height:36px;border-radius:999px;background:var(--ink);z-index:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 4px 8px -5px rgba(43,44,49,.55);
+    transition:transform var(--container) var(--ease);will-change:transform}
+  .tabs .thumb.right{transform:translateX(calc(100% + 2px))}
+  .tabpanels{display:flex;flex-direction:column;min-height:0}
+  .tabpanel{display:flex;flex-direction:column;min-height:0}
+  .tabpanel[hidden]{display:none}
+  .tabpanel.ft-out{animation:fadeThroughOut var(--leave) var(--ease) both;pointer-events:none}
+  .tabpanel.ft-in{animation:fadeThroughIn var(--enter) var(--ease) both}
+
+  /* ---------- hero saldo (con datos relacionados + animación) ---------- */
+  .hero{position:relative;overflow:hidden;border-radius:38px;padding:14px 18px 13px;color:#FFFFFF;margin-top:10px;
+    background:linear-gradient(160deg,#7A83C3 0%, #6E78BC 62%, #666FB0 100%);
+    box-shadow:0 22px 34px -22px rgba(102,111,176,.9);
+    animation:heroIn var(--page) var(--ease) .04s both}
+  .hero::before{content:"";position:absolute;right:-58px;top:-70px;width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,255,255,.20), rgba(255,255,255,0) 72%)}
+  .hero::after{content:"";position:absolute;left:-40px;bottom:-60px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(249,214,224,.18), transparent 70%)}
+  .hero .sheen{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(135deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.07) 24%, rgba(255,255,255,0) 46%)}
+  .hero .sheen-sweep{position:absolute;inset:-40% -60%;z-index:0;pointer-events:none;opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.22) 44%, rgba(255,255,255,.36) 50%, rgba(255,255,255,.22) 56%, rgba(255,255,255,0) 100%);
+    transform:translateX(-70%) rotate(16deg);
+    animation:sheenSweep 1.5s var(--ease) .5s both}
+  .hero-top{position:relative;z-index:1;display:flex;justify-content:space-between;gap:8px}
+  .hero-main{min-width:0}
+  .eyebrow{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#FFFFFF}
+  .eyebrow .ic{width:12px;height:12px;stroke-width:2.4}
+  .balance{display:flex;align-items:flex-start;gap:4px;margin-top:4px;line-height:1;font-weight:900;letter-spacing:-.05em}
+  .balance small{font-size:19px;font-weight:850;margin-top:7px;color:#DDE0FF;letter-spacing:-.02em}
+  .balance b{font-size:44px;line-height:.95;display:block;transform-origin:left center;
+    animation:popAmt var(--page) cubic-bezier(.2,.9,.3,1.2) .2s both}
+  .hero-delta{display:inline-flex;align-items:center;gap:5px;margin-top:7px;height:22px;padding:0 8px;border-radius:999px;
+    font-size:9.5px;font-weight:850;color:#FFFFFF;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+    animation:deltaIn .26s var(--ease) .42s both}
+  .hero-delta .ic{width:11px;height:11px;stroke-width:2.6}
+  .hero-delta em{font-style:normal;font-weight:750;color:rgba(255,255,255,.86)}
+  .hero-art{position:relative;width:92px;height:92px;flex:none;margin:-8px -10px 0 0}
+  .hero-art svg{width:100%;height:100%;overflow:visible}
+
+  /* tendencia últimos 7 días */
+  .trend{position:relative;z-index:1;display:flex;align-items:center;gap:9px;margin-top:8px;padding:6px 10px;border-radius:18px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30);
+    -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+  .trend-lbl{flex:none;display:grid;gap:1px}
+  .trend-lbl small{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.86)}
+  .trend-lbl small .ic{width:10px;height:10px;stroke-width:2.6}
+  .trend-lbl b{font-size:11.5px;font-weight:900;letter-spacing:-.02em}
+  .spark-bars{flex:1;display:grid;grid-template-columns:repeat(7,1fr);align-items:end;gap:4px;height:26px}
+  .spark-bars span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:100%}
+  .spark-bars i{width:100%;height:var(--h);border-radius:999px;display:block;transform-origin:bottom;
+    background:linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.5) 100%);
+    animation:barUp var(--bars) var(--ease-bars) both;animation-delay:calc(.2s + var(--i,0)*55ms)}
+  .spark-bars span:last-child i{background:linear-gradient(180deg,#FFD58A 0%, #F8A65F 100%)}
+  .spark-bars em{font-style:normal;font-size:8px;font-weight:850;line-height:1;color:rgba(255,255,255,.84)}
+  .spark-bars span:last-child em{color:#FFD58A}
+
+  /* reparto efectivo/tarjeta */
+  .treas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;position:relative;z-index:1}
+  .glassbox{display:grid;gap:2px;padding:7px 10px;border-radius:16px;background:rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.30); box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+  .glassbox small{display:flex;align-items:center;gap:4px;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.88)}
+  .glassbox small .ic{width:11px;height:11px;stroke-width:2.4}
+  .glassbox small em{margin-left:auto;font-style:normal;font-size:9px;font-weight:900;letter-spacing:0;color:rgba(255,255,255,.92)}
+  .glassbox b{font-size:15px;font-weight:900;letter-spacing:-.03em}
+  .split{display:flex;gap:2px;height:6px;margin-top:6px;position:relative;z-index:1}
+  .split i{display:block;height:100%;border-radius:999px;transform-origin:left;animation:growX var(--bars) var(--ease-bars) .3s both}
+  .split .s-cash{flex:0 0 74%;background:var(--mint)}
+  .split .s-card{flex:1;background:var(--pink-soft);animation-delay:.36s}
+
+  /* saldo frente al límite mensual */
+  .limitrow{display:flex;align-items:center;gap:8px;margin-top:7px;position:relative;z-index:1}
+  .lring{position:relative;width:26px;height:26px;flex:none;display:grid;place-items:center}
+  .lring .rg{position:absolute;inset:0;width:100%;height:100%}
+  .lring .lring-arc{stroke-dasharray:60.3;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:center;--c:60.3;
+    animation:ringFill var(--ring) var(--ease-bars) .34s both}
+  .lring .ic{position:relative;width:11px;height:11px;stroke-width:2.4;color:#FFFFFF}
+  .ltxt{font-size:10.5px;font-weight:750;color:rgba(255,255,255,.94)}
+  .ltxt b{font-size:12px;font-weight:900;letter-spacing:-.02em;color:#FFFFFF}
+  .lref{margin-left:auto;font-size:9.5px;font-weight:850;color:rgba(255,255,255,.86)}
+
+  /* ingresos / gastos con ⓘ */
+  .flows{display:flex;gap:6px;margin-top:8px;position:relative;z-index:1}
+  .flow{flex:1;min-width:0;height:30px;display:inline-flex;align-items:center;gap:3px;padding:0 4px 0 7px;border-radius:999px;
+    font-size:10px;font-weight:900;letter-spacing:-.02em;color:#FFFFFF;white-space:nowrap}
+  .flow .ic{width:11px;height:11px;stroke-width:2.4}
+  .flow small{font-size:8px;font-weight:800;color:rgba(255,255,255,.88)}
+  .flow b{font-weight:900}
+  .flow.in{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30)}
+  .flow.out{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30)}
+  .info{position:relative;margin-left:auto;flex:none;width:20px;height:20px;display:grid;place-items:center;padding:0;border-radius:50%;
+    cursor:pointer;font-family:inherit;color:#FFFFFF;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);
+    transition:transform var(--press) var(--ease)}
+  .info .ic{width:11px;height:11px;stroke-width:2.5}
+  .info::after{content:"";position:absolute;inset:-13px;border-radius:50%}
+  .info:active{transform:scale(.96)}
+  .tip{position:absolute;z-index:30;width:236px;max-width:calc(100% - 32px);padding:9px 11px;border-radius:14px;
+    font-size:10px;line-height:14px;font-weight:750;color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 10px 18px -14px rgba(43,44,49,.55);
+    opacity:0;visibility:hidden;transform:scale(.9);transform-origin:100% 100%;pointer-events:none;
+    transition:opacity var(--state) var(--ease), transform var(--state) var(--ease), visibility var(--state) var(--ease)}
+  .tip.show{opacity:1;visibility:visible;transform:scale(1)}
+
+  /* ---------- Paz Mental + LÍMITE MENSUAL (FinanceMentalLimitCard) ---------- */
+  .card{margin-top:10px;padding:11px 14px 12px;border-radius:28px;background:var(--paper);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .pm{display:flex;align-items:center;gap:12px}
+  .pm-ring{position:relative;width:62px;height:62px;flex:none;display:grid;place-items:center}
+  .pm-ring svg{position:absolute;inset:0;width:100%;height:100%}
+  .pm-ring .arc{stroke-dasharray:157.1;stroke-dashoffset:138.2;transform:rotate(-90deg);transform-origin:center;--c:157.1;
+    animation:ringFill var(--ring) var(--ease-bars) .28s both}
+  .pm-ring b{position:relative;font-size:14px;font-weight:900;letter-spacing:-.03em}
+  .pm-main{flex:1;min-width:0;display:grid;gap:1px}
+  .pm-main h3{margin:0;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:850;letter-spacing:-.015em}
+  .pm-main h3 .ic{width:14px;height:14px;stroke-width:2.3;color:var(--mint-deep)}
+  .pm-main .caps{margin-top:2px;display:inline-flex;align-items:center;gap:4px;font-size:8.5px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-ink)}
+  .pm-main .caps .ic{width:10px;height:10px;stroke-width:2.5}
+  .pm-main p{margin:2px 0 0;font-size:10.5px;font-weight:700;color:var(--muted-ink)}
+  .pm-side{display:grid;justify-items:end;gap:4px;flex:none}
+  .tag{height:22px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border-radius:12px 14px 12px 16px;background:var(--mint);
+    color:#1F6B50;font-size:10px;font-weight:800;transform:rotate(-3deg)}
+  .tag .ic{width:11px;height:11px;stroke-width:2.5}
+  .pm-side .usado{font-size:9.5px;font-weight:800;color:var(--muted-ink)}
+  .pm-track{height:8px;border-radius:999px;background:#F2F0E0;margin-top:9px;overflow:hidden}
+  .pm-track i{display:block;height:100%;border-radius:999px;width:88%;transform-origin:left;
+    background:linear-gradient(90deg,var(--mint-deep) 0%, var(--orange) 100%);
+    animation:growX var(--bars) var(--ease-bars) .34s both}
+  .pm-foot{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px;font-weight:800;color:var(--muted-ink)}
+  .pm-foot span{display:inline-flex;align-items:center;gap:4px}
+  .pm-foot .ic{width:12px;height:12px;stroke-width:2.4}
+  .pm-foot b{color:var(--ink);font-weight:900}
+  .pm-foot button{position:relative;margin-left:auto;height:32px;display:inline-flex;align-items:center;gap:4px;padding:0 11px;border-radius:999px;
+    border:0;cursor:pointer;font-family:inherit;font-size:10px;font-weight:850;color:#FFFFFF;background:var(--ink);
+    transition:transform var(--press) var(--ease)}
+  .pm-foot button .ic{width:11px;height:11px;stroke-width:2.5}
+  .pm-foot button::after{content:"";position:absolute;inset:-6px 0}
+  .pm-foot button:active{transform:scale(.985)}
+
+  /* ---------- metas spotlight ---------- */
+  .goal{margin-top:10px;padding:11px 14px 12px;border-radius:28px;background:var(--lav);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .ghead{display:flex;align-items:center;gap:10px}
+  .gring{position:relative;width:52px;height:52px;flex:none;display:grid;place-items:center}
+  .gring svg{position:absolute;inset:0;width:100%;height:100%}
+  .gring .arc{stroke-dasharray:131.9;stroke-dashoffset:50.1;transform:rotate(-90deg);transform-origin:center;--c:131.9;
+    animation:ringFill var(--ring) var(--ease-bars) .38s both}
+  .gring b{position:relative;font-size:12.5px;font-weight:900;letter-spacing:-.03em}
+  .gtxt{flex:1;min-width:0;display:grid;gap:1px}
+  .gtxt small{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:rgba(43,44,49,.78)}
+  .gtxt small .ic{width:11px;height:11px;stroke-width:2.4}
+  .gtxt strong{display:inline-flex;align-items:center;gap:5px;font-size:15.5px;font-weight:850;letter-spacing:-.02em}
+  .gtxt strong .ic{width:14px;height:14px;stroke-width:2.3;color:#4B3F86}
+  .gtxt p{margin:0;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:rgba(43,44,49,.78)}
+  .gtxt p .ic{width:11px;height:11px;stroke-width:2.4}
+  .gact{display:flex;gap:6px;margin-top:9px}
+  .gact button{position:relative;flex:1;height:36px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:999px;border:0;
+    cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:850;transition:transform var(--press) var(--ease)}
+  .gact button .ic{width:13px;height:13px;stroke-width:2.4}
+  .gact button::after{content:"";position:absolute;inset:-5px 0}
+  .gact button:active{transform:scale(.985)}
+  .gact .solid{background:var(--ink);color:#FFFFFF;box-shadow:0 10px 16px -12px rgba(43,44,49,.8)}
+  .gact .ghost{background:rgba(255,255,255,.62);color:var(--ink);border:1px solid rgba(255,255,255,.9)}
+
+  /* ---------- categorías: ranking ---------- */
+  .chead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sh{display:flex;align-items:center;gap:8px;min-width:0}
+  .sh-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--peach);color:#4B3F86}
+  .sh-ico .ic{width:14px;height:14px;stroke-width:2.4}
+  .sh-ico.lav{background:var(--lav)} .sh-ico.mint{background:var(--mint)} .sh-ico.pink{background:var(--pink-soft)}
+  .chead h3{margin:0;font-size:14px;font-weight:850;letter-spacing:-.015em}
+  .csub{margin:2px 0 0;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--muted-ink)}
+  .csub .ic{width:11px;height:11px;stroke-width:2.5}
+  .csub .ic.out{color:var(--pink-ink)} .csub .ic.in{color:var(--mint-deep)}
+  .cta-btn{position:relative;height:30px;flex:none;display:inline-flex;align-items:center;gap:5px;padding:0 10px;border-radius:999px;border:0;cursor:pointer;
+    font-family:inherit;font-size:10.5px;font-weight:850;color:#FFFFFF;background:var(--ink);box-shadow:0 8px 14px -10px rgba(43,44,49,.8);
+    transition:transform var(--press) var(--ease)}
+  .cta-btn .ic{width:12px;height:12px;stroke-width:2.5}
+  .cta-btn::after{content:"";position:absolute;inset:-7px 0}
+  .cta-btn:active{transform:scale(.985)}
+  .rank{display:grid;gap:9px;margin-top:10px}
+  .rrow{display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:center}
+  .rrow:nth-child(1){--i:0} .rrow:nth-child(2){--i:1} .rrow:nth-child(3){--i:2} .rrow:nth-child(4){--i:3}
+  .rmark{width:26px;height:26px;border-radius:10px;display:grid;place-items:center;font-size:10px;font-weight:900;color:#FFFFFF}
+  .rmark.r1{background:var(--orange-deep)} .rmark.r2{background:var(--lav-deep)}
+  .rmark.r3{background:var(--mint-deep)} .rmark.r4{background:var(--purple-soft)}
+  .rmain{display:grid;gap:4px}
+  .rlbl{display:flex;align-items:center;gap:5px}
+  .rlbl .ri{width:16px;height:16px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--peach);color:var(--ink)}
+  .rlbl .ri .ic{width:11px;height:11px;stroke-width:2.5}
+  .rlbl .ri.lav{background:var(--lav)} .rlbl .ri.mint{background:var(--mint)} .rlbl .ri.pink{background:var(--pink-soft)}
+  .rlbl strong{font-size:12px;font-weight:800;letter-spacing:-.01em}
+  .rlbl span{font-size:9.5px;font-weight:750;color:var(--muted-ink)}
+  .rlbl b{margin-left:auto;font-size:12px;font-weight:900;letter-spacing:-.02em;transform-origin:right center;
+    animation:numPop .34s cubic-bezier(.2,.9,.3,1.2) both;
+    animation-delay:calc(.18s + var(--i,0)*70ms + var(--bars))}
+  .rbar{height:7px;border-radius:999px;background:#F2F0E0;overflow:hidden}
+  .rbar i{display:block;height:100%;border-radius:999px;transform-origin:left;
+    background:linear-gradient(90deg,var(--orange) 0%, #C9C6F6 100%);
+    animation:growX var(--bars) var(--ease-bars) both;
+    animation-delay:calc(.18s + var(--i,0)*70ms)}
+
+  /* ---------- acciones rápidas ---------- */
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .quick button{display:grid;justify-items:center;gap:5px;padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit;
+    transition:transform var(--press) var(--ease)}
+  .quick button:active{transform:scale(.985)}
+  .quick .qi{position:relative;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;color:var(--ink)}
+  .quick .qi .ic{width:20px;height:20px;stroke-width:2.2}
+  .qi.peach{background:var(--peach)} .qi.lav{background:var(--lav)}
+  .qi.mint{background:var(--mint)} .qi.pink{background:var(--pink-soft)}
+  .quick b{font-size:10px;font-weight:800;letter-spacing:-.005em;color:var(--ink)}
+
+  /* ---------- movimientos recientes ---------- */
+  .mvhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 0}
+  .mvhead h3{margin:0;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:850;letter-spacing:-.015em}
+  .mvhead h3 .sh-ico{width:24px;height:24px;border-radius:8px}
+  .mvhead h3 .sh-ico .ic{width:13px;height:13px}
+  .mvhead a{position:relative;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:850;color:var(--ink);text-decoration:none;
+    transition:transform var(--press) var(--ease)}
+  .mvhead a::after{content:"";position:absolute;inset:-16px -8px}
+  .mvhead a:active{transform:scale(.985)}
+  .mvhead a .ic{width:12px;height:12px;stroke-width:2.6}
+  .daycap{display:flex;align-items:center;gap:6px;padding:8px 2px 4px}
+  .daycap .dc-ico{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--pill);color:var(--ink)}
+  .daycap .dc-ico .ic{width:12px;height:12px;stroke-width:2.4}
+  .daycap h4{margin:0;font-size:10.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-ink)}
+  .daycap .dt{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:var(--ink)}
+  .daycap .dt .ic{width:11px;height:11px;stroke-width:2.5;color:var(--muted)}
+  .daycap .sum{display:flex;gap:5px;margin-left:auto}
+  .sum-chip{height:22px;display:inline-flex;align-items:center;gap:3px;padding:0 8px;border-radius:999px;font-size:9.5px;font-weight:850}
+  .sum-chip .ic{width:10px;height:10px;stroke-width:2.6}
+  .sum-chip.up{background:var(--mint);color:#1F6B50}
+  .sum-chip.down{background:var(--pink-soft);color:#B8465F}
+  .moves{display:grid;gap:6px}
+  .move{position:relative;border-radius:22px;background:var(--paper);box-shadow:0 16px 30px -24px rgba(43,44,49,.55);overflow:hidden;
+    transition:transform var(--press) var(--ease)}
+  .move .rail{position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:0 4px 4px 0;background:var(--peach)}
+  .move.rail-lav .rail{background:var(--lav)} .move.rail-mint .rail{background:var(--mint)}
+  .move.rail-pink .rail{background:var(--pink-soft)} .move.rail-butter .rail{background:var(--butter)}
+  .move:active{transform:scale(.985)}
+  .move::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;z-index:2;
+    background:linear-gradient(115deg, rgba(255,255,255,0) 22%, rgba(255,213,138,.35) 43%, rgba(255,255,255,.92) 50%, rgba(217,215,251,.35) 57%, rgba(255,255,255,0) 78%);
+    transition:opacity var(--press) var(--ease)}
+  .move:active::after{opacity:1}
+  .move-btn{display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px 8px 10px;border:0;background:transparent;
+    font-family:inherit;color:var(--ink);text-align:left;cursor:pointer;position:relative}
+  .m-ico{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;color:var(--ink)}
+  .m-ico .ic{width:18px;height:18px;stroke-width:2.2}
+  .m-ico.peach{background:var(--peach)} .m-ico.lav{background:var(--lav)}
+  .m-ico.mint{background:var(--mint)} .m-ico.pinksoft{background:var(--pink-soft)} .m-ico.butter{background:var(--butter)}
+  .m-txt{flex:1;min-width:0;display:grid;gap:3px}
+  .m-txt strong{font-size:12.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-meta{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:750;color:var(--muted-ink);min-width:0}
+  .m-cat{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:rgba(43,44,49,.7);white-space:nowrap}
+  .m-cat i{width:6px;height:6px;border-radius:50%;flex:none;background:var(--orange-deep)}
+  .m-cat i.butter{background:var(--orange-deep)} .m-cat i.lav{background:var(--lav-deep)}
+  .m-cat i.pink{background:var(--pink)}
+  .pay{height:18px;display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:7px;background:var(--pill);font-size:8.5px;font-weight:850;color:var(--muted-ink);white-space:nowrap}
+  .pay .ic{width:10px;height:10px;stroke-width:2.5}
+  .m-time{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+  .m-time .ic{width:10px;height:10px;stroke-width:2.5}
+  .m-amt{display:grid;justify-items:end;gap:4px;flex:none}
+  .m-amt b{font-size:13px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .m-amt b.in{color:var(--mint-deep)}
+  .m-quota{display:flex;align-items:center;gap:4px}
+  .qbar{display:block;width:38px;height:5px;border-radius:999px;background:#F2F0E0;overflow:hidden}
+  .qbar i{display:block;height:100%;border-radius:999px;transform-origin:left;
+    background:linear-gradient(90deg,var(--orange) 0%, var(--lav) 100%);
+    animation:growX var(--bars) var(--ease-bars) both}
+  .m-amt.in .qbar i{background:linear-gradient(90deg,var(--mint-deep) 0%, var(--lav) 100%)}
+  .m-quota em{font-style:normal;font-size:9px;font-weight:850;color:var(--muted-ink)}
+  .m-chev{width:13px;height:13px;flex:none;color:var(--muted);opacity:.8}
+  .m-chev .ic{width:13px;height:13px;stroke-width:2.6}
+
+  /* ---------- El Faro del Capitán (tarjeta oscura rica) ---------- */
+  .faro{margin-top:10px;padding:12px 14px 13px;border-radius:28px;color:#FFFFFF;position:relative;overflow:hidden;
+    background:linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 44%), var(--ink);
+    box-shadow:0 18px 28px -18px rgba(43,44,49,.75)}
+  .faro::after{content:"";position:absolute;right:-36px;top:-40px;width:150px;height:150px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,213,138,.20), rgba(255,213,138,0) 74%)}
+  .faro-top{position:relative;z-index:1;display:flex;gap:6px}
+  .faro-txt{flex:1;min-width:0}
+  .faroh{display:inline-flex;align-items:center;gap:6px}
+  .faroh .fi{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--lav)}
+  .faroh .fi .ic{width:13px;height:13px;stroke-width:2.3}
+  .faroh small{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+  .faro-title{display:block;margin-top:6px;font-size:17px;line-height:1.05;font-weight:900;letter-spacing:-.03em}
+  .faro-title b{color:#FFD58A;font-weight:900}
+  .faro p{margin:6px 0 0;font-size:11px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.86)}
+  .faro p b{color:#FFFFFF;font-weight:850}
+  .faro-art{position:relative;width:74px;height:74px;flex:none;margin:-6px -6px 0 0;z-index:1}
+  .faro-art svg{width:100%;height:100%;overflow:visible}
+  .faro-art .beam-a{transform-box:view-box;transform-origin:42px 34px;
+    animation:beamSweep 4.8s ease-in-out 1.4s infinite alternate}
+  .faro-art .star{transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+  .faro-art .star-b{animation-delay:.9s}
+  .faro-track{position:relative;z-index:1;height:8px;border-radius:999px;background:rgba(255,255,255,.14);margin-top:9px;overflow:hidden}
+  .faro-track i{display:block;height:100%;width:88%;border-radius:999px;transform-origin:left;
+    background:linear-gradient(90deg,var(--mint-deep) 0%, var(--orange) 58%, var(--pink) 100%);
+    animation:growX var(--bars) var(--ease-bars) .5s both}
+  .faro-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .fstat{display:grid;gap:2px;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18)}
+  .fstat small{display:inline-flex;align-items:center;gap:3px;font-size:8px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  .fstat small .ic{width:10px;height:10px;stroke-width:2.5}
+  .fstat b{font-size:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .faroa{position:relative;z-index:1;display:flex;gap:7px;margin-top:9px}
+  .faroa button{position:relative;flex:1;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;
+    border:0;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:850;
+    transition:transform var(--press) var(--ease)}
+  .faroa button .ic{width:13px;height:13px;stroke-width:2.4}
+  .faroa button::after{content:"";position:absolute;inset:-4px 0}
+  .faroa button:active{transform:scale(.985)}
+  .faroa .lav{background:var(--lav);color:var(--ink)}
+  .faroa .ghost{background:rgba(255,255,255,.12);color:#FFFFFF;border:1px solid rgba(255,255,255,.22)}
+
+  /* ---------- dock ---------- */
+  .nav{position:relative;z-index:10;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;
+    height:64px;padding:0 8px;border-radius:999px;background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75)}
+  .nav-ind{position:absolute;left:calc(8px + (100% - 16px) / 5 * var(--dock-i,1) + ((100% - 16px) / 5 - 42px) / 2);top:0;width:42px;height:42px;border-radius:50%;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transition:left var(--container) var(--ease);will-change:left}
+  .nav a{position:relative;z-index:1;display:grid;place-items:center;height:48px;border-radius:999px;text-decoration:none;color:rgba(255,255,255,.62);
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease)}
+  .nav a .ic{width:21px;height:21px;stroke-width:2}
+  .nav a.on{color:#FFFFFF}
+  .nav a:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .nav a:focus-visible{outline:2px solid #FFFFFF;outline-offset:-2px}
+  .nav a:active{transform:scale(.96)}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .nav{background:var(--ink)} .plus{background:var(--paper)} .s-mic{color:var(--ink)}
+    .tabs{background:#F4F0DC;border-color:rgba(43,44,49,.10)}
+    .glassbox{background:rgba(43,44,49,.42);border-color:rgba(255,255,255,.34)}
+    .trend{background:rgba(43,44,49,.42);border-color:rgba(255,255,255,.3)}
+    .tip{background:var(--paper)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .hero{opacity:1;transform:none}
+    .sheen-sweep{opacity:0}
+    .balance b{transform:none;opacity:1}
+    .hero-delta{opacity:1;translate:0 0}
+    .spark-bars i,.rbar i,.qbar i,.split i,.pm-track i,.faro-track i{transform:none;opacity:1}
+    .rlbl b{transform:none;opacity:1}
+    .tabpanel.ft-out,.tabpanel.ft-in{opacity:1;transform:none}
+    .pm-ring .arc,.gring .arc,.lring .lring-arc{stroke-dashoffset:var(--c);opacity:1}
+    .pm-ring .arc{stroke-dashoffset:138.2} .gring .arc{stroke-dashoffset:50.1} .lring .lring-arc{stroke-dashoffset:0}
+    .faro-art .beam-a{opacity:.9;transform:none}
+    .faro-art .star{opacity:1;transform:none}
+    .plus:active,.s-mic:active,.tabs button:active,.info:active,.pm-foot button:active,.gact button:active,.cta-btn:active,.quick button:active,.move:active,.faroa button:active,.mvhead a:active,.nav a:active{transform:none}
+    .move:active::after{opacity:0}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20 20"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9.1" y="4.6" width="5.8" height="9.4" rx="2.9"/><path d="M6.8 11.8a5.2 5.2 0 0 0 10.4 0M12 17.2v3.2M9.2 20.4h5.6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11.4v5"/><circle cx="12" cy="8.2" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M11.4 4.6H6a1.4 1.4 0 0 0-1.4 1.4v5.4a2 2 0 0 0 .6 1.4l6.6 6.6a2 2 0 0 0 2.8 0l4.8-4.8a2 2 0 0 0 0-2.8L12.8 5.2a2 2 0 0 0-1.4-.6z"/><circle cx="8.6" cy="8.6" r="1.2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4.6 9.4h13.8M14.6 5.8l3.8 3.6-3.8 3.6M19.4 14.6H5.6M9.4 11l-3.8 3.6 3.8 3.6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 7.4h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2.1"/><circle cx="15" cy="16.6" r="2.1"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M6.6 4.4v6.2a2.4 2.4 0 0 0 4.8 0V4.4M9 4.4v15.2M16.4 4.4c1.8 1 2.6 2.6 2.6 4.8s-.8 3.4-2.6 4.2v6.2"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.6" y="5.6" width="14.8" height="12" rx="3.6"/><path d="M4.6 11.4h14.8M8.6 17.6v1.8M15.4 17.6v1.8"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M14.4 9.6c-.6-.9-1.5-1.3-2.4-1.3-1.4 0-2.4.7-2.4 1.8 0 1.2 1 1.5 2.4 1.8 1.4.3 2.4.7 2.4 1.9 0 1.1-1 1.9-2.4 1.9-1 0-2-.4-2.6-1.4M12 6.9v10.2"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 15.4 12l-6 5.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.8 9.2l-1.6 4.4-4.4 1.6 1.6-4.4z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7"/><path d="M12 10.4V14l2.4 1.5M9.6 3.6h4.8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.4" y="6" width="17.2" height="12" rx="3.4"/><path d="M3.4 10.2h17.2M6.8 14.6h3.6"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3.2" y="7" width="17.6" height="10" rx="3"/><circle cx="12" cy="12" r="2.4"/><path d="M6.4 10v.01M17.6 14v.01"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5.2v8.9M8.4 10.5 12 14.1l3.6-3.6M4.8 18.8h14.4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 14.1V5.2M8.4 8.8 12 5.2l3.6 3.6M4.8 18.8h14.4"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4.6 15.8 9.4 11l3 3 5.8-6.4"/><path d="M14.4 6.2h4.4v4.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M5.6 12h12.8M5.6 16.4h8.2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6.4 20V4.8c3.4-1.7 6.8 1.6 10.2 0v8.4c-3.4 1.7-6.8-1.6-10.2 0"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><path d="M12 8.2V12l2.8 1.8"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 5.4 6.2v5.2c0 4 2.7 7.1 6.6 8.6 3.9-1.5 6.6-4.6 6.6-8.6V6.2z"/><path d="M9.2 12.2 11.4 14.4 15 10.4"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 10.2h.01M15 10.2h.01M8.8 14.2a4 4 0 0 0 6.4 0"/></symbol>
+</svg>
+
+<div class="stage">
+  <header class="head">
+    <span class="ava" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#7A5A2E" stroke-width="2" stroke-linecap="round">
+        <circle cx="16" cy="16" r="12" fill="#FDE3B8"/>
+        <circle cx="11.6" cy="14" r="1.5" fill="#7A5A2E" stroke="none"/>
+        <circle cx="20.4" cy="14" r="1.5" fill="#7A5A2E" stroke="none"/>
+        <path d="M11 19.4a6 6 0 0 0 10 0"/>
+      </svg>
+    </span>
+    <div class="who">
+      <h1><span class="h1-ico" aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg></span>Finanzas</h1>
+      <p>Buenas tardes, <b>Capitán</b></p>
+      <time datetime="2026-12-20">Domingo, 20 de diciembre</time>
+    </div>
+    <button class="plus" type="button" aria-label="Nueva transacción"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  </header>
+
+  <!-- búsqueda mobile: sin atajo de teclado, con micrófono como control de 44 -->
+  <div class="search" role="search" aria-label="Buscar transacciones">
+    <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="s-txt">Buscar transacciones...</span>
+    <button class="s-mic" type="button" aria-label="Buscar por voz" title="Buscar por voz"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Secciones de finanzas">
+    <span class="thumb" aria-hidden="true"></span>
+    <button class="on" id="tab-transacciones" role="tab" aria-selected="true" aria-controls="panel-transacciones" tabindex="0" type="button"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Transacciones</button>
+    <button id="tab-metas" role="tab" aria-selected="false" aria-controls="panel-metas" tabindex="-1" type="button"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Metas de Ahorro</button>
+  </div>
+
+  <div class="tabpanels">
+  <div class="tabpanel" id="panel-transacciones" role="tabpanel" aria-labelledby="tab-transacciones">
+
+  <!-- HERO: SALDO TOTAL + datos relacionados al saldo (variación, 7 días, reparto, límite) -->
+  <section class="hero" aria-label="Saldo total Bs. 2.140,50, subió Bs. 236,00 (12,4 por ciento) respecto a noviembre. Tendencia de los últimos 7 días al alza: de Bs. 1.482,00 el lunes 14 a Bs. 2.140,50 hoy, más Bs. 658,50 en la semana. Reparto: efectivo Bs. 1.580,50 (74 por ciento) y tarjeta Bs. 560,00 (26 por ciento). El saldo cubre 178 por ciento del límite mensual de Bs. 1.200,00, es decir 1,8 meses. Ingresos del mes Bs. 3.200,00. Gastos del mes Bs. 1.059,50.">
+    <span class="sheen" aria-hidden="true"></span>
+    <span class="sheen-sweep" aria-hidden="true"></span>
+    <div class="hero-top">
+      <div class="hero-main">
+        <span class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Saldo total</span>
+        <div class="balance"><small>Bs.</small><b>2.140,50</b></div>
+        <span class="hero-delta" title="Variación contra el cierre de noviembre (Bs. 1.904,50)"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>+Bs. 236,00<em>12,4% vs. noviembre</em></span>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <!-- cofre del capitán, doodle ref5 -->
+        <svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="64" cy="62" r="46" fill="#8D95D6" opacity=".55"/>
+          <path d="M24 62c0-10 6-18 13-21h42c7 3 13 11 13 21v20a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6z" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M24 62h68" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M30 62c0-8 5-14 11-16h38c6 2 11 8 11 16" stroke="#F8A65F" stroke-width="5"/>
+          <rect x="55" y="55" width="13" height="13" rx="3.2" fill="#EC6A85" stroke="#2B2C31" stroke-width="3"/>
+          <path d="M61.5 68v6" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M94 28c.7 5 2.4 6.7 7.4 7.4-5 .7-6.7 2.4-7.4 7.4-.7-5-2.4-6.7-7.4-7.4 5-.7 6.7-2.4 7.4-7.4z" fill="#FFD58A"/>
+          <circle cx="20" cy="40" r="4" fill="#FFD58A"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- mini tendencia saldo últimos 7 días (barras que crecen) -->
+    <div class="trend" role="img" aria-label="Saldo de los últimos 7 días: lunes 14 Bs. 1.482,00; martes 15 Bs. 1.560,00; miércoles 16 Bs. 1.512,00; jueves 17 Bs. 1.604,00; viernes 18 Bs. 1.688,00; sábado 19 Bs. 1.754,00; domingo 20 Bs. 2.140,50.">
+      <span class="trend-lbl">
+        <small><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>7 días</small>
+        <b>+Bs. 658,50</b>
+      </span>
+      <span class="spark-bars" aria-hidden="true">
+        <span style="--h:69%;--i:0"><i></i><em>L</em></span>
+        <span style="--h:73%;--i:1"><i></i><em>M</em></span>
+        <span style="--h:71%;--i:2"><i></i><em>M</em></span>
+        <span style="--h:75%;--i:3"><i></i><em>J</em></span>
+        <span style="--h:79%;--i:4"><i></i><em>V</em></span>
+        <span style="--h:82%;--i:5"><i></i><em>S</em></span>
+        <span style="--h:100%;--i:6"><i></i><em>D</em></span>
+      </span>
+    </div>
+
+    <!-- reparto efectivo / tarjeta con barra proporcional -->
+    <div class="treas">
+      <span class="glassbox">
+        <small><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo<em>74%</em></small>
+        <b>Bs. 1.580,50</b>
+      </span>
+      <span class="glassbox">
+        <small><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Tarjeta<em>26%</em></small>
+        <b>Bs. 560,00</b>
+      </span>
+    </div>
+    <div class="split" role="img" aria-label="Reparto del saldo: 74 por ciento en efectivo, 26 por ciento en tarjeta">
+      <i class="s-cash" aria-hidden="true"></i><i class="s-card" aria-hidden="true"></i>
+    </div>
+
+    <!-- saldo frente al límite mensual (anillo que se llena) -->
+    <div class="limitrow">
+      <span class="lring" aria-hidden="true">
+        <svg class="rg" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+          <circle cx="13" cy="13" r="9.6" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="4"/>
+          <circle class="lring-arc" cx="13" cy="13" r="9.6" fill="none" stroke="#FFD58A" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
+      </span>
+      <span class="ltxt"><b>178%</b> del límite mensual</span>
+      <span class="lref">1,8 meses</span>
+    </div>
+
+    <!-- Ingresos / Gastos con íconos de información -->
+    <div class="flows">
+      <span class="flow in">
+        <svg class="ic" aria-hidden="true"><use href="#i-in"/></svg>
+        <small>Ingresos</small><b>Bs. 3.200,00</b>
+        <button class="info" type="button" aria-expanded="false" aria-controls="tip-ingresos" aria-label="Qué incluye Ingresos: todos los ingresos registrados en diciembre, como la beca universitaria, el sueldo y las transferencias recibidas."><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+      </span>
+      <span class="flow out">
+        <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>
+        <small>Gastos</small><b>Bs. 1.059,50</b>
+        <button class="info" type="button" aria-expanded="false" aria-controls="tip-gastos" aria-label="Qué incluye Gastos: todos los gastos registrados en diciembre, como comida, transporte, salidas y estudio."><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+      </span>
+    </div>
+  </section>
+
+  <!-- PAZ MENTAL + LÍMITE MENSUAL (abre Límite de la Tormenta) -->
+  <section class="card reveal" style="--i:1" aria-label="Paz Mental 12 por ciento, al día. Límite mensual Bs. 1.200,00, 88 por ciento usado. Quedan Bs. 140,50 y 11 días.">
+    <div class="pm">
+      <div class="pm-ring" role="img" aria-label="Paz Mental 12 por ciento">
+        <svg viewBox="0 0 62 62" aria-hidden="true" focusable="false">
+          <circle cx="31" cy="31" r="25" fill="none" stroke="#F2F0E0" stroke-width="6.5"/>
+          <circle class="arc" cx="31" cy="31" r="25" fill="none" stroke="#2F8F73" stroke-width="6.5" stroke-linecap="round"/>
+        </svg>
+        <b>12%</b>
+      </div>
+      <div class="pm-main">
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg>Paz Mental</h3>
+        <span class="caps"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Límite mensual</span>
+        <p>Bs. 1.059,50 de Bs. 1.200,00</p>
+      </div>
+      <div class="pm-side">
+        <span class="tag"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Al día</span>
+        <span class="usado">88% usado</span>
+      </div>
+    </div>
+    <div class="pm-track" aria-hidden="true"><i></i></div>
+    <div class="pm-foot">
+      <span><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Quedan <b>Bs. 140,50</b></span>
+      <span><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>11 días</span>
+      <button type="button" aria-label="Ajustar límite mensual"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Ajustar límite</button>
+    </div>
+  </section>
+
+  <!-- META DESTACADA -->
+  <section class="goal reveal" style="--i:2" aria-label="Metas de ahorro: 3 activas. Fondo de Emergencia, Bs. 620,00 de Bs. 1.000,00 (62 por ciento)">
+    <div class="ghead">
+      <div class="gring" role="img" aria-label="62 por ciento de la meta">
+        <svg viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+          <circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.78)" stroke-width="6"/>
+          <circle class="arc" cx="26" cy="26" r="21" fill="none" stroke="#807FD5" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <b>62%</b>
+      </div>
+      <div class="gtxt">
+        <small><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Metas de ahorro · 3 activas</small>
+        <strong><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Fondo de Emergencia</strong>
+        <p><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg>Bs. 620,00 de Bs. 1.000,00</p>
+      </div>
+    </div>
+    <div class="gact">
+      <button class="solid" type="button" aria-label="Asignar fondos a Fondo de Emergencia"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Asignar fondos</button>
+      <button class="ghost" type="button" aria-label="Abrir el Archipiélago de metas de ahorro"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Archipiélago</button>
+    </div>
+  </section>
+
+  <!-- CATEGORÍAS: ranking (mapeo leaderboard ref5) -->
+  <section class="card reveal" style="--i:3" aria-label="Categorías de diciembre: 18 gastos y 4 ingresos. Ranking: Comida Bs. 420,00 con 7 movimientos; Transporte Bs. 180,00 con 5 movimientos; Salidas Bs. 150,00 con 4 movimientos; Estudio Bs. 90,00 con 2 movimientos.">
+    <div class="chead">
+      <div class="sh">
+        <span class="sh-ico" aria-hidden="true"><svg class="ic"><use href="#i-tag"/></svg></span>
+        <div>
+          <h3>Categorías</h3>
+          <p class="csub"><svg class="ic out" aria-hidden="true"><use href="#i-out"/></svg>18 gastos · <svg class="ic in" aria-hidden="true"><use href="#i-in"/></svg>4 ingresos</p>
+        </div>
+      </div>
+      <button class="cta-btn" type="button" aria-label="Nueva categoría"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Categoría</button>
+    </div>
+    <div class="rank">
+      <div class="rrow">
+        <span class="rmark r1" aria-hidden="true">1</span>
+        <div class="rmain">
+          <div class="rlbl"><span class="ri" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span><strong>Comida</strong><span>7 movimientos</span><b>Bs. 420,00</b></div>
+          <div class="rbar" aria-hidden="true"><i style="width:40%"></i></div>
+        </div>
+      </div>
+      <div class="rrow">
+        <span class="rmark r2" aria-hidden="true">2</span>
+        <div class="rmain">
+          <div class="rlbl"><span class="ri lav" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span><strong>Transporte</strong><span>5 movimientos</span><b>Bs. 180,00</b></div>
+          <div class="rbar" aria-hidden="true"><i style="width:17%"></i></div>
+        </div>
+      </div>
+      <div class="rrow">
+        <span class="rmark r3" aria-hidden="true">3</span>
+        <div class="rmain">
+          <div class="rlbl"><span class="ri mint" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span><strong>Salidas</strong><span>4 movimientos</span><b>Bs. 150,00</b></div>
+          <div class="rbar" aria-hidden="true"><i style="width:14%"></i></div>
+        </div>
+      </div>
+      <div class="rrow">
+        <span class="rmark r4" aria-hidden="true">4</span>
+        <div class="rmain">
+          <div class="rlbl"><span class="ri pink" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span><strong>Estudio</strong><span>2 movimientos</span><b>Bs. 90,00</b></div>
+          <div class="rbar" aria-hidden="true"><i style="width:8%"></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCIONES RÁPIDAS -->
+  <nav class="quick reveal" style="--i:4" aria-label="Acciones rápidas">
+    <button type="button" aria-label="Nueva transacción">
+      <span class="qi peach" aria-hidden="true"><svg class="ic"><use href="#i-plus"/></svg></span>
+      <b>Transacción</b>
+    </button>
+    <button type="button" aria-label="Nueva categoría">
+      <span class="qi lav" aria-hidden="true"><svg class="ic"><use href="#i-tag"/></svg></span>
+      <b>Categoría</b>
+    </button>
+    <button type="button" aria-label="Transferir fondos entre efectivo y tarjeta">
+      <span class="qi mint" aria-hidden="true"><svg class="ic"><use href="#i-swap"/></svg></span>
+      <b>Transferir</b>
+    </button>
+    <button type="button" aria-label="Ajustar saldo de efectivo o tarjeta">
+      <span class="qi pink" aria-hidden="true"><svg class="ic"><use href="#i-sliders"/></svg></span>
+      <b>Ajustar Saldo</b>
+    </button>
+  </nav>
+
+  <!-- MOVIMIENTOS RECIENTES -->
+  <div class="mvhead">
+    <h3><span class="sh-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-list"/></svg></span>Movimientos recientes</h3>
+    <a href="#bitacora" aria-label="Ver la bitácora completa de transacciones">Ver bitácora <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+  <div class="daycap">
+    <span class="dc-ico" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+    <h4>Hoy</h4>
+    <span class="dt"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>20 de diciembre</span>
+    <span class="sum">
+      <span class="sum-chip up"><svg class="ic" aria-hidden="true"><use href="#i-in"/></svg>+Bs. 450,00</span>
+      <span class="sum-chip down"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>−Bs. 61,50</span>
+    </span>
+  </div>
+  <div class="moves" role="list" aria-label="Movimientos de hoy">
+    <article class="move rail-butter reveal" style="--i:5" role="listitem">
+      <span class="rail" aria-hidden="true"></span>
+      <button class="move-btn" type="button" aria-label="Beca universitaria, ingreso por transferencia a tarjeta a las 09:05, más Bs. 450,00. Representa 88 por ciento del movimiento de hoy. Abrir detalle.">
+        <span class="m-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+        <span class="m-txt">
+          <strong>Beca universitaria</strong>
+          <span class="m-meta">
+            <span class="m-cat"><i class="butter"></i>Ingreso</span>
+            <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Tarjeta</span>
+            <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>09:05</span>
+          </span>
+        </span>
+        <span class="m-amt in">
+          <b>+Bs. 450,00</b>
+          <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:88%;animation-delay:.30s"></i></span><em>88%</em></span>
+        </span>
+        <span class="m-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+      </button>
+    </article>
+    <article class="move rail-peach reveal" style="--i:6" role="listitem">
+      <span class="rail" aria-hidden="true"></span>
+      <button class="move-btn" type="button" aria-label="Almuerzo universitario, gasto en Comida con efectivo a las 12:40, menos Bs. 35,00. Representa 7 por ciento del movimiento de hoy. Abrir detalle.">
+        <span class="m-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>
+        <span class="m-txt">
+          <strong>Almuerzo universitario</strong>
+          <span class="m-meta">
+            <span class="m-cat"><i></i>Comida</span>
+            <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</span>
+            <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>12:40</span>
+          </span>
+        </span>
+        <span class="m-amt">
+          <b>−Bs. 35,00</b>
+          <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:7%;animation-delay:.36s"></i></span><em>7%</em></span>
+        </span>
+        <span class="m-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+      </button>
+    </article>
+    <article class="move rail-lav reveal" style="--i:7" role="listitem">
+      <span class="rail" aria-hidden="true"></span>
+      <button class="move-btn" type="button" aria-label="Pasaje trufi, gasto en Transporte con efectivo a las 11:10, menos Bs. 4,50. Representa 1 por ciento del movimiento de hoy. Abrir detalle.">
+        <span class="m-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span>
+        <span class="m-txt">
+          <strong>Pasaje trufi</strong>
+          <span class="m-meta">
+            <span class="m-cat"><i class="lav"></i>Transporte</span>
+            <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</span>
+            <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>11:10</span>
+          </span>
+        </span>
+        <span class="m-amt">
+          <b>−Bs. 4,50</b>
+          <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:1%;animation-delay:.42s"></i></span><em>1%</em></span>
+        </span>
+        <span class="m-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+      </button>
+    </article>
+    <article class="move rail-pink reveal" style="--i:8" role="listitem">
+      <span class="rail" aria-hidden="true"></span>
+      <button class="move-btn" type="button" aria-label="Café con Ana, gasto en Salidas con tarjeta a las 08:15, menos Bs. 22,00. Representa 4 por ciento del movimiento de hoy. Abrir detalle.">
+        <span class="m-ico pinksoft" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>
+        <span class="m-txt">
+          <strong>Café con Ana</strong>
+          <span class="m-meta">
+            <span class="m-cat"><i class="pink"></i>Salidas</span>
+            <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Tarjeta</span>
+            <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>08:15</span>
+          </span>
+        </span>
+        <span class="m-amt">
+          <b>−Bs. 22,00</b>
+          <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:4%;animation-delay:.48s"></i></span><em>4%</em></span>
+        </span>
+        <span class="m-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+      </button>
+    </article>
+  </div>
+
+  <!-- EL FARO DEL CAPITÁN (tarjeta oscura, mapeo de la tarjeta oscura de ref5) -->
+  <section class="faro reveal" style="--i:9" aria-label="El Faro del Capitán: tu marea está al 88 por ciento del límite. Gastado Bs. 1.059,50 de Bs. 1.200,00, quedan 11 días de diciembre. Consejo: bajá Comida a Bs. 20 por día y cerrás el mes sin tormenta.">
+    <div class="faro-top">
+      <div class="faro-txt">
+        <span class="faroh">
+          <span class="fi" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <small>El Faro del Capitán</small>
+        </span>
+        <strong class="faro-title">Marea al <b>88%</b> del límite</strong>
+        <p>Bajá <b>Comida</b> a Bs. 20 por día y cerrás el mes <b>sin tormenta</b>.</p>
+      </div>
+      <div class="faro-art" aria-hidden="true">
+        <!-- faro doodle inline (trazo grueso redondeado + haz y estrellas), como el héroe de Inicio -->
+        <svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="62" cy="62" r="46" fill="#8D95D6" opacity=".45"/>
+          <path class="beam-a" d="M42 34 L8 24 L14 46 Z" fill="#FFD58A" opacity=".92"/>
+          <path class="beam-a" d="M42 34 L84 16 L88 36 Z" fill="#FFD58A" opacity=".45"/>
+          <path d="M32 92 L38 48 H58 L64 92 Z" fill="#FFFFFF" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M36 68 H60 M34 80 H62" stroke="#F8A65F" stroke-width="5"/>
+          <rect x="37" y="34" width="22" height="15" rx="4" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M35 34 48 20 61 34 Z" fill="#EC6A85" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M44 92 V82 a4 4 0 0 1 8 0 V92" fill="#2B2C31"/>
+          <path d="M20 94 Q34 86 50 90 Q68 94 86 88 L84 98 Q64 106 42 102 Q30 100 20 100 Z" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3"/>
+          <path d="M90 58 l6 6 M96 52 l5 5" stroke="#FFFFFF" stroke-width="3" opacity=".8"/>
+          <path class="star" d="M96 22 c.7 5 2.4 6.7 7.4 7.4 -5 .7-6.7 2.4-7.4 7.4 -.7-5-2.4-6.7-7.4-7.4 5-.7 6.7-2.4 7.4-7.4z" fill="#FFD58A"/>
+          <circle class="star star-b" cx="18" cy="70" r="4" fill="#FFD58A"/>
+        </svg>
+      </div>
+    </div>
+    <div class="faro-track" role="img" aria-label="88 por ciento del límite mensual usado"><i aria-hidden="true"></i></div>
+    <div class="faro-stats">
+      <span class="fstat"><small><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Gastado</small><b>Bs. 1.059,50</b></span>
+      <span class="fstat"><small><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Límite</small><b>Bs. 1.200,00</b></span>
+      <span class="fstat"><small><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Quedan</small><b>11 días</b></span>
+    </div>
+    <div class="faroa">
+      <button class="lav" type="button" aria-label="Asegurar ahorro"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Asegurar Ahorro</button>
+      <button class="ghost" type="button" aria-label="Ajustar velas: cambiar el límite mensual"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>Ajustar Velas</button>
+    </div>
+  </section>
+  </div><!-- /panel-transacciones -->
+
+  <div class="tabpanel" id="panel-metas" role="tabpanel" aria-labelledby="tab-metas" hidden>
+    <section class="goal" aria-label="Metas de ahorro: 3 activas. Meta destacada Fondo de Emergencia, Bs. 620,00 de Bs. 1.000,00 (62 por ciento)">
+      <div class="ghead">
+        <div class="gring" role="img" aria-label="62 por ciento de la meta">
+          <svg viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+            <circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.78)" stroke-width="6"/>
+            <circle class="arc" cx="26" cy="26" r="21" fill="none" stroke="#807FD5" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+          <b>62%</b>
+        </div>
+        <div class="gtxt">
+          <small><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Metas de ahorro · 3 activas</small>
+          <strong><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Fondo de Emergencia</strong>
+          <p><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg>Bs. 620,00 de Bs. 1.000,00</p>
+        </div>
+      </div>
+      <div class="gact">
+        <button class="solid" type="button" aria-label="Nueva meta de ahorro"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nueva Meta</button>
+        <button class="ghost" type="button" aria-label="Abrir el Archipiélago de metas de ahorro"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Archipiélago</button>
+      </div>
+    </section>
+  </div>
+  </div><!-- /tabpanels -->
+
+  <nav class="nav" aria-label="Navegación principal">
+    <span class="nav-ind" aria-hidden="true"></span>
+    <a href="#inicio" aria-label="Inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <a class="on" href="#finanzas" aria-current="page" aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+    <a href="#enfoque" aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg></a>
+    <a href="#diario" aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></a>
+    <a href="#agenda" aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+  </nav>
+  <div class="tip" id="tip-ingresos" role="tooltip" aria-hidden="true">Incluye todos los ingresos registrados en diciembre: beca universitaria, sueldo y transferencias recibidas.</div>
+  <div class="tip" id="tip-gastos" role="tooltip" aria-hidden="true">Incluye todos los gastos registrados en diciembre: comida, transporte, salidas y estudio.</div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var stage = document.querySelector('.stage');
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
+
+  /* Tabs: thumb container 480 ms + FadeThrough (salida 90 ms / entrada 210 ms) */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  var thumb = document.querySelector('.tabs .thumb');
+  var panels = tabs.map(function(t){ return document.getElementById(t.getAttribute('aria-controls')); });
+  var shown = 0, pending = -1, token = 0;
+
+  function renderTabs(index){
+    tabs.forEach(function(t, i){
+      var on = i === index;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    thumb.classList.toggle('right', index === 1);
+  }
+
+  function showTab(index){
+    if(index < 0 || index >= panels.length) return;
+    var target = pending !== -1 ? pending : shown;
+    if(index === target){ renderTabs(index); return; }
+    renderTabs(index);
+    closeTips();
+    token++;
+    var my = token;
+    if(mq.matches){
+      pending = -1;
+      panels.forEach(function(p, i){ p.className = 'tabpanel'; p.hidden = i !== index; });
+      shown = index;
+      return;
+    }
+    pending = index;
+    panels.forEach(function(p, i){
+      p.classList.remove('ft-in', 'ft-out');
+      if(i !== shown) p.hidden = true;
+    });
+    var current = panels[shown];
+    if(shown === index){
+      current.hidden = false;
+      pending = -1;
+      return;
+    }
+    current.hidden = false;
+    current.classList.add('ft-out');
+    window.setTimeout(function(){
+      if(my !== token) return;
+      current.hidden = true;
+      current.classList.remove('ft-out');
+      var next = panels[index];
+      next.hidden = false;
+      next.classList.add('ft-in');
+      shown = index;
+      pending = -1;
+      window.setTimeout(function(){
+        if(my !== token) return;
+        next.classList.remove('ft-in');
+      }, 230);
+    }, 90);
+  }
+
+  tabs.forEach(function(tab, i){
+    tab.addEventListener('click', function(){ showTab(i); });
+    tab.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+        e.preventDefault();
+        var next = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        showTab(next);
+        tabs[next].focus();
+      }
+    });
+  });
+
+  /* Tooltip ⓘ de vidrio: fade + pop .9 → 1 en state 180 ms */
+  var infoBtns = Array.prototype.slice.call(document.querySelectorAll('.info'));
+  function closeTips(){
+    infoBtns.forEach(function(btn){
+      btn.setAttribute('aria-expanded', 'false');
+      var tip = document.getElementById(btn.getAttribute('aria-controls'));
+      if(tip){
+        tip.classList.remove('show');
+        tip.setAttribute('aria-hidden', 'true');
+      }
+    });
+  }
+  function openTip(btn){
+    var tip = document.getElementById(btn.getAttribute('aria-controls'));
+    if(!tip) return;
+    closeTips();
+    var sr = stage.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    var tipW = tip.offsetWidth || 236;
+    var left = br.right - sr.left - tipW;
+    left = Math.max(16, Math.min(left, sr.width - 16 - tipW));
+    var top = Math.max(8, br.top - sr.top - tip.offsetHeight - 10);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.classList.add('show');
+    tip.setAttribute('aria-hidden', 'false');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  infoBtns.forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(btn.getAttribute('aria-expanded') === 'true') closeTips();
+      else openTip(btn);
+    });
+  });
+  document.addEventListener('click', function(e){
+    if(!e.target.closest || !e.target.closest('.tip')) closeTips();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') closeTips();
+  });
+  window.addEventListener('resize', closeTips);
+
+  /* Dock: indicador viaja container 480 ms; estado activo cambia en state 180 ms */
+  var nav = document.querySelector('.nav');
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+  navLinks.forEach(function(link, i){
+    link.addEventListener('click', function(e){
+      e.preventDefault();
+      navLinks.forEach(function(a){
+        a.classList.remove('on');
+        a.removeAttribute('aria-current');
+      });
+      link.classList.add('on');
+      link.setAttribute('aria-current', 'page');
+      nav.style.setProperty('--dock-i', String(i));
+    });
+  });
+})();
+</script>
+</body>
+</html>

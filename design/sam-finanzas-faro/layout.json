@@ -1,0 +1,57 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 145
+    },
+    "01-finanzas-faro.html": {
+      "x": 1513,
+      "y": 0
+    },
+    "02-modales-movimiento.html": {
+      "x": 2030,
+      "y": 145
+    },
+    "03-modales-ahorro.html": {
+      "x": 3464,
+      "y": 145
+    },
+    "04-modales-saldos.html": {
+      "x": 4898,
+      "y": 145
+    },
+    "05-categoria-limite-marea.html": {
+      "x": 6332,
+      "y": 145
+    },
+    "06-pantallas-secundarias.html": {
+      "x": 7766,
+      "y": 145
+    },
+    "07-fecha-y-estados.html": {
+      "x": 9200,
+      "y": 145
+    },
+    "08-motion-transiciones.html": {
+      "x": 10634,
+      "y": 145
+    },
+    "09-motion-microinteracciones.html": {
+      "x": 11144,
+      "y": 145
+    },
+    "10-motion-listas.html": {
+      "x": 11654,
+      "y": 145
+    },
+    "11-motion-carga.html": {
+      "x": 12164,
+      "y": 145
+    },
+    "12-motion-gestos.html": {
+      "x": 12674,
+      "y": 145
+    }
+  }
+}

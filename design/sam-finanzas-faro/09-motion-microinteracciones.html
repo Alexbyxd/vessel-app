@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>09 · Micro-interacciones — Sam · Faro Pastel</title>
+<!-- Finanzas Faro Pastel · lámina 09 de motion (T7 · S11–S15).
+     Demos autocontenidas (430×932): press feedback (.985 fila / .96 FAB con especular),
+     monto que responde (pop + slide tabular), chip de categoría (anillo + squish spring),
+     tooltip ⓘ (vidrio, fade + pop .9→1), thumb del segmented (viaja y morfea),
+     campana / check (LikeBounce + punto pink) y chispa del faro (twinkle + pulso del haz).
+     Solo tokens de design/system.md; sin URLs externas; prefers-reduced-motion deja el estado final. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --on-strong:rgba(43,44,49,.62); --muted-ink:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0;
+    --purple-soft:#8D95D6; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hairline:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --bounce:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- encabezado de lámina ---------- */
+  .top{position:relative; z-index:2; padding:12px 16px 0}
+  .eyebrow{display:flex; align-items:center; gap:6px; height:20px}
+  .tag{display:inline-flex; align-items:center; height:20px; padding:0 9px; border-radius:999px;
+    font-size:8.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--purple-ink); background:var(--lav)}
+  .tag-alt{color:var(--mint-ink); background:var(--mint)}
+  .top h1{margin:5px 0 0; font-size:20px; line-height:1.1; font-weight:900; letter-spacing:-.035em}
+  .top p{margin:3px 0 0; font-size:10.5px; line-height:1.3; font-weight:650; color:var(--muted-ink)}
+  .caps{display:flex; gap:5px; margin-top:7px; height:20px; flex-wrap:nowrap; overflow:hidden}
+  .cap{display:inline-flex; align-items:center; flex:none; height:20px; padding:0 8px; border-radius:999px;
+    font-size:8.5px; font-weight:800; letter-spacing:.01em; color:var(--muted-ink);
+    background:var(--paper); border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  main{position:relative; z-index:2; padding:8px 14px 0; display:grid; gap:10px; align-content:start}
+
+  /* ---------- cards y chrome compartido ---------- */
+  .card{
+    padding:10px 12px; border-radius:26px;
+    background:var(--paper); border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55);
+    min-width:0;
+  }
+  .card-head{display:flex; align-items:center; justify-content:space-between; gap:4px; height:28px; margin-bottom:5px}
+  .card-title{display:flex; flex-direction:column; gap:1px; min-width:0}
+  .micro{font-size:8px; line-height:10px; font-weight:850; letter-spacing:.12em; text-transform:uppercase; color:var(--purple-ink)}
+  .card-title h2{margin:0; font-size:12px; line-height:14px; font-weight:850; letter-spacing:-.015em; color:var(--ink); white-space:nowrap}
+  .half .card-title h2{font-size:10.5px}
+  .replay{
+    position:relative; display:inline-flex; align-items:center; gap:3px; flex:none;
+    height:28px; padding:0 7px; border-radius:999px; border:0; cursor:pointer;
+    font-family:inherit; font-size:9px; font-weight:850; letter-spacing:.01em;
+    color:#FFFFFF; background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .replay::after{content:""; position:absolute; inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:10px; height:10px; stroke-width:2.4}
+
+  .stage{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    border-radius:18px; background:var(--paper-pill);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    overflow:hidden;
+  }
+  .spec-row{display:flex; align-items:center; gap:4px; height:18px; margin-top:4px; flex-wrap:nowrap; overflow:hidden}
+  .spec{display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:999px;
+    font-size:8.5px; font-weight:800; letter-spacing:.005em; white-space:nowrap;
+    color:var(--muted-ink); background:var(--paper-warm); border:1px solid rgba(43,44,49,.05)}
+
+  /* ---------- 1 · press feedback ---------- */
+  .stage-press{height:60px; padding:0 8px; gap:8px}
+  .move-demo{
+    position:relative; flex:1; min-width:0; height:48px; display:flex; align-items:center; gap:7px;
+    padding:0 9px 0 11px; border-radius:18px; border:1px solid rgba(43,44,49,.06);
+    background:linear-gradient(160deg, var(--paper) 0%, var(--track) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -14px rgba(43,44,49,.55);
+    cursor:pointer; overflow:hidden; font-family:inherit; color:var(--ink); text-align:left;
+    transition:transform var(--press) var(--ease), box-shadow var(--press) var(--ease);
+  }
+  .move-demo .rail{position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--peach); border-radius:0 4px 4px 0}
+  .m-ico{width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center; background:var(--peach); color:var(--orange-deep)}
+  .m-ico .ic{width:16px; height:16px; stroke-width:2.2}
+  .m-txt{flex:1; min-width:0; display:grid; gap:1px; position:relative; z-index:1}
+  .m-txt strong{font-size:11px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .m-txt small{font-size:8.5px; font-weight:750; color:var(--muted-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .m-amt{position:relative; z-index:1; flex:none; font-size:11px; font-weight:900; letter-spacing:-.02em; white-space:nowrap}
+  .sheen{
+    position:absolute; inset:0; pointer-events:none; border-radius:inherit; opacity:0;
+    background:linear-gradient(115deg, rgba(255,255,255,0) 24%, rgba(255,255,255,.95) 48%, rgba(255,255,255,0) 72%);
+    transition:opacity var(--press) var(--ease);
+  }
+  .fab{
+    position:relative; width:48px; height:48px; flex:none; border-radius:18px; border:1px solid rgba(255,255,255,.28);
+    display:grid; place-items:center; cursor:pointer; overflow:hidden; color:#FFFFFF;
+    background:rgba(128,127,213,.78);
+    -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 18px 28px -18px rgba(43,44,49,.75);
+    transition:transform var(--press) var(--ease);
+  }
+  .fab .ic{position:relative; z-index:1; width:20px; height:20px; stroke-width:2.4; filter:drop-shadow(0 1px 1px rgba(43,44,49,.35))}
+  .move-demo:active{transform:scale(.985)}
+  .fab:active{transform:scale(.96)}
+  .move-demo:active .sheen, .fab:active .sheen{opacity:1}
+  .move-demo.is-pressing{animation:pressRow 140ms var(--ease)}
+  .fab.is-pressing{animation:pressFab 140ms var(--ease)}
+  .move-demo.is-pressing .sheen, .fab.is-pressing .sheen{animation:sheenFlash 140ms var(--ease)}
+  @keyframes pressRow{0%{transform:scale(1)}45%{transform:scale(.985)}100%{transform:scale(1)}}
+  @keyframes pressFab{0%{transform:scale(1)}45%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes sheenFlash{0%{opacity:0}45%{opacity:1}100%{opacity:0}}
+
+  /* ---------- 2 · monto que responde ---------- */
+  .stage-amt{height:68px; padding:0 10px; justify-content:space-between; gap:8px}
+  .amt-display{flex:1; min-width:0; display:flex; align-items:center; height:36px; overflow:hidden}
+  .amt-pop{display:inline-flex; align-items:baseline; gap:3px; transform-origin:left center; will-change:transform}
+  .amt-pop small{font-size:11px; font-weight:850; color:var(--muted-ink)}
+  .amt-pop b{display:inline-block; font-size:25px; line-height:1; font-weight:900; letter-spacing:-.045em; color:var(--ink)}
+  .amt-pop.is-pop{animation:amtPop 180ms var(--ease)}
+  .amt-pop.is-pop b{animation:amtSlide 180ms var(--ease)}
+  @keyframes amtPop{0%{transform:scale(1)}45%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @keyframes amtSlide{0%{transform:translateY(52%);opacity:.15}62%{transform:translateY(-5%);opacity:1}100%{transform:translateY(0);opacity:1}}
+  .quick-amt{display:flex; gap:5px; flex:none}
+  .qamt{
+    min-width:44px; height:44px; padding:0 8px; border-radius:14px; cursor:pointer;
+    border:1.5px solid transparent; font-family:inherit; font-size:11px; font-weight:850; color:var(--ink);
+    background:var(--paper); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 10px -10px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .qamt:active{transform:scale(.96); background:var(--butter-soft)}
+  .qamt[aria-pressed="true"]{background:var(--peach); border-color:var(--orange-deep); box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .qamt[aria-pressed="true"]:active{background:var(--butter)}
+
+  /* ---------- 3 · chip de categoría ---------- */
+  .stage-chip{height:56px; padding:0 6px}
+  .chips{display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:nowrap}
+  .chipcat{
+    position:relative; flex:none; height:44px; display:inline-flex; align-items:center; gap:4px;
+    padding:0 8px 0 4px; border-radius:999px; border:0; cursor:pointer;
+    font-family:inherit; font-size:9.5px; font-weight:800; letter-spacing:-.01em; color:var(--ink);
+    background:var(--cat); transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .chipcat:active{transform:scale(.96)}
+  .chipcat[data-cat="comida"]{--cat:#F7D7B0; --cat-ink:#EE8D3F}
+  .chipcat[data-cat="transporte"]{--cat:#D9D7FB; --cat-ink:#807FD5}
+  .chipcat[data-cat="salidas"]{--cat:#F9D6E0; --cat-ink:#B8465F}
+  .chipcat[data-cat="estudio"]{--cat:#CDE9DF; --cat-ink:#1F6B50}
+  .chip-ico{width:24px; height:24px; flex:none; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.62); color:var(--cat-ink)}
+  .chip-ico .ic{width:13px; height:13px; stroke-width:2.3}
+  .ring{
+    position:absolute; inset:-4px; border-radius:999px; border:2px solid var(--ink);
+    opacity:0; pointer-events:none; transition:opacity var(--state) var(--ease);
+  }
+  .chipcat[aria-pressed="true"] .ring{opacity:1}
+  .chipcat.squish{animation:chipSquish 520ms var(--ease-spring)}
+  .chipcat.squish .ring{animation:ringExpand 520ms var(--ease-spring)}
+  @keyframes chipSquish{0%{transform:scale(1)}38%{transform:scale(.94)}100%{transform:scale(1)}}
+  @keyframes ringExpand{0%{transform:scale(.82); opacity:0}45%{opacity:1}100%{transform:scale(1); opacity:1}}
+
+  /* ---------- 4 · tooltip ⓘ ---------- */
+  .stage-tip{height:96px; padding:0 8px}
+  .tip-wrap{width:100%; display:grid; gap:4px}
+  .flow-demo{
+    display:flex; align-items:center; gap:2px; height:44px; padding:0 2px 0 6px;
+    border-radius:999px; background:var(--paper); border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.4);
+    min-width:0;
+  }
+  .flow-demo>.ic{width:11px; height:11px; stroke-width:2.4; color:var(--mint-deep)}
+  .flow-demo small{font-size:8.5px; font-weight:800; color:var(--muted-ink); white-space:nowrap}
+  .flow-demo b{font-size:9px; font-weight:900; letter-spacing:-.02em; color:var(--ink); white-space:nowrap}
+  .info-btn{
+    position:relative; margin-left:auto; flex:none; width:24px; height:24px; padding:0; border-radius:50%;
+    display:grid; place-items:center; cursor:pointer; color:var(--ink);
+    background:var(--paper-pill); border:1px solid rgba(43,44,49,.12);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .info-btn::after{content:""; position:absolute; inset:-10px; border-radius:50%}
+  .info-btn:active{transform:scale(.94)}
+  .info-btn .ic{width:12px; height:12px; stroke-width:2.5}
+  .tip{
+    min-height:46px; display:flex; align-items:center; padding:5px 9px; border-radius:14px;
+    font-size:9.5px; line-height:12.5px; font-weight:700; color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 10px 18px -14px rgba(43,44,49,.55);
+    opacity:0; visibility:hidden; transform:scale(.9); transform-origin:85% 0%;
+    pointer-events:none;
+    transition:opacity var(--state) var(--ease), transform var(--state) var(--ease), visibility var(--state) var(--ease);
+  }
+  .tip.show{opacity:1; visibility:visible; transform:scale(1)}
+
+  /* ---------- 5 · thumb del segmented ---------- */
+  .stage-seg{height:96px; padding:0 8px; flex-direction:column; gap:4px}
+  .seg-demo{
+    position:relative; display:grid; grid-template-columns:1fr 1fr; gap:2px;
+    width:100%; height:52px; padding:3px; border-radius:999px;
+    background:var(--paper); border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.4);
+  }
+  .seg-thumb{
+    position:absolute; left:3px; top:3px; width:71px; height:44px; z-index:0; pointer-events:none;
+    transition:transform var(--state) var(--ease);
+  }
+  .seg-thumb i{
+    display:block; width:100%; height:100%; border-radius:999px; background:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 4px 8px -5px rgba(43,44,49,.55);
+    transform-origin:center;
+  }
+  .seg-thumb.right{transform:translateX(73px)}
+  .seg-thumb i.morph{animation:segMorph 180ms var(--ease)}
+  @keyframes segMorph{0%{transform:scaleX(1)}50%{transform:scaleX(1.12)}100%{transform:scaleX(1)}}
+  .seg-btn{
+    position:relative; z-index:1; height:44px; min-width:44px; border:0; border-radius:999px;
+    background:transparent; cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:850;
+    color:var(--muted-ink); transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .seg-btn:active{transform:scale(.97)}
+  .seg-btn[aria-pressed="true"]{color:#FFFFFF}
+  .seg-hint{font-size:9px; font-weight:800; letter-spacing:.01em; color:var(--muted-ink)}
+
+  /* ---------- 6 · campana / check ---------- */
+  .stage-bell{height:84px; padding:0 8px}
+  .bell-row{display:flex; align-items:center; justify-content:center; gap:6px}
+  .bell-btn{
+    position:relative; width:44px; height:44px; flex:none; border-radius:50%; cursor:pointer;
+    display:grid; place-items:center; color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .bell-btn:active{transform:scale(.96)}
+  .bell-btn .ic{width:18px; height:18px; stroke-width:2.1}
+  .bell-dot{
+    position:absolute; top:8px; right:8px; width:10px; height:10px; border-radius:50%;
+    background:var(--pink); border:2px solid var(--paper);
+    box-shadow:0 0 0 1px rgba(43,44,49,.18);
+    transition:transform var(--state) var(--ease), opacity var(--state) var(--ease);
+  }
+  .bell-btn[aria-pressed="false"] .bell-dot{opacity:0; transform:scale(.4)}
+  .check-pill{
+    height:44px; display:inline-flex; align-items:center; gap:5px; padding:0 9px 0 4px;
+    border-radius:999px; border:1px solid rgba(43,44,49,.06); cursor:pointer;
+    font-family:inherit; font-size:9.5px; font-weight:850; color:var(--muted-ink);
+    background:var(--paper-pill);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease), color var(--state) var(--ease);
+  }
+  .check-pill:active{transform:scale(.96)}
+  .check-ico{width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; background:var(--paper); color:var(--muted-ink); transition:background var(--state) var(--ease), color var(--state) var(--ease)}
+  .check-ico .ic{width:14px; height:14px; stroke-width:2.6}
+  .check-pill[aria-pressed="true"]{background:var(--mint); color:var(--mint-ink)}
+  .check-pill[aria-pressed="true"] .check-ico{background:var(--paper); color:var(--mint-deep)}
+  .bounce420{animation:likeBounce 420ms var(--ease-bounce)}
+  @keyframes likeBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ---------- 7 · chispa del faro ---------- */
+  .stage-faro{height:84px; padding:0}
+  .faro-btn{
+    position:relative; width:80px; height:80px; padding:0; border:0; border-radius:22px;
+    background:transparent; cursor:pointer; display:grid; place-items:center;
+    transition:transform var(--press) var(--ease);
+  }
+  .faro-btn:active{transform:scale(.97)}
+  .faro-btn svg{width:76px; height:76px; overflow:visible}
+  .beam{transform-box:view-box; transform-origin:46px 34px}
+  .tw{transform-box:fill-box; transform-origin:center; opacity:1}
+  .faro-btn.live .beam-a{animation:beamPulse 3.2s ease-in-out infinite alternate}
+  .faro-btn.live .beam-b{animation:beamPulse 3.2s ease-in-out .6s infinite alternate}
+  .faro-btn.live .tw{animation:twinkle 1.8s ease-in-out infinite}
+  .faro-btn.live .tw.t2{animation-delay:.45s}
+  .faro-btn.live .tw.t3{animation-delay:.9s}
+  @keyframes beamPulse{0%{opacity:.5; transform:rotate(-3deg)}100%{opacity:.95; transform:rotate(3deg)}}
+  @keyframes twinkle{0%,100%{opacity:.5; transform:scale(.82)}50%{opacity:1; transform:scale(1.16)}}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .fab{background:var(--lav-deep)}
+    .bell-btn{background:var(--paper)}
+    .tip{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important; scroll-behavior:auto!important}
+    .move-demo:active, .fab:active, .chipcat:active, .qamt:active, .info-btn:active,
+    .seg-btn:active, .bell-btn:active, .check-pill:active, .faro-btn:active, .replay:active{transform:none}
+    .move-demo:active .sheen, .fab:active .sheen{opacity:0}
+    .beam-a{opacity:.9!important; transform:none!important}
+    .beam-b{opacity:.5!important; transform:none!important}
+    .tw{opacity:1!important; transform:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M6.6 4.4v6.2a2.4 2.4 0 0 0 4.8 0V4.4M9 4.4v15.2M16.4 4.4c1.8 1 2.6 2.6 2.6 4.8s-.8 3.4-2.6 4.2v6.2"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.6" y="5.6" width="14.8" height="12" rx="3.6"/><path d="M4.6 11.4h14.8M8.6 17.6v1.8M15.4 17.6v1.8"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5.2v8.9M8.4 10.5 12 14.1l3.6-3.6M4.8 18.8h14.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11.4v5"/><circle cx="12" cy="8.2" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.6 16.4V11a5.4 5.4 0 0 1 10.8 0v5.4l1.6 2H5z"/><path d="M10.2 20.2a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">09 · Motion</span>
+      <span class="tag tag-alt">Faro Pastel · Finanzas</span>
+    </div>
+    <h1>Micro-interacciones</h1>
+    <p>Respuesta inmediata al toque: presión, monto, chips, tooltip, tab, campana y faro.</p>
+    <div class="caps" aria-label="Tokens de motion de esta lámina">
+      <span class="cap">press 140 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">spring 520 ms</span>
+      <span class="cap">bounce 420 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Press feedback -->
+    <section class="card" aria-labelledby="t-press">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">press · 140 ms</span>
+          <h2 id="t-press">Press feedback</h2>
+        </div>
+        <button class="replay" type="button" data-run="press" aria-label="Reproducir press feedback">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-press">
+        <button class="move-demo" type="button" id="pressRow" aria-label="Movimiento de ejemplo: Almuerzo universitario, menos Bs. 35,00">
+          <span class="rail" aria-hidden="true"></span>
+          <span class="m-ico" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>
+          <span class="m-txt">
+            <strong>Almuerzo universitario</strong>
+            <small>Comida · Efectivo · 12:40</small>
+          </span>
+          <span class="m-amt">−Bs. 35,00</span>
+          <span class="sheen" aria-hidden="true"></span>
+        </button>
+        <button class="fab" type="button" id="pressFab" aria-label="Nuevo gasto">
+          <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>
+          <span class="sheen" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec">Fila .985 · FAB .96</span>
+        <span class="spec">press 140 ms · cubic-bezier(.2,0,0,1)</span>
+      </div>
+    </section>
+
+    <!-- 2 · Monto que responde -->
+    <section class="card" aria-labelledby="t-amt">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · 180 ms</span>
+          <h2 id="t-amt">Monto que responde</h2>
+        </div>
+        <button class="replay" type="button" data-run="amt" aria-label="Reproducir monto que responde">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-amt">
+        <span class="amt-display" id="amtDisplay" role="status" aria-live="polite" aria-atomic="true" aria-label="Monto Bs. 200,00">
+          <span class="amt-pop" id="amtPop"><small>Bs.</small><b id="amtNum">200,00</b></span>
+        </span>
+        <div class="quick-amt" role="group" aria-label="Montos rápidos">
+          <button class="qamt" type="button" data-amt="100" aria-pressed="false" aria-label="Monto Bs. 100,00">100</button>
+          <button class="qamt" type="button" data-amt="200" aria-pressed="true" aria-label="Monto Bs. 200,00">200</button>
+          <button class="qamt" type="button" data-amt="500" aria-pressed="false" aria-label="Monto Bs. 500,00">500</button>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">pop + slide tabular 180 ms</span>
+        <span class="spec">chip press 140 ms</span>
+      </div>
+    </section>
+
+    <!-- 3 · Chip de categoría -->
+    <section class="card" aria-labelledby="t-chip">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">spring · 520 ms</span>
+          <h2 id="t-chip">Chip de categoría</h2>
+        </div>
+        <button class="replay" type="button" data-run="chip" aria-label="Reproducir chip de categoría">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-chip">
+        <div class="chips" role="group" aria-label="Categoría del movimiento">
+          <button class="chipcat" type="button" data-cat="comida" aria-pressed="true">
+            <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>Comida
+            <span class="ring" aria-hidden="true"></span>
+          </button>
+          <button class="chipcat" type="button" data-cat="transporte" aria-pressed="false">
+            <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span>Transporte
+            <span class="ring" aria-hidden="true"></span>
+          </button>
+          <button class="chipcat" type="button" data-cat="salidas" aria-pressed="false">
+            <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>Salidas
+            <span class="ring" aria-hidden="true"></span>
+          </button>
+          <button class="chipcat" type="button" data-cat="estudio" aria-pressed="false">
+            <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>Estudio
+            <span class="ring" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">squish 1 → .94 → 1 · spring 520 ms</span>
+        <span class="spec">cubic-bezier(.3,1.28,.52,1)</span>
+      </div>
+    </section>
+
+    <!-- 4 · Tooltip ⓘ + 5 · Thumb del segmented -->
+    <section class="card half" aria-labelledby="t-tip">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · 180 ms</span>
+          <h2 id="t-tip">Tooltip ⓘ</h2>
+        </div>
+        <button class="replay" type="button" data-run="tip" aria-label="Reproducir tooltip de Ingresos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-tip">
+        <div class="tip-wrap">
+          <div class="flow-demo">
+            <svg class="ic" aria-hidden="true"><use href="#i-in"/></svg>
+            <small>Ingresos</small>
+            <b>Bs. 3.200,00</b>
+            <button class="info-btn" type="button" id="infoBtn" aria-label="Qué incluye Ingresos" aria-expanded="false" aria-controls="tipIngresos">
+              <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+            </button>
+          </div>
+          <div class="tip" id="tipIngresos" role="tooltip" aria-hidden="true">
+            <span>Beca, sueldo y transferencias de diciembre.</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">fade + pop .9 → 1 · state 180 ms</span>
+      </div>
+    </section>
+
+    <section class="card half" aria-labelledby="t-seg">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · 180 ms</span>
+          <h2 id="t-seg">Thumb segmented</h2>
+        </div>
+        <button class="replay" type="button" data-run="seg" aria-label="Reproducir thumb del segmented">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-seg">
+        <div class="seg-demo" role="group" aria-label="Rango del gráfico">
+          <span class="seg-thumb" id="segThumb" aria-hidden="true"><i id="segThumbFace"></i></span>
+          <button class="seg-btn" type="button" data-seg="0" aria-pressed="true">Semana</button>
+          <button class="seg-btn" type="button" data-seg="1" aria-pressed="false">Mes</button>
+        </div>
+        <span class="seg-hint" id="segHint">Semana · 7 días</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">thumb viaja y morfea · (.2,0,0,1)</span>
+      </div>
+    </section>
+
+    <!-- 6 · Campana / check + 7 · Chispa del faro -->
+    <section class="card half" aria-labelledby="t-bell">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">bounce · 420 ms</span>
+          <h2 id="t-bell">Campana / check</h2>
+        </div>
+        <button class="replay" type="button" data-run="bell" aria-label="Reproducir campana y check">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-bell">
+        <div class="bell-row">
+          <button class="bell-btn" type="button" id="bellBtn" aria-pressed="true" aria-label="Avisos de Finanzas">
+            <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
+            <span class="bell-dot" aria-hidden="true"></span>
+          </button>
+          <button class="check-pill" type="button" id="checkBtn" aria-pressed="true" aria-label="Marcar como logrado">
+            <span class="check-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>Logrado
+          </button>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">1 → 1.16 → 1 · bounce 420 ms</span>
+      </div>
+    </section>
+
+    <section class="card half" aria-labelledby="t-faro">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">loop lento</span>
+          <h2 id="t-faro">Chispa del faro</h2>
+        </div>
+        <button class="replay" type="button" data-run="faro" aria-label="Reproducir chispa del faro">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-faro">
+        <button class="faro-btn" type="button" id="faroBtn" aria-label="Reproducir chispa del faro">
+          <svg viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="60" cy="62" r="46" fill="#8D95D6" opacity=".45"/>
+            <path class="beam beam-a" d="M42 34 L8 24 L14 46 Z" fill="#FFD58A" opacity=".9"/>
+            <path class="beam beam-b" d="M42 34 L84 16 L88 36 Z" fill="#FFD58A" opacity=".45"/>
+            <path d="M32 92 L38 48 H58 L64 92 Z" fill="#FFFFFF" stroke="#2B2C31" stroke-width="3.2"/>
+            <path d="M36 68 H60 M34 80 H62" stroke="#F8A65F" stroke-width="5"/>
+            <rect x="37" y="34" width="22" height="15" rx="4" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3.2"/>
+            <path d="M35 34 48 20 61 34 Z" fill="#EC6A85" stroke="#2B2C31" stroke-width="3.2"/>
+            <path d="M44 92 V82 a4 4 0 0 1 8 0 V92" fill="#2B2C31"/>
+            <path d="M20 94 Q34 86 50 90 Q68 94 86 88 L84 98 Q64 106 42 102 Q30 100 20 100 Z" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3"/>
+            <path class="tw t1" d="M96 22 c.7 5 2.4 6.7 7.4 7.4 -5 .7-6.7 2.4-7.4 7.4 -.7-5-2.4-6.7-7.4-7.4 5-.7 6.7-2.4 7.4-7.4z" fill="#FFD58A"/>
+            <path class="tw t2" d="M24 36 c.5 3.4 1.7 4.6 5.1 5.1 -3.4.5-4.6 1.7-5.1 5.1 -.5-3.4-1.7-4.6-5.1-5.1 3.4-.5 4.6-1.7 5.1-5.1z" fill="#FFD58A"/>
+            <circle class="tw t3" cx="104" cy="64" r="3.4" fill="#FFD58A"/>
+            <circle class="tw t2" cx="16" cy="72" r="2.6" fill="#FFD58A"/>
+          </svg>
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec">twinkle 1.8 s · haz 3.2 s</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
+  var reduce = !!mq.matches;
+  var autoTimers = [];
+
+  function pulse(el, cls, ms){
+    if(!el) return;
+    if(reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    window.setTimeout(function(){ el.classList.remove(cls); }, ms + 40);
+  }
+
+  /* ----- 1 · press ----- */
+  var pressRow = document.getElementById('pressRow');
+  var pressFab = document.getElementById('pressFab');
+  function runPress(){
+    pulse(pressRow, 'is-pressing', 140);
+    pulse(pressFab, 'is-pressing', 140);
+  }
+  pressRow.addEventListener('click', function(){ pulse(pressRow, 'is-pressing', 140); });
+  pressFab.addEventListener('click', function(){ pulse(pressFab, 'is-pressing', 140); });
+
+  /* ----- 2 · monto ----- */
+  var amtDisplay = document.getElementById('amtDisplay');
+  var amtPop = document.getElementById('amtPop');
+  var amtNum = document.getElementById('amtNum');
+  var amtBtns = Array.prototype.slice.call(document.querySelectorAll('.qamt'));
+  var amtValues = ['100', '200', '500'];
+  var amtIndex = 1;
+
+  function formatAmount(v){
+    return v + ',00';
+  }
+  function setAmount(v, animate){
+    var idx = amtValues.indexOf(v);
+    if(idx < 0) idx = 1;
+    amtIndex = idx;
+    amtBtns.forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-amt') === v ? 'true' : 'false');
+    });
+    amtNum.textContent = formatAmount(v);
+    amtDisplay.setAttribute('aria-label', 'Monto Bs. ' + formatAmount(v));
+    if(animate) pulse(amtPop, 'is-pop', 180);
+  }
+  amtBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      setAmount(btn.getAttribute('data-amt'), true);
+    });
+  });
+
+  /* ----- 3 · chip de categoría ----- */
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chipcat'));
+  var chipIndex = 0;
+  function selectChip(btn, animate){
+    chips.forEach(function(c){
+      var on = c === btn;
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    chipIndex = chips.indexOf(btn);
+    if(animate) pulse(btn, 'squish', 520);
+  }
+  chips.forEach(function(c){
+    c.addEventListener('click', function(){ selectChip(c, true); });
+  });
+
+  /* ----- 4 · tooltip ----- */
+  var infoBtn = document.getElementById('infoBtn');
+  var tip = document.getElementById('tipIngresos');
+  var tipOpen = false;
+  function setTip(open){
+    tipOpen = !!open;
+    infoBtn.setAttribute('aria-expanded', tipOpen ? 'true' : 'false');
+    tip.setAttribute('aria-hidden', tipOpen ? 'false' : 'true');
+    if(tipOpen) tip.classList.add('show');
+    else tip.classList.remove('show');
+  }
+  infoBtn.addEventListener('click', function(){
+    setTip(!tipOpen);
+  });
+  function runTip(){
+    if(reduce){ setTip(!tipOpen); return; }
+    setTip(false);
+    window.setTimeout(function(){ setTip(true); }, 80);
+  }
+
+  /* ----- 5 · segmented ----- */
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+  var segThumb = document.getElementById('segThumb');
+  var segThumbFace = document.getElementById('segThumbFace');
+  var segHint = document.getElementById('segHint');
+  var segIndex = 0;
+
+  function setSeg(idx, animate){
+    segIndex = idx;
+    segBtns.forEach(function(b, i){
+      b.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+    });
+    segThumb.classList.toggle('right', idx === 1);
+    segHint.textContent = idx === 1 ? 'Mes · 30 días' : 'Semana · 7 días';
+    if(animate) pulse(segThumbFace, 'morph', 180);
+  }
+  segBtns.forEach(function(b, i){
+    b.addEventListener('click', function(){ setSeg(i, true); });
+  });
+
+  /* ----- 6 · campana / check ----- */
+  var bellBtn = document.getElementById('bellBtn');
+  var checkBtn = document.getElementById('checkBtn');
+  function setBell(on, animate){
+    bellBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if(animate) pulse(bellBtn, 'bounce420', 420);
+  }
+  function setCheck(on, animate){
+    checkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if(animate) pulse(checkBtn, 'bounce420', 420);
+  }
+  bellBtn.addEventListener('click', function(){
+    setBell(bellBtn.getAttribute('aria-pressed') !== 'true', true);
+  });
+  checkBtn.addEventListener('click', function(){
+    setCheck(checkBtn.getAttribute('aria-pressed') !== 'true', true);
+  });
+  function runBell(){
+    var next = bellBtn.getAttribute('aria-pressed') !== 'true';
+    setBell(next, true);
+    setCheck(next, true);
+  }
+
+  /* ----- 7 · faro ----- */
+  var faroBtn = document.getElementById('faroBtn');
+  function startFaro(){
+    if(reduce) return;
+    faroBtn.classList.remove('live');
+    void faroBtn.offsetWidth;
+    faroBtn.classList.add('live');
+  }
+  faroBtn.addEventListener('click', function(){
+    if(!reduce) startFaro();
+  });
+
+  /* ----- replay ----- */
+  var handlers = {
+    press: runPress,
+    amt: function(){ setAmount(amtValues[(amtIndex + 1) % amtValues.length], true); },
+    chip: function(){ selectChip(chips[(chipIndex + 1) % chips.length], true); },
+    tip: runTip,
+    seg: function(){ setSeg(segIndex === 0 ? 1 : 0, true); },
+    bell: runBell,
+    faro: function(){ if(!reduce) startFaro(); }
+  };
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var fn = handlers[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ----- estado inicial + auto-reproducción ----- */
+  if(reduce){
+    setAmount('200', false);
+    setTip(false);
+    setSeg(0, false);
+    setBell(true, false);
+    setCheck(true, false);
+  } else {
+    setAmount('100', false);
+    setBell(false, false);
+    setCheck(false, false);
+    startFaro();
+    function auto(fn, ms){ autoTimers.push(window.setTimeout(fn, ms)); }
+    auto(runPress, 600);
+    auto(function(){ setAmount('200', true); }, 950);
+    auto(function(){ selectChip(chips[1], true); }, 1300);
+    auto(function(){ setTip(true); }, 1650);
+    auto(function(){ setSeg(1, true); }, 2000);
+    auto(runBell, 2350);
+  }
+
+  if(mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      reduce = !!e.matches;
+      if(reduce){
+        autoTimers.forEach(function(t){ window.clearTimeout(t); });
+        autoTimers = [];
+        faroBtn.classList.remove('live');
+        setAmount('200', false);
+        setTip(false);
+        setSeg(0, false);
+        setBell(true, false);
+        setCheck(true, false);
+      } else {
+        startFaro();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

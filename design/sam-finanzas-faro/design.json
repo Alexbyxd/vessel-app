@@ -1,0 +1,91 @@
+{
+  "title": "Sam · Finanzas Faro Pastel (pantalla + todos los modales)",
+  "brief": "Mockup del rediseño de Finanzas de Sam dentro del sistema Faro Pastel (app/DESIGN.md + design/system.md), siguiendo la anatomía real de finance_screen.dart y el mapeo de referencias/ref5.jpg (leaderboard → ranking de categorías, tarjeta oscura → El Faro del Capitán). Incluye la pantalla principal con su hero de saldo, Paz Mental / Límite de la Tormenta, meta destacada, categorías, acciones rápidas, movimientos y las dos pantallas-ruta (Bitácora de Transacciones, Archipiélago de Metas), más una hoja por cada modal, diálogo, overlay y selector de fecha del feature Finanzas.",
+  "feature": "odd/tasks/faro-pastel-finanzas.md",
+  "artboards": [
+    {
+      "file": "01-finanzas-faro.html",
+      "title": "01 · Finanzas — pantalla principal",
+      "tradeoff": "Pantalla completa desplegada a 430×1720 (sin scroll) para revisar todas las secciones de una; en la app real la columna scrollea y el dock queda flotante.",
+      "width": 430,
+      "height": 1720
+    },
+    {
+      "file": "02-modales-movimiento.html",
+      "title": "02 · Modales de movimiento: Nueva Transacción, Detalle de transacción, Celebración",
+      "tradeoff": "Tres frames de 430×932 lado a lado sobre la pantalla atenuada; el detalle se muestra como hoja de solo lectura, tal como está implementado (sin edición ni borrado de transacciones en la VM).",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "03-modales-ahorro.html",
+      "title": "03 · Modales de ahorro: Nueva Meta, Asignar, Retirar",
+      "tradeoff": "Frames 430×932; Asignar y Retirar comparten el patrón de origen/destino Efectivo/Tarjeta, y Retirar expone el disponible a retirar en la cabecera.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "04-modales-saldos.html",
+      "title": "04 · Modales de saldos: Transferir Fondos, Ajustar Saldos, ¿Eliminar Meta?",
+      "tradeoff": "Frames 430×932; el borrado de meta conserva el diálogo de confirmación con la devolución del ahorro al saldo de origen.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "05-categoria-limite-marea.html",
+      "title": "05 · Modales de categoría, límite y marea: Nueva Categoría, Límite de la Tormenta, Ingresos/Gastos",
+      "tradeoff": "Frames 430×932; la paleta de categorías usa solo tokens Faro Pastel, así que no reproduce los hex libres del código actual.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "06-pantallas-secundarias.html",
+      "title": "06 · Pantallas-ruta: Bitácora de Transacciones, Archipiélago de Metas, Filtrar por fecha",
+      "tradeoff": "Frames 430×932 con las dos pantallas completas y el rango de fechas como hoja Faro en lugar del showDateRangePicker de plataforma.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "07-fecha-y-estados.html",
+      "title": "07 · Selector de fecha de la meta, carga/error y estados vacíos",
+      "tradeoff": "Frames 430×932; reúne los estados de shimmer + error + los tres vacíos con el copy literal de la app.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "08-motion-transiciones.html",
+      "title": "08 · Motion — transiciones y superficies (dock, SharedAxis X, FadeThrough, sheet, diálogo)",
+      "tradeoff": "Lámina 430×932 con 6 demos en stages compactos: se ve el gesto y la especificación, no la pantalla completa; el stage del sheet deja poco fondo visible para comparar el blur.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-microinteracciones.html",
+      "title": "09 · Motion — micro-interacciones (press, monto, chip, tooltip, thumb, campana, chispa)",
+      "tradeoff": "Grilla de parejas a media columna para que las 7 demos entren en 932 px; los controles son interactivos de verdad.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-listas.html",
+      "title": "10 · Motion — entrada de listas y contenido (stagger, ranking, anillos, islas, expand, reordenar)",
+      "tradeoff": "Frame fijo 430×932 con columna de demos que scrollea internamente: las 6 demos no entran apiladas sin encogerlas.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "11-motion-carga.html",
+      "title": "11 · Motion — carga, datos y celebración (shimmer, count-up, anillos/barras, error shake, éxito, pulso del faro)",
+      "tradeoff": "Cinco demos apiladas; con reduced motion la demo de error queda en la tarjeta de error y muestra el éxito recién al tocar Reintentar.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "12-motion-gestos.html",
+      "title": "12 · Motion — gestos y física (pull to refresh, swipe sheet, long-press, swipe tabs, arrastre de monto)",
+      "tradeoff": "Gestos reales con pointer events y alternativa de botón/teclado; la demo del sheet reposa cerrada porque ese es su estado final con reduced motion.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

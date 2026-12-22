@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>11 · Motion de carga — Finanzas · Sam</title>
+<!-- Finanzas Faro Pastel · lámina 11 (T9 · S11–S15).
+     Demos autocontenidas 430×932: 1 shimmer + brújula, 2 llenado de datos,
+     3 error + reintento, 4 éxito de registro, 5 pulso del Faro.
+     Solo tokens de design/system.md; sin URLs externas; reduced-motion al estado final. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --on-strong:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-spring:cubic-bezier(.2,.9,.3,1.15);
+    --ease-overshoot:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none!important}
+  button{font-family:inherit}
+  :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;padding:12px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tag{display:inline-flex;align-items:center;height:19px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag-alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:4px 0 0;font-size:20px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.3;font-weight:700;color:var(--on-strong)}
+  .caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--on-strong);background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 5px 10px -8px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;padding:7px 16px 6px;display:grid;gap:7px}
+  .card{padding:7px 9px 8px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 24px -20px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;height:28px;margin-bottom:5px}
+  .card-title{display:flex;flex-direction:column;gap:0;min-width:0}
+  .micro{font-size:8px;line-height:1.15;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink)}
+  .card-title h2{margin:0;font-size:11.5px;line-height:1.15;font-weight:850;letter-spacing:-.012em;color:var(--ink)}
+  .replay{
+    position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 9px;border-radius:999px;
+    border:0;cursor:pointer;font-size:9.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 6px 12px -8px rgba(43,44,49,.8);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease);
+  }
+  .replay::after{content:"";position:absolute;inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4}
+
+  .stage{
+    position:relative;overflow:hidden;border-radius:18px;background:var(--track);
+    border:1px solid rgba(255,255,255,.9);
+    display:flex;flex-direction:column;gap:4px;padding:5px 7px 4px;
+  }
+  .stage-dark{background:linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 44%), var(--ink);border-color:rgba(255,255,255,.16)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:auto}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;font-size:7.5px;font-weight:800;white-space:nowrap;color:var(--on-strong);background:var(--paper);border:1px solid rgba(255,255,255,.92)}
+  .stage-dark .spec{color:#FFFFFF;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)}
+  .is-reset *{animation:none!important}
+
+  /* ---------- 1 · shimmer de carga ---------- */
+  #stage-shimmer{height:122px}
+  .shimmer-body{display:grid;grid-template-columns:1fr 120px;gap:7px;height:100%;min-height:0}
+  .sk-stack{display:grid;gap:3px;align-content:start;min-width:0}
+  .sk{position:relative;overflow:hidden;display:block;border-radius:999px;background:var(--hair)}
+  .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 12%,rgba(255,255,255,.82) 50%,transparent 88%);transform:translateX(-100%);animation:shimmer 1.4s linear infinite}
+  @keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  .sk-hero{height:28px;border-radius:12px;background:var(--lav);display:flex;align-items:center;gap:6px;padding:0 8px}
+  .sk-hero .sk-dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.62);flex:none}
+  .sk-hero .sk-line{height:5px;border-radius:999px;background:rgba(255,255,255,.62);display:block}
+  .sk-cards{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .sk-card{height:22px;border-radius:9px}
+  .sk-row{height:15px;border-radius:7px;width:100%}
+  .loader{
+    height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);border-radius:13px;padding:4px;
+  }
+  .compass-wrap{width:30px;height:30px;flex:none;display:grid;place-items:center;color:var(--purple-ink);animation:compassSpin 1.2s linear infinite}
+  .compass-wrap .ic{width:100%;height:100%;stroke-width:2.1}
+  @keyframes compassSpin{to{transform:rotate(360deg)}}
+  .loader-copy{font-size:9.5px;line-height:1.1;font-weight:850;letter-spacing:-.01em;color:var(--ink);text-align:center}
+  .dots{display:inline-flex;align-items:center;gap:3px;height:5px}
+  .dots i{display:block;width:4px;height:4px;border-radius:50%;background:var(--purple-ink);opacity:.6;animation:dotBlink 1s ease-in-out infinite}
+  .dots i:nth-child(2){animation-delay:.15s}
+  .dots i:nth-child(3){animation-delay:.3s}
+  @keyframes dotBlink{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+
+  /* ---------- 2 · llenado de datos ---------- */
+  #stage-fill{height:108px}
+  .fill-body{display:grid;gap:4px;height:100%;min-height:0}
+  .fill-top{display:flex;gap:6px;height:47px;min-height:0}
+  .balance-mini{
+    position:relative;flex:1;min-width:0;overflow:hidden;border-radius:13px;padding:4px 8px;
+    display:flex;flex-direction:column;justify-content:center;gap:1px;
+    color:#FFFFFF;background:var(--purple-deepest);
+    background-image:radial-gradient(120px 80px at 100% 0%, rgba(141,149,214,.35), rgba(141,149,214,0) 70%);
+    box-shadow:0 10px 16px -14px rgba(102,111,176,.9);
+  }
+  .balance-mini .eyebrow{justify-content:flex-start;gap:4px;font-size:7px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#FFFFFF}
+  .balance-mini .eyebrow .ic{width:9px;height:9px;stroke-width:2.6}
+  .balance-row{display:flex;align-items:baseline;gap:3px;line-height:1}
+  .balance-row small{font-size:9px;font-weight:850;color:#FFFFFF}
+  .balance-row .amount{
+    display:inline-block;font-size:18px;line-height:1;font-weight:900;letter-spacing:-.03em;color:#FFFFFF;
+    transform-origin:left center;animation:popAmt 420ms var(--ease-spring) .2s both;
+  }
+  @keyframes popAmt{0%{transform:scale(1)}45%{transform:scale(1.055)}100%{transform:scale(1)}}
+  .delta-mini{
+    display:inline-flex;align-items:center;gap:3px;height:14px;padding:0 5px;border-radius:999px;width:fit-content;
+    font-size:7px;font-weight:850;color:#FFFFFF;background:rgba(43,44,49,.28);border:1px solid rgba(255,255,255,.30);
+    animation:deltaIn 260ms var(--ease) .42s both;
+  }
+  .delta-mini .ic{width:8px;height:8px;stroke-width:2.6}
+  @keyframes deltaIn{from{opacity:0;translate:-6px 0}}
+  .rings{display:flex;gap:5px;flex:none}
+  .ringwrap{width:41px;display:grid;justify-items:center;gap:1px}
+  .ring{position:relative;width:38px;height:38px;display:grid;place-items:center}
+  .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:5}
+  .ring .track{stroke:rgba(43,44,49,.10)}
+  .ring .arc{stroke:var(--lav-deep);stroke-linecap:round;stroke-dasharray:94.25;stroke-dashoffset:35.81;--c:94.25;animation:ringFill var(--ring) var(--ease-spring) .12s both}
+  .ring .arc.arc-2{stroke:var(--orange-deep);stroke-dashoffset:11.31;animation-delay:.18s}
+  @keyframes ringFill{from{stroke-dashoffset:var(--c)}}
+  .ring b{position:relative;font-size:8px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+  .ringwrap small{font-size:6.5px;line-height:1.1;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:var(--on-strong)}
+  .bars{display:grid;grid-template-columns:repeat(7,1fr);align-items:end;gap:4px;height:27px;grid-auto-rows:27px}
+  .bar-col{height:27px;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:1px}
+  .bar{
+    display:block;flex:none;width:100%;max-width:18px;height:var(--h);border-radius:999px;
+    background:linear-gradient(180deg,var(--lav-stream) 0%, var(--lav-stream-deep) 100%);
+    transform-origin:bottom;transform:scaleY(1);
+    animation:barUp var(--bars) var(--ease-spring) both;animation-delay:calc(var(--i,0)*55ms);
+  }
+  .bar-col:last-child .bar{background:linear-gradient(180deg,var(--orange) 0%, var(--orange-deep) 100%)}
+  @keyframes barUp{from{transform:scaleY(.18);opacity:.55}}
+  .bar-col em{font-style:normal;font-size:6.5px;line-height:1;font-weight:850;color:var(--on-strong)}
+  .bar-col:last-child em{color:var(--ink);font-weight:900}
+
+  /* ---------- 3 · error + reintento ---------- */
+  #stage-error{height:118px}
+  .err-viewport{position:relative;flex:1;min-height:0}
+  .err-panel,.load-panel,.ok-panel{height:100%}
+  .err-panel{
+    display:flex;flex-direction:column;gap:4px;padding:4px 7px;border-radius:14px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.06);box-shadow:0 8px 14px -12px rgba(43,44,49,.5);
+  }
+  .err-panel.shake{animation:errorShake 420ms var(--ease) both}
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  .err-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .err-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-ink)}
+  .err-ico .ic{width:15px;height:15px;stroke-width:2.2}
+  .err-txt{min-width:0}
+  .err-txt h3{margin:0;font-size:10.5px;line-height:1.15;font-weight:900;letter-spacing:-.015em;color:var(--ink)}
+  .err-txt p{margin:1px 0 0;font-size:8px;line-height:1.2;font-weight:700;color:var(--on-strong)}
+  .retry{
+    position:relative;width:100%;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    border:0;border-radius:999px;cursor:pointer;font-size:10.5px;font-weight:850;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.8);transition:transform var(--press) var(--ease);
+  }
+  .retry:active{transform:scale(.96)}
+  .retry.pressing{animation:pressBtn 140ms var(--ease)}
+  @keyframes pressBtn{0%{transform:scale(1)}50%{transform:scale(.96)}100%{transform:scale(1)}}
+  .retry .ic{width:13px;height:13px;stroke-width:2.4}
+  .load-panel{
+    display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:4px 8px;
+    background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);animation:fadeIn var(--state) var(--ease) both;
+  }
+  @keyframes fadeIn{from{opacity:0}}
+  .load-panel .compass-wrap{width:28px;height:28px}
+  .ltxt{display:grid;gap:1px;text-align:left}
+  .ltxt strong{font-size:10px;font-weight:850;color:var(--ink)}
+  .ltxt small{font-size:8px;font-weight:750;color:var(--on-strong)}
+  .ok-panel{
+    display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:14px;background:var(--mint);
+    animation:okIn var(--page) var(--ease) both;
+  }
+  @keyframes okIn{from{opacity:0;translate:0 8px}}
+  .ok-check{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--mint-ink);border:2px solid var(--mint-deep);transform-origin:center}
+  .ok-check .ic{width:19px;height:19px;stroke-width:2.6}
+  .ok-check.bounce{animation:bounceIn 420ms var(--ease) both}
+  @keyframes bounceIn{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .ok-txt{min-width:0;display:grid;gap:1px}
+  .ok-txt h3{margin:0;font-size:11.5px;line-height:1.1;font-weight:900;letter-spacing:-.015em;color:var(--ink)}
+  .ok-txt p{margin:0;font-size:8px;line-height:1.25;font-weight:750;color:var(--mint-ink)}
+
+  /* ---------- 4 · éxito de registro ---------- */
+  #stage-celebration{height:114px}
+  .celebration-zone{position:relative;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+  .celebration-bg{position:absolute;inset:0;overflow:hidden;border-radius:12px;background:radial-gradient(90px 60px at 82% 18%, rgba(255,213,138,.22), rgba(255,213,138,0) 72%)}
+  .ghost-line{position:absolute;height:9px;border-radius:999px;background:rgba(255,255,255,.08)}
+  .celebration-bg .ghost-line:first-child{left:8px;right:96px;top:16px}
+  .celebration-bg .ghost-line:last-child{left:66px;right:8px;bottom:16px}
+  .celebrate{
+    position:relative;z-index:2;display:flex;align-items:center;gap:8px;width:min(318px,100%);
+    padding:8px 11px;border-radius:20px;background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -20px rgba(43,44,49,.75);transform-origin:center;
+  }
+  .celebrate.spring-in{animation:springIn var(--spring) var(--ease-overshoot) both}
+  @keyframes springIn{0%{opacity:0;transform:scale(.88) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+  .check-big{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--mint-ink);border:2px solid var(--mint-deep);transform-origin:center}
+  .check-big .ic{width:20px;height:20px;stroke-width:2.8}
+  .check-big.bounce{animation:bounceIn 420ms var(--ease) .08s both}
+  .celebrate-txt{min-width:0;display:grid;gap:1px}
+  .celebrate-txt .micro{color:var(--pink-ink);font-size:7.5px}
+  .celebrate-txt h3{margin:0;font-size:15px;line-height:1.05;font-weight:900;letter-spacing:-.025em;color:var(--ink)}
+  .celebrate-txt p{margin:0;font-size:8.5px;line-height:1.25;font-weight:800;color:var(--on-strong)}
+  .celebrate-txt .det{font-size:8px;font-weight:750;color:var(--purple-ink)}
+  .confetti{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;border-radius:12px}
+  .confetti i{
+    position:absolute;left:50%;top:46%;display:block;width:6px;height:6px;border-radius:2px;
+    background:var(--c,var(--spark));opacity:1;
+    transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1);
+    animation:confettiPop 900ms var(--ease) both;animation-delay:var(--d,0ms);
+  }
+  .confetti i.cstar{
+    width:9px;height:9px;border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  }
+  @keyframes confettiPop{from{opacity:0;transform:translate(0,0) rotate(0deg) scale(.3)}}
+
+  /* ---------- 5 · pulso del Faro ---------- */
+  #stage-faro{height:74px}
+  .faro-row{display:flex;align-items:center;gap:8px;height:100%;min-height:0}
+  .faro-svg{width:46px;height:46px;flex:none;overflow:visible}
+  .faro-beam{transform-box:view-box;transform-origin:48px 42px;transform:rotate(0deg);animation:beamSweep 3.8s ease-in-out infinite alternate}
+  @keyframes beamSweep{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+  .faro-star{transform-box:fill-box;transform-origin:center;transform:scale(1);opacity:1;animation:twinkle 2.2s ease-in-out infinite}
+  .faro-star.s2{animation-delay:.6s}
+  .faro-star.s3{animation-delay:1.1s}
+  @keyframes twinkle{0%,100%{opacity:.5;transform:scale(.82)}50%{opacity:1;transform:scale(1.16)}}
+  .faro-txt2{min-width:0;display:grid;gap:1px}
+  .faro-txt2 strong{font-size:10.5px;line-height:1.1;font-weight:900;letter-spacing:-.015em;color:#FFFFFF}
+  .faro-txt2 span{font-size:8px;line-height:1.2;font-weight:700;color:rgba(255,255,255,.82)}
+  .faro-txt2 .fchip{
+    display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 6px;border-radius:999px;width:fit-content;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);color:#FFFFFF;font-size:7.5px;font-weight:850;
+  }
+  .faro-txt2 .fchip .ic{width:9px;height:9px;stroke-width:2.5}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .sk::after{transform:translateX(-100%)}
+    .confetti i{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1);opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.8 9.2l-1.6 4.4-4.4 1.6 1.6-4.4z"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4.6 15.8 9.4 11l3 3 5.8-6.4"/><path d="M14.4 6.2h4.4v4.4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.4-5.4M19.4 5.4v4.2h-4.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">11 · Motion</span>
+      <span class="tag tag-alt">Carga · Datos · Celebración</span>
+    </div>
+    <h1>Carga, datos y celebración</h1>
+    <p>Shimmer, llenado, error, celebración y pulso del Faro.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">Shimmer 1.4s</span>
+      <span class="cap">Bars/Ring 700ms</span>
+      <span class="cap">ErrorShake 420ms</span>
+      <span class="cap">Spring 520ms</span>
+      <span class="cap">Faro loop</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Shimmer de carga -->
+    <section class="card" aria-labelledby="t-shimmer">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ShimmerSkeleton · Brújula</span>
+          <h2 id="t-shimmer">Shimmer de carga</h2>
+        </div>
+        <button class="replay" type="button" data-run="shimmer" aria-label="Reproducir shimmer de carga">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="stage-shimmer">
+        <div class="shimmer-body">
+          <div class="sk-stack" aria-hidden="true">
+            <span class="sk sk-hero"><span class="sk-dot"></span><span class="sk-line" style="width:46%"></span><span class="sk-line" style="width:26%"></span></span>
+            <span class="sk-cards"><span class="sk sk-card"></span><span class="sk sk-card"></span></span>
+            <span class="sk sk-row"></span>
+            <span class="sk sk-row" style="width:78%"></span>
+          </div>
+          <div class="loader" role="status" aria-live="polite" aria-label="Cargando finanzas">
+            <span class="compass-wrap" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span>
+            <span class="loader-copy">Cargando finanzas</span>
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec">Shimmer 1.4s linear</span>
+          <span class="spec">Brújula 1.2s linear · puntos 1s</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Llenado de datos -->
+    <section class="card" aria-labelledby="t-fill">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Bars · Ring · Count-up</span>
+          <h2 id="t-fill">Llenado de datos</h2>
+        </div>
+        <button class="replay" type="button" data-run="fill" aria-label="Reproducir llenado de datos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="stage-fill">
+        <div class="fill-body">
+          <div class="fill-top">
+            <div class="balance-mini" role="img" aria-label="Saldo total Bs. 2.140,50, subió Bs. 236,00, 12,4 por ciento respecto a noviembre">
+              <span class="eyebrow" aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg>Saldo total</span>
+              <span class="balance-row" aria-hidden="true"><small>Bs.</small><span class="amount" id="balanceAmt">2.140,50</span></span>
+              <span class="delta-mini" aria-hidden="true"><svg class="ic"><use href="#i-trend"/></svg>+Bs. 236,00 · 12,4%</span>
+            </div>
+            <div class="rings">
+              <div class="ringwrap" role="img" aria-label="Meta Fondo de Emergencia al 62 por ciento">
+                <span class="ring">
+                  <svg viewBox="0 0 38 38" aria-hidden="true" focusable="false">
+                    <circle class="track" cx="19" cy="19" r="15"/>
+                    <circle class="arc" cx="19" cy="19" r="15"/>
+                  </svg>
+                  <b>62%</b>
+                </span>
+                <small>Fondo</small>
+              </div>
+              <div class="ringwrap" role="img" aria-label="Límite mensual usado al 88 por ciento">
+                <span class="ring">
+                  <svg viewBox="0 0 38 38" aria-hidden="true" focusable="false">
+                    <circle class="track" cx="19" cy="19" r="15"/>
+                    <circle class="arc arc-2" cx="19" cy="19" r="15"/>
+                  </svg>
+                  <b>88%</b>
+                </span>
+                <small>Límite</small>
+              </div>
+            </div>
+          </div>
+          <div class="bars" role="img" aria-label="Tendencia de los últimos 7 días al alza: de Bs. 1.482,00 el lunes a Bs. 2.140,50 hoy">
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:9px;--i:0"></i><em>L</em></span>
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:11px;--i:1"></i><em>M</em></span>
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:10px;--i:2"></i><em>M</em></span>
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:13px;--i:3"></i><em>J</em></span>
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:15px;--i:4"></i><em>V</em></span>
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:17px;--i:5"></i><em>S</em></span>
+            <span class="bar-col" aria-hidden="true"><i class="bar" style="--h:19px;--i:6"></i><em>D</em></span>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec">Bars/Ring 700ms cubic-bezier(.2,.9,.3,1.15)</span>
+          <span class="spec">Stagger 55ms</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Error + reintento -->
+    <section class="card" aria-labelledby="t-error">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ErrorShake · Press</span>
+          <h2 id="t-error">Error + reintento</h2>
+        </div>
+        <button class="replay" type="button" data-run="error" aria-label="Reproducir error y reintento">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="stage-error">
+        <div class="err-viewport">
+          <div class="err-panel" id="errPanel" role="alert">
+            <div class="err-top">
+              <span class="err-ico" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+              <div class="err-txt">
+                <h3>No pudimos cargar tus finanzas</h3>
+                <p>Revisá tu conexión y probá de nuevo.</p>
+              </div>
+            </div>
+            <button class="retry" id="retryBtn" type="button" aria-label="Reintentar cargar tus finanzas">
+              <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar
+            </button>
+          </div>
+          <div class="load-panel" id="loadPanel" role="status" aria-live="polite" hidden>
+            <span class="compass-wrap" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span>
+            <span class="ltxt">
+              <strong>Cargando finanzas</strong>
+              <small>Preparando tu tablero</small>
+            </span>
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <div class="ok-panel" id="okPanel" role="status" aria-live="polite" hidden>
+            <span class="ok-check" id="okCheck" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span class="ok-txt">
+              <h3>Finanzas al día</h3>
+              <p>Tus movimientos y metas siguen a salvo · Bs. 2.140,50</p>
+            </span>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec">ErrorShake 420ms cubic-bezier(.2,0,0,1)</span>
+          <span class="spec">Press 140ms</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Éxito de registro -->
+    <section class="card" aria-labelledby="t-success">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Celebración · Spring</span>
+          <h2 id="t-success">Éxito de registro</h2>
+        </div>
+        <button class="replay" type="button" data-run="success" aria-label="Reproducir éxito de registro">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-dark" id="stage-celebration">
+        <div class="celebration-zone">
+          <div class="celebration-bg" aria-hidden="true">
+            <span class="ghost-line"></span><span class="ghost-line"></span>
+          </div>
+          <div class="celebrate" id="celebrateCard" role="dialog" aria-modal="false" aria-labelledby="cele-title">
+            <span class="check-big" id="celeCheck" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <div class="celebrate-txt">
+              <span class="micro">Finanzas · Bitácora</span>
+              <h3 id="cele-title">¡Gasto Registrado!</h3>
+              <p>Bitácora financiera actualizada</p>
+              <span class="det">Almuerzo universitario · Bs. 35,00</span>
+            </div>
+          </div>
+          <div class="confetti" id="confetti" aria-hidden="true">
+            <i style="--x:-168px;--y:-24px;--r:-32deg;--d:0ms;--c:var(--spark)"></i>
+            <i style="--x:166px;--y:-26px;--r:28deg;--d:40ms;--c:var(--pink)"></i>
+            <i style="--x:-164px;--y:26px;--r:46deg;--d:90ms;--c:var(--lav-deep)"></i>
+            <i style="--x:164px;--y:22px;--r:-40deg;--d:120ms;--c:var(--orange)"></i>
+            <i class="cstar" style="--x:-128px;--y:-34px;--r:18deg;--d:60ms;--c:var(--spark)"></i>
+            <i class="cstar" style="--x:126px;--y:30px;--r:-22deg;--d:150ms;--c:var(--spark)"></i>
+            <i class="cstar" style="--x:58px;--y:-36px;--r:30deg;--d:100ms;--c:var(--butter)"></i>
+            <i class="cstar" style="--x:-74px;--y:34px;--r:-16deg;--d:130ms;--c:var(--spark)"></i>
+            <i style="--x:-112px;--y:-12px;--r:20deg;--d:170ms;--c:var(--mint-deep)"></i>
+            <i style="--x:114px;--y:10px;--r:-18deg;--d:70ms;--c:var(--lav-stream)"></i>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec">Spring 520ms cubic-bezier(.3,1.28,.52,1)</span>
+          <span class="spec">Bounce 420ms · Confeti 900ms</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Pulso del Faro -->
+    <section class="card" aria-labelledby="t-faro">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">El Faro del Capitán</span>
+          <h2 id="t-faro">Pulso del Faro</h2>
+        </div>
+        <button class="replay" type="button" data-run="faro" aria-label="Reproducir pulso del Faro">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-dark" id="stage-faro">
+        <div class="faro-row">
+          <svg class="faro-svg" viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Faro doodle del Capitán: el haz de luz barre despacio y las estrellas titilan">
+            <circle cx="62" cy="62" r="46" fill="#8D95D6" opacity=".45"/>
+            <g class="faro-beam">
+              <path d="M42 34 L8 24 L14 46 Z" fill="#FFD58A" opacity=".92"/>
+              <path d="M42 34 L84 16 L88 36 Z" fill="#FFD58A" opacity=".45"/>
+            </g>
+            <path d="M32 92 L38 48 H58 L64 92 Z" fill="#FFFFFF" stroke="#2B2C31" stroke-width="3.2"/>
+            <path d="M36 68 H60 M34 80 H62" stroke="#F8A65F" stroke-width="5"/>
+            <rect x="37" y="34" width="22" height="15" rx="4" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3.2"/>
+            <path d="M35 34 48 20 61 34 Z" fill="#EC6A85" stroke="#2B2C31" stroke-width="3.2"/>
+            <path d="M44 92 V82 a4 4 0 0 1 8 0 V92" fill="#2B2C31"/>
+            <path d="M20 94 Q34 86 50 90 Q68 94 86 88 L84 98 Q64 106 42 102 Q30 100 20 100 Z" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3"/>
+            <path d="M90 58 l6 6 M96 52 l5 5" stroke="#FFFFFF" stroke-width="3" opacity=".8"/>
+            <g class="faro-star">
+              <path d="M96 22 c.7 5 2.4 6.7 7.4 7.4 -5 .7-6.7 2.4-7.4 7.4 -.7-5-2.4-6.7-7.4-7.4 5-.7 6.7-2.4 7.4-7.4z" fill="#FFD58A"/>
+            </g>
+            <g class="faro-star s2">
+              <path d="M20 12 c.5 3.6 1.7 4.8 5.3 5.3 -3.6 .5-4.8 1.7-5.3 5.3 -.5-3.6-1.7-4.8-5.3-5.3 3.6-.5 4.8-1.7 5.3-5.3z" fill="#FFFFFF"/>
+            </g>
+            <g class="faro-star s3">
+              <circle cx="18" cy="70" r="4" fill="#FFD58A"/>
+            </g>
+          </svg>
+          <div class="faro-txt2">
+            <strong>El haz barre despacio</strong>
+            <span>Marea al 88% del límite</span>
+            <span class="fchip"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro encendido</span>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec">Haz 3.8s ease-in-out alternate</span>
+          <span class="spec">Estrellas 2.2s ease-in-out</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fillTimers = [];
+  var errorTimers = [];
+
+  function clearList(list){
+    while(list.length){ window.clearTimeout(list.pop()); }
+  }
+  function clearFill(){
+    clearList(fillTimers);
+  }
+  function clearError(){
+    clearList(errorTimers);
+  }
+  function resetStage(stage){
+    if(!stage) return;
+    stage.classList.add('is-reset');
+    void stage.offsetWidth;
+    stage.classList.remove('is-reset');
+  }
+  function once(el, cls){
+    if(!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  /* 1 · shimmer */
+  var shimmerStage = document.getElementById('stage-shimmer');
+  function runShimmer(){
+    if(!shimmerStage) return;
+    if(reduce){ return; }
+    resetStage(shimmerStage);
+  }
+
+  /* 2 · llenado de datos */
+  var fillStage = document.getElementById('stage-fill');
+  var amountEl = document.getElementById('balanceAmt');
+  var FINAL = 2140.5;
+  function fmt(n){
+    var fixed = n.toFixed(2).split('.');
+    var intPart = fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return intPart + ',' + fixed[1];
+  }
+  function countUp(){
+    if(!amountEl) return;
+    if(reduce){ amountEl.textContent = fmt(FINAL); return; }
+    var start = 0, duration = 700;
+    function now(){ return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
+    function step(){
+      var ts = now();
+      if(!start) start = ts;
+      var p = Math.min(1, (ts - start) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      amountEl.textContent = fmt(FINAL * eased);
+      if(p < 1){ fillTimers.push(window.setTimeout(step, 16)); }
+      else { amountEl.textContent = fmt(FINAL); }
+    }
+    fillTimers.push(window.setTimeout(step, 16));
+  }
+  function runFill(){
+    if(!fillStage) return;
+    if(reduce){ amountEl.textContent = fmt(FINAL); return; }
+    resetStage(fillStage);
+    if(amountEl) amountEl.textContent = fmt(0);
+    clearFill();
+    fillTimers.push(window.setTimeout(countUp, 160));
+  }
+
+  /* 3 · error + reintento */
+  var errPanel = document.getElementById('errPanel');
+  var loadPanel = document.getElementById('loadPanel');
+  var okPanel = document.getElementById('okPanel');
+  var okCheck = document.getElementById('okCheck');
+  var retryBtn = document.getElementById('retryBtn');
+  var retrying = false;
+
+  function showError(shake){
+    if(!errPanel) return;
+    errPanel.hidden = false;
+    loadPanel.hidden = true;
+    okPanel.hidden = true;
+    retrying = false;
+    if(shake && !reduce){ once(errPanel, 'shake'); }
+    else { errPanel.classList.remove('shake'); }
+  }
+  function showLoading(){
+    errPanel.hidden = true;
+    okPanel.hidden = true;
+    loadPanel.hidden = false;
+  }
+  function showOk(){
+    errPanel.hidden = true;
+    loadPanel.hidden = true;
+    okPanel.hidden = false;
+    okCheck.classList.remove('bounce');
+    if(!reduce){ void okCheck.offsetWidth; okCheck.classList.add('bounce'); }
+    retrying = false;
+  }
+  function triggerRetry(){
+    if(retrying || !errPanel || !retryBtn) return;
+    if(reduce){ showOk(); return; }
+    retrying = true;
+    clearError();
+    once(retryBtn, 'pressing');
+    errorTimers.push(window.setTimeout(function(){ showLoading(); }, 140));
+    errorTimers.push(window.setTimeout(function(){ showOk(); }, 140 + 1150));
+  }
+  function runErrorDemo(){
+    clearError();
+    showError(true);
+    if(reduce) return;
+    errorTimers.push(window.setTimeout(function(){ triggerRetry(); }, 1000));
+  }
+  if(retryBtn){ retryBtn.addEventListener('click', triggerRetry); }
+
+  /* 4 · éxito de registro */
+  var celebrateCard = document.getElementById('celebrateCard');
+  var celeCheck = document.getElementById('celeCheck');
+  var confetti = document.getElementById('confetti');
+  function runCelebration(){
+    if(reduce){ return; }
+    once(celebrateCard, 'spring-in');
+    once(celeCheck, 'bounce');
+    if(confetti) resetStage(confetti);
+  }
+
+  /* 5 · pulso del faro */
+  var faroStage = document.getElementById('stage-faro');
+  function runFaro(){
+    if(reduce){ return; }
+    resetStage(faroStage);
+  }
+
+  var runs = {
+    shimmer: runShimmer,
+    fill: runFill,
+    error: runErrorDemo,
+    success: runCelebration,
+    faro: runFaro
+  };
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var key = btn.getAttribute('data-run');
+      if(runs[key]) runs[key]();
+    });
+  });
+
+  /* auto-reproducción al cargar */
+  if(reduce){
+    if(amountEl) amountEl.textContent = fmt(FINAL);
+    showError(false);
+  } else {
+    runShimmer();
+    fillTimers.push(window.setTimeout(runFill, 260));
+    runErrorDemo();
+    runCelebration();
+    runFaro();
+  }
+})();
+</script>
+</body>
+</html>

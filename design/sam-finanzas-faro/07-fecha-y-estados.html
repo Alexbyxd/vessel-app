@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Fecha y estados — Sam · Faro Pastel</title>
+<!-- Finanzas Faro Pastel · artboard 07.
+     A · Selector de fecha de la meta (showDatePicker, F:547 / G:510) · mismo calendario Faro que 06
+     B · Carga y error (F:1720 shimmer "Cargando finanzas", F:1775 error + "Reintentar")
+     C · Estados vacíos ("Aún no hay transacciones.", "No tenés metas de ahorro aún.", "Mar en Calma") -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.68);
+    --purple:#7A83C3; --purple-soft:#8D95D6; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50; --green:#388074;
+    --butter:#FDE3B8; --spark:#FFD58A; --paper-pill:#F4F0DC; --track:#F2F0E0;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --ring:700ms; --bars:700ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --sheet-ease:cubic-bezier(.05,.7,.1,1);
+    --spring-ease:cubic-bezier(.3,1.28,.52,1);
+    --bars-ease:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;background:var(--paper-pill);font-family:var(--f);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;background:var(--cream);isolation:isolate}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;font-size:10px;font-weight:850;
+    letter-spacing:.1em;text-transform:uppercase;color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .screen{position:absolute;inset:0;padding:34px 16px 14px;display:flex;flex-direction:column;overflow:hidden;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,0) 78%),
+      radial-gradient(220px 190px at 100% 0%, rgba(236,106,133,.14), transparent 72%),
+      var(--cream)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+  @keyframes floaty{from{translate:0 0;rotate:-2deg}to{translate:0 -4px;rotate:2deg}}
+  @keyframes twinkle{0%,100%{opacity:.45;scale:.8}50%{opacity:1;scale:1.15}}
+  @keyframes bob{from{translate:0 0}to{translate:0 -4px}}
+  @keyframes beam{from{opacity:.35}to{opacity:1}}
+  @keyframes waveDrift{from{translate:-2px 0}to{translate:2px 0}}
+  @keyframes summaryPop{0%{transform:scale(1)}42%{transform:scale(1.045)}100%{transform:scale(1)}}
+  @keyframes endpointSpring{0%{transform:scale(.82)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @keyframes bandGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes scrimIn{from{opacity:0}}
+  @keyframes scrimOut{to{opacity:0}}
+  @keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes sheetOut{to{transform:translateY(100%)}}
+  @keyframes compassSpin{to{transform:rotate(360deg)}}
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  @keyframes pressBtn{0%{transform:scale(1)}50%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes fadeIn{from{opacity:0}}
+  @keyframes okIn{from{opacity:0;translate:0 8px}}
+  @keyframes bounceIn{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes doodleSpring{from{opacity:0;transform:scale(.72) translateY(8px)}to{opacity:1;transform:none}}
+  .float{animation:floaty 3.2s ease-in-out infinite alternate}
+  .twinkle{animation:twinkle 2.2s ease-in-out infinite;transform-origin:center}
+  .bob{animation:bob 2.8s ease-in-out infinite alternate}
+  .beam{animation:beam 1.8s ease-in-out infinite alternate}
+  .wave{animation:waveDrift 2.4s ease-in-out infinite alternate}
+  .is-reset *{animation:none!important}
+  [hidden]{display:none!important}
+
+  /* ---- A · selector de fecha ---- */
+  .bg{position:absolute;inset:0;padding:14px 16px;background:var(--cream)}
+  .bg h1{margin:16px 0 0;font-size:26px;font-weight:900;letter-spacing:-.035em}
+  .bg .block{height:78px;border-radius:28px;background:var(--paper);margin-top:10px}
+  .bg .block.lav{background:var(--lav)}
+  .scrim{position:absolute;inset:0;background:rgba(43,44,49,.46);z-index:10;animation:scrimIn var(--state) var(--ease) both}
+  .scrim.closing{animation:scrimOut 260ms var(--ease) both}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;padding:10px 16px 18px;border-radius:34px 34px 0 0;
+    background:var(--paper);box-shadow:0 -18px 40px -24px rgba(43,44,49,.55);animation:sheetIn var(--sheet) var(--sheet-ease) both}
+  .sheet.closing{animation:sheetOut 260ms var(--ease) both}
+  .grab{width:42px;height:5px;border-radius:999px;background:rgba(43,44,49,.18);margin:0 auto 8px}
+  .shead{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .shead h2{margin:0;font-size:18px;font-weight:900;letter-spacing:-.03em;flex:1}
+  .xbtn{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--paper-pill);color:var(--ink);transition:transform var(--press) var(--ease)}
+  .xbtn:active{transform:scale(.94)}
+  .xbtn .ic{width:16px;height:16px;stroke-width:2.4}
+
+  .calwrap{position:relative}
+  .calpresets{display:flex;gap:6px;margin:2px 0 8px}
+  .calpreset{height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 9px;border-radius:999px;border:1px solid rgba(43,44,49,.08);background:var(--paper-pill);color:var(--meta);font-family:inherit;font-size:9px;font-weight:850;cursor:pointer;white-space:nowrap;flex:1;transition:transform var(--press) var(--ease),background var(--state) var(--ease),color var(--state) var(--ease)}
+  .calpreset .ic{width:14px;height:14px;stroke-width:2.3;flex:none}
+  .calpreset.on{background:var(--ink);border-color:var(--ink);color:#FFFFFF;box-shadow:0 8px 14px -10px rgba(43,44,49,.8)}
+  .calpreset.on .ic{color:var(--spark)}
+  .calpreset:active{transform:scale(.96)}
+  .calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}
+  .calnav{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:var(--paper-pill);color:var(--ink);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .calnav:active{transform:scale(.94)}
+  .calnav .ic{width:17px;height:17px;stroke-width:2.5}
+  .calmonth{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 13px;border-radius:999px;background:rgba(217,215,251,.58);color:var(--ink)}
+  .calmonth .ic{width:15px;height:15px;stroke-width:2.4;color:var(--lav-deep)}
+  .calmonth strong{font-size:12.5px;font-weight:900;letter-spacing:-.01em;text-transform:capitalize}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 2px}
+  .calwk{height:22px;display:grid;place-items:center;font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--meta)}
+  .calday{position:relative;height:44px;border:0;padding:0;border-radius:999px;background:transparent;cursor:pointer;font-family:inherit;font-size:12px;font-weight:850;color:var(--ink);display:grid;place-items:center;transition:transform var(--press) var(--ease)}
+  .calday span{position:relative;z-index:2;width:38px;height:38px;border-radius:999px;display:grid;place-items:center;transition:background var(--state) var(--ease),color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .calday:active{transform:scale(.94)}
+  .calday.mute{color:rgba(43,44,49,.28)}
+  .calday.range::before,.calday.start::before,.calday.end::before{content:"";position:absolute;top:3px;bottom:3px;left:-2px;right:-2px;background:rgba(217,215,251,.86);z-index:0}
+  .calday.start::before{left:50%;right:-2px;border-radius:0 999px 999px 0}
+  .calday.end::before{left:-2px;right:50%;border-radius:999px 0 0 999px}
+  .calday.start span,.calday.end span,.calday.on span{background:var(--ink);color:#FFFFFF;box-shadow:0 8px 14px -8px rgba(43,44,49,.85)}
+  .calday.only::before,.calday.start.only::before{display:none}
+  .calday.start.only span,.calday.only span{border-radius:999px;background:var(--ink);color:#FFFFFF;box-shadow:0 8px 14px -8px rgba(43,44,49,.85)}
+  .calday.today span::after{content:"";position:absolute;left:50%;bottom:5px;translate:-50% 0;width:5px;height:5px;border-radius:50%;background:var(--orange-deep)}
+  .calday.today.start span::after,.calday.today.end span::after,.calday.today.on span::after{background:var(--spark)}
+  .calday.today.only span::after{background:var(--spark)}
+  .calsum{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border-radius:20px;background:rgba(217,215,251,.58)}
+  .calsum .cs-i{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:var(--butter);color:var(--ink);flex:none}
+  .calsum .cs-i .ic{width:15px;height:15px;stroke-width:2.3}
+  .calsum .cs-txt{font-size:10.5px;font-weight:800;color:rgba(43,44,49,.7);line-height:1.25;flex:1;min-width:0}
+  .calsum .cs-txt b{color:var(--ink);font-weight:900}
+  .calsum .cs-chip{height:30px;display:inline-flex;align-items:center;gap:5px;padding:0 9px;border-radius:999px;background:var(--paper);color:var(--ink);font-size:9px;font-weight:900;white-space:nowrap;box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .calsum .cs-chip .ic{width:12px;height:12px;stroke-width:2.4;color:var(--lav-deep)}
+  /* motion del calendario Faro (idéntico en 06 y 07) */
+  .calgrid.anim-band .calday.start::before,
+  .calgrid.anim-band .calday.end::before,
+  .calgrid.anim-band .calday.range::before{animation:bandGrow var(--state) var(--ease) both;transform-origin:left center}
+  .calday.spring-in span{animation:endpointSpring var(--spring) var(--spring-ease) both}
+  .calsum.pop{animation:summaryPop var(--spring) var(--spring-ease) both}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .btn{height:50px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:900;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform var(--press) var(--ease)}
+  .btn:active{transform:scale(.96)}
+  .btn.pressing{animation:pressBtn var(--press) var(--ease)}
+  .btn .ic{width:16px;height:16px;stroke-width:2.4}
+  .btn.primary{background:var(--ink);color:#FFFFFF;box-shadow:0 12px 20px -14px rgba(43,44,49,.9)}
+  .btn.ghost{background:var(--paper-pill);color:var(--ink)}
+
+  /* ---- B · carga y error ---- */
+  .bhead{display:flex;align-items:center;gap:11px}
+  .fcico{width:52px;height:52px;flex:none;border-radius:18px;display:grid;place-items:center;background:var(--butter);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 12px 20px -16px rgba(43,44,49,.55);position:relative;overflow:hidden}
+  .fcico svg{width:37px;height:37px}
+  .bhead .htxt{min-width:0;flex:1}
+  .btitle{font-size:19px;font-weight:900;letter-spacing:-.03em;margin:0;line-height:1.08}
+  .bsub{margin:3px 0 0;font-size:11px;font-weight:700;color:var(--meta)}
+  .bchip{height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border-radius:999px;background:var(--mint);color:var(--mint-ink);font-size:8.5px;font-weight:900;flex:none;white-space:nowrap}
+  .bchip .ic{width:11px;height:11px;stroke-width:2.5}
+  .progress{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 13px;border-radius:22px;background:var(--paper);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55);border:1px solid rgba(43,44,49,.06)}
+  .progress .pi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--lav);color:var(--ink);position:relative;flex:none}
+  .progress .pi .ic{width:17px;height:17px;stroke-width:2.2}
+  .progress .pi::after{content:"";position:absolute;inset:-3px;border-radius:14px;border:2px solid rgba(128,127,213,.35);animation:ringPulse 1.6s ease-out infinite}
+  @keyframes ringPulse{0%{scale:.9;opacity:.8}70%,100%{scale:1.18;opacity:0}}
+  .progress .ptxt{display:grid;gap:1px;min-width:0}
+  .progress .ptxt span{font-size:11.5px;font-weight:850}
+  .progress .ptxt small{font-size:8.5px;font-weight:750;color:var(--meta)}
+  .progress .dots{margin-left:auto;display:flex;gap:4px}
+  .progress .dots i{width:6px;height:6px;border-radius:50%;background:var(--lav-deep);animation:blink 1s infinite}
+  .progress .dots i:nth-child(2){animation-delay:.15s} .progress .dots i:nth-child(3){animation-delay:.3s}
+  .progress .pi .ic{animation:compassSpin 1.2s linear infinite}
+  @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+
+  .skeleton{display:grid;gap:8px;margin-top:12px}
+  .sk{border-radius:28px;background:linear-gradient(90deg,#F2F0E0 0%, rgba(255,255,255,.85) 50%, #F2F0E0 100%);
+    background-size:200% 100%;animation:shimmer 1.4s linear infinite;position:relative;overflow:hidden}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+  .sk.hero{height:112px;border-radius:34px;background-color:var(--lav)}
+  .sk.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(217,215,251,0),rgba(255,255,255,.55),rgba(217,215,251,0));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+  .sk.card{height:58px;border-radius:24px}
+  .sk.row{height:46px;border-radius:20px}
+  .sk-in{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 14px;z-index:1}
+  .sk-ico{width:28px;height:28px;border-radius:10px;background:rgba(255,255,255,.65);flex:none}
+  .sk-lines{flex:1;display:grid;gap:5px}
+  .sk-lines i{height:8px;border-radius:999px;background:rgba(255,255,255,.65);display:block}
+  .sk-lines i:last-child{width:42%;height:6px}
+
+  .sectitle{display:flex;align-items:center;gap:7px;margin:16px 2px 0}
+  .sectitle .stico{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-ink);flex:none}
+  .sectitle .stico .ic{width:13px;height:13px;stroke-width:2.4}
+  .sectitle h2{margin:0;font-size:12px;font-weight:900;letter-spacing:-.01em}
+  .err{margin-top:9px;padding:14px 14px 14px;border-radius:30px;background:var(--paper);text-align:center;
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55);position:relative;overflow:hidden;border:1px solid rgba(43,44,49,.06)}
+  .err::before{content:"";position:absolute;left:-30px;top:-42px;width:120px;height:120px;border-radius:50%;background:rgba(249,214,224,.55);pointer-events:none}
+  .errart{position:relative;width:88px;height:74px;margin:0 auto;display:grid;place-items:center}
+  .erricon{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-ink);position:relative;z-index:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .erricon .ic{width:26px;height:26px;stroke-width:2.2}
+  .errart .spark-a{position:absolute;left:0;top:4px;width:17px;height:17px;color:var(--orange-deep)}
+  .errart .spark-b{position:absolute;right:1px;bottom:2px;width:19px;height:19px;color:var(--lav-deep)}
+  .err h3{margin:6px 0 0;font-size:15px;font-weight:900;letter-spacing:-.02em}
+  .err p{margin:5px 0 0;font-size:11px;font-weight:700;line-height:1.4;color:var(--meta)}
+  .err-meta{display:inline-flex;align-items:center;gap:5px;margin-top:8px;height:26px;padding:0 9px;border-radius:999px;background:var(--mint);color:var(--mint-ink);font-size:8.5px;font-weight:900}
+  .err-meta .ic{width:12px;height:12px;stroke-width:2.5}
+  .err .btn{width:100%;margin-top:10px;height:48px;font-size:12px}
+  .err.shake{animation:errorShake 420ms var(--ease) both}
+  .err-loading,.err-success{min-height:224px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0}
+  .err-loading h3,.err-success h3{margin:6px 0 0;font-size:15px;font-weight:900;letter-spacing:-.02em}
+  .err-loading p,.err-success p{margin:4px 0 0;font-size:11px;font-weight:700;line-height:1.38;color:var(--meta)}
+  .err-spin{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:var(--lav);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .err-spin .ic{width:26px;height:26px;stroke-width:2.1;animation:compassSpin 1.2s linear infinite}
+  .err-loading .dots{display:inline-flex;align-items:center;gap:4px;margin-top:10px}
+  .err-loading .dots i{width:6px;height:6px;border-radius:50%;background:var(--lav-deep);animation:blink 1s infinite}
+  .err-loading .dots i:nth-child(2){animation-delay:.15s}
+  .err-loading .dots i:nth-child(3){animation-delay:.3s}
+  .erricon.ok{background:var(--mint);color:var(--mint-deep)}
+  .err-success.reveal-ok{animation:okIn var(--page) var(--ease) both}
+  .erricon.bounce{animation:bounceIn 420ms var(--ease) both}
+
+  /* ---- C · vacíos ---- */
+  .vhead{display:flex;align-items:center;gap:10px}
+  .vhead .vico{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--lav);flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .vhead .vico .ic{width:21px;height:21px;stroke-width:2.2}
+  .vtitle{font-size:19px;font-weight:900;letter-spacing:-.03em;margin:0;line-height:1.08}
+  .vsub{margin:3px 0 0;font-size:11px;font-weight:700;color:var(--meta)}
+  .empty{margin-top:12px;padding:12px 14px 14px;border-radius:30px;background:var(--paper);text-align:center;
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55);position:relative;overflow:hidden}
+  .empty.lavwash::before{content:"";position:absolute;right:-34px;top:-46px;width:126px;height:126px;border-radius:50%;background:rgba(217,215,251,.6);pointer-events:none}
+  .empty.mintwash::before{content:"";position:absolute;left:-34px;top:-46px;width:126px;height:126px;border-radius:50%;background:rgba(205,233,223,.75);pointer-events:none}
+  .etag{position:relative;display:inline-flex;align-items:center;gap:4px;margin-bottom:4px;height:24px;padding:0 8px;border-radius:999px;background:var(--paper-pill);font-size:8.5px;font-weight:900;color:var(--meta)}
+  .etag .ic{width:11px;height:11px;stroke-width:2.5;color:var(--lav-deep)}
+  .eart{width:74px;height:74px;margin:0 auto;display:block;position:relative;animation:doodleSpring var(--spring) var(--spring-ease) both, bob 2.8s ease-in-out var(--spring) infinite alternate}
+  .empty h3{margin:6px 0 0;font-size:13.5px;font-weight:900;letter-spacing:-.02em;position:relative}
+  .empty p{margin:4px 0 0;font-size:10.5px;font-weight:700;line-height:1.38;color:var(--meta);position:relative}
+  .empty button{margin-top:9px;min-height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;
+    font-size:11px;font-weight:850;color:#FFFFFF;background:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 10px 16px -12px rgba(43,44,49,.8);position:relative;transition:transform var(--press) var(--ease)}
+  .empty button:active{transform:scale(.96)}
+  .empty button .ic{width:15px;height:15px;stroke-width:2.4;color:var(--spark)}
+  .calm{margin-top:12px;padding:12px 14px 14px;border-radius:30px;background:var(--mint);text-align:center;position:relative;overflow:hidden}
+  .calm::after{content:"";position:absolute;right:-26px;top:-34px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.35);pointer-events:none}
+  .calm .eart{width:64px;height:64px;position:relative}
+  .calm h3{margin:4px 0 0;font-size:14px;font-weight:900;letter-spacing:-.02em;position:relative}
+  .calm p{margin:3px 0 0;font-size:10.5px;font-weight:750;color:var(--mint-ink);line-height:1.38;position:relative}
+  .calm button{margin-top:8px;min-height:44px;padding:0 15px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;
+    font-size:10.5px;font-weight:850;color:var(--ink);background:rgba(255,255,255,.72);display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative;transition:transform var(--press) var(--ease)}
+  .calm button:active{transform:scale(.96)}
+  .calm button .ic{width:14px;height:14px;stroke-width:2.4;color:var(--mint-deep)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.4 6.6 8.4 12l6 5.4"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.6 6.6 15.6 12l-6 5.4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.8v4.4l2.8 1.7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20V5.2M6 5.6h10.4l-1.8 3.4 1.8 3.4H6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.8 9.2l-1.6 4.4-4.4 1.6 1.6-4.4z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.4-5.4M19.4 5.4v4.2h-4.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8 18.6 6v5.4c0 4.2-2.6 7.2-6.6 8.6-4-1.4-6.6-4.4-6.6-8.6V6z"/><path d="M9.2 12.2l2 2 3.6-3.8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/><path d="M18.4 16.2c.3 1.7.9 2.3 2.6 2.6-1.7.3-2.3.9-2.6 2.6-.3-1.7-.9-2.3-2.6-2.6 1.7-.3 2.3-.9 2.6-2.6z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20 20"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="4" y="7.4" width="16" height="11.2" rx="3.4"/><path d="M4 10.6h16M15 14.4h2"/></symbol>
+  <symbol id="i-island" viewBox="0 0 24 24"><path d="M4 18.4c3-1.4 5.4-1.4 8 0s5 1.4 8 0M12 18.2V9.4M12 9.4c-2.4-1.6-4.6-1.4-6.4.4M12 9.4c2.4-1.6 4.6-1.4 6.4.4M9.6 5.6 12 8l2.4-2.4"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.8h12v16.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 18.6z"/><path d="M9 8.4h6M9 12h6M9 15.6h3.6"/></symbol>
+  <symbol id="i-farol" viewBox="0 0 24 24"><path d="M9 19.4 10.4 8h3.2L15 19.4z"/><path d="M9.6 12h4.8M10.2 8h3.6M12 3.4V8M8 6.6 5.6 4.6M16 6.6l2.4-2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+</svg>
+
+<div class="board">
+
+  <!-- ============ A · Selector de fecha (meta) ============ -->
+  <div class="frame">
+    <span class="cap">A · Selector de fecha (meta)</span>
+    <div class="bg">
+      <h1>Nueva Meta de Ahorro</h1>
+      <div class="block"></div><div class="block lav"></div><div class="block"></div>
+    </div>
+    <div class="scrim" id="dateScrim"></div>
+    <div class="sheet" id="dateSheet" role="dialog" aria-modal="true" aria-labelledby="dp-title">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="shead">
+        <h2 id="dp-title">Seleccionar fecha</h2>
+        <button class="xbtn" type="button" aria-label="Cerrar" data-close-sheet><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+
+      <div class="calwrap" role="group" aria-label="Calendario de marzo de 2027">
+        <div class="calpresets" role="group" aria-label="Presets rápidos">
+          <button class="calpreset" type="button"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Este mes</button>
+          <button class="calpreset" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Últimos 15 días</button>
+          <button class="calpreset" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg>Mes anterior</button>
+        </div>
+        <div class="calhead">
+          <button class="calnav" type="button" aria-label="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+          <div class="calmonth"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><strong>marzo 2027</strong></div>
+          <button class="calnav" type="button" aria-label="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+        </div>
+        <div class="calgrid" id="singleGrid" role="grid" aria-label="Días de marzo de 2027">
+          <span class="calwk" role="columnheader">L</span><span class="calwk" role="columnheader">M</span><span class="calwk" role="columnheader">M</span><span class="calwk" role="columnheader">J</span><span class="calwk" role="columnheader">V</span><span class="calwk" role="columnheader">S</span><span class="calwk" role="columnheader">D</span>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="1 de marzo de 2027"><span>1</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="2 de marzo de 2027"><span>2</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="3 de marzo de 2027"><span>3</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="4 de marzo de 2027"><span>4</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="5 de marzo de 2027"><span>5</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="6 de marzo de 2027"><span>6</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="7 de marzo de 2027"><span>7</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="8 de marzo de 2027"><span>8</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="9 de marzo de 2027"><span>9</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="10 de marzo de 2027"><span>10</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="11 de marzo de 2027"><span>11</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="12 de marzo de 2027"><span>12</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="13 de marzo de 2027"><span>13</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="14 de marzo de 2027"><span>14</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="15 de marzo de 2027"><span>15</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="16 de marzo de 2027"><span>16</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="17 de marzo de 2027"><span>17</span></button>
+          <button class="calday" type="button" role="gridcell" aria-selected="false" aria-label="18 de marzo de 2027"><span>18</span></button>
+          <button class="calday only" type="button" role="gridcell" aria-selected="true" aria-label="19 de marzo de 2027, fecha seleccionada"><span>19</span></button>
+          <button class="calday today" type="button" role="gridcell" aria-selected="false" aria-current="date" aria-label="20 de marzo de 2027, hoy"><span>20</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="21 de marzo de 2027"><span>21</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="22 de marzo de 2027"><span>22</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="23 de marzo de 2027"><span>23</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="24 de marzo de 2027"><span>24</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="25 de marzo de 2027"><span>25</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="26 de marzo de 2027"><span>26</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="27 de marzo de 2027"><span>27</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="28 de marzo de 2027"><span>28</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="29 de marzo de 2027"><span>29</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="30 de marzo de 2027"><span>30</span></button>
+          <button class="calday mute" type="button" role="gridcell" aria-selected="false" aria-label="31 de marzo de 2027"><span>31</span></button>
+          <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="calsum" id="singleSum">
+        <span class="cs-i" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+        <span class="cs-txt">Fecha objetivo: <b>19 de marzo de 2027</b></span>
+        <span class="cs-chip"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>mar 2027</span>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn ghost" type="button" data-close-sheet><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>Cancelar</button>
+        <button class="btn primary" type="button" data-close-sheet><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ B · Carga y error ============ -->
+  <div class="frame">
+    <span class="cap">B · Cargando finanzas / Error</span>
+    <div class="screen">
+      <div class="bhead reveal" style="--i:0">
+        <span class="fcico" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" class="float">
+            <path d="M12.5 31.5 14.4 17h11.2l1.9 14.5z" fill="#FFFFFF" stroke="#2B2C31" stroke-width="2.2"/>
+            <path d="M14.8 22.6h10.4M15.6 17h8.8" stroke="#2B2C31" stroke-width="2.2"/>
+            <path d="M20 5.5V17" stroke="#2B2C31" stroke-width="2.2"/>
+            <path d="M20 8 4.5 20M20 8l15.5 12" stroke="#F8A65F" stroke-width="2.2" class="beam"/>
+            <path d="M7 32.5c3.2-1.8 5.4-1.8 8.6 0s5.4 1.8 8.6 0 5.4-1.8 8.6 0" stroke="#2B2C31" stroke-width="2.2" class="wave"/>
+            <path d="M31.6 5.4c.4 2.2 1.2 3 3.4 3.4-2.2.4-3 1.2-3.4 3.4-.4-2.2-1.2-3-3.4-3.4 2.2-.4 3-1.2 3.4-3.4z" fill="#FFFFFF" class="twinkle"/>
+          </svg>
+        </span>
+        <div class="htxt">
+          <h2 class="btitle">Cargando finanzas</h2>
+          <p class="bsub">Dominá tus mareas con calma.</p>
+        </div>
+        <span class="bchip"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro encendido</span>
+      </div>
+
+      <div class="progress" role="status" aria-live="polite">
+        <span class="pi" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="ptxt"><span>Cargando finanzas</span><small>Preparando tu tablero</small></span>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+
+      <div class="skeleton" aria-hidden="true">
+        <div class="sk hero">
+          <div class="sk-in">
+            <span class="sk-ico" style="background:rgba(255,255,255,.5)"></span>
+            <span class="sk-lines"><i style="width:46%"></i><i style="width:30%;height:12px"></i></span>
+          </div>
+        </div>
+        <div class="sk card"><div class="sk-in"><span class="sk-ico"></span><span class="sk-lines"><i></i><i></i></span></div></div>
+        <div class="sk card"><div class="sk-in"><span class="sk-ico"></span><span class="sk-lines"><i></i><i></i></span></div></div>
+        <div class="sk row"><div class="sk-in"><span class="sk-ico"></span><span class="sk-lines"><i></i><i></i></span></div></div>
+        <div class="sk row"><div class="sk-in"><span class="sk-ico"></span><span class="sk-lines"><i></i><i></i></span></div></div>
+      </div>
+
+      <div class="sectitle reveal" style="--i:5">
+        <span class="stico" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+        <h2>Si la carga falla</h2>
+      </div>
+      <div class="err reveal" id="errCard" role="alert" style="--i:6">
+        <div class="err-main">
+          <div class="errart" aria-hidden="true">
+            <svg class="spark-a twinkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-spark"/></svg>
+            <svg class="spark-b twinkle" style="animation-delay:.5s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-spark"/></svg>
+            <span class="erricon"><svg class="ic"><use href="#i-alert"/></svg></span>
+          </div>
+          <h3>No pudimos cargar tus finanzas</h3>
+          <p>Revisá tu conexión e intentá de nuevo. Tus movimientos y metas siguen guardados.</p>
+          <span class="err-meta"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Tus datos están a salvo</span>
+          <button class="btn primary" type="button" aria-label="Reintentar cargar finanzas">
+            <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar
+          </button>
+        </div>
+        <div class="err-loading" hidden role="status" aria-live="polite">
+          <span class="err-spin" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <h3>Cargando finanzas</h3>
+          <p>Preparando tu tablero</p>
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="err-success" hidden role="status" aria-live="polite">
+          <div class="errart" aria-hidden="true">
+            <svg class="spark-a twinkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-spark"/></svg>
+            <svg class="spark-b twinkle" style="animation-delay:.5s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-spark"/></svg>
+            <span class="erricon ok"><svg class="ic"><use href="#i-check"/></svg></span>
+          </div>
+          <h3>Finanzas al día</h3>
+          <p>Tus movimientos y metas siguen a salvo · Bs. 2.140,50</p>
+          <span class="err-meta"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Tus datos están a salvo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ C · Estados vacíos ============ -->
+  <div class="frame">
+    <span class="cap">C · Estados vacíos</span>
+    <div class="screen">
+      <div class="vhead reveal" style="--i:0">
+        <span class="vico" aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg></span>
+        <div>
+          <h2 class="vtitle">Finanzas</h2>
+          <p class="vsub">Dominá tus mareas con calma.</p>
+        </div>
+      </div>
+
+      <div class="empty lavwash reveal" style="--i:1">
+        <span class="etag"><svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg>Sin movimientos</span>
+        <svg class="eart" viewBox="0 0 76 76" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="38" cy="38" r="31" fill="#D9D7FB" opacity=".75"/>
+          <path d="M16 49c5-2.6 9-2.6 14 0s9 2.6 14 0 9-2.6 14 0" stroke="#2B2C31" stroke-width="2.4" class="wave"/>
+          <path d="M23 45c0-6 3.6-10.6 8.4-12.4h13.2C49.4 34.4 53 39 53 45v2H23z" fill="#FDE3B8" stroke="#2B2C31" stroke-width="2.4"/>
+          <path d="M23 47h30" stroke="#2B2C31" stroke-width="2.4"/>
+          <rect x="34" y="37" width="8" height="8" rx="2" fill="#EC6A85" stroke="#2B2C31" stroke-width="2"/>
+          <path d="M38 45v4" stroke="#2B2C31" stroke-width="2.4"/>
+          <path d="M57 16c.5 3.4 1.8 4.7 5.2 5.2-3.4.5-4.7 1.8-5.2 5.2-.5-3.4-1.8-4.7-5.2-5.2 3.4-.5 4.7-1.8 5.2-5.2z" fill="#FFD58A" class="twinkle"/>
+          <path d="M16 21c.3 2.2.9 2.8 3.1 3.1-2.2.3-2.8.9-3.1 3.1-.3-2.2-.9-2.8-3.1-3.1 2.2-.3 2.8-.9 3.1-3.1z" fill="#FFFFFF" class="twinkle" style="animation-delay:.6s"/>
+        </svg>
+        <h3>Aún no hay transacciones.</h3>
+        <p>Registrá tu primer gasto o ingreso y el cofre empieza a llenarse.</p>
+        <button type="button" aria-label="Agregar transacción"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Agregar Transacción</button>
+      </div>
+
+      <div class="empty mintwash reveal" style="--i:2">
+        <span class="etag"><svg class="ic" aria-hidden="true"><use href="#i-island"/></svg>Sin islas aún</span>
+        <svg class="eart" viewBox="0 0 76 76" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="38" cy="38" r="31" fill="#CDE9DF" opacity=".85"/>
+          <path d="M15 52c6-3 11-3 17 0s11 3 17 0 8-3 12-1" stroke="#2B2C31" stroke-width="2.4" class="wave"/>
+          <path d="M38 52V24" stroke="#2B2C31" stroke-width="2.4"/>
+          <path d="M38 30c-5-3.4-10-3-14 1M38 30c5-3.4 10-3 14 1" stroke="#2B2C31" stroke-width="2.4"/>
+          <path d="M32 18l6 6 6-6" stroke="#2B2C31" stroke-width="2.4"/>
+          <path d="M38 24v-9l8 3-8 3" fill="#F8A65F" stroke="#2B2C31" stroke-width="2"/>
+          <path d="M58 15c.4 2.8 1.4 3.8 4.2 4.2-2.8.4-3.8 1.4-4.2 4.2-.4-2.8-1.4-3.8-4.2-4.2 2.8-.4 3.8-1.4 4.2-4.2z" fill="#FFFFFF" class="twinkle" style="animation-delay:.4s"/>
+        </svg>
+        <h3>No tenés metas de ahorro aún.</h3>
+        <p>Creá tu primera meta de ahorro y divisá tu próxima isla.</p>
+        <button type="button" aria-label="Crear nueva meta de ahorro"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nueva Meta</button>
+      </div>
+
+      <div class="calm reveal" role="status" style="--i:3">
+        <svg class="eart" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="32" cy="32" r="27" fill="rgba(255,255,255,.62)"/>
+          <path d="M13 41c5-3 9-3 14 0s9 3 14 0 8-3 11-1" stroke="#2F8F73" stroke-width="2.6" class="wave"/>
+          <path d="M32 16v17l10 6" stroke="#2F8F73" stroke-width="2.6"/>
+          <path d="M22 22c1.6-3.2 4.4-5 8-5.4" stroke="#2F8F73" stroke-width="2.4"/>
+          <path d="M49 14c.4 2.6 1.3 3.5 3.9 3.9-2.6.4-3.5 1.3-3.9 3.9-.4-2.6-1.3-3.5-3.9-3.9 2.6-.4 3.5-1.3 3.9-3.9z" fill="#FFD58A" class="twinkle"/>
+        </svg>
+        <h3>Mar en Calma</h3>
+        <p>No se encontraron transacciones con los filtros seleccionados.</p>
+        <button type="button" aria-label="Limpiar filtros de búsqueda"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Limpiar filtros</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var SHORT = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+  function reflow(el){ void el.offsetWidth; }
+
+  /* ---------- 1 · Calendario de fecha única (mismo componente que 06) ---------- */
+  var singleGrid = document.getElementById('singleGrid');
+  var singleSum = document.getElementById('singleSum');
+  if(singleGrid && singleSum){
+    var days = Array.prototype.slice.call(singleGrid.querySelectorAll('.calday'));
+    var heading = document.querySelector('.calmonth strong');
+    var hm = heading ? heading.textContent.match(/([a-záéíóú]+)\s+(\d{4})/i) : null;
+    var headMonth = hm ? MONTHS.indexOf(hm[1].toLowerCase()) : 2;
+    var headYear = hm ? parseInt(hm[2], 10) : 2027;
+
+    days.forEach(function(d){
+      d.setAttribute('data-base', (d.getAttribute('aria-label') || '').split(',')[0]);
+    });
+
+    function getDate(el){
+      var base = (el.getAttribute('data-base') || '') || ((el.getAttribute('aria-label') || '').split(',')[0]);
+      var m = base.match(/(\d{1,2})\s+de\s+([a-záéíóú]+)(?:\s+de\s+(\d{4}))?/i);
+      if(!m) return null;
+      var mi = MONTHS.indexOf(m[2].toLowerCase());
+      if(mi < 0) return null;
+      var y = m[3] ? parseInt(m[3], 10) : headYear;
+      if(!m[3] && mi > headMonth) y = headYear - 1;
+      return { d: parseInt(m[1], 10), mi: mi, y: y, name: m[2].toLowerCase() };
+    }
+
+    var selected = -1;
+    days.forEach(function(d, i){
+      if(d.classList.contains('only')) selected = i;
+    });
+    if(selected < 0) selected = 18;
+
+    var popTimer = null;
+
+    function updateSummary(){
+      var dt = getDate(days[selected]);
+      if(!dt) return;
+      var txtEl = singleSum.querySelector('.cs-txt');
+      var chipEl = singleSum.querySelector('.cs-chip');
+      if(txtEl) txtEl.innerHTML = 'Fecha objetivo: <b>' + dt.d + ' de ' + dt.name + ' de ' + dt.y + '</b>';
+      if(chipEl) chipEl.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>' + SHORT[dt.mi] + ' ' + dt.y;
+    }
+
+    function popSummary(){
+      if(reduce) return;
+      singleSum.classList.remove('pop');
+      reflow(singleSum);
+      singleSum.classList.add('pop');
+      if(popTimer) window.clearTimeout(popTimer);
+      popTimer = window.setTimeout(function(){ singleSum.classList.remove('pop'); }, 560);
+    }
+
+    function selectDay(idx){
+      if(idx < 0 || idx >= days.length) return;
+      var prev = selected;
+      var oldSpan = days[prev] ? days[prev].querySelector('span') : null;
+      var oldRect = oldSpan ? oldSpan.getBoundingClientRect() : null;
+      selected = idx;
+
+      days.forEach(function(d, i){
+        var isSel = i === selected;
+        d.classList.toggle('only', isSel);
+        d.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        var base = d.getAttribute('data-base') || '';
+        var label = base;
+        if(d.classList.contains('today')) label += ', hoy';
+        if(isSel) label += ', fecha seleccionada';
+        d.setAttribute('aria-label', label);
+      });
+
+      updateSummary();
+      popSummary();
+
+      if(!reduce && oldRect && prev !== selected){
+        var newSpan = days[selected].querySelector('span');
+        var newRect = newSpan.getBoundingClientRect();
+        var dx = oldRect.left - newRect.left;
+        var dy = oldRect.top - newRect.top;
+        newSpan.style.transition = 'none';
+        newSpan.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px) scale(.9)';
+        reflow(newSpan);
+        newSpan.style.transition = 'transform var(--spring) var(--spring-ease)';
+        newSpan.style.transform = 'none';
+        window.setTimeout(function(){
+          newSpan.style.transition = '';
+          newSpan.style.transform = '';
+        }, 540);
+      }
+    }
+
+    days.forEach(function(day, idx){
+      day.addEventListener('click', function(){ selectDay(idx); });
+    });
+  }
+
+  /* ---------- hoja con sheet + scrim y cierre 260 ms ---------- */
+  var dateSheet = document.getElementById('dateSheet');
+  var dateScrim = document.getElementById('dateScrim');
+  if(dateSheet && dateScrim){
+    var closeSheet = function(){
+      if(dateSheet.style.display === 'none' || dateSheet.classList.contains('closing')) return;
+      if(reduce){
+        dateSheet.style.display = 'none';
+        dateScrim.style.display = 'none';
+        return;
+      }
+      dateSheet.classList.add('closing');
+      dateScrim.classList.add('closing');
+      window.setTimeout(function(){
+        dateSheet.style.display = 'none';
+        dateScrim.style.display = 'none';
+        dateSheet.classList.remove('closing');
+        dateScrim.classList.remove('closing');
+      }, 260);
+    };
+    dateScrim.addEventListener('click', closeSheet);
+    Array.prototype.slice.call(dateSheet.querySelectorAll('[data-close-sheet]')).forEach(function(btn){
+      btn.addEventListener('click', closeSheet);
+    });
+    var cBg = dateSheet.parentNode.querySelector('.bg');
+    if(cBg){
+      cBg.addEventListener('click', function(){
+        if(dateSheet.style.display === 'none'){
+          dateSheet.style.display = '';
+          dateScrim.style.display = '';
+        }
+      });
+    }
+  }
+
+  /* ---------- 2 · ErrorShake + Reintentar → carga → éxito ---------- */
+  var errCard = document.getElementById('errCard');
+  if(errCard){
+    var errMain = errCard.querySelector('.err-main');
+    var errLoad = errCard.querySelector('.err-loading');
+    var errOk = errCard.querySelector('.err-success');
+    var retryBtn = errCard.querySelector('.err-main .btn.primary');
+    var retrying = false;
+    var timers = [];
+
+    function clearTimers(){ while(timers.length) window.clearTimeout(timers.pop()); }
+    function showView(view){
+      if(errMain) errMain.hidden = view !== 'error';
+      if(errLoad) errLoad.hidden = view !== 'loading';
+      if(errOk) errOk.hidden = view !== 'success';
+    }
+    function runRetry(){
+      if(retrying) return;
+      if(reduce){
+        showView('success');
+        if(errOk) errOk.classList.add('reveal-ok');
+        var okReduced = errOk ? errOk.querySelector('.erricon') : null;
+        if(okReduced) okReduced.classList.add('bounce');
+        return;
+      }
+      retrying = true;
+      clearTimers();
+      if(retryBtn){
+        retryBtn.classList.remove('pressing');
+        reflow(retryBtn);
+        retryBtn.classList.add('pressing');
+      }
+      errCard.classList.remove('shake');
+      reflow(errCard);
+      errCard.classList.add('shake');
+      timers.push(window.setTimeout(function(){
+        errCard.classList.remove('shake');
+        showView('loading');
+      }, 420));
+      timers.push(window.setTimeout(function(){
+        showView('success');
+        if(errOk){
+          errOk.classList.remove('reveal-ok');
+          reflow(errOk);
+          errOk.classList.add('reveal-ok');
+        }
+        var ok = errOk ? errOk.querySelector('.erricon') : null;
+        if(ok){
+          ok.classList.remove('bounce');
+          reflow(ok);
+          ok.classList.add('bounce');
+        }
+        retrying = false;
+      }, 420 + 1150));
+    }
+    if(retryBtn) retryBtn.addEventListener('click', runRetry);
+    document.addEventListener('animationend', function(e){
+      var el = e.target;
+      if(!el || !el.classList) return;
+      if(e.animationName === 'pressBtn') el.classList.remove('pressing');
+      if(e.animationName === 'errorShake' && el === errCard) errCard.classList.remove('shake');
+      if(e.animationName === 'okIn') el.classList.remove('reveal-ok');
+    });
+  }
+})();
+</script>
+</body>
+</html>

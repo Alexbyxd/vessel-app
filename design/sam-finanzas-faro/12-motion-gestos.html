@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>12 · Gestos y física — Sam · Faro Pastel</title>
+<!-- Finanzas Faro Pastel · lámina de motion T10 (S11–S15).
+     Cinco gestos con física real (pointer events + alternativa de botón/teclado):
+     1 · Pull to refresh (resistencia .5, brújula 1.2 s, snap sheet 420 ms, umbral 44 px visible)
+     2 · Swipe para cerrar sheet (arrastre 1:1, umbral 30 % de alto o 900 px/s, vuelve con sheet)
+     3 · Long-press en una meta (escala 1 → 1.04 en state 180 ms, menú contextual con sheet)
+     4 · Swipe entre tabs (SharedAxis X page 420 ms, umbral 25 % o 600 px/s, thumb acompaña)
+     5 · Arrastre de monto (paso Bs. 10, número sigue al dedo, snap spring 520 ms)
+     Solo tokens de design/system.md; sin URLs externas; prefers-reduced-motion congela todo. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --meta:rgba(43,44,49,.68);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-soft:#8D95D6; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50; --green:#388074;
+    --butter:#FDE3B8; --spark:#FFD58A;
+    --paper-pill:#F4F0DC; --track:#F2F0E0;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --sheet-ease:cubic-bezier(.05,.7,.1,1);
+    --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ---------- cabecera de lámina (convención .caps / .replay / .spec-row) ---------- */
+  .top{position:relative;z-index:2;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);background:rgba(217,215,251,.72)}
+  .tag-alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:4px 0 0;font-size:20px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:10.5px;line-height:1.3;font-weight:650;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--meta);background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;padding:8px 12px 0;display:grid;gap:8px}
+  .card{padding:8px 10px;border-radius:24px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin-bottom:5px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:12px;line-height:14px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 10px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:9.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);box-shadow:0 8px 16px -12px rgba(43,44,49,.9);transition:transform var(--press) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.2}
+  .stage{position:relative;border-radius:18px;overflow:hidden;background:var(--track);border:1px solid rgba(43,44,49,.08)}
+  .spec-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;height:17px;overflow:hidden;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:17px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+
+  /* ---------- 1 · Pull to refresh ---------- */
+  .ptr{height:90px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;background:var(--track)}
+  .ptr.dragging{cursor:grabbing}
+  .ptr:focus-visible{outline-offset:-3px}
+  .ptr-ind{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;opacity:0;z-index:1}
+  .ptr-compass{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--lav-deep);background:var(--paper);border:1px solid rgba(43,44,49,.08);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .ptr-compass .ic{width:14px;height:14px;stroke-width:2.1}
+  .ptr-compass.spin{animation:ptrSpin 1.2s linear}
+  @keyframes ptrSpin{from{transform:rotate(0)}to{transform:rotate(1080deg)}}
+  .ptr-status{font-size:8.5px;font-weight:850;letter-spacing:.02em;color:var(--meta)}
+  .ptr-list{position:absolute;left:0;right:0;top:0;z-index:2;padding:6px;display:grid;gap:5px;background:var(--track);will-change:transform}
+  .ptr-row{display:flex;align-items:center;gap:6px;height:34px;padding:0 8px;border-radius:14px;background:var(--paper);box-shadow:0 8px 16px -14px rgba(43,44,49,.5)}
+  .ptr-row .rt{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;color:var(--orange-deep);background:var(--peach)}
+  .ptr-row .rt .ic{width:12px;height:12px;stroke-width:2.2}
+  .ptr-row .rt.lav{color:var(--lav-deep);background:var(--lav)}
+  .ptr-row .rt.butter{color:var(--pink-ink);background:var(--butter)}
+  .ptr-row strong{flex:1;min-width:0;font-size:10px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ptr-row b{font-size:10px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .ptr-line{position:absolute;left:0;right:0;top:44px;height:0;border-top:1px dashed rgba(43,44,49,.34);z-index:3;pointer-events:none}
+  .ptr-flag{position:absolute;right:8px;top:0;transform:translateY(-50%);display:inline-flex;align-items:center;height:16px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:850;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.1);transition:background var(--state) var(--ease),color var(--state) var(--ease),border-color var(--state) var(--ease)}
+  .ptr-flag.hit{background:var(--mint);color:var(--mint-ink);border-color:var(--mint-deep)}
+
+  /* ---------- 2 · Swipe para cerrar sheet ---------- */
+  .shstage{height:100px;background:var(--cream)}
+  .sh-bg{position:absolute;inset:0;z-index:0;background:
+    radial-gradient(150px 110px at 0% 100%, rgba(205,233,223,.9), rgba(205,233,223,0) 78%),
+    radial-gradient(150px 110px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+    var(--cream)}
+  .sh-bg::after{content:"";position:absolute;left:10px;right:10px;top:3px;height:34px;border-radius:14px;
+    background:linear-gradient(160deg,#7A83C3 0%, #6E78BC 62%, #666FB0 100%);opacity:.92}
+  .sh-open{position:absolute;inset:0;z-index:1;border:0;padding:0;background:transparent;cursor:pointer;font-family:inherit}
+  .sh-open:focus-visible{outline-offset:-3px;outline-color:var(--ink)}
+  .sh-open-chip{position:absolute;left:50%;top:1px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;height:16px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:850;color:var(--ink);background:var(--paper);border:1px solid rgba(43,44,49,.08);box-shadow:0 6px 12px -10px rgba(43,44,49,.5);transition:opacity var(--state) var(--ease)}
+  .sh-open-chip .ic{width:10px;height:10px;stroke-width:2.4;color:var(--lav-deep)}
+  .shstage.open .sh-open-chip{opacity:0}
+  .sh-scrim{position:absolute;inset:0;z-index:2;background:rgba(43,44,49,.46);opacity:0;pointer-events:none;transition:opacity var(--state) var(--ease)}
+  .shstage.open .sh-scrim{opacity:1}
+  .sh-sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;height:84px;padding:6px 12px 0;border-radius:26px 26px 0 0;background:var(--paper);box-shadow:0 -14px 26px -18px rgba(43,44,49,.55);transform:translateY(100%);transition:transform var(--sheet) var(--sheet-ease);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;will-change:transform}
+  .shstage.open .sh-sheet{transform:translateY(0)}
+  .sh-sheet.dragging{cursor:grabbing}
+  .sh-sheet:focus-visible{outline-offset:-3px}
+  .grab{display:block;width:36px;height:4px;border-radius:999px;background:rgba(43,44,49,.2);margin:0 auto 4px}
+  .sh-head{display:flex;align-items:center;gap:8px;height:44px}
+  .htile{width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--orange-deep);background:var(--peach)}
+  .htile .ic{width:17px;height:17px;stroke-width:2.3}
+  .sh-title{flex:1;min-width:0;display:grid;gap:1px}
+  .sh-title strong{font-size:12.5px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+  .sh-title span{font-size:9px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xbtn{width:44px;height:44px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--paper-pill);color:var(--ink);transition:transform var(--press) var(--ease)}
+  .xbtn:active{transform:scale(.94)}
+  .xbtn .ic{width:16px;height:16px;stroke-width:2.4}
+  .sh-meta{display:flex;align-items:center;gap:5px;margin-top:4px;height:20px}
+  .sh-meta .mchip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:850;color:var(--meta);background:var(--paper-pill)}
+  .sh-meta .mchip .ic{width:11px;height:11px;stroke-width:2.3}
+  .sh-meta b{margin-left:auto;font-size:13px;font-weight:900;letter-spacing:-.03em}
+  .sh-line{position:absolute;left:0;right:0;top:41px;height:0;border-top:1px dashed rgba(43,44,49,.34);z-index:5;pointer-events:none}
+  .sh-flag{position:absolute;right:8px;top:0;transform:translateY(-50%);display:inline-flex;align-items:center;height:16px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:850;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.1);transition:background var(--state) var(--ease),color var(--state) var(--ease),border-color var(--state) var(--ease)}
+  .sh-flag.hit{background:var(--pink-soft);color:var(--pink-ink);border-color:var(--pink)}
+
+  /* ---------- 3 · Long-press en una meta ---------- */
+  .lpstage{height:82px;padding:4px 8px;background:var(--track);touch-action:none;user-select:none;-webkit-user-select:none}
+  .lp-island{position:relative;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px 0 12px;border-radius:20px;background:var(--paper);box-shadow:0 12px 22px -18px rgba(43,44,49,.55);cursor:pointer;overflow:hidden;transform-origin:center;transition:transform var(--state) var(--ease)}
+  .lp-island:focus-visible{outline-offset:-2px}
+  .lp-island.pressing{transform:scale(1.04)}
+  .lpstage.menu .lp-island{transform:translateY(-4px) scale(1.04)}
+  .lp-accent{position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--orange-deep)}
+  .lp-ring{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center}
+  .lp-ring svg{position:absolute;inset:0;width:100%;height:100%}
+  .lp-ring svg circle{fill:none;stroke-width:5}
+  .lp-ring b{position:relative;font-size:9.5px;font-weight:900;letter-spacing:-.03em}
+  .lp-txt{flex:1;min-width:0;display:grid;gap:1px}
+  .lp-txt strong{font-size:11px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lp-txt span{font-size:9px;font-weight:800;color:var(--meta)}
+  .lp-hold{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--paper-pill);color:var(--meta)}
+  .lp-hold .ic{width:14px;height:14px;stroke-width:2.1}
+  .lp-prog{position:absolute;left:12px;right:12px;bottom:3px;height:3px;border-radius:999px;background:rgba(43,44,49,.08);opacity:0;transition:opacity var(--state) var(--ease)}
+  .lp-prog i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--lav-deep),var(--purple))}
+  .lp-island.pressing .lp-prog{opacity:1}
+  .lp-island.pressing .lp-prog i{width:100%;transition:width 500ms linear}
+  .lp-hint{margin:4px 0 0;height:12px;line-height:12px;text-align:center;font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--meta);transition:color var(--state) var(--ease)}
+  .lp-hint.press{color:var(--purple-ink)}
+  .lpstage.menu .lp-hint{opacity:0}
+  .lp-overlay{position:absolute;inset:0;z-index:6;pointer-events:none}
+  .lp-scrim{position:absolute;inset:0;background:rgba(43,44,49,.46);opacity:0;transition:opacity var(--state) var(--ease)}
+  .lpstage.menu .lp-overlay{pointer-events:auto}
+  .lpstage.menu .lp-scrim{opacity:1}
+  .lp-menu{position:absolute;left:6px;right:6px;bottom:4px;height:44px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;visibility:hidden;transform:translateY(120%);transition:transform var(--sheet) var(--sheet-ease),visibility 0s linear var(--sheet)}
+  .lpstage.menu .lp-menu{visibility:visible;transform:translateY(0);transition:transform var(--sheet) var(--sheet-ease),visibility 0s}
+  .lp-menu button{height:44px;border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-size:9px;font-weight:850;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--ink);background:var(--paper);box-shadow:0 10px 18px -14px rgba(43,44,49,.7);transition:transform var(--press) var(--ease)}
+  .lp-menu button .ic{width:13px;height:13px;stroke-width:2.4}
+  .lp-menu button:active{transform:scale(.96)}
+  .lp-menu .ok{background:var(--ink);color:#FFFFFF}
+  .lp-menu .ok .ic{color:var(--spark)}
+  .lp-menu .del{background:var(--pink-soft);color:var(--pink-ink)}
+
+  /* ---------- 4 · Swipe entre tabs ---------- */
+  .tabsstage{height:84px;padding:5px 8px;background:var(--track);display:flex;flex-direction:column;gap:4px}
+  .tabs{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;height:38px;border-radius:999px;background:var(--paper);border:1px solid rgba(43,44,49,.08);box-shadow:0 6px 12px -10px rgba(43,44,49,.35)}
+  .tabs button{position:relative;z-index:1;height:30px;border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-size:10px;font-weight:850;color:var(--meta);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:color var(--state) var(--ease)}
+  .tabs button::after{content:"";position:absolute;inset:-7px 0}
+  .tabs button .ic{width:13px;height:13px;stroke-width:2.3}
+  .tabs button.on{color:#FFFFFF}
+  .tabs .thumb{position:absolute;left:3px;top:3px;width:calc(50% - 4px);height:30px;border-radius:999px;background:var(--ink);z-index:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 8px -5px rgba(43,44,49,.5);transition:transform var(--container) var(--ease)}
+  .tabsstage[data-tab="1"] .thumb{transform:translateX(calc(100% + 2px))}
+  .panes{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:14px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .panes:focus-visible{outline-offset:-3px}
+  .panes.dragging{cursor:grabbing}
+  .panes-track{display:flex;width:200%;height:100%;will-change:transform;transition:transform var(--page) var(--ease)}
+  .tabsstage[data-tab="1"] .panes-track{transform:translateX(-50%)}
+  .pane{width:50%;height:100%;padding:1px;display:flex;transition:opacity var(--state) var(--ease)}
+  .mini{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:28px;padding:0 8px;border-radius:12px;background:var(--paper);box-shadow:0 8px 16px -14px rgba(43,44,49,.5)}
+  .mini-ic{width:20px;height:20px;flex:none;border-radius:8px;display:grid;place-items:center;color:var(--orange-deep);background:var(--peach)}
+  .mini-ic .ic{width:11px;height:11px;stroke-width:2.2}
+  .mini-ring{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:7px;font-weight:900;color:var(--orange-deep);background:var(--paper-pill);border:2px solid var(--orange-deep)}
+  .mini strong{flex:1;min-width:0;font-size:9.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini b{font-size:9.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .mini b.pct{color:var(--orange-deep)}
+  .tab-line{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed rgba(43,44,49,.4);opacity:0;z-index:3;pointer-events:none;transition:opacity var(--state) var(--ease)}
+  .tab-line.l{left:25%}
+  .tab-line.r{left:75%}
+  .tabsstage.drag .tab-line{opacity:1}
+
+  /* ---------- 5 · Arrastre de monto ---------- */
+  .amtstage{height:66px;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--track)}
+  .stepbtn{width:44px;height:44px;flex:none;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:var(--paper);color:var(--ink);box-shadow:0 8px 14px -12px rgba(43,44,49,.6);transition:transform var(--press) var(--ease)}
+  .stepbtn:active{transform:scale(.94)}
+  .stepbtn .ic{width:16px;height:16px;stroke-width:2.5}
+  .amount-box{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:54px;padding:0 10px;border-radius:20px;background:var(--paper);border:1.5px solid rgba(128,127,213,.5);box-shadow:0 0 0 3px rgba(128,127,213,.15),inset 0 1px 0 rgba(255,255,255,.9);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .amount-box.dragging{cursor:grabbing}
+  .amount-box:focus-visible{outline-offset:2px}
+  .amount-box .itile{width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--peach);color:var(--orange-deep)}
+  .amount-box .itile .ic{width:17px;height:17px;stroke-width:2.2}
+  .cur{font-size:12px;font-weight:850;color:var(--meta)}
+  .amt-num{font-size:26px;font-weight:900;letter-spacing:-.045em;line-height:1;color:var(--ink);will-change:transform;transition:transform var(--spring) var(--spring-ease)}
+  .amt-num.tick{animation:amtTick var(--spring) var(--spring-ease)}
+  @keyframes amtTick{0%{scale:1}40%{scale:1.08}100%{scale:1}}
+  .amt-delta{margin-left:auto;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:9px;font-weight:850;color:var(--mint-ink);background:var(--mint);opacity:0;transition:opacity var(--state) var(--ease)}
+  .amt-delta.neg{color:var(--pink-ink);background:var(--pink-soft)}
+  .amt-delta.show{opacity:1}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.8 9.2l-1.6 4.4-4.4 1.6 1.6-4.4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M14.4 9.6c-.6-.9-1.5-1.3-2.4-1.3-1.4 0-2.4.7-2.4 1.8 0 1.2 1 1.5 2.4 1.8 1.4.3 2.4.7 2.4 1.9 0 1.1-1 1.9-2.4 1.9-1 0-2-.4-2.6-1.4M12 6.9v10.2"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.6" y="5.6" width="14.8" height="12" rx="3.6"/><path d="M4.6 11.4h14.8M8.6 17.6v1.8M15.4 17.6v1.8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M9.4 7.6V5.8a1.4 1.4 0 0 1 1.4-1.4h2.4a1.4 1.4 0 0 1 1.4 1.4v1.8M7.4 7.6l.8 10.2a1.8 1.8 0 0 0 1.8 1.6h4a1.8 1.8 0 0 0 1.8-1.6l.8-10.2"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 18.6V5.6M6.8 10.8 12 5.6l5.2 5.2"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9.4 12.4V6.4a1.6 1.6 0 0 1 3.2 0v4.4M12.6 10.8a1.5 1.5 0 0 1 3 0v1.2M15.6 11.6a1.5 1.5 0 0 1 3 0v3.6a4.8 4.8 0 0 1-4.8 4.8h-1.4a4.4 4.4 0 0 1-3.5-1.8l-2.4-3.3a1.5 1.5 0 0 1 2.3-1.9l1.2 1.2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5.4 7.4h13.2M5.4 12h13.2M5.4 16.6h8.6"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6.6" width="18" height="10.8" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 9.6v.01M17.8 14.4v.01"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">12 · Motion</span>
+      <span class="tag tag-alt">Pointer · Touch</span>
+    </div>
+    <h1>Gestos y física</h1>
+    <p>Arrastrá, deslizá o mantené presionado: cada gesto responde con su física real.</p>
+    <div class="caps" aria-label="Gestos de esta lámina">
+      <span class="cap">Pull to refresh</span>
+      <span class="cap">Swipe sheet</span>
+      <span class="cap">Long-press</span>
+      <span class="cap">Swipe tabs</span>
+      <span class="cap">Arrastre monto</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ 1 · Pull to refresh ============ -->
+    <section class="card" aria-labelledby="t-ptr">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Pull to refresh · resistencia .5</span>
+          <h2 id="t-ptr">Tirá para actualizar</h2>
+        </div>
+        <button class="replay" type="button" data-run="ptr" aria-label="Reproducir Pull to refresh">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage ptr" id="ptrStage" tabindex="0" role="group"
+           aria-label="Pull to refresh: arrastrá hacia abajo con el dedo o el puntero. Con teclado, flecha abajo tira y Enter actualiza. Umbral 44 píxeles.">
+        <div class="ptr-ind" id="ptrInd">
+          <span class="ptr-compass" id="ptrCompass" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <span class="ptr-status" id="ptrStatus" aria-live="polite">Tirá para actualizar</span>
+        </div>
+        <div class="ptr-list" id="ptrList">
+          <div class="ptr-row">
+            <span class="rt" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>
+            <strong>Café con Ana</strong><b>−Bs. 22,00</b>
+          </div>
+          <div class="ptr-row">
+            <span class="rt lav" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span>
+            <strong>Pasaje trufi</strong><b>−Bs. 4,50</b>
+          </div>
+          <div class="ptr-row">
+            <span class="rt butter" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+            <strong>Almuerzo universitario</strong><b>−Bs. 35,00</b>
+          </div>
+        </div>
+        <div class="ptr-line" aria-hidden="true"><span class="ptr-flag" id="ptrFlag">Umbral 44 px</span></div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">Resistencia .5</span>
+        <span class="spec">Brújula 1.2 s</span>
+        <span class="spec">Snap sheet 420 ms · (.05,.7,.1,1)</span>
+      </div>
+    </section>
+
+    <!-- ============ 2 · Swipe para cerrar sheet ============ -->
+    <section class="card" aria-labelledby="t-sh">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Swipe sheet · umbral 30 % o 900 px/s</span>
+          <h2 id="t-sh">Cerrá la hoja deslizando</h2>
+        </div>
+        <button class="replay" type="button" data-run="sh" aria-label="Reproducir Swipe para cerrar sheet">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage shstage" id="shStage">
+        <div class="sh-bg" aria-hidden="true"></div>
+        <button class="sh-open" id="shOpen" type="button" aria-label="Abrir hoja Nueva Transacción">
+          <span class="sh-open-chip" aria-hidden="true"><svg class="ic"><use href="#i-plus"/></svg>Abrir hoja</span>
+        </button>
+        <div class="sh-scrim" id="shScrim" aria-hidden="true"></div>
+        <div class="sh-sheet" id="shSheet" tabindex="0" role="group"
+             aria-label="Hoja Nueva Transacción. Arrastrá hacia abajo para cerrarla o usá el botón Cerrar.">
+          <span class="grab" aria-hidden="true"></span>
+          <div class="sh-head">
+            <span class="htile" aria-hidden="true"><svg class="ic"><use href="#i-plus"/></svg></span>
+            <div class="sh-title">
+              <strong>Nueva Transacción</strong>
+              <span id="shHint" aria-live="polite">Arrastrá hacia abajo para cerrar</span>
+            </div>
+            <button class="xbtn" id="shX" type="button" aria-label="Cerrar Nueva Transacción"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="sh-meta">
+            <span class="mchip"><svg class="ic" aria-hidden="true"><use href="#i-cup"/></svg>Comida</span>
+            <span class="mchip"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</span>
+            <b>Bs. 35,00</b>
+          </div>
+        </div>
+        <div class="sh-line" aria-hidden="true"><span class="sh-flag" id="shFlag">30 % · 900 px/s</span></div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">30 % del alto</span>
+        <span class="spec">900 px/s</span>
+        <span class="spec">Cierre y vuelta sheet 420 ms · (.05,.7,.1,1)</span>
+      </div>
+    </section>
+
+    <!-- ============ 3 · Long-press en una meta ============ -->
+    <section class="card" aria-labelledby="t-lp">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Long-press · state 180 ms + sheet</span>
+          <h2 id="t-lp">Mantené presionado</h2>
+        </div>
+        <button class="replay" type="button" data-run="lp" aria-label="Reproducir Long-press en una meta">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage lpstage" id="lpStage">
+        <article class="lp-island" id="lpIsland" tabindex="0" role="button" aria-haspopup="menu" aria-expanded="false"
+                 aria-label="Meta Fondo de Emergencia, 62 por ciento. Mantené presionado o presioná Enter para abrir las acciones.">
+          <span class="lp-accent" aria-hidden="true"></span>
+          <span class="lp-ring" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+              <circle cx="20" cy="20" r="15.5" stroke="#F2F0E0"></circle>
+              <circle cx="20" cy="20" r="15.5" stroke="#EE8D3F" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="37" transform="rotate(-90 20 20)"></circle>
+            </svg>
+            <b>62%</b>
+          </span>
+          <span class="lp-txt"><strong>Fondo de Emergencia</strong><span>Bs. 620,00 de Bs. 1.000,00</span></span>
+          <span class="lp-hold" aria-hidden="true"><svg class="ic"><use href="#i-hand"/></svg></span>
+          <span class="lp-prog" aria-hidden="true"><i></i></span>
+        </article>
+        <p class="lp-hint" id="lpHint" aria-live="polite">Mantené presionado</p>
+        <div class="lp-overlay">
+          <span class="lp-scrim" id="lpScrim"></span>
+          <div class="lp-menu" id="lpMenu" role="menu" aria-label="Acciones de Fondo de Emergencia">
+            <button type="button" role="menuitem" class="ok" id="lpAssign" aria-label="Asignar fondos a Fondo de Emergencia"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Asignar</button>
+            <button type="button" role="menuitem" id="lpWithdraw" aria-label="Retirar de Fondo de Emergencia"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>Retirar</button>
+            <button type="button" role="menuitem" class="del" id="lpDelete" aria-label="Eliminar Fondo de Emergencia"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Eliminar</button>
+          </div>
+        </div>
+        <span class="sr-only" id="lpStatus" aria-live="polite">Menú cerrado</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">Escala 1.04 · state 180 ms</span>
+        <span class="spec">Menú sheet 420 ms</span>
+        <span class="spec">Hold 500 ms</span>
+      </div>
+    </section>
+
+    <!-- ============ 4 · Swipe entre tabs ============ -->
+    <section class="card" aria-labelledby="t-tabs">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Swipe tabs · SharedAxis X page</span>
+          <h2 id="t-tabs">Pasá de tab deslizando</h2>
+        </div>
+        <button class="replay" type="button" data-run="tabs" aria-label="Reproducir Swipe entre tabs">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage tabsstage" id="tabStage" data-tab="0">
+        <div class="tabs" role="tablist" aria-label="Secciones de finanzas">
+          <span class="thumb" id="tabThumb" aria-hidden="true"></span>
+          <button class="on" role="tab" id="tabT" aria-selected="true" aria-controls="paneT" type="button"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Transacciones</button>
+          <button role="tab" id="tabM" aria-selected="false" aria-controls="paneM" type="button"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Metas de Ahorro</button>
+        </div>
+        <div class="panes" id="tabPanes" role="group" tabindex="0"
+             aria-label="Contenido de los tabs: deslizá hacia el costado o usá las flechas izquierda y derecha.">
+          <div class="panes-track" id="tabTrack">
+            <div class="pane" id="paneT" role="tabpanel" aria-labelledby="tabT">
+              <span class="mini">
+                <span class="mini-ic" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>
+                <strong>Café con Ana</strong><b>−Bs. 22,00</b>
+              </span>
+            </div>
+            <div class="pane" id="paneM" role="tabpanel" aria-labelledby="tabM" aria-hidden="true">
+              <span class="mini">
+                <span class="mini-ring" aria-hidden="true">62%</span>
+                <strong>Fondo de Emergencia</strong><b class="pct">62 %</b>
+              </span>
+            </div>
+          </div>
+          <span class="tab-line l" aria-hidden="true"></span>
+          <span class="tab-line r" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">Umbral 25 % · 600 px/s</span>
+        <span class="spec">SharedAxis X 420 ms</span>
+        <span class="spec">Thumb 480 ms</span>
+      </div>
+    </section>
+
+    <!-- ============ 5 · Arrastre de monto ============ -->
+    <section class="card" aria-labelledby="t-amt">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Arrastre de monto · paso Bs. 10</span>
+          <h2 id="t-amt">Ajustá el monto</h2>
+        </div>
+        <button class="replay" type="button" data-run="amt" aria-label="Reproducir Arrastre de monto">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage amtstage" id="amtStage">
+        <button class="stepbtn" id="amtMinus" type="button" aria-label="Restar Bs. 10 al monto"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+        <div class="amount-box" id="amtBox" role="slider" tabindex="0"
+             aria-label="Monto en bolivianos: deslizá sobre el monto o usá las flechas para ajustar de Bs. 10 en Bs. 10"
+             aria-valuemin="0" aria-valuemax="500" aria-valuenow="35" aria-valuetext="Bs. 35,00">
+          <span class="itile" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+          <span class="cur" aria-hidden="true">Bs.</span>
+          <span class="amt-num" id="amtNum">35,00</span>
+          <span class="amt-delta" id="amtDelta" aria-hidden="true">+Bs. 0</span>
+        </div>
+        <button class="stepbtn" id="amtPlus" type="button" aria-label="Sumar Bs. 10 al monto"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="spec-row">
+        <span class="spec">Paso Bs. 10</span>
+        <span class="spec">Sigue al dedo</span>
+        <span class="spec">Snap spring 520 ms · (.3,1.28,.52,1)</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = { ptr: [], sh: [], lp: [], tabs: [], amt: [], delta: [] };
+  var runners = {};
+
+  function clearTimers(key){
+    if(!timers[key]) return;
+    for(var i = 0; i < timers[key].length; i++) window.clearTimeout(timers[key][i]);
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function tween(dur, fn, done){
+    var t0 = performance.now(), stopped = false, id = 0;
+    function step(now){
+      if(stopped) return;
+      var t = Math.min(1, (now - t0) / dur);
+      fn(t);
+      if(t < 1) id = window.requestAnimationFrame(step);
+      else if(done) done();
+    }
+    id = window.requestAnimationFrame(step);
+    return function(){ stopped = true; window.cancelAnimationFrame(id); };
+  }
+  function outQuad(t){ return 1 - (1 - t) * (1 - t); }
+  function fmt(n){
+    var parts = Number(n).toFixed(2).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return parts[0] + ',' + parts[1];
+  }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function isMainButton(e){ return e.button === undefined || e.button === 0; }
+  function capture(el, id){ try { el.setPointerCapture(id); } catch(err){} }
+
+  /* ===================== 1 · Pull to refresh ===================== */
+  (function(){
+    var stage = document.getElementById('ptrStage');
+    var list = document.getElementById('ptrList');
+    var ind = document.getElementById('ptrInd');
+    var compass = document.getElementById('ptrCompass');
+    var statusEl = document.getElementById('ptrStatus');
+    var flag = document.getElementById('ptrFlag');
+    var THRESH = 44, RES = 0.5, MAX = 64;
+    var pull = 0, dragging = false, startY = 0, refreshing = false, cancelTween = null;
+
+    function paint(){
+      list.style.transform = 'translateY(' + pull.toFixed(2) + 'px)';
+      ind.style.opacity = String(refreshing ? 1 : Math.min(1, pull / 26));
+      var hit = pull >= THRESH;
+      flag.classList.toggle('hit', hit);
+      flag.textContent = hit ? 'Soltá para actualizar' : 'Umbral 44 px';
+    }
+    function setSnap(on){
+      list.style.transition = (on && !reduce) ? 'transform 420ms cubic-bezier(.05,.7,.1,1)' : 'none';
+    }
+    function reset(){
+      clearTimers('ptr');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = false; refreshing = false;
+      stage.classList.remove('dragging');
+      compass.classList.remove('spin');
+      statusEl.textContent = 'Tirá para actualizar';
+      pull = 0; setSnap(false); paint();
+    }
+    function refresh(){
+      if(refreshing) return;
+      clearTimers('ptr');
+      refreshing = true;
+      setSnap(true);
+      pull = THRESH;
+      statusEl.textContent = 'Actualizando…';
+      paint();
+      if(reduce){
+        setSnap(false);
+        refreshing = false; pull = 0; paint();
+        return;
+      }
+      compass.classList.remove('spin');
+      void compass.offsetWidth;
+      compass.classList.add('spin');
+      after('ptr', 980, function(){ statusEl.textContent = 'Listo'; });
+      after('ptr', 1260, function(){
+        setSnap(true);
+        refreshing = false;
+        pull = 0;
+        paint();
+        statusEl.textContent = 'Tirá para actualizar';
+        compass.classList.remove('spin');
+      });
+    }
+    function play(){
+      reset();
+      if(reduce) return;
+      setSnap(true);
+      after('ptr', 240, function(){
+        setSnap(false);
+        cancelTween = tween(560, function(t){
+          pull = Math.min(MAX, 58 * outQuad(t));
+          paint();
+        }, function(){
+          cancelTween = null;
+          if(pull >= THRESH) refresh();
+          else { setSnap(true); pull = 0; paint(); }
+        });
+      });
+    }
+    stage.addEventListener('pointerdown', function(e){
+      if(refreshing || !isMainButton(e)) return;
+      clearTimers('ptr');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true; startY = e.clientY;
+      setSnap(false);
+      stage.classList.add('dragging');
+      capture(stage, e.pointerId);
+    });
+    stage.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var raw = Math.max(0, e.clientY - startY);
+      pull = Math.min(MAX, raw * RES);
+      paint();
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      stage.classList.remove('dragging');
+      if(pull >= THRESH) refresh();
+      else { setSnap(true); pull = 0; paint(); }
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowDown'){
+        e.preventDefault();
+        if(!refreshing){ setSnap(false); pull = clamp(pull + 22, 0, MAX); paint(); }
+      } else if(e.key === 'ArrowUp'){
+        e.preventDefault();
+        if(!refreshing){ setSnap(true); pull = clamp(pull - 22, 0, MAX); paint(); }
+      } else if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        if(!refreshing) refresh();
+      }
+    });
+    play();
+    runners.ptr = play;
+  })();
+
+  /* ===================== 2 · Swipe para cerrar sheet ===================== */
+  (function(){
+    var stage = document.getElementById('shStage');
+    var sheet = document.getElementById('shSheet');
+    var scrim = document.getElementById('shScrim');
+    var openBtn = document.getElementById('shOpen');
+    var xBtn = document.getElementById('shX');
+    var flag = document.getElementById('shFlag');
+    var hint = document.getElementById('shHint');
+    var H = 84, THRESH = H * 0.30, VEL = 900;
+    var open = false, dragging = false, startY = 0, dy = 0, lastY = 0, lastT = 0, vel = 0;
+    var cancelTween = null;
+
+    function labels(hit){
+      flag.classList.toggle('hit', !!hit);
+      flag.textContent = hit ? 'Soltá para cerrar' : '30 % · 900 px/s';
+      hint.textContent = hit ? 'Soltá para cerrar' : 'Arrastrá hacia abajo para cerrar';
+    }
+    function paintDrag(){
+      sheet.style.transform = 'translateY(' + dy.toFixed(2) + 'px)';
+      scrim.style.opacity = String(Math.max(0, 1 - dy / H));
+      labels(dy >= THRESH || vel >= VEL);
+    }
+    function applyClosed(animate){
+      open = false; dy = 0;
+      if(animate && !reduce){
+        sheet.style.transition = '';
+        scrim.style.transition = '';
+        void sheet.offsetWidth;
+        sheet.style.transform = '';
+        scrim.style.opacity = '';
+        stage.classList.remove('open');
+      } else {
+        sheet.style.transition = 'none';
+        scrim.style.transition = 'none';
+        sheet.style.transform = '';
+        scrim.style.opacity = '';
+        stage.classList.remove('open');
+        void sheet.offsetWidth;
+        sheet.style.transition = '';
+        scrim.style.transition = '';
+      }
+      labels(false);
+    }
+    function applyOpen(animate){
+      open = true; dy = 0;
+      if(animate && !reduce){
+        sheet.style.transition = '';
+        scrim.style.transition = '';
+        void sheet.offsetWidth;
+        sheet.style.transform = '';
+        scrim.style.opacity = '';
+        stage.classList.add('open');
+      } else {
+        sheet.style.transition = 'none';
+        scrim.style.transition = 'none';
+        sheet.style.transform = '';
+        scrim.style.opacity = '';
+        stage.classList.add('open');
+        void sheet.offsetWidth;
+        sheet.style.transition = '';
+        scrim.style.transition = '';
+      }
+      labels(false);
+    }
+    function play(init){
+      clearTimers('sh');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = false;
+      sheet.classList.remove('dragging');
+      sheet.style.transition = '';
+      scrim.style.transition = '';
+      if(reduce){
+        if(init){ applyClosed(false); return; }
+        applyClosed(false);
+        after('sh', 60, function(){
+          applyOpen(false);
+          after('sh', 900, function(){ applyClosed(false); });
+        });
+        return;
+      }
+      applyClosed(false);
+      after('sh', 300, function(){
+        applyOpen(true);
+        after('sh', 760, function(){
+          if(!open) return;
+          sheet.style.transition = 'none';
+          scrim.style.transition = 'none';
+          sheet.classList.add('dragging');
+          cancelTween = tween(340, function(t){
+            dy = 34 * outQuad(t);
+            paintDrag();
+          }, function(){
+            cancelTween = null;
+            sheet.classList.remove('dragging');
+            dragging = true;
+            endDrag();
+          });
+        });
+      });
+    }
+    sheet.addEventListener('pointerdown', function(e){
+      if(!open || !isMainButton(e)) return;
+      if(e.target && e.target.closest && e.target.closest('button')) return;
+      clearTimers('sh');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startY = e.clientY; lastY = e.clientY; lastT = performance.now();
+      vel = 0; dy = 0;
+      sheet.classList.add('dragging');
+      sheet.style.transition = 'none';
+      scrim.style.transition = 'none';
+      capture(sheet, e.pointerId);
+    });
+    sheet.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      var y = e.clientY;
+      dy = Math.max(0, y - startY);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((y - lastY) / dt) * 1000;
+      lastY = y; lastT = now;
+      paintDrag();
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      sheet.classList.remove('dragging');
+      var shouldClose = dy >= THRESH || vel >= VEL;
+      sheet.style.transition = reduce ? 'none' : '';
+      scrim.style.transition = reduce ? 'none' : '';
+      void sheet.offsetWidth;
+      if(shouldClose){
+        sheet.style.transform = '';
+        scrim.style.opacity = '';
+        stage.classList.remove('open');
+        open = false;
+      } else {
+        sheet.style.transform = '';
+        scrim.style.opacity = '';
+      }
+      dy = 0; vel = 0;
+      labels(false);
+      if(reduce){
+        void sheet.offsetWidth;
+        sheet.style.transition = '';
+        scrim.style.transition = '';
+      }
+    }
+    sheet.addEventListener('pointerup', endDrag);
+    sheet.addEventListener('pointercancel', endDrag);
+    sheet.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && open){ e.preventDefault(); applyClosed(true); }
+      else if((e.key === 'Enter' || e.key === ' ') && e.target === sheet){
+        e.preventDefault();
+        applyClosed(true);
+      }
+    });
+    openBtn.addEventListener('click', function(){ if(!open) applyOpen(true); });
+    xBtn.addEventListener('click', function(){ if(open) applyClosed(true); });
+    play(true);
+    runners.sh = play;
+  })();
+
+  /* ===================== 3 · Long-press en una meta ===================== */
+  (function(){
+    var stage = document.getElementById('lpStage');
+    var island = document.getElementById('lpIsland');
+    var hint = document.getElementById('lpHint');
+    var statusEl = document.getElementById('lpStatus');
+    var scrim = document.getElementById('lpScrim');
+    var assign = document.getElementById('lpAssign');
+    var withdraw = document.getElementById('lpWithdraw');
+    var del = document.getElementById('lpDelete');
+    var HOLD = 500;
+    var pressing = false, holdTimer = null, menuOpen = false, startX = 0, startY = 0;
+
+    function setPressing(on){
+      pressing = on;
+      island.classList.toggle('pressing', on);
+      hint.classList.toggle('press', on);
+      if(!menuOpen) hint.textContent = on ? 'Mantené presionado…' : 'Mantené presionado';
+    }
+    function openMenu(focus){
+      if(holdTimer){ window.clearTimeout(holdTimer); holdTimer = null; }
+      menuOpen = true;
+      stage.classList.add('menu');
+      island.setAttribute('aria-expanded', 'true');
+      hint.textContent = 'Elegí una acción';
+      statusEl.textContent = 'Menú de Fondo de Emergencia abierto';
+      if(focus) assign.focus({preventScroll:true});
+    }
+    function closeMenu(focusBack){
+      menuOpen = false;
+      stage.classList.remove('menu');
+      island.setAttribute('aria-expanded', 'false');
+      hint.textContent = 'Mantené presionado';
+      statusEl.textContent = 'Menú cerrado';
+      if(focusBack) island.focus({preventScroll:true});
+    }
+    function cancelPress(){
+      if(holdTimer){ window.clearTimeout(holdTimer); holdTimer = null; }
+      if(pressing) setPressing(false);
+    }
+    function pick(name){
+      statusEl.textContent = name + ' (demo)';
+      closeMenu(true);
+    }
+    island.addEventListener('pointerdown', function(e){
+      if(menuOpen || !isMainButton(e)) return;
+      clearTimers('lp');
+      startX = e.clientX; startY = e.clientY;
+      setPressing(true);
+      capture(island, e.pointerId);
+      holdTimer = window.setTimeout(function(){
+        holdTimer = null;
+        setPressing(false);
+        openMenu(false);
+      }, reduce ? 0 : HOLD);
+    });
+    island.addEventListener('pointermove', function(e){
+      if(!pressing) return;
+      if(Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) cancelPress();
+    });
+    island.addEventListener('pointerup', cancelPress);
+    island.addEventListener('pointercancel', cancelPress);
+    island.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        cancelPress();
+        if(menuOpen) closeMenu(true); else openMenu(true);
+      } else if(e.key === 'Escape' && menuOpen){
+        e.preventDefault();
+        closeMenu(true);
+      }
+    });
+    assign.addEventListener('click', function(){ pick('Asignar fondos'); });
+    withdraw.addEventListener('click', function(){ pick('Retirar'); });
+    del.addEventListener('click', function(){ pick('Eliminar meta'); });
+    scrim.addEventListener('click', function(){ if(menuOpen) closeMenu(true); });
+    document.getElementById('lpMenu').addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ e.preventDefault(); closeMenu(true); }
+    });
+    function play(){
+      clearTimers('lp');
+      cancelPress();
+      if(reduce){
+        if(menuOpen){ closeMenu(false); after('lp', 60, function(){ openMenu(false); }); }
+        else openMenu(false);
+        return;
+      }
+      closeMenu(false);
+      after('lp', 320, function(){
+        setPressing(true);
+        after('lp', HOLD, function(){
+          setPressing(false);
+          openMenu(false);
+        });
+        after('lp', HOLD + 1200, function(){ closeMenu(false); });
+      });
+    }
+    play();
+    runners.lp = play;
+  })();
+
+  /* ===================== 4 · Swipe entre tabs ===================== */
+  (function(){
+    var stage = document.getElementById('tabStage');
+    var panes = document.getElementById('tabPanes');
+    var track = document.getElementById('tabTrack');
+    var thumb = document.getElementById('tabThumb');
+    var tabT = document.getElementById('tabT');
+    var tabM = document.getElementById('tabM');
+    var paneT = document.getElementById('paneT');
+    var paneM = document.getElementById('paneM');
+    var tabIndex = 0;
+    var dragging = false, startX = 0, baseP = 0, p = 0, vel = 0, lastX = 0, lastT = 0;
+    var cancelTween = null;
+
+    function width(){ return panes.clientWidth || 380; }
+    function travel(){ return thumb.offsetWidth + 2; }
+    function layers(){
+      return [track, thumb, paneT, paneM];
+    }
+    function setRestState(idx){
+      tabIndex = idx;
+      stage.setAttribute('data-tab', String(idx));
+      tabT.classList.toggle('on', idx === 0);
+      tabM.classList.toggle('on', idx === 1);
+      tabT.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+      tabM.setAttribute('aria-selected', idx === 1 ? 'true' : 'false');
+      paneT.setAttribute('aria-hidden', idx === 0 ? 'false' : 'true');
+      paneM.setAttribute('aria-hidden', idx === 1 ? 'false' : 'true');
+      for(var i = 0; i < layers().length; i++){
+        layers()[i].style.transform = '';
+        layers()[i].style.opacity = '';
+      }
+      p = idx;
+    }
+    function goTo(idx, animate){
+      idx = clamp(idx, 0, 1);
+      var doAnim = animate && !reduce;
+      clearTimers('tabs');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = false;
+      panes.classList.remove('dragging');
+      stage.classList.remove('drag');
+      var els = layers();
+      for(var i = 0; i < els.length; i++){
+        els[i].style.transition = doAnim ? '' : 'none';
+      }
+      if(doAnim) void track.offsetWidth;
+      setRestState(idx);
+      if(!doAnim){
+        void track.offsetWidth;
+        for(var j = 0; j < els.length; j++) els[j].style.transition = '';
+      }
+    }
+    function paintDrag(){
+      var q = clamp(p, 0, 1);
+      track.style.transform = 'translateX(' + (-q * 50).toFixed(3) + '%)';
+      thumb.style.transform = 'translateX(' + (q * travel()).toFixed(2) + 'px)';
+      paneT.style.opacity = String(Math.max(0, 1 - q));
+      paneM.style.opacity = String(q);
+      stage.classList.add('drag');
+    }
+    panes.addEventListener('pointerdown', function(e){
+      if(!isMainButton(e)) return;
+      clearTimers('tabs');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startX = e.clientX; baseP = tabIndex; p = tabIndex;
+      lastX = e.clientX; lastT = performance.now(); vel = 0;
+      panes.classList.add('dragging');
+      stage.classList.add('drag');
+      var els = layers();
+      for(var i = 0; i < els.length; i++) els[i].style.transition = 'none';
+      capture(panes, e.pointerId);
+      paintDrag();
+    });
+    panes.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      var dx = e.clientX - startX;
+      p = clamp(baseP + dx / width(), 0, 1);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientX - lastX) / dt) * 1000;
+      lastX = e.clientX; lastT = now;
+      paintDrag();
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      panes.classList.remove('dragging');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      var target = tabIndex;
+      if(vel >= 600) target = 1;
+      else if(vel <= -600) target = 0;
+      else if(Math.abs(p - tabIndex) * width() >= width() * 0.25) target = p > tabIndex ? 1 : 0;
+      vel = 0;
+      goTo(target, true);
+    }
+    panes.addEventListener('pointerup', endDrag);
+    panes.addEventListener('pointercancel', endDrag);
+    panes.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowRight'){ e.preventDefault(); goTo(tabIndex + 1, true); }
+      else if(e.key === 'ArrowLeft'){ e.preventDefault(); goTo(tabIndex - 1, true); }
+    });
+    tabT.addEventListener('click', function(){ goTo(0, true); });
+    tabM.addEventListener('click', function(){ goTo(1, true); });
+    function play(){
+      clearTimers('tabs');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      if(reduce){
+        if(tabIndex === 1){
+          goTo(0, false);
+          after('tabs', 60, function(){ goTo(1, false); });
+        } else {
+          goTo(1, false);
+        }
+        return;
+      }
+      goTo(0, false);
+      after('tabs', 360, function(){
+        var els = layers();
+        for(var i = 0; i < els.length; i++) els[i].style.transition = 'none';
+        panes.classList.add('dragging');
+        stage.classList.add('drag');
+        vel = 0;
+        cancelTween = tween(480, function(t){
+          p = 0.72 * outQuad(t);
+          paintDrag();
+        }, function(){
+          cancelTween = null;
+          panes.classList.remove('dragging');
+          vel = 0;
+          goTo(1, true);
+        });
+      });
+    }
+    play();
+    runners.tabs = play;
+  })();
+
+  /* ===================== 5 · Arrastre de monto ===================== */
+  (function(){
+    var box = document.getElementById('amtBox');
+    var num = document.getElementById('amtNum');
+    var delta = document.getElementById('amtDelta');
+    var minus = document.getElementById('amtMinus');
+    var plus = document.getElementById('amtPlus');
+    var STEP_PX = 16, STEP_BS = 10, MIN = 0, MAX = 500, START = 35;
+    var value = START;
+    var dragging = false, startX = 0, baseVal = START, cancelTween = null;
+
+    function paint(){
+      num.textContent = fmt(value);
+      box.setAttribute('aria-valuenow', String(value));
+      box.setAttribute('aria-valuetext', 'Bs. ' + fmt(value));
+    }
+    function showDelta(diff){
+      if(diff === 0){ delta.classList.remove('show'); return; }
+      delta.textContent = (diff > 0 ? '+' : '−') + 'Bs. ' + Math.abs(diff);
+      delta.classList.toggle('neg', diff < 0);
+      delta.classList.add('show');
+    }
+    function tick(){
+      if(reduce) return;
+      num.classList.remove('tick');
+      void num.offsetWidth;
+      num.classList.add('tick');
+    }
+    function setValue(v, pop){
+      var next = clamp(v, MIN, MAX);
+      var diff = next - value;
+      value = next;
+      paint();
+      if(pop) tick();
+      showDelta(diff);
+      clearTimers('delta');
+      after('delta', 900, function(){ delta.classList.remove('show'); });
+    }
+    function play(){
+      clearTimers('amt');
+      clearTimers('delta');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = false;
+      box.classList.remove('dragging');
+      num.style.transition = 'none';
+      num.style.transform = '';
+      num.classList.remove('tick');
+      delta.classList.remove('show');
+      value = START;
+      paint();
+      if(reduce){
+        value = 65;
+        paint();
+        num.style.transition = '';
+        return;
+      }
+      void num.offsetWidth;
+      num.style.transition = '';
+      after('amt', 340, function(){
+        num.style.transition = 'none';
+        box.classList.add('dragging');
+        var base = START;
+        cancelTween = tween(520, function(t){
+          var dx = 50 * outQuad(t);
+          var steps = Math.round(dx / STEP_PX);
+          value = clamp(base + steps * STEP_BS, MIN, MAX);
+          paint();
+          var off = clamp((dx - steps * STEP_PX) * 0.6, -8, 8);
+          num.style.transform = 'translateX(' + off.toFixed(2) + 'px)';
+          showDelta(value - base);
+        }, function(){
+          cancelTween = null;
+          box.classList.remove('dragging');
+          num.style.transition = '';
+          void num.offsetWidth;
+          num.style.transform = '';
+          tick();
+          clearTimers('delta');
+          after('delta', 900, function(){ delta.classList.remove('show'); });
+        });
+      });
+    }
+    box.addEventListener('pointerdown', function(e){
+      if(!isMainButton(e)) return;
+      clearTimers('amt');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startX = e.clientX; baseVal = value;
+      box.classList.add('dragging');
+      num.style.transition = 'none';
+      capture(box, e.pointerId);
+    });
+    box.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var dx = e.clientX - startX;
+      var steps = Math.round(dx / STEP_PX);
+      value = clamp(baseVal + steps * STEP_BS, MIN, MAX);
+      paint();
+      var off = clamp((dx - steps * STEP_PX) * 0.6, -8, 8);
+      num.style.transform = 'translateX(' + off.toFixed(2) + 'px)';
+      showDelta(value - baseVal);
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      box.classList.remove('dragging');
+      num.style.transition = reduce ? 'none' : '';
+      void num.offsetWidth;
+      num.style.transform = '';
+      if(reduce){
+        void num.offsetWidth;
+        num.style.transition = '';
+      } else {
+        tick();
+      }
+      clearTimers('delta');
+      after('delta', 900, function(){ delta.classList.remove('show'); });
+    }
+    box.addEventListener('pointerup', endDrag);
+    box.addEventListener('pointercancel', endDrag);
+    minus.addEventListener('click', function(){ setValue(value - STEP_BS, true); });
+    plus.addEventListener('click', function(){ setValue(value + STEP_BS, true); });
+    box.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ e.preventDefault(); setValue(value + STEP_BS, true); }
+      else if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ e.preventDefault(); setValue(value - STEP_BS, true); }
+    });
+    runners.amt = play;
+  })();
+
+  /* ---------- reproducción automática al cargar + botones Reproducir ---------- */
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  runners.amt();
+  runners.ptr();
+  runners.lp();
+  runners.tabs();
+})();
+</script>
+</body>
+</html>

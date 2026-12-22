@@ -1,0 +1,138 @@
+# Sam · Design system — Faro Pastel (M3 Expressive + Liquid Glass, paleta ref5)
+
+Fuente única de tokens: `app/DESIGN.md` (sistema **Faro Pastel**). Referencia viva de artboard: `design/sam-inicio-ref5/01-inicio-ref5.html` (Inicio 430×932). Este documento es el contrato para los próximos artboards; los artboards viejos (`sam-expressive-glass/`, `sam-home-redesign/`) son de la etapa Soft Tock.
+
+## Colors
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `surface` | `#fcfee8` | lienzo crema |
+| `surface-container-lowest` | `#ffffff` | tarjetas blancas |
+| `surface-container` | `#f2f0e0` | pistas / divisores |
+| `surface-container-high` | `#f4f0dc` | track segmentado |
+| `surface-container-highest` | `#e7e5cb` | hairlines |
+| `on-surface` | `#2b2c31` | tinta, nav negra, texto sobre pasteles |
+| `on-surface-variant` | `#8a8a7f` | texto de apoyo |
+| `on-surface-strong` | `rgba(43,44,49,.62)` | etiquetas sobre crema |
+| `purple` | `#7a83c3` | hero |
+| `purple-deep` / `purple-deepest` | `#6e78bc` / `#666fb0` | degradado del hero |
+| `purple-soft` | `#8d95d6` | círculos/brillos en el hero |
+| `purple-ink` | `#4b3f86` | texto sobre chip blanco del hero |
+| `purple-tint` | `#dde0ff` | `%` del score |
+| `lavender` | `#d9d7fb` | tile Enfoque |
+| `lavender-deep` | `#807fd5` | círculo activo del dock, chip lavanda, FAB |
+| `lavender-stream` / `-deep` | `#c9c6f6` / `#bbb8f4` | degradado de barras (extremo lavanda) |
+| `peach` | `#f7d7b0` | tile Gastos |
+| `orange` / `orange-hot` | `#f8a65f` / `#f6933f` | barras / pico |
+| `orange-deep` | `#ee8d3f` | chip de icono durazno, arco del anillo |
+| `pink` | `#ec6a85` | dot de campana, acentos |
+| `pink-soft` / `pink-ink` | `#f9d6e0` / `#b8465f` | chip actividades / texto sobre pink-soft |
+| `rose` | `#e8617f` | línea de serie del gráfico |
+| `green` | `#388074` | acento verde puntual |
+| `mint` / `mint-deep` / `mint-ink` | `#cde9df` / `#2f8f73` / `#1f6b50` | ánimo, dot en vivo / carita / texto y delta |
+| `butter` / `butter-soft` | `#fde3b8` / `#fce1a6` | caras y roca del faro |
+| `apricot` / `apricot-deep` | `#f7c9a6` / `#f3c9a9` | aro del avatar |
+| `spark` | `#ffd58a` | estrellas y haz del faro |
+| `face-ink` | `#7a5a2e` | trazo de la carita |
+| `paper-warm` / `paper-pill` | `#f2f1da` / `#f4f0dc` | pills neutras / track |
+
+Solo estos valores y sus alfas. Nada de colores nuevos.
+
+## Typography
+
+Plus Jakarta Sans en app; stack del sistema en artboards. Tabular numerals siempre.
+
+| Token | Tamaño/línea | Peso | Tracking | Uso |
+| --- | --- | --- | --- | --- |
+| `display-score` | 78/70 | 900 | -0.055em | 78 % del hero |
+| `headline-xl` | 30/30 | 900 | -0.035em | título de pantalla |
+| `headline-card` | 26/28 | 900 | -0.03em | «Calmado» |
+| `title-tile` | 23/24 | 900 | -0.04em | valores de tile |
+| `title-section` | 15/20 | 850 | -0.015em | título de card |
+| `title-hero` | 13.5/17 | 850 | — | nombre del faro |
+| `body-md` | 11.5/16 | 700 | — | apoyo |
+| `body-sm` | 11/15 | 650 | — | metadatos |
+| `micro-label` | 10/13 | 800 | 0.18em (mayúsculas) | eyebrows |
+| `label-xs` | 9.5/12 | 800 | — | días/unidades |
+
+## Shapes & Spacing
+
+- Radios: hero `38`, tarjetas `28–32`, tiles `28`, squircle `20` (FAB, pills de hora), chips `10–13`, cookie `12px 14px 12px 16px`, full `999`.
+- Spacing: base 8, margen lateral 16, gaps 10–12, secciones 14.
+
+## Glass
+
+| Pieza | Receta |
+| --- | --- |
+| Dock oscuro | `rgba(43,44,49,.86)` + blur 26 · sat 170 % + borde `rgba(255,255,255,.16)` + especular `.30` |
+| Claras (campana, pills) | `rgba(255,255,255,.55)` + blur 14–18 + borde `rgba(43,44,49,.08)` + especular `.95` |
+| Toggle | track `rgba(255,255,255,.55)` + blur 16; thumb `on-surface` |
+| FAB | `rgba(128,127,213,.78)` + blur 22 · sat 160 % + borde `rgba(255,255,255,.28)` + especular `.55` |
+| Chip sobre hero | `rgba(255,255,255,.16)` + blur 10 + borde `.30` |
+| Fallback | `@supports not (backdrop-filter…)` → `on-surface`, `surface-container-lowest`, `lavender-deep` |
+
+Vidrio solo en capas flotantes y brillos de cards de color; nunca detrás de texto denso.
+
+## Shadows
+
+| Token | Valor |
+| --- | --- |
+| hero | `0 22px 34px -22px rgba(102,111,176,.9)` |
+| card | `0 16px 30px -24px rgba(43,44,49,.55)` |
+| dock/FAB | `0 18px 28px -18px rgba(43,44,49,.75)` |
+| specular | `inset 0 1px 0 rgba(255,255,255,.95)` |
+
+## Motion
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `press` | 140 ms `cubic-bezier(.2,0,0,1)` | ButtonScale `.96` / `.985` |
+| `state` | 180 ms | íconos, thumb, morfos de estado |
+| `page` | 420 ms | FadeInUp / entrada de pantalla |
+| `container` | 480 ms | indicador del dock que viaja (container transform) |
+| `stagger` | 60 ms | StaggeredList |
+| `bars`/`ring` | 700 ms `cubic-bezier(.2,.9,.3,1.15)` | barras y anillo |
+| `bounce` | 420 ms | LikeBounce (1 → 1.16 → 1) |
+| `sheet` | 420 ms `cubic-bezier(.05,.7,.1,1)` | Modal bottom sheet y diálogo (emphasized decelerate); scrim 180 ms |
+| `spring` | 520 ms `cubic-bezier(.3,1.28,.52,1)` | Confirmaciones y celebración (overshoot leve); anillo/barras usan `bars`/`ring` |
+
+
+`prefers-reduced-motion: reduce`: todo salta al estado final visible; ningún estado depende solo del movimiento.
+
+## Component rules
+
+- **Header**: avatar 46 circular con aro `apricot` y carita doodle; `Hola, Capitán 👋` (`headline-md` 20/850) + línea `⚡ Armonía: 78% · fecha`; campana de vidrio 44 con dot `pink` (LikeBounce).
+- **Hero**: card `purple` radio 38 + degradado, eyebrow `micro-label`, score `display-score` + `%` en `purple-tint`, chip blanco `Tranquilo y calmo` (`purple-ink`), doodle del faro (`spark`, `pink`, `orange`, `butter`), botón circular `on-surface` con flecha, nombre `title-hero` + subtítulo, chip esmerilado `Bs. …`.
+- **Tiles**: 2 columnas; chip 30 (`orange-deep` / `lavender-deep`), label 11/750 al 62 %, valor `title-tile`.
+- **Card gráfico**: blanca radio 32; título + toggle `Semana/Mes`; total 28/900 + chip delta `mint`; barras píldora 26 con valor dentro; guías punteadas; línea `rose` + puntos + burbujas `+12`/`−8`; callout `on-surface` (`Bs. 82`); día activo en pill negra; micro-barra `Efectivo 68 % · Tarjeta 32 %`.
+- **Card ánimo**: blanca radio 28; carita blob `mint` 52; `Calmado` `headline-card`; tag cookie `Estable`; tira de 7 días pastel con hoy anillado.
+- **Card agenda**: blanca radio 28; anillo 52 (`orange-deep`) con `50%` y `2 de 4`; `2 de 4 completadas`; 2 filas con pill de hora squircle, icono pastel y check/tilde; «Ver agenda →».
+- **FAB**: 56 squircle 20, vidrio lavanda, «+» blanco, `aria-label="Nuevo gasto"`.
+- **Dock**: píldora 64, 16 de márgenes, vidrio oscuro; 5 destinos solo icono (Inicio, Finanzas, Enfoque, Diario, Agenda); inactivos blanco 62 %; activo círculo 42 `lavender-deep` con blanco.
+
+## Motion · Finanzas (capa de animación)
+
+Contrato de animación del feature Finanzas. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Entrada de fila / card | `page` FadeInUp 8 px + `stagger` 60 ms por índice | Todo visible, sin desplazamiento |
+| Hero de saldo | `page` escala+opacidad, sheen diagonal 1.5 s, barras `bars` con stagger 55 ms, anillo `ring`, pop del monto | Monto, barras, anillo y chip visibles |
+| Ranking de categorías | `bars` 700 ms con stagger 70 ms, `scaleX` desde la izquierda | Barras al 100 % de su ancho |
+| Meta de ahorro | `ring` 700 ms sobre el arco; barra de faltante `bars` | Anillo completo y barra en su valor |
+| Sheet modal | `sheet` translateY 100 % → 0; scrim 180 ms; cierre inverso 260 ms | Sheet abierto, scrim aplicado |
+| Diálogo | `sheet` scale .94 → 1 + fade; scrim 180 ms | Diálogo visible y centrado |
+| Cambio de tab | FadeThrough: salida 90 ms + entrada 210 ms con `state`; thumb `container` 480 ms | Contenido del tab activo visible |
+| Dock | `container` 480 ms del indicador circular; íconos `state` | Indicador en el destino activo |
+| Press | `press` 140 ms: `.96` íconos/FAB, `.985` cards/filas/quick actions | Sin escala |
+| Chip de categoría | `spring` 520 ms: anillo de selección expande y `squish` 1 → .94 → 1 | Chip seleccionado con su anillo |
+| Tooltip ⓘ | `state` 180 ms fade + pop `.9 → 1` | Se muestra u oculta directo, sin animación |
+| Campana / check | `bounce` 420 ms 1 → 1.16 → 1 | Estado final, sin rebote |
+| Gráfico al alternar 3/6 meses | `state` morph de alturas, etiquetas y media; barras `bars` | Barras del rango activo con sus valores |
+| Celebración | `spring` 520 ms de la card + estrellas/confeti 900 ms; check `bounce` | Card de celebración completa |
+| Carga | Shimmer 1.4 s lineal en skeletons; brújula girando 1.2 s; puntos 1 s | Skeletons quietos / mensaje final |
+| Error | ErrorShake 420 ms (8 px → 0) + `Reintentar` con `press` | Tarjeta de error visible |
+| Pull to refresh | Arrastre con resistencia .5, brújula gira 1.2 s, snap `sheet` al soltar | Lista en estado final, brújula quieta |
+| Swipe para cerrar sheet | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet` | Sheet cerrado |
+| Long-press en meta | Escala 1 → 1.04 en `state` + menú contextual `sheet` | Menú visible |
+| Swipe entre tabs | SharedAxis X `page`, umbral 25 % o 600 px/s | Tab destino activo |

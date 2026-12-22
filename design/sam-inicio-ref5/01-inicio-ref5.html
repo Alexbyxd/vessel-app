@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Inicio · ref5 — Sam</title>
+<!-- Rediseño SOLO de Inicio, siguiendo fielmente referencias/ref5.jpg.
+     Paleta medida de ref5 con PIL (no tokens Soft Tock). Artboard 430×932, edge-to-edge. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8;
+    --paper:#FFFFFF;
+    --ink:#2B2C31;
+    --muted:#8A8A7F;
+    --purple:#7A83C3;
+    --purple-soft:#8D95D6;
+    --lav:#D9D7FB;
+    --lav-deep:#807FD5;
+    --peach:#F7D7B0;
+    --orange:#F8A65F;
+    --orange-deep:#EE8D3F;
+    --pink:#EC6A85;
+    --pink-soft:#F9D6E0;
+    --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF;
+    --mint-deep:#2F8F73;
+    /* motion tokens (M3 Expressive, ver app/DESIGN.md) */
+    --press:140ms;
+    --state:180ms;
+    --page:420ms;
+    --container:480ms;
+    --ease:cubic-bezier(.2,0,0,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    padding:14px 16px 14px; display:flex; flex-direction:column;
+    background:
+      /* liquid glass washes: mint (bottom-left) + peach (bottom-right) bajo el dock y el FAB */
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(255,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* M3 Expressive entrances: staggered fade-in-up (~200ms, 60ms stagger), termina visible */
+  .reveal{animation:revealUp .2s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+  @keyframes revealUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+
+  /* ---------- header ---------- */
+  .head{display:flex;align-items:center;gap:11px;padding:4px 2px 0}
+  .ava{
+    width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:linear-gradient(160deg,#FCE1A6,#F7C9A6);
+    box-shadow:0 0 0 2.5px var(--paper), 0 0 0 4px #F3C9A9, 0 8px 16px -10px rgba(43,44,49,.45);
+  }
+  .ava svg{width:28px;height:28px}
+  .who{min-width:0;flex:1}
+  .who h1{margin:0;font-size:20px;line-height:1.1;font-weight:850;letter-spacing:-.025em}
+  .who p{margin:3px 0 0;font-size:11.5px;font-weight:650;color:var(--muted);display:flex;align-items:center;gap:4px}
+  .who p b{color:var(--ink);font-weight:850}
+  .who .bolt{width:13px;height:13px;stroke-width:2.4;color:var(--orange-deep)}
+  .bell{
+    position:relative;width:44px;height:44px;flex:none;border-radius:50%;cursor:pointer;
+    display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease);
+  }
+  .bell:active{transform:scale(.96)}
+  @keyframes likeBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .bell.pop{animation:likeBounce var(--page) var(--ease)}
+  .bell .dot{
+    position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--pink);
+    box-shadow:0 0 0 2px rgba(255,255,255,.92);
+    transition:transform var(--state) var(--ease), opacity var(--state) var(--ease);
+  }
+  .bell.off .dot{opacity:0;transform:scale(.4)}
+
+  /* ---------- section title ---------- */
+  .sechead{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 3px}
+  .sechead h2{margin:0;font-size:28px;line-height:1;font-weight:900;letter-spacing:-.035em}
+  .pill-live{
+    display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;
+    font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--ink);background:rgba(255,255,255,.48);
+    -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.35);
+  }
+  .pill-live i{width:6px;height:6px;border-radius:50%;background:var(--mint-deep);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ---------- hero (purple, ref5 "Olympiads" card) ---------- */
+  .hero{
+    position:relative;overflow:hidden;border-radius:38px;padding:18px 20px 16px;color:#fff;
+    background:linear-gradient(160deg,#7A83C3 0%, #6E78BC 62%, #666FB0 100%);
+    box-shadow:0 22px 34px -22px rgba(102,111,176,.9);
+  }
+  .hero::before{ /* blob claro decorativo top-right */
+    content:"";position:absolute;right:-58px;top:-70px;width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,255,255,.20), rgba(255,255,255,0) 72%);
+  }
+  .hero::after{ /* destello sutil bottom-left */
+    content:"";position:absolute;left:-40px;bottom:-60px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(255,214,224,.22), transparent 70%);
+  }
+  .hero .sheen{ /* liquid glass: brillo especular diagonal suave arriba-izquierda */
+    position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(135deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.07) 24%, rgba(255,255,255,0) 46%);
+  }
+  .hero-top{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px}
+  .eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+  .score{display:flex;align-items:flex-start;gap:2px;margin-top:4px;line-height:1;font-weight:900;letter-spacing:-.055em}
+  .score b{font-size:78px;line-height:.9;display:block}
+  .score span{font-size:30px;font-weight:850;margin-top:8px;color:#DDE0FF}
+  .state{
+    display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 11px;margin-top:9px;border-radius:999px;
+    font-size:11.5px;font-weight:800;color:#4B3F86;background:#fff;
+    box-shadow:0 8px 16px -10px rgba(43,44,49,.55);
+  }
+  .state svg{width:13px;height:13px;stroke-width:2.6;color:var(--purple)}
+  .art{position:relative;width:132px;height:132px;flex:none;margin:-6px -6px 0 0}
+  .art svg{width:100%;height:100%;overflow:visible}
+  .hero-bot{position:relative;z-index:1;display:flex;align-items:center;gap:11px;margin-top:2px}
+  .go{
+    width:46px;height:46px;flex:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+    background:var(--ink);color:#fff;border:0;box-shadow:0 10px 18px -10px rgba(0,0,0,.6);
+    transition:transform var(--press) var(--ease);
+  }
+  .go:active{transform:scale(.96)}
+  .go .ic{width:19px;height:19px;stroke-width:2.4}
+  .hero-lbl{display:grid;gap:1px;min-width:0}
+  .hero-lbl strong{font-size:13px;font-weight:850;letter-spacing:-.01em}
+  .hero-lbl small{font-size:11px;font-weight:600;color:rgba(255,255,255,.78)}
+  .chip-bs{
+    margin-left:auto;height:28px;display:inline-flex;align-items:center;padding:0 11px;border-radius:999px;
+    font-size:11.5px;font-weight:850;color:#fff;background:rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .spark{position:absolute;z-index:2;color:#FFD58A}
+
+  /* ---------- tiles (peach + lavender) ---------- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:9px}
+  .tile{
+    display:grid;gap:6px;padding:12px 13px 13px;border-radius:28px;text-align:left;cursor:pointer;
+    color:var(--ink);font-family:inherit;border:0;transition:transform var(--press) var(--ease);
+  }
+  .tile:active{transform:scale(.985)}
+  .tile.peach{background:var(--peach)}
+  .tile.lav{background:var(--lav)}
+  .tico{width:30px;height:30px;border-radius:11px;display:grid;place-items:center;color:#fff}
+  .tile.peach .tico{background:var(--orange-deep)}
+  .tile.lav .tico{background:var(--lav-deep)}
+  .tico .ic{width:17px;height:17px;stroke-width:2.2}
+  .tl{font-size:11px;font-weight:750;color:rgba(43,44,49,.62)}
+  .tile strong{font-size:23px;line-height:1.05;font-weight:900;letter-spacing:-.04em}
+  .tile strong small{font-size:12px;font-weight:800;letter-spacing:-.01em;color:rgba(43,44,49,.65)}
+
+  /* ---------- weekly chart (white card, ref5 TC + BR mix) ---------- */
+  .chart{margin-top:6px;padding:8px 14px 7px;border-radius:30px;background:var(--paper);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .chead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .chead h3{margin:0;font-size:14.5px;font-weight:850;letter-spacing:-.015em}
+  .seg{
+    position:relative;display:inline-flex;align-items:center;height:24px;padding:2px;border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.35);
+  }
+  .seg-thumb{
+    position:absolute;left:0;top:2px;width:44px;height:18px;border-radius:999px;background:var(--ink);z-index:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 4px 8px -5px rgba(0,0,0,.5);
+    transform:translate(2px,0);
+  }
+  .seg.ready .seg-thumb{transition:transform var(--state) var(--ease), width var(--state) var(--ease)}
+  .seg button{
+    position:relative;z-index:1;height:18px;padding:0 10px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;
+    font-size:10px;line-height:1;font-weight:800;color:var(--muted);background:transparent;
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .seg button.on{color:#fff}
+  .seg button:active{transform:scale(.96)}
+
+  .ctotal{display:flex;align-items:center;gap:8px;margin-top:0}
+  .ctotal strong{font-size:25px;line-height:1;font-weight:900;letter-spacing:-.035em}
+  .delta{
+    display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;
+    background:var(--mint);color:#1F6B50;font-size:9px;font-weight:800;white-space:nowrap;
+  }
+
+  .cplot{position:relative;height:124px;margin-top:2px;background-image:
+    repeating-linear-gradient(90deg, rgba(43,44,49,.12) 0 4px, transparent 4px 9px),
+    repeating-linear-gradient(90deg, rgba(43,44,49,.12) 0 4px, transparent 4px 9px),
+    repeating-linear-gradient(90deg, rgba(43,44,49,.12) 0 4px, transparent 4px 9px);
+    background-size:100% 1px;background-position:0 28px,0 56px,0 84px;background-repeat:repeat-x;
+  }
+  .bars2{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;height:100%;position:relative;z-index:1}
+  .bcol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%}
+  .bval{margin-top:7px;font-style:normal;font-size:8px;font-weight:850;line-height:1;color:#fff;text-shadow:0 1px 2px rgba(43,44,49,.4);transition:opacity var(--state) var(--ease)}
+  .bcol i{
+    width:22px;height:var(--h);border-radius:999px;display:flex;align-items:flex-start;justify-content:center;flex:none;transform-origin:bottom;
+    background:linear-gradient(180deg, var(--orange) 0%, #C9C6F6 100%);
+    animation:grow2 .6s cubic-bezier(.2,.9,.3,1.1) both;
+    transition:height var(--page) var(--ease);
+  }
+  .bcol:nth-child(1) i{animation-delay:.02s}
+  .bcol:nth-child(2) i{animation-delay:.08s}
+  .bcol:nth-child(3) i{animation-delay:.14s}
+  .bcol:nth-child(4) i{animation-delay:.20s}
+  .bcol:nth-child(5) i{animation-delay:.26s}
+  .bcol.hi i{background:linear-gradient(180deg,#F6933F 0%, #BBB8F4 100%)}
+  .bcol.hi .bval{opacity:0}
+  @keyframes grow2{from{transform:scaleY(.35);opacity:.55}to{transform:scaleY(1);opacity:1}}
+  .day{
+    height:16px;display:inline-flex;align-items:center;padding:0 6px;border-radius:999px;
+    font-size:9.5px;font-weight:750;color:var(--muted);line-height:1;
+  }
+  .day.on{background:var(--ink);color:#fff;font-weight:850}
+
+  .clines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+  .line-dash{fill:none;stroke:var(--rose);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 8;opacity:.32;transition:opacity var(--page) var(--ease)}
+  .line-main{fill:none;stroke:var(--rose);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;transition:opacity var(--page) var(--ease)}
+  .line-main.l-semana{animation:draw .8s cubic-bezier(.3,.7,.3,1) .08s both}
+  .l-mes{opacity:0}
+  .line-dash.l-mes{opacity:0}
+  .chart[data-range="mes"] .l-semana{opacity:0}
+  .chart[data-range="mes"] .line-main.l-mes{opacity:1}
+  .chart[data-range="mes"] .line-dash.l-mes{opacity:.32}
+  @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  .dot{fill:var(--paper);stroke:var(--rose);stroke-width:2.5;opacity:1;animation:dotin .3s ease-out .52s both;
+    transition:cx var(--page) var(--ease), cy var(--page) var(--ease)}
+  @keyframes dotin{from{opacity:0}}
+  .chart[data-range="mes"] .dot[data-d="0"]{cx:37px;cy:63px}
+  .chart[data-range="mes"] .dot[data-d="1"]{cx:111px;cy:78px}
+  .chart[data-range="mes"] .dot[data-d="2"]{cx:185px;cy:52px}
+  .chart[data-range="mes"] .dot[data-d="3"]{cx:259px;cy:86px}
+  .chart[data-range="mes"] .dot[data-d="4"]{cx:333px;cy:60px}
+
+  .callout{
+    position:absolute;left:0;top:0;transform:translate(calc(259px - 50%), 4px);z-index:3;
+    height:20px;padding:0 8px;border-radius:10px;background:var(--ink);color:#fff;
+    font-size:10.5px;font-weight:850;display:inline-flex;align-items:center;white-space:nowrap;
+    box-shadow:0 6px 10px -6px rgba(0,0,0,.55);scale:1;
+    animation:pop2 .35s cubic-bezier(.2,.9,.3,1.2) .42s both;
+    transition:transform var(--page) var(--ease);
+  }
+  .chart[data-range="mes"] .callout{transform:translate(calc(185px - 50%), 26px)}
+  .callout::after{
+    content:"";position:absolute;left:50%;bottom:-3px;width:7px;height:7px;border-radius:2px;
+    background:var(--ink);transform:translateX(-50%) rotate(45deg);
+  }
+  @keyframes pop2{from{scale:.8;opacity:0}}
+
+  .bub{
+    position:absolute;z-index:3;height:16px;padding:0 5px;border-radius:999px;
+    font-size:8.5px;font-weight:850;line-height:1;display:inline-flex;align-items:center;
+    transition:transform var(--page) var(--ease);
+  }
+  .bub.up{left:17%;top:26px;background:var(--mint);color:#1F6B50}
+  .bub.down{left:78%;top:46px;background:var(--pink-soft);color:#B8465F}
+  .chart[data-range="mes"] .bub.up{transform:translate(34px,18px)}
+  .chart[data-range="mes"] .bub.down{transform:translate(-42px,16px)}
+
+  .cfoot{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:9.5px;font-weight:750;color:var(--muted);white-space:nowrap}
+  .mbar{width:46px;height:8px;border-radius:999px;background:var(--paper);display:flex;gap:1.5px;overflow:hidden;flex:none}
+  .mbar b{display:block;height:100%;flex:68;background:var(--mint);border-radius:999px}
+  .mbar i{display:block;height:100%;flex:32;background:var(--lav);border-radius:999px}
+  .sep{opacity:.5}
+
+  /* ---------- mood card (ref5 BL avatar + affirmation) ---------- */
+  .mood{margin-top:6px;border-radius:28px;background:var(--paper);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .mood-link{display:block;padding:7px 12px 8px;border-radius:28px;color:inherit;text-decoration:none;transition:transform var(--press) var(--ease)}
+  .mood-link:active,.ag-link:active{transform:scale(.985)}
+  .mood-link:focus-visible,.ag-link:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .mood-top{display:flex;align-items:center;gap:10px}
+  .mface{width:52px;height:52px;flex:none;display:block}
+  .mface svg{width:52px;height:52px;display:block;overflow:visible}
+  .mtxt{display:grid;gap:1px;min-width:0;flex:1}
+  .mtxt h3{margin:0;font-size:10.5px;font-weight:750;letter-spacing:.01em;color:var(--muted)}
+  .mtxt strong{font-size:24px;line-height:1.05;font-weight:900;letter-spacing:-.03em}
+  .mtxt p{margin:0;font-size:10.5px;font-weight:650;line-height:1.2;color:var(--muted)}
+  .mright{display:flex;align-items:center;gap:6px;align-self:flex-start;margin-top:2px;flex:none}
+  .tag{height:22px;display:inline-flex;align-items:center;padding:0 9px;border-radius:999px;font-size:10px;font-weight:800}
+  .tag.good{background:var(--mint);color:#1F6B50;border-radius:12px 14px 12px 16px;transform:rotate(-3deg)}
+  .mcheck{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+  .mcheck .ic{width:12px;height:12px;stroke-width:2.8}
+  .mstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+  .mday{display:grid;justify-items:center;gap:2px}
+  .mday i{display:block;width:20px;height:8px;border-radius:999px}
+  .mday b{font-size:8.5px;font-weight:750;line-height:1;color:var(--muted)}
+  .mday.m1 i{background:var(--mint)}
+  .mday.m2 i{background:var(--peach)}
+  .mday.m3 i{background:var(--lav)}
+  .mday.m4 i{background:var(--pink-soft)}
+  .mday.m5 i{background:var(--mint)}
+  .mday.m6 i{background:transparent;box-shadow:inset 0 0 0 1.4px rgba(43,44,49,.18)}
+  .mday.m7 i{background:var(--peach);box-shadow:0 0 0 1.8px var(--ink)}
+  .mday.m7 b{color:var(--ink);font-weight:850}
+
+  /* ---------- agenda card (ref5 BR progress ring + checklist) ---------- */
+  .agenda{margin-top:6px;border-radius:28px;background:var(--paper);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .ag-link{display:flex;align-items:flex-start;gap:10px;padding:7px 12px 8px;border-radius:28px;color:inherit;text-decoration:none;transition:transform var(--press) var(--ease)}
+  .ring{position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center}
+  .ring svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .ring-arc{stroke-dasharray:150.8;stroke-dashoffset:75.4;animation:ringfill .7s cubic-bezier(.25,.8,.3,1) both}
+  @keyframes ringfill{from{stroke-dashoffset:150.8}to{stroke-dashoffset:75.4}}
+  .ring-txt{position:relative;display:grid;justify-items:center;gap:1px;line-height:1}
+  .ring-txt b{font-size:14px;font-weight:900;letter-spacing:-.03em}
+  .ring-txt small{font-size:8px;font-weight:750;color:var(--muted)}
+  .ag-main{flex:1;min-width:0;display:grid;gap:1px}
+  .ag-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .ag-row h3{margin:0;font-size:10.5px;font-weight:750;color:var(--muted)}
+  .ag-cta{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+  .ag-cta .ic{width:11px;height:11px;stroke-width:2.6}
+  .ag-main>strong{font-size:16.5px;font-weight:850;letter-spacing:-.02em;line-height:1.1}
+  .tasks{list-style:none;margin:2px 0 0;padding:0 52px 0 0;display:grid;gap:2px} /* 52px derecha: deja libre la esquina del FAB */
+  .task{display:flex;align-items:center;gap:6px;height:19px;opacity:1;animation:fadeUp .35s ease-out both}
+  .task:nth-child(1){animation-delay:.12s}
+  .task:nth-child(2){animation-delay:.18s}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .t-ico{width:20px;height:20px;border-radius:7px;flex:none;display:grid;place-items:center;color:var(--ink)}
+  .t-ico.lav{background:var(--lav)}
+  .t-ico.peach{background:var(--peach)}
+  .t-ico .ic{width:11px;height:11px;stroke-width:2.2}
+  .t-time{height:14px;display:inline-flex;align-items:center;padding:0 5px;border-radius:20px;background:#F4F0DC;font-size:8.5px;font-weight:800;color:var(--muted);flex:none} /* squircle M3 silueta píldora */
+  .t-name{flex:1;min-width:0;font-size:10.5px;font-weight:750;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .task.done .t-name{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(43,44,49,.35);text-decoration-thickness:1.2px}
+  .t-chk{width:16px;height:16px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid rgba(43,44,49,.2)}
+  .t-chk.on{border:0;background:var(--mint);color:var(--mint-deep)}
+  .t-chk .ic{width:10px;height:10px;stroke-width:2.8}
+
+  /* ---------- black glass dock nav (ref5) ---------- */
+  .nav{
+    position:relative;z-index:10;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;
+    height:64px;padding:0 8px;border-radius:999px;background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+  }
+  .nav-ind{
+    position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transform:translate(-999px,-999px);
+  }
+  .nav.ready .nav-ind{transition:transform var(--container) var(--ease), width var(--container) var(--ease), height var(--container) var(--ease), border-radius var(--container) var(--ease)}
+  .nav a{
+    position:relative;z-index:1;display:grid;place-items:center;height:48px;border-radius:999px;text-decoration:none;color:rgba(255,255,255,.62);
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .nav a .ic{width:21px;height:21px;stroke-width:2}
+  .nav a.on{color:#fff}
+  .nav a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .nav a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  .nav a:active{transform:scale(.96)}
+
+  /* ---------- floating glass FAB (M3 Expressive squircle) ---------- */
+  .fab{
+    position:absolute;right:16px;bottom:92px;width:56px;height:56px;border-radius:20px;z-index:20;
+    display:grid;place-items:center;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.38);
+    background:rgba(128,127,213,.78);
+    -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 14px 24px -12px rgba(102,111,176,.9), 0 2px 6px -2px rgba(43,44,49,.25);
+    transition:transform var(--press) var(--ease);
+  }
+  .fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+  .fab:active{transform:scale(.96)}
+
+  /* ---------- opaque fallback si no hay backdrop-filter ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .nav{background:var(--ink)}
+    .bell{background:var(--paper)}
+    .pill-live{background:#F2F1DA;border-color:#E7E5CB}
+    .seg{background:#F4F0DC;border-color:rgba(43,44,49,.10)}
+    .fab{background:var(--lav-deep)}
+    .chip-bs{background:#8D95D6;border-color:rgba(255,255,255,.42)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .bcol i{transform:none;opacity:1;height:var(--h)}
+    .line-main,.dot,.callout,.task,.ring-arc,.reveal{opacity:1}
+    .reveal{translate:0 0}
+    .callout{scale:1}
+    .bell.pop{animation:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 4.2a5.6 5.6 0 0 0-5.6 5.6c0 4.2-1.6 5.6-2.2 6.2h15.6c-.6-.6-2.2-2-2.2-6.2A5.6 5.6 0 0 0 12 4.2z"/><path d="M10 19.2a2.1 2.1 0 0 0 4 0"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 3.5 6.4 13h4.6l-1 7.5L17.6 11h-4.8z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7"/><path d="M12 10.4V14l2.4 1.5M9.6 3.6h4.8"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 10.2h.01M15 10.2h.01M8.8 14.2a4 4 0 0 0 6.4 0"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 15.4 12l-6 5.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.6 4.4 2.8 6.6 7.2 7.2-4.4.6-6.6 2.8-7.2 7.2-.6-4.4-2.8-6.6-7.2-7.2 4.4-.6 6.6-2.8 7.2-7.2z"/></symbol>
+</svg>
+
+<div class="stage">
+  <header class="head">
+    <span class="ava" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#7A5A2E" stroke-width="2" stroke-linecap="round">
+        <circle cx="16" cy="16" r="12" fill="#FDE3B8"/>
+        <circle cx="11.6" cy="14" r="1.5" fill="#7A5A2E" stroke="none"/>
+        <circle cx="20.4" cy="14" r="1.5" fill="#7A5A2E" stroke="none"/>
+        <path d="M11 19.4a6 6 0 0 0 10 0"/>
+      </svg>
+    </span>
+    <div class="who">
+      <h1>Hola, Capitán 👋</h1>
+      <p><svg class="ic bolt"><use href="#i-bolt"/></svg>Armonía: <b>78%</b> · domingo, 20 de diciembre</p>
+    </div>
+    <button class="bell" type="button" aria-label="Notificaciones" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i class="dot" aria-hidden="true"></i></button>
+  </header>
+
+  <div class="sechead">
+    <h2>Tu puerto hoy</h2>
+    <span class="pill-live"><i></i>En tiempo real</span>
+  </div>
+
+  <!-- HERO morado con 78% + faro doodle -->
+  <section class="hero reveal" style="--i:0" aria-label="Faro de Paz Mental">
+    <span class="sheen" aria-hidden="true"></span>
+    <span class="spark" style="left:46%;top:12px" aria-hidden="true"><svg width="14" height="14"><use href="#i-spark"/></svg></span>
+    <span class="spark" style="left:38%;top:66px" aria-hidden="true"><svg width="9" height="9"><use href="#i-spark"/></svg></span>
+
+    <div class="hero-top">
+      <div>
+        <span class="eyebrow">Nivel de armonía</span>
+        <div class="score"><b>78</b><span>%</span></div>
+        <span class="state"><svg class="ic"><use href="#i-check"/></svg>Tranquilo y calmo</span>
+      </div>
+      <div class="art" aria-hidden="true">
+        <!-- faro doodle estilo ref5 (trazo grueso redondeado + estrellas) -->
+        <svg viewBox="0 0 132 132" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="72" cy="66" r="52" fill="#8D95D6" opacity=".55"/>
+          <!-- haz de luz -->
+          <path d="M52 34 L12 22 L18 46 Z" fill="#FFD58A" opacity=".92"/>
+          <path d="M52 34 L96 14 L100 34 Z" fill="#FFD58A" opacity=".5"/>
+          <!-- torre -->
+          <path d="M40 96 L47 46 H67 L74 96 Z" fill="#FFFFFF" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M45 70 H69 M42.6 84 H71.4" stroke="#F8A65F" stroke-width="5"/>
+          <!-- linterna y corona -->
+          <rect x="46" y="32" width="22" height="15" rx="4" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3.2"/>
+          <path d="M44 32 57 18 70 32 Z" fill="#EC6A85" stroke="#2B2C31" stroke-width="3.2"/>
+          <!-- puerta -->
+          <path d="M53 96 V86 a4 4 0 0 1 8 0 V96" fill="#2B2C31"/>
+          <!-- roca y olas -->
+          <path d="M28 98 Q40 90 57 94 Q76 98 94 92 L92 102 Q70 110 48 106 Q36 104 28 104 Z" fill="#FDE3B8" stroke="#2B2C31" stroke-width="3"/>
+          <path d="M100 64 l6 6 M106 58 l5 5" stroke="#FFFFFF" stroke-width="3" opacity=".8"/>
+          <!-- estrellas -->
+          <path d="M96 40 c.7 5 2.4 6.7 7.4 7.4 -5 .7-6.7 2.4-7.4 7.4 -.7-5-2.4-6.7-7.4-7.4 5-.7 6.7-2.4 7.4-7.4z" fill="#FFD58A"/>
+          <circle cx="24" cy="74" r="4" fill="#FFD58A"/>
+          <circle cx="112" cy="84" r="3" fill="#FFFFFF" opacity=".85"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="hero-bot">
+      <button class="go" type="button" aria-label="Abrir Faro de Paz Mental"><svg class="ic"><use href="#i-arrow"/></svg></button>
+      <div class="hero-lbl">
+        <strong>Faro de Paz Mental</strong>
+        <small>Gastos, enfoque y agenda en orden.</small>
+      </div>
+      <span class="chip-bs">Bs. 2.140,50</span>
+    </div>
+  </section>
+
+  <!-- tiles pastel -->
+  <div class="tiles">
+    <button class="tile peach reveal" style="--i:1" type="button">
+      <span class="tico"><svg class="ic"><use href="#i-wallet"/></svg></span>
+      <span class="tl">Gastos de hoy</span>
+      <strong>Bs. 125,00</strong>
+    </button>
+    <button class="tile lav reveal" style="--i:2" type="button">
+      <span class="tico"><svg class="ic"><use href="#i-timer"/></svg></span>
+      <span class="tl">Enfoque hoy</span>
+      <strong>3 <small>sesiones</small></strong>
+    </button>
+  </div>
+
+  <!-- tarjeta blanca: gastos de la semana (ref5 TC + BR) -->
+  <section class="chart reveal" style="--i:3" id="chart" data-range="semana" aria-label="Gastos de la semana: total Bs. 371,00, +Bs. 32 vs. semana pasada">
+    <div class="chead">
+      <h3>Gastos de la semana</h3>
+      <div class="seg" role="tablist" aria-label="Rango de tiempo">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button class="on" role="tab" aria-selected="true" data-range="semana" type="button">Semana</button>
+        <button role="tab" aria-selected="false" data-range="mes" type="button">Mes</button>
+      </div>
+    </div>
+    <div class="ctotal">
+      <strong id="ctotal">Bs. 371,00</strong>
+      <span class="delta" id="cdelta">+Bs. 32 vs. semana pasada</span>
+    </div>
+
+    <div class="cplot">
+      <div class="bars2" role="img" aria-label="Gastos por día: lunes 22, martes 56, miércoles 38, jueves 82, viernes 44 bolivianos. Serie de tendencia en rosa.">
+        <div class="bcol" style="--h:20px"><i><em class="bval">22</em></i><span class="day">Lun</span></div>
+        <div class="bcol" style="--h:49px"><i><em class="bval">56</em></i><span class="day">Mar</span></div>
+        <div class="bcol" style="--h:33px"><i><em class="bval">38</em></i><span class="day">Mié</span></div>
+        <div class="bcol hi" style="--h:72px"><i><em class="bval"></em></i><span class="day on">Jue</span></div>
+        <div class="bcol" style="--h:38px"><i><em class="bval">44</em></i><span class="day">Vie</span></div>
+      </div>
+
+      <svg class="clines" viewBox="0 0 370 124" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <polyline class="line-dash l-semana" points="37,84 111,58 185,74 259,40 333,70" vector-effect="non-scaling-stroke"/>
+        <polyline class="line-dash l-mes" points="37,63 111,78 185,52 259,86 333,60" vector-effect="non-scaling-stroke"/>
+        <polyline class="line-main l-semana" pathLength="1" points="37,84 111,58 185,74 259,40 333,70" vector-effect="non-scaling-stroke"/>
+        <polyline class="line-main l-mes" pathLength="1" points="37,63 111,78 185,52 259,86 333,60" vector-effect="non-scaling-stroke"/>
+        <circle class="dot" data-d="0" cx="37" cy="84" r="4.2"/>
+        <circle class="dot" data-d="1" cx="111" cy="58" r="4.2"/>
+        <circle class="dot" data-d="2" cx="185" cy="74" r="4.2"/>
+        <circle class="dot" data-d="3" cx="259" cy="40" r="4.2"/>
+        <circle class="dot" data-d="4" cx="333" cy="70" r="4.2"/>
+      </svg>
+
+      <span class="callout" id="ccallout">Bs. 82</span>
+      <span class="bub up">+12</span>
+      <span class="bub down">−8</span>
+    </div>
+
+    <div class="cfoot">
+      <span class="mbar" aria-hidden="true"><b></b><i></i></span>
+      <span>Efectivo 68%</span><span class="sep" aria-hidden="true">·</span><span>Tarjeta 32%</span>
+    </div>
+  </section>
+
+  <!-- tarjeta de estado de ánimo (ref5 BL avatar + afirmación) -->
+  <section class="mood reveal" style="--i:4" aria-label="Estado de ánimo: Calmado, estable">
+    <a class="mood-link" href="#diario" aria-label="Estado de ánimo: Calmado, estable. Abrir diario">
+      <div class="mood-top">
+        <span class="mface" aria-hidden="true">
+          <svg viewBox="0 0 56 56" focusable="false">
+            <path d="M28 3.6c12.6 0 23 8.8 23 21.4 0 13.6-9.4 27.4-24 27.4C14.4 52.4 5 42.8 5 29.2 5 15.8 14.6 3.6 28 3.6Z" fill="var(--mint)" stroke="var(--mint-deep)" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M17 23.4c2.2-2.6 5-2.6 7.2 0M31.8 23.4c2.2-2.6 5-2.6 7.2 0" fill="none" stroke="var(--mint-deep)" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M22 33.4c2.4 3 9.6 3 12 0" fill="none" stroke="var(--mint-deep)" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="15.6" cy="30" r="2.2" fill="var(--peach)" opacity=".85"/>
+            <circle cx="40.4" cy="30" r="2.2" fill="var(--peach)" opacity=".85"/>
+            <path d="M43.4 9.6c.5 3.2 1.8 4.5 5 5-3.2.5-4.5 1.8-5 5-.5-3.2-1.8-4.5-5-5 3.2-.5 4.5-1.8 5-5Z" fill="var(--paper)" opacity=".75"/>
+          </svg>
+        </span>
+        <div class="mtxt">
+          <h3>Estado de ánimo</h3>
+          <strong>Calmado</strong>
+          <p>Tu ánimo se mantiene estable.</p>
+        </div>
+        <div class="mright">
+          <span class="tag good">Estable</span>
+          <span class="mcheck" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+        </div>
+      </div>
+      <div class="mstrip" role="img" aria-label="Ánimo de la semana: lunes, martes, miércoles, jueves y viernes con registro; sábado sin registro; domingo hoy, estable">
+        <span class="mday m1"><i></i><b>Lun</b></span>
+        <span class="mday m2"><i></i><b>Mar</b></span>
+        <span class="mday m3"><i></i><b>Mié</b></span>
+        <span class="mday m4"><i></i><b>Jue</b></span>
+        <span class="mday m5"><i></i><b>Vie</b></span>
+        <span class="mday m6"><i></i><b>Sáb</b></span>
+        <span class="mday m7"><i></i><b>Dom</b></span>
+      </div>
+    </a>
+  </section>
+
+  <!-- tarjeta de actividades de hoy (ref5 BR anillo + mini checklist) -->
+  <section class="agenda reveal" style="--i:5" aria-label="Actividades de hoy: 2 de 4 completadas">
+    <a class="ag-link" href="#agenda" aria-label="Ver agenda de hoy, 2 de 4 completadas">
+      <div class="ring" role="img" aria-label="50 por ciento completado, 2 de 4 actividades">
+        <svg viewBox="0 0 58 58" aria-hidden="true" focusable="false">
+          <circle cx="29" cy="29" r="24" fill="none" stroke="#F2F0E0" stroke-width="6.5"/>
+          <circle class="ring-arc" cx="29" cy="29" r="24" fill="none" stroke="var(--orange-deep)" stroke-width="6.5" stroke-linecap="round" transform="rotate(-90 29 29)"/>
+        </svg>
+        <span class="ring-txt"><b>50%</b><small>2 de 4</small></span>
+      </div>
+      <div class="ag-main">
+        <div class="ag-row">
+          <h3>Actividades de hoy</h3>
+          <span class="ag-cta">Ver agenda <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </div>
+        <strong>2 de 4 completadas</strong>
+        <ul class="tasks">
+          <li class="task done">
+            <span class="t-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+            <span class="t-time">09:00</span>
+            <span class="t-name">Reunión de equipo</span>
+            <span class="t-chk on" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          </li>
+          <li class="task">
+            <span class="t-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+            <span class="t-time">14:30</span>
+            <span class="t-name">Examen de Cálculo</span>
+            <span class="t-chk" aria-hidden="true"></span>
+          </li>
+        </ul>
+      </div>
+    </a>
+  </section>
+
+  <!-- FAB de vidrio flotante (esquina inferior derecha, solapa la esquina de la agenda) -->
+  <button class="fab" type="button" aria-label="Nuevo gasto">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>
+  </button>
+
+  <!-- nav inferior: dock de vidrio oscuro ref5 + indicador activo que se desliza -->
+  <nav class="nav" aria-label="Navegación principal">
+    <span class="nav-ind" aria-hidden="true"></span>
+    <a class="on" href="#inicio" data-nav aria-current="page" aria-label="Inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <a href="#finanzas" data-nav aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+    <a href="#enfoque" data-nav aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg></a>
+    <a href="#diario" data-nav aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></a>
+    <a href="#agenda" data-nav aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+  </nav>
+</div>
+
+<script>
+(function(){
+  /* ---------- Nav container transform: el indicador activo se desliza al destino clickeado ---------- */
+  var nav = document.querySelector('.nav');
+  var ind = nav.querySelector('.nav-ind');
+  var navItems = Array.prototype.slice.call(nav.querySelectorAll('[data-nav]'));
+  var activeNav = navItems[0];
+
+  function placeIndicator(item){
+    var nr = nav.getBoundingClientRect();
+    var ir = item.getBoundingClientRect();
+    var w = 42, h = 42;
+    var x = ir.left - nr.left - 1 + (ir.width - w) / 2;
+    var y = ir.top - nr.top - 1 + (ir.height - h) / 2;
+    ind.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
+  }
+  function activateNav(item){
+    activeNav = item;
+    navItems.forEach(function(it){
+      var on = it === item;
+      it.classList.toggle('on', on);
+      if(on){ it.setAttribute('aria-current', 'page'); } else { it.removeAttribute('aria-current'); }
+    });
+    placeIndicator(item);
+  }
+  navItems.forEach(function(item){
+    item.addEventListener('click', function(e){
+      e.preventDefault();
+      activateNav(item);
+    });
+    item.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+        e.preventDefault();
+        activateNav(item);
+      }
+    });
+  });
+  placeIndicator(activeNav);
+  requestAnimationFrame(function(){ nav.classList.add('ready'); });
+
+  /* ---------- Segmented Semana/Mes: thumb desliza (180ms) + morph de datos del gráfico ---------- */
+  var seg = document.querySelector('.seg');
+  var thumb = seg.querySelector('.seg-thumb');
+  var segBtns = Array.prototype.slice.call(seg.querySelectorAll('button[role="tab"]'));
+  var chart = document.getElementById('chart');
+  var totalEl = document.getElementById('ctotal');
+  var deltaEl = document.getElementById('cdelta');
+  var calloutEl = document.getElementById('ccallout');
+  var bars2 = chart.querySelector('.bars2');
+  var cols = Array.prototype.slice.call(chart.querySelectorAll('.bcol'));
+
+  var CHART = {
+    semana: {
+      total: 'Bs. 371,00',
+      delta: '+Bs. 32 vs. semana pasada',
+      callout: 'Bs. 82',
+      aria: 'Gastos de la semana: total Bs. 371,00, +Bs. 32 vs. semana pasada',
+      barsAria: 'Gastos por día: lunes 22, martes 56, miércoles 38, jueves 82, viernes 44 bolivianos. Serie de tendencia en rosa.',
+      bars: [{v:22,h:20},{v:56,h:49},{v:38,h:33},{v:82,h:72},{v:44,h:38}],
+      hi: 3
+    },
+    mes: {
+      total: 'Bs. 212,00',
+      delta: '−Bs. 14 vs. mes pasado',
+      callout: 'Bs. 60',
+      aria: 'Gastos del mes: total Bs. 212,00, −Bs. 14 vs. mes pasado',
+      barsAria: 'Gastos por día: lunes 48, martes 31, miércoles 60, jueves 22, viernes 51 bolivianos. Serie de tendencia en rosa.',
+      bars: [{v:48,h:42},{v:31,h:27},{v:60,h:53},{v:22,h:19},{v:51,h:45}],
+      hi: 2
+    }
+  };
+
+  function placeThumb(btn){
+    var sr = seg.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    thumb.style.width = br.width.toFixed(2) + 'px';
+    thumb.style.transform = 'translate(' + (br.left - sr.left - 1).toFixed(2) + 'px,0)';
+  }
+  function setRange(range){
+    chart.setAttribute('data-range', range);
+    var d = CHART[range];
+    totalEl.textContent = d.total;
+    deltaEl.textContent = d.delta;
+    calloutEl.textContent = d.callout;
+    chart.setAttribute('aria-label', d.aria);
+    bars2.setAttribute('aria-label', d.barsAria);
+    cols.forEach(function(col, i){
+      var bar = d.bars[i];
+      col.style.setProperty('--h', bar.h + 'px');
+      var val = col.querySelector('.bval');
+      if(val){ val.textContent = String(bar.v); }
+      col.classList.toggle('hi', i === d.hi);
+      var day = col.querySelector('.day');
+      if(day){ day.classList.toggle('on', i === d.hi); }
+    });
+  }
+  segBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      segBtns.forEach(function(b){
+        var on = b === btn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      placeThumb(btn);
+      setRange(btn.getAttribute('data-range'));
+    });
+  });
+  placeThumb(segBtns[0]);
+  requestAnimationFrame(function(){ seg.classList.add('ready'); });
+
+  /* ---------- LikeBounce en la campana: rebote 420ms + toggle del punto ---------- */
+  var bell = document.querySelector('.bell');
+  var bellTimer = null;
+  bell.addEventListener('click', function(){
+    var on = bell.getAttribute('aria-pressed') === 'true';
+    bell.setAttribute('aria-pressed', on ? 'false' : 'true');
+    bell.classList.toggle('off', on);
+    bell.classList.remove('pop');
+    void bell.offsetWidth;
+    bell.classList.add('pop');
+    if(bellTimer){ clearTimeout(bellTimer); }
+    bellTimer = setTimeout(function(){ bell.classList.remove('pop'); }, 460);
+  });
+
+  /* re-sync de posiciones tras cargar fuentes/layout */
+  function sync(){
+    placeIndicator(activeNav);
+    var activeBtn = seg.querySelector('button.on') || segBtns[0];
+    placeThumb(activeBtn);
+  }
+  window.addEventListener('load', sync);
+  window.addEventListener('resize', sync);
+})();
+</script>
+</body>
+</html>

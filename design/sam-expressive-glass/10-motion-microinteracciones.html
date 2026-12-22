@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>10 · Micro-interacciones — Sam</title>
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --surface:#fcf9f8;
+    --surface-container-low:#f6f3f2;
+    --surface-container:#f0eded;
+    --surface-container-highest:#e5e2e1;
+    --surface-container-lowest:#ffffff;
+    --on-surface:#1c1b1b;
+    --on-surface-variant:#544245;
+    --outline-variant:#dac0c4;
+    --primary:#9c3f59;
+    --primary-container:#ff8eaa;
+    --on-primary-container:#79233e;
+    --primary-fixed:#ffd9df;
+    --primary-fixed-dim:#ffb1c2;
+    --on-primary-fixed:#3f0018;
+    --secondary-container:#d6e5e9;
+    --on-secondary-fixed-variant:#3c494d;
+    --tertiary:#2a6767;
+    --tertiary-fixed:#b1eeed;
+    --on-tertiary-container:#004c4c;
+    --error:#ba1a1a;
+    --error-container:#ffdad6;
+    --on-error-container:#93000a;
+    --card: 26px;
+    --stage-radius: 18px;
+    --shadow: 0 18px 34px -22px rgba(156,63,89,.34), 0 2px 8px -4px rgba(28,27,27,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--surface);color:var(--on-surface);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(260px 220px at 6% 2%, rgba(255,217,223,.95), transparent 70%),
+      radial-gradient(280px 240px at 96% 6%, rgba(214,229,233,.90), transparent 72%),
+      radial-gradient(340px 300px at 82% 90%, rgba(177,238,237,.65), transparent 72%),
+      radial-gradient(320px 280px at 10% 94%, rgba(255,177,194,.55), transparent 72%),
+      var(--surface);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .top{position:relative;z-index:2;padding:20px 20px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--on-primary-container);background:rgba(156,63,89,.10)}
+  .tag-alt{color:var(--on-tertiary-container);background:var(--tertiary-fixed)}
+  .top h1{margin:6px 0 0;font-size:22px;line-height:1.12;font-weight:840;letter-spacing:-.03em}
+  .top p{margin:4px 0 0;font-size:11.5px;line-height:1.35;color:var(--on-surface-variant);font-weight:600}
+  .caps{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .cap{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:9.5px;font-weight:750;letter-spacing:.02em;color:var(--on-surface-variant);background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);box-shadow:0 6px 12px -10px rgba(156,63,89,.5)}
+
+  main{position:relative;z-index:2;padding:14px 16px 0;display:grid;gap:16px}
+  .card{
+    padding:12px;border-radius:var(--card);
+    background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);
+    box-shadow:var(--shadow);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--primary)}
+  .card-title h2{margin:0;font-size:13px;line-height:1.2;font-weight:800;letter-spacing:-.015em;color:var(--on-surface)}
+  .replay{
+    display:inline-flex;align-items:center;gap:5px;flex:none;height:30px;padding:0 11px;border-radius:999px;
+    border:0;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.01em;
+    color:#ffffff;background:var(--primary);box-shadow:0 8px 16px -10px rgba(156,63,89,.9);
+    transition:transform .14s cubic-bezier(.2,0,0,1),background .18s ease;
+  }
+  .replay:active{transform:scale(.96)}
+  .replay:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .replay .ic{width:13px;height:13px;stroke-width:2.2}
+
+  .stage{
+    position:relative;border-radius:var(--stage-radius);
+    background:var(--surface-container-low);border:1px solid rgba(255,255,255,.9);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .stage-btns{height:176px;gap:14px;padding:12px}
+  .btn-row{display:flex;align-items:center;gap:12px}
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:7px;height:46px;padding:0 17px;border-radius:16px;
+    border:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:820;letter-spacing:-.01em;
+    color:#ffffff;background:var(--primary);
+    box-shadow:0 12px 22px -14px rgba(156,63,89,.9), 0 3px 0 rgba(28,27,27,.30);
+    transition:transform 140ms cubic-bezier(.2,0,0,1);
+  }
+  .btn-primary:active{transform:scale(.985)}
+  .btn-primary:focus-visible{outline:2px solid var(--on-surface);outline-offset:2px}
+  .btn-primary .ic{width:18px;height:18px;stroke-width:2.2}
+  .icon-btn{
+    width:46px;height:46px;flex:none;display:grid;place-items:center;cursor:pointer;
+    border-radius:16px;border:1px solid rgba(255,255,255,.92);
+    color:var(--on-surface);background:var(--surface-container-lowest);
+    box-shadow:0 12px 22px -16px rgba(28,27,27,.55), 0 3px 0 rgba(28,27,27,.22);
+    transition:transform 140ms cubic-bezier(.2,0,0,1);
+  }
+  .icon-btn:active{transform:scale(.96)}
+  .icon-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .btn-press{animation:pressPrimary 140ms cubic-bezier(.2,0,0,1)}
+  .icon-press{animation:pressIcon 140ms cubic-bezier(.2,0,0,1)}
+  @keyframes pressPrimary{0%{transform:scale(1)}45%{transform:scale(.985)}100%{transform:scale(1)}}
+  @keyframes pressIcon{0%{transform:scale(1)}45%{transform:scale(.96)}100%{transform:scale(1)}}
+  .spec-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  .spec{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:9px;font-weight:750;color:var(--on-surface-variant);background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92)}
+
+  .stage-like{height:188px;gap:14px;padding:12px}
+  .moods{display:flex;gap:7px;align-items:center}
+  .mood{
+    display:inline-flex;align-items:center;height:36px;padding:0 13px;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:11px;font-weight:750;color:var(--on-surface-variant);
+    background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 8px 14px -12px rgba(156,63,89,.55);
+    transition:transform 180ms cubic-bezier(.2,0,0,1),background 180ms cubic-bezier(.2,0,0,1),color 180ms cubic-bezier(.2,0,0,1),border-color 180ms cubic-bezier(.2,0,0,1);
+  }
+  .mood:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .mood[aria-pressed="true"]{color:#ffffff;background:var(--primary);border-color:var(--primary)}
+  .check-pill{
+    display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 10px;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:11.5px;font-weight:800;color:var(--on-surface-variant);
+    background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 8px 14px -12px rgba(156,63,89,.55);
+    transition:transform 180ms cubic-bezier(.2,0,0,1),background 180ms cubic-bezier(.2,0,0,1),color 180ms cubic-bezier(.2,0,0,1),border-color 180ms cubic-bezier(.2,0,0,1);
+  }
+  .check-pill:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .check-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--surface-container);color:var(--on-surface-variant);transition:background 180ms ease,color 180ms ease}
+  .check-dot .ic{width:14px;height:14px;stroke-width:2.5}
+  .check-pill[aria-pressed="true"]{color:#ffffff;background:var(--tertiary)}
+  .check-pill[aria-pressed="true"] .check-dot{background:rgba(255,255,255,.24);color:#ffffff}
+  .bounce{animation:likeBounce 180ms cubic-bezier(.2,0,0,1)}
+  @keyframes likeBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  .stage-error{height:176px;padding:12px}
+  .alert{
+    display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:18px;
+    background:var(--error-container);color:var(--on-error-container);
+    border:1px solid rgba(186,26,26,.20);
+  }
+  .alert.shake{animation:errorShake 420ms cubic-bezier(.2,0,0,1)}
+  .alert-ic{width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;background:rgba(186,26,26,.14);color:var(--error)}
+  .alert-ic .ic{width:20px;height:20px;stroke-width:2.2}
+  .alert-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .alert-copy strong{font-size:12px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+  .alert-copy span{font-size:10.5px;font-weight:600;line-height:1.3;color:var(--on-error-container)}
+  .retry{
+    margin-left:auto;flex:none;height:30px;padding:0 11px;border-radius:999px;cursor:pointer;font-family:inherit;
+    font-size:10px;font-weight:800;color:var(--on-error-container);background:rgba(255,255,255,.65);
+    border:1px solid rgba(255,255,255,.9);transition:transform 140ms cubic-bezier(.2,0,0,1);
+  }
+  .retry:active{transform:scale(.96)}
+  .retry:focus-visible{outline:2px solid var(--error);outline-offset:2px}
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  .spec-line{display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0 0;font-size:10.5px;font-weight:650;color:var(--on-surface-variant)}
+  .spec-line .dot{width:5px;height:5px;border-radius:50%;background:var(--tertiary)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v5.1M12 16.2v.1"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">10 · Motion</span>
+      <span class="tag tag-alt">Press · Estado · Error</span>
+    </div>
+    <h1>Micro-interacciones</h1>
+    <p>Respuesta inmediata al toque: presión, ánimo y error con gesto claro.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">ButtonScale</span>
+      <span class="cap">LikeBounce</span>
+      <span class="cap">ErrorShake</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="t-press">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ButtonScale</span>
+          <h2 id="t-press">Presión con escala .96 / .985</h2>
+        </div>
+        <button class="replay" type="button" data-run="press" aria-label="Reproducir ButtonScale">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-btns">
+        <div class="btn-row">
+          <button class="btn-primary" type="button" id="btnPrimary">
+            <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Registrar gasto
+          </button>
+          <button class="icon-btn" type="button" id="btnIcon" aria-label="Agregar movimiento">
+            <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+        <div class="spec-row">
+          <span class="spec">Botón .985 · 140ms</span>
+          <span class="spec">Icono .96 · 140ms</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="t-like">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">LikeBounce</span>
+          <h2 id="t-like">Chip de ánimo y check «logrado»</h2>
+        </div>
+        <button class="replay" type="button" data-run="like" aria-label="Reproducir LikeBounce">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-like">
+        <div class="moods" role="group" aria-label="Estado de ánimo de hoy">
+          <button class="mood" type="button" data-mood="Calmado" aria-pressed="true">Calmado</button>
+          <button class="mood" type="button" data-mood="Con foco" aria-pressed="false">Con foco</button>
+          <button class="mood" type="button" data-mood="Cansado" aria-pressed="false">Cansado</button>
+        </div>
+        <button class="check-pill" type="button" id="checkPill" aria-pressed="true" aria-label="Marcar como logrado">
+          <span class="check-dot" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          Logrado
+        </button>
+        <div class="spec-row">
+          <span class="spec">Rebote 180ms</span>
+          <span class="spec">Cambio de estado 180ms</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="t-shake">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ErrorShake</span>
+          <h2 id="t-shake">Alerta de error con 3 oscilaciones</h2>
+        </div>
+        <button class="replay" type="button" data-run="shake" aria-label="Reproducir ErrorShake">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-error">
+        <div class="alert" id="alert" role="alert">
+          <span class="alert-ic" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+          <span class="alert-copy">
+            <strong>No pudimos guardar el movimiento</strong>
+            <span>Revisá tu conexión e intentá de nuevo.</span>
+          </span>
+          <button class="retry" type="button" id="retryBtn">Reintentar</button>
+        </div>
+        <p class="spec-line"><span class="dot" aria-hidden="true"></span>Sacudida 420ms · 8px → 0</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pulse(el, cls, ms){
+    if(!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    if(!reduce){
+      window.setTimeout(function(){ el.classList.remove(cls); }, ms + 40);
+    }
+  }
+  var btnPrimary = document.getElementById('btnPrimary');
+  var btnIcon = document.getElementById('btnIcon');
+  var checkPill = document.getElementById('checkPill');
+  var alertBox = document.getElementById('alert');
+  var moods = Array.prototype.slice.call(document.querySelectorAll('.mood'));
+
+  function pressBoth(){
+    pulse(btnPrimary, 'btn-press', 140);
+    pulse(btnIcon, 'icon-press', 140);
+  }
+  btnPrimary.addEventListener('click', function(){ pulse(btnPrimary, 'btn-press', 140); });
+  btnIcon.addEventListener('click', function(){ pulse(btnIcon, 'icon-press', 140); });
+
+  function selectMood(btn){
+    moods.forEach(function(m){
+      var on = m === btn;
+      m.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    pulse(btn, 'bounce', 180);
+  }
+  moods.forEach(function(m){ m.addEventListener('click', function(){ selectMood(m); }); });
+  checkPill.addEventListener('click', function(){
+    var on = checkPill.getAttribute('aria-pressed') === 'true';
+    checkPill.setAttribute('aria-pressed', on ? 'false' : 'true');
+    pulse(checkPill, 'bounce', 180);
+  });
+
+  function shakeAlert(){ pulse(alertBox, 'shake', 420); }
+  document.getElementById('retryBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    shakeAlert();
+  });
+
+  function runLike(){
+    var target = moods[1] && moods[1].getAttribute('aria-pressed') !== 'true' ? moods[1] : moods[0];
+    selectMood(target);
+    checkPill.setAttribute('aria-pressed', 'true');
+    pulse(checkPill, 'bounce', 180);
+  }
+
+  var handlers = {press: pressBoth, like: runLike, shake: shakeAlert};
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var fn = handlers[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  if(!reduce){
+    window.setTimeout(pressBoth, 650);
+    window.setTimeout(runLike, 1050);
+    window.setTimeout(shakeAlert, 1450);
+  }
+})();
+</script>
+</body>
+</html>
