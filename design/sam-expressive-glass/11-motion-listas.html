@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>11 · Entrada de listas — Sam</title>
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --surface:#fcf9f8;
+    --surface-container-low:#f6f3f2;
+    --surface-container:#f0eded;
+    --surface-container-highest:#e5e2e1;
+    --surface-container-lowest:#ffffff;
+    --on-surface:#1c1b1b;
+    --on-surface-variant:#544245;
+    --outline-variant:#dac0c4;
+    --primary:#9c3f59;
+    --primary-container:#ff8eaa;
+    --on-primary-container:#79233e;
+    --primary-fixed:#ffd9df;
+    --primary-fixed-dim:#ffb1c2;
+    --on-primary-fixed:#3f0018;
+    --secondary-container:#d6e5e9;
+    --on-secondary-fixed-variant:#3c494d;
+    --tertiary:#2a6767;
+    --tertiary-fixed:#b1eeed;
+    --on-tertiary-container:#004c4c;
+    --card: 26px;
+    --shadow: 0 18px 34px -22px rgba(156,63,89,.34), 0 2px 8px -4px rgba(28,27,27,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--surface);color:var(--on-surface);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(260px 220px at 6% 2%, rgba(255,217,223,.95), transparent 70%),
+      radial-gradient(280px 240px at 96% 6%, rgba(214,229,233,.90), transparent 72%),
+      radial-gradient(340px 300px at 82% 90%, rgba(177,238,237,.65), transparent 72%),
+      radial-gradient(320px 280px at 10% 94%, rgba(255,177,194,.55), transparent 72%),
+      var(--surface);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .top{position:relative;z-index:2;padding:20px 20px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--on-primary-container);background:rgba(156,63,89,.10)}
+  .tag-alt{color:var(--on-tertiary-container);background:var(--tertiary-fixed)}
+  .top h1{margin:6px 0 0;font-size:22px;line-height:1.12;font-weight:840;letter-spacing:-.03em}
+  .top p{margin:4px 0 0;font-size:11.5px;line-height:1.35;color:var(--on-surface-variant);font-weight:600}
+  .caps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+  .cap{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:9.5px;font-weight:750;letter-spacing:.02em;color:var(--on-surface-variant);background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);box-shadow:0 6px 12px -10px rgba(156,63,89,.5)}
+  .hint{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 9px;border-radius:999px;font-size:9.5px;font-weight:750;color:var(--on-primary-container);background:rgba(156,63,89,.09);border:1px solid rgba(156,63,89,.18)}
+  .hint .dot{width:5px;height:5px;border-radius:50%;background:var(--tertiary)}
+
+  main{position:relative;z-index:2;padding:20px 16px 0;display:grid;gap:20px}
+  .card{
+    padding:16px;border-radius:var(--card);
+    background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);
+    box-shadow:var(--shadow);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--primary)}
+  .card-title h2{margin:0;font-size:13px;line-height:1.2;font-weight:800;letter-spacing:-.015em;color:var(--on-surface)}
+  .replay{
+    display:inline-flex;align-items:center;gap:5px;flex:none;height:30px;padding:0 11px;border-radius:999px;
+    border:0;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.01em;
+    color:#ffffff;background:var(--primary);box-shadow:0 8px 16px -10px rgba(156,63,89,.9);
+    transition:transform .14s cubic-bezier(.2,0,0,1),background .18s ease;
+  }
+  .replay:active{transform:scale(.96)}
+  .replay:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .replay .ic{width:13px;height:13px;stroke-width:2.2}
+
+  .mov-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .mov{
+    display:flex;align-items:center;gap:10px;padding:14px 12px;border-radius:16px;
+    background:var(--surface-container-low);border:1px solid rgba(255,255,255,.85);
+  }
+  .mov-ic{width:34px;height:34px;border-radius:13px;display:grid;place-items:center;flex:none}
+  .mov-ic .ic{width:18px;height:18px}
+  .t-wallet{color:var(--on-primary-container);background:var(--primary-fixed)}
+  .t-timer{color:var(--on-tertiary-container);background:var(--tertiary-fixed)}
+  .t-book{color:var(--on-secondary-fixed-variant);background:var(--secondary-container)}
+  .t-cal{color:var(--on-primary-fixed);background:var(--primary-fixed-dim)}
+  .mov-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .mov-name{font-size:12px;font-weight:780;letter-spacing:-.01em;color:var(--on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mov-meta{font-size:9.5px;font-weight:600;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mov-amt{margin-left:auto;font-size:12.5px;font-weight:830;letter-spacing:-.02em;color:var(--on-surface);white-space:nowrap}
+  .mov-amt.in{color:var(--tertiary)}
+
+  .mov-list.run .mov{animation:listIn 380ms cubic-bezier(.2,0,0,1) both;animation-delay:calc(var(--i) * 60ms)}
+  @keyframes listIn{
+    0%{opacity:0;transform:translateY(12px)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+
+  .fadeup-stage{
+    border-radius:18px;padding:16px;background:var(--surface-container-low);
+    border:1px solid rgba(255,255,255,.9);display:grid;gap:12px;
+  }
+  .fu-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .fu-head h3{margin:0;font-size:16px;line-height:1.15;font-weight:830;letter-spacing:-.025em}
+  .fu-head .micro{color:var(--on-surface-variant)}
+  .pill{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-primary-container);background:rgba(156,63,89,.10)}
+  .fu-card{
+    padding:16px 16px;border-radius:18px;background:var(--surface-container-lowest);
+    border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 24px -18px rgba(156,63,89,.55);
+    display:grid;gap:4px;
+  }
+  .fu-top{display:flex;align-items:center;gap:8px}
+  .fu-ic{width:30px;height:30px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .fu-ic .ic{width:16px;height:16px}
+  .fu-tag{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--on-surface-variant)}
+  .fu-val{font-size:20px;line-height:1.15;font-weight:840;letter-spacing:-.03em;color:var(--on-surface)}
+  .fu-card p{margin:0;font-size:11px;line-height:1.4;font-weight:500;color:var(--on-surface-variant)}
+  .fadeup-stage.run .fu-head{animation:fadeInUp 420ms cubic-bezier(.2,0,0,1) both}
+  .fadeup-stage.run .fu-card{animation:fadeInUp 420ms cubic-bezier(.2,0,0,1) 80ms both}
+  @keyframes fadeInUp{
+    0%{opacity:0;transform:translateY(16px)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+
+  .tip{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0;font-size:10.5px;font-weight:650;color:var(--on-surface-variant)}
+  .tip .dot{width:5px;height:5px;border-radius:50%;background:var(--tertiary)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M5.4 9.2h11v5.4a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4z"/><path d="M16.4 10.4h1.4a2.6 2.6 0 0 1 0 5.2h-1.4M6.6 5.6c.8.8.8 1.6 0 2.4M10.4 5.6c.8.8.8 1.6 0 2.4"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M4.2 5.4h2.4l1.8 9.4h8.4l1.7-6.6H7.1"/><circle cx="9.8" cy="18.2" r="1.3"/><circle cx="16.2" cy="18.2" r="1.3"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="5" y="4.6" width="14" height="13.4" rx="3.4"/><path d="M5 11.4h14M8.4 18v2M15.6 18v2"/><circle cx="8.6" cy="14.6" r="1"/><circle cx="15.4" cy="14.6" r="1"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5.4M6.4 11 12 5.4 17.6 11"/></symbol>
+  <symbol id="i-health" viewBox="0 0 24 24"><path d="M12 19.4s-6.8-4.2-8.2-8A4.5 4.5 0 0 1 12 7.2a4.5 4.5 0 0 1 8.2 4.2c-1.4 3.8-8.2 8-8.2 8z"/><path d="M12 10.4v4M10 12.4h4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.2 4.4h11.2a1.6 1.6 0 0 1 1.6 1.6v12a1.6 1.6 0 0 1-1.6 1.6H6.2a1.4 1.4 0 0 1-1.4-1.4V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h6M9 12.6h6"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">11 · Motion</span>
+      <span class="tag tag-alt">60ms · 420ms</span>
+    </div>
+    <h1>Entrada de listas</h1>
+    <p>Los movimientos y el bloque de ánimo aparecen con ritmo propio.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">StaggeredList</span>
+      <span class="cap">FadeInUp</span>
+      <span class="hint"><span class="dot" aria-hidden="true"></span>Un toque para repetir</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="t-stagger">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">StaggeredList · 60ms por ítem</span>
+          <h2 id="t-stagger">Movimientos recientes</h2>
+        </div>
+        <button class="replay" type="button" data-run="list" aria-label="Reproducir StaggeredList">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <ul class="mov-list" id="movList">
+        <li class="mov" style="--i:0">
+          <span class="mov-ic t-wallet"><svg class="ic" aria-hidden="true"><use href="#i-coffee"/></svg></span>
+          <span class="mov-copy">
+            <span class="mov-name">Café del Puerto</span>
+            <span class="mov-meta">Efectivo · Hoy 9:12</span>
+          </span>
+          <span class="mov-amt">Bs. 125,00</span>
+        </li>
+        <li class="mov" style="--i:1">
+          <span class="mov-ic t-timer"><svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg></span>
+          <span class="mov-copy">
+            <span class="mov-name">Supermercado Bahía</span>
+            <span class="mov-meta">Tarjeta · Ayer 18:40</span>
+          </span>
+          <span class="mov-amt">Bs. 248,50</span>
+        </li>
+        <li class="mov" style="--i:2">
+          <span class="mov-ic t-book"><svg class="ic" aria-hidden="true"><use href="#i-bus"/></svg></span>
+          <span class="mov-copy">
+            <span class="mov-name">Transporte urbano</span>
+            <span class="mov-meta">Efectivo · Ayer 8:05</span>
+          </span>
+          <span class="mov-amt">Bs. 32,00</span>
+        </li>
+        <li class="mov" style="--i:3">
+          <span class="mov-ic t-cal"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></span>
+          <span class="mov-copy">
+            <span class="mov-name">Ingreso consultoría</span>
+            <span class="mov-meta">Transferencia · 12 mar</span>
+          </span>
+          <span class="mov-amt in">+ Bs. 2.140,50</span>
+        </li>
+        <li class="mov" style="--i:4">
+          <span class="mov-ic t-book"><svg class="ic" aria-hidden="true"><use href="#i-health"/></svg></span>
+          <span class="mov-copy">
+            <span class="mov-name">Farmacia del Faro</span>
+            <span class="mov-meta">Tarjeta · 11 mar</span>
+          </span>
+          <span class="mov-amt">Bs. 86,75</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="t-fadeup">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">FadeInUp · encabezado + tarjeta</span>
+          <h2 id="t-fadeup">Estado de Ánimo</h2>
+        </div>
+        <button class="replay" type="button" data-run="fadeup" aria-label="Reproducir FadeInUp">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="fadeup-stage" id="fadeup">
+        <div class="fu-head">
+          <div>
+            <span class="micro">Diario</span>
+            <h3>Estado de Ánimo</h3>
+          </div>
+          <span class="pill">Hoy</span>
+        </div>
+        <div class="fu-card">
+          <div class="fu-top">
+            <span class="fu-ic t-book"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>
+            <span class="fu-tag">Registro de hoy</span>
+          </div>
+          <div class="fu-val">Calmado</div>
+          <p>Anotaste tu ánimo a las 9:40. El faro sigue estable.</p>
+        </div>
+      </div>
+    </section>
+
+    <p class="tip"><span class="dot" aria-hidden="true"></span>StaggeredList suma 60ms por ítem · FadeInUp entra en 420ms.</p>
+  </main>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function rerun(el){
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+  var list = document.getElementById('movList');
+  var fadeup = document.getElementById('fadeup');
+  var runners = {
+    list: function(){ rerun(list); },
+    fadeup: function(){ rerun(fadeup); }
+  };
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+  if(!reduce){
+    window.setTimeout(function(){ rerun(list); }, 600);
+    window.setTimeout(function(){ rerun(fadeup); }, 1300);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>12 · Estados de carga — Sam</title>
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --surface:#fcf9f8;
+    --surface-container-low:#f6f3f2;
+    --surface-container:#f0eded;
+    --surface-container-highest:#e5e2e1;
+    --surface-container-lowest:#ffffff;
+    --on-surface:#1c1b1b;
+    --on-surface-variant:#544245;
+    --outline-variant:#dac0c4;
+    --primary:#9c3f59;
+    --primary-container:#ff8eaa;
+    --on-primary-container:#79233e;
+    --primary-fixed:#ffd9df;
+    --primary-fixed-dim:#ffb1c2;
+    --on-primary-fixed:#3f0018;
+    --secondary-container:#d6e5e9;
+    --on-secondary-fixed-variant:#3c494d;
+    --tertiary:#2a6767;
+    --tertiary-fixed:#b1eeed;
+    --on-tertiary-container:#004c4c;
+    --card: 26px;
+    --shadow: 0 18px 34px -22px rgba(156,63,89,.34), 0 2px 8px -4px rgba(28,27,27,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--surface);color:var(--on-surface);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(260px 220px at 6% 2%, rgba(255,217,223,.95), transparent 70%),
+      radial-gradient(280px 240px at 96% 6%, rgba(214,229,233,.90), transparent 72%),
+      radial-gradient(340px 300px at 82% 90%, rgba(177,238,237,.65), transparent 72%),
+      radial-gradient(320px 280px at 10% 94%, rgba(255,177,194,.55), transparent 72%),
+      var(--surface);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .top{position:relative;z-index:2;padding:20px 20px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--on-primary-container);background:rgba(156,63,89,.10)}
+  .tag-alt{color:var(--on-tertiary-container);background:var(--tertiary-fixed)}
+  .top h1{margin:6px 0 0;font-size:22px;line-height:1.12;font-weight:840;letter-spacing:-.03em}
+  .top p{margin:4px 0 0;font-size:11.5px;line-height:1.35;color:var(--on-surface-variant);font-weight:600}
+  .caps{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .cap{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;font-size:9.5px;font-weight:750;letter-spacing:.02em;color:var(--on-surface-variant);background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);box-shadow:0 6px 12px -10px rgba(156,63,89,.5)}
+
+  main{position:relative;z-index:2;padding:16px 16px 0;display:grid;gap:16px}
+  .card{
+    padding:12px;border-radius:var(--card);
+    background:var(--surface-container-lowest);border:1px solid rgba(255,255,255,.92);
+    box-shadow:var(--shadow);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--primary)}
+  .card-title h2{margin:0;font-size:13px;line-height:1.2;font-weight:800;letter-spacing:-.015em;color:var(--on-surface)}
+  .replay{
+    display:inline-flex;align-items:center;gap:5px;flex:none;height:30px;padding:0 11px;border-radius:999px;
+    border:0;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.01em;
+    color:#ffffff;background:var(--primary);box-shadow:0 8px 16px -10px rgba(156,63,89,.9);
+    transition:transform .14s cubic-bezier(.2,0,0,1),background .18s ease;
+  }
+  .replay:active{transform:scale(.96)}
+  .replay:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .replay .ic{width:13px;height:13px;stroke-width:2.2}
+
+  /* ---------- ShimmerSkeleton: Home layout ---------- */
+  .stage{
+    border-radius:18px;background:var(--surface-container-low);
+    border:1px solid rgba(255,255,255,.9);
+  }
+  .home-skeleton{padding:14px;display:grid;gap:10px}
+  .sk{
+    position:relative;overflow:hidden;display:block;flex:none;
+    background:var(--surface-container-highest);border-radius:999px;
+  }
+  .sk::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(100deg, transparent 12%, rgba(255,255,255,.75) 50%, transparent 88%);
+    transform:translateX(-100%);
+    animation:shimmer 1.4s ease-in-out infinite;
+  }
+  .home-skeleton.paused .sk::after{animation:none}
+  @keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+  .sk-top{display:flex;align-items:center;gap:10px}
+  .sk-lines{display:grid;gap:6px}
+  .sk-hero{border-radius:24px !important;height:120px}
+  .sk-sec{display:flex;align-items:center;justify-content:space-between}
+  .sk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sk-tile{height:56px;border-radius:18px !important}
+  .sk-grid .sk:nth-child(2)::after{animation-delay:.12s}
+  .sk-grid .sk:nth-child(3)::after{animation-delay:.24s}
+  .sk-grid .sk:nth-child(4)::after{animation-delay:.36s}
+  .sk-caption{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:750;color:var(--on-surface-variant);margin-top:2px}
+  .sk-caption .dot{width:5px;height:5px;border-radius:50%;background:var(--tertiary);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ---------- CustomLoader: Faro ---------- */
+  .loader-stage{
+    height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    position:relative;overflow:hidden;padding:10px;
+  }
+  .faro{width:168px;height:126px;overflow:visible;display:block}
+  .faro .beam-group{
+    transform-origin:90px 50px;
+    animation:beamSweep 2.4s ease-in-out infinite alternate;
+  }
+  .faro .lamp{transform-origin:90px 50px;animation:lampPulse 1.1s ease-in-out infinite}
+  .faro .arc-spin{transform-origin:90px 72px;animation:arcSpin 1.8s linear infinite}
+  .faro .wave-a{animation:waveDrift 2.4s ease-in-out infinite alternate}
+  .loader-stage.paused .faro *{animation:none !important}
+  @keyframes beamSweep{0%{transform:rotate(-22deg)}100%{transform:rotate(22deg)}}
+  @keyframes lampPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.86)}}
+  @keyframes arcSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+  @keyframes waveDrift{0%{transform:translateX(-3px)}100%{transform:translateX(3px)}}
+  .loader-copy{margin:0;font-size:14px;font-weight:820;letter-spacing:-.015em;color:var(--on-surface)}
+  .loader-sub{margin:0;font-size:10px;font-weight:600;color:var(--on-surface-variant)}
+
+  .tip{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0;font-size:10.5px;font-weight:650;color:var(--on-surface-variant)}
+  .tip .dot{width:5px;height:5px;border-radius:50%;background:var(--tertiary)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .sk::after{display:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">12 · Motion</span>
+      <span class="tag tag-alt">1.4s · Faro</span>
+    </div>
+    <h1>Estados de carga</h1>
+    <p>La espera mantiene la forma de la pantalla y la identidad del faro.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">ShimmerSkeleton</span>
+      <span class="cap">CustomLoader</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="t-shimmer">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ShimmerSkeleton · barrido 1.4s</span>
+          <h2 id="t-shimmer">Esqueleto del Inicio</h2>
+        </div>
+        <button class="replay" type="button" data-run="shimmer" aria-label="Reproducir ShimmerSkeleton">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage">
+        <div class="home-skeleton" id="shimmer" role="img" aria-label="Esqueleto de carga con la forma del Inicio: saludo, hero, resumen y cuatro tiles">
+          <div class="sk-top" aria-hidden="true">
+            <span class="sk" style="width:44px;height:44px;border-radius:16px"></span>
+            <span class="sk-lines">
+              <span class="sk" style="width:158px;height:13px"></span>
+              <span class="sk" style="width:112px;height:9px"></span>
+            </span>
+            <span class="sk" style="width:40px;height:40px;border-radius:14px;margin-left:auto"></span>
+          </div>
+          <span class="sk sk-hero" aria-hidden="true"></span>
+          <div class="sk-sec" aria-hidden="true">
+            <span class="sk" style="width:152px;height:12px"></span>
+            <span class="sk" style="width:42px;height:16px"></span>
+          </div>
+          <div class="sk-grid" aria-hidden="true">
+            <span class="sk sk-tile"></span>
+            <span class="sk sk-tile"></span>
+            <span class="sk sk-tile"></span>
+            <span class="sk sk-tile"></span>
+          </div>
+          <p class="sk-caption"><span class="dot" aria-hidden="true"></span>Cargando tu Inicio…</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="t-loader">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">CustomLoader · faro de Sam</span>
+          <h2 id="t-loader">Haz de luz propio</h2>
+        </div>
+        <button class="replay" type="button" data-run="loader" aria-label="Reproducir CustomLoader">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage loader-stage" id="loader">
+        <svg class="faro" viewBox="0 0 180 140" role="img" aria-label="Faro de Sam con un haz de luz girando sobre las olas">
+          <defs>
+            <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ff8eaa" stop-opacity=".85"/>
+              <stop offset="1" stop-color="#ffd9df" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- anillo de carga -->
+          <circle cx="90" cy="72" r="58" fill="none" stroke="rgba(218,192,196,.55)" stroke-width="3"/>
+          <circle class="arc-spin" cx="90" cy="72" r="58" fill="none" stroke="#9c3f59" stroke-width="3.4"
+                  stroke-linecap="round" stroke-dasharray="70 294" transform="rotate(-120 90 72)"/>
+          <!-- haz -->
+          <g class="beam-group">
+            <path d="M90 50 L28 24 L42 80 Z" fill="url(#beamGrad)"/>
+            <path d="M90 50 L14 56 L30 92 Z" fill="rgba(177,238,237,.55)"/>
+          </g>
+          <!-- torre dibujada a mano -->
+          <path d="M78 108 L83 62 H97 L102 108 Z" fill="#ffd9df" stroke="#9c3f59" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M81 76 h19 M80 92 h22 M78 108 h24" fill="none" stroke="#9c3f59" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="79" y="42" width="22" height="19" rx="6" fill="#ff8eaa" stroke="#9c3f59" stroke-width="3"/>
+          <path d="M78 40 h24 M84 40 l6-9 6 9" fill="none" stroke="#9c3f59" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle class="lamp" cx="90" cy="51" r="6" fill="#ffffff"/>
+          <!-- olas -->
+          <g class="wave-a" fill="none" stroke="#2a6767" stroke-width="3" stroke-linecap="round">
+            <path d="M48 118 q10-7 20 0 t20 0"/>
+            <path d="M92 118 q10-7 20 0 t20 0"/>
+          </g>
+          <path d="M62 128 q8-5 16 0 t16 0 t16 0" fill="none" stroke="#7fbbba" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <p class="loader-copy">Encendiendo el faro…</p>
+        <p class="loader-sub">Preparando tu puerto y tus finanzas</p>
+      </div>
+    </section>
+
+    <p class="tip"><span class="dot" aria-hidden="true"></span>El barrido del skeleton se repite cada 1.4s.</p>
+  </main>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var shimmer = document.getElementById('shimmer');
+  var loader = document.getElementById('loader');
+  function restart(el){
+    if(!el) return;
+    el.classList.add('paused');
+    void el.offsetWidth;
+    el.classList.remove('paused');
+  }
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'shimmer') restart(shimmer);
+      if(id === 'loader') restart(loader);
+    });
+  });
+  if(!reduce){
+    window.setTimeout(function(){ restart(loader); }, 900);
+  }
+})();
+</script>
+</body>
+</html>

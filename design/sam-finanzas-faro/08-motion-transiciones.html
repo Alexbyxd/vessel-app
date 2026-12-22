@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>08 · Transiciones y superficies — Sam · Faro Pastel</title>
+<!-- Finanzas Faro Pastel · lámina de motion 1/5 (T6 · S11–S15).
+     Transiciones de pantalla y superficies del feature Finanzas, con las recetas de design/system.md:
+       1 · ContainerTransform del dock (container 480 ms · state 180 ms)
+       2 · SharedAxis X Finanzas → Bitácora de Transacciones y vuelta (page 420 ms)
+       3 · FadeThrough Transacciones → Metas de Ahorro (salida 90 ms + entrada 210 ms · thumb container 480 ms)
+       4 · Sheet modal Nueva Transacción (sheet 420 ms cubic-bezier(.05,.7,.1,1) · cierre 260 ms · scrim 180 ms · blur que profundiza)
+       5 · Diálogo ¿Eliminar Meta? (sheet scale .94 → 1 + fade · scrim 180 ms)
+       6 · Estado prefers-reduced-motion: reduce (todo salta al estado final visible, 0 ms)
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce y tiene «Reproducir». -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F; --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --spark:#FFD58A;
+    --track:#F2F0E0; --pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --sheet-ease:cubic-bezier(.05,.7,.1,1);
+    --spring:cubic-bezier(.3,1.28,.52,1);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:12px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:6px 0 0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:10.5px;line-height:1.3;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:5px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;
+    border:0;cursor:pointer;font-size:9.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -2px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4}
+  .replay-all{height:32px;padding:0 12px;font-size:10px;background:var(--lav-deep);color:#FFFFFF;
+    box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));
+    gap:7px;padding:8px 14px 12px}
+  .card{display:flex;flex-direction:column;min-height:0;padding:8px 10px 9px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:8px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--purple-ink)}
+  .card-title h2{margin:0;font-size:11.5px;line-height:1.15;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:5px;flex-wrap:nowrap;overflow:hidden;margin-top:5px;flex:none}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 7px;border-radius:999px;font-size:8.5px;font-weight:750;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10)}
+
+  /* ---------- 1 · dock: container transform del indicador ---------- */
+  .stage-dock{display:grid;place-items:center}
+  .dock{position:relative;width:calc(100% - 12px);height:42px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+    padding:0 6px;border-radius:999px;background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+    --s1:calc(6px + (100% - 12px)/5 + ((100% - 12px)/5 - 32px)/2);
+    --s2:calc(6px + (100% - 12px)/5*2 + ((100% - 12px)/5 - 32px)/2)}
+  .dock-ind{position:absolute;top:5px;left:var(--s1);width:32px;height:32px;border-radius:50%;z-index:0;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9)}
+  .dock-i{position:relative;z-index:1;display:grid;place-items:center;height:38px;color:rgba(255,255,255,.62)}
+  .dock-i .ic{width:17px;height:17px}
+  .dock-i.on{color:#FFFFFF}
+  #dock.run .dock-ind{animation:dockInd 1400ms var(--ease) both}
+  #dock.run .i2{animation:dockOn 1400ms linear both}
+  #dock.run .i3{animation:dockOff 1400ms linear both}
+  @keyframes dockInd{
+    0%{left:var(--s1)}
+    34%{left:var(--s2)}
+    55%{left:var(--s2)}
+    89%{left:var(--s1)}
+    100%{left:var(--s1)}
+  }
+  @keyframes dockOn{
+    0%{color:#FFFFFF}
+    13%{color:rgba(255,255,255,.62)}
+    55%{color:rgba(255,255,255,.62)}
+    68%{color:#FFFFFF}
+    100%{color:#FFFFFF}
+  }
+  @keyframes dockOff{
+    0%{color:rgba(255,255,255,.62)}
+    13%{color:#FFFFFF}
+    55%{color:#FFFFFF}
+    68%{color:rgba(255,255,255,.62)}
+    100%{color:rgba(255,255,255,.62)}
+  }
+
+  /* ---------- 2 · SharedAxis X: Finanzas → Bitácora y vuelta ---------- */
+  .sax-panel{position:absolute;inset:2px;border-radius:12px;padding:3px 7px;background:var(--paper);overflow:hidden;
+    display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 16px -14px rgba(43,44,49,.5)}
+  .sax-b{opacity:0}
+  #sax.run .sax-a{animation:saxA 1500ms var(--ease) both}
+  #sax.run .sax-b{animation:saxB 1500ms var(--ease) both}
+  @keyframes saxA{
+    0%{opacity:1;transform:none}
+    28%{opacity:0;transform:translateX(-22px)}
+    50%{opacity:0;transform:translateX(-22px)}
+    78%{opacity:1;transform:none}
+    100%{opacity:1;transform:none}
+  }
+  @keyframes saxB{
+    0%{opacity:0;transform:translateX(22px)}
+    28%{opacity:1;transform:none}
+    50%{opacity:1;transform:none}
+    78%{opacity:0;transform:translateX(22px)}
+    100%{opacity:0;transform:translateX(22px)}
+  }
+  .sx-head{display:flex;align-items:center;gap:5px;height:13px;flex:none}
+  .sx-head strong{font-size:9.5px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sx-ico{width:13px;height:13px;flex:none;border-radius:5px;display:grid;place-items:center;color:var(--purple-ink);background:var(--lav)}
+  .sx-ico .ic{width:8px;height:8px;stroke-width:2.4}
+  .sx-back{width:13px;height:13px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .sx-back .ic{width:8px;height:8px;stroke-width:2.6}
+  .sx-row{display:flex;align-items:center;gap:5px;height:12px;flex:none}
+  .sx-lbl{font-size:8.5px;line-height:1;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sx-row b{margin-left:auto;font-size:9px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .sx-ico.sm{width:10px;height:10px;border-radius:4px}
+  .sx-ico.sm .ic{width:6px;height:6px}
+  .sx-ico.butter{background:var(--butter);color:var(--pink-ink)}
+  .sx-ico.peach{background:var(--peach);color:var(--orange-deep)}
+
+  /* ---------- 3 · FadeThrough: Transacciones → Metas de Ahorro ---------- */
+  .stage-ft{padding:3px 6px;display:flex;flex-direction:column;gap:3px}
+  .seg{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;border-radius:999px;
+    background:var(--track);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .seg-thumb{position:absolute;left:2px;top:2px;bottom:2px;width:calc(50% - 3px);border-radius:999px;background:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 4px 8px -5px rgba(43,44,49,.55)}
+  .seg-b{position:relative;z-index:1;display:grid;place-items:center;height:14px;font-size:8.5px;font-weight:850;
+    color:var(--ink-soft);white-space:nowrap}
+  .seg-b.on{color:#FFFFFF}
+  #ft.run .seg-thumb{animation:ftThumb 1500ms var(--ease) both}
+  #ft.run .seg-b.b1{animation:ftB1 1500ms linear both}
+  #ft.run .seg-b.b2{animation:ftB2 1500ms linear both}
+  @keyframes ftThumb{
+    0%{left:2px}
+    32%{left:calc(50% + 1px)}
+    50%{left:calc(50% + 1px)}
+    82%{left:2px}
+    100%{left:2px}
+  }
+  @keyframes ftB1{
+    0%{color:#FFFFFF}
+    13%{color:var(--ink-soft)}
+    50%{color:var(--ink-soft)}
+    63%{color:#FFFFFF}
+    100%{color:#FFFFFF}
+  }
+  @keyframes ftB2{
+    0%{color:var(--ink-soft)}
+    13%{color:#FFFFFF}
+    50%{color:#FFFFFF}
+    63%{color:var(--ink-soft)}
+    100%{color:var(--ink-soft)}
+  }
+  .ft-body{position:relative;flex:1;min-height:0}
+  .ft-panel{position:absolute;inset:0;display:flex;flex-direction:column;gap:1px;padding:1px 2px}
+  .ft-b{opacity:0}
+  #ft.run .ft-a{animation:ftOut 1500ms var(--ease) both}
+  #ft.run .ft-b{animation:ftIn 1500ms var(--ease) both}
+  @keyframes ftOut{
+    0%{opacity:1;transform:scale(1)}
+    6%{opacity:0;transform:scale(.94)}
+    50%{opacity:0;transform:scale(.94)}
+    56%{opacity:0;transform:scale(.94)}
+    70%{opacity:1;transform:scale(1)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes ftIn{
+    0%{opacity:0;transform:scale(.94)}
+    6%{opacity:0;transform:scale(.94)}
+    20%{opacity:1;transform:scale(1)}
+    50%{opacity:1;transform:scale(1)}
+    56%{opacity:0;transform:scale(.94)}
+    100%{opacity:0;transform:scale(.94)}
+  }
+  .ft-row{display:flex;align-items:center;gap:5px;height:10px}
+  .ft-row b{margin-left:auto;font-size:8.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .ft-goal{display:flex;align-items:center;gap:6px;height:100%}
+  .ft-ring{position:relative;width:20px;height:20px;flex:none;display:grid;place-items:center}
+  .ft-ring svg{position:absolute;inset:0;width:100%;height:100%}
+  .ft-ring b{position:relative;font-size:7px;font-weight:900;letter-spacing:-.02em}
+  .ft-gtxt{display:grid;gap:1px;min-width:0}
+  .ft-gtxt strong{font-size:9px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ft-gtxt span{font-size:8px;font-weight:750;color:var(--ink-soft);white-space:nowrap}
+
+  /* ---------- 4 · sheet modal: Nueva Transacción ---------- */
+  .sh-bg{position:absolute;inset:0;padding:2px 6px 0;display:grid;gap:2px;align-content:start;background:var(--cream)}
+  .sh-hero{border-radius:11px;padding:2px 7px 3px;color:#FFFFFF;display:grid;gap:1px;
+    background:linear-gradient(160deg,var(--purple) 0%, var(--purple-deep) 62%, var(--purple-deepest) 100%);
+    box-shadow:0 14px 22px -18px rgba(102,111,176,.9)}
+  .sh-eyebrow{display:inline-flex;align-items:center;gap:3px;font-size:7px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}
+  .sh-eyebrow .ic{width:8px;height:8px;stroke-width:2.6}
+  .sh-hero b{font-size:13px;font-weight:900;letter-spacing:-.04em;line-height:1.05}
+  .sh-chips{display:flex;gap:4px}
+  .sh-chips i{flex:1;height:9px;border-radius:999px;background:var(--lav)}
+  .sh-chips i:last-child{background:var(--peach)}
+  .sh-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);
+    -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px)}
+  .sh-sheet{position:absolute;left:0;right:0;bottom:0;height:30px;padding:2px 7px;border-radius:16px 16px 0 0;
+    background:var(--paper);display:flex;flex-direction:column;gap:1px;
+    box-shadow:0 -10px 24px -18px rgba(43,44,49,.6), inset 0 1px 0 rgba(255,255,255,.95)}
+  .grab{width:22px;height:2px;border-radius:999px;background:rgba(43,44,49,.16);margin:0 auto;flex:none}
+  .sh-title{display:flex;align-items:center;gap:4px;height:11px;flex:none}
+  .sh-title strong{font-size:9.5px;line-height:1;font-weight:900;letter-spacing:-.02em}
+  .sh-title span{margin-left:auto;height:12px;display:inline-flex;align-items:center;gap:3px;padding:0 5px;border-radius:999px;
+    font-size:7px;line-height:1;font-weight:850;color:var(--pink-ink);background:var(--pink-soft)}
+  .sh-title span .ic{width:8px;height:8px;stroke-width:2.6}
+  .sh-row{display:flex;align-items:center;gap:5px;height:11px}
+  .sh-row b{margin-left:auto;font-size:9px;font-weight:900;letter-spacing:-.01em}
+  .sh-tile{width:10px;height:10px;flex:none;border-radius:4px;display:grid;place-items:center;background:var(--peach);color:var(--orange-deep)}
+  .sh-tile .ic{width:6px;height:6px;stroke-width:2.4}
+  .sh-row span{font-size:8.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sheet.run .sh-sheet{animation:sheetMove 1800ms var(--sheet-ease) both}
+  #sheet.run .sh-scrim{animation:scrimFade 1800ms var(--ease) both}
+  @keyframes sheetMove{
+    0%{transform:translateY(100%)}
+    23%{transform:translateY(0)}
+    46%{transform:translateY(0)}
+    60%{transform:translateY(100%)}
+    70%{transform:translateY(100%)}
+    93%{transform:translateY(0)}
+    100%{transform:translateY(0)}
+  }
+  @keyframes scrimFade{
+    0%{opacity:0;-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px)}
+    10%{opacity:1;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+    46%{opacity:1;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+    56%{opacity:0;-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px)}
+    70%{opacity:0;-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px)}
+    80%{opacity:1;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+    100%{opacity:1;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+  }
+
+  /* ---------- 5 · diálogo: ¿Eliminar Meta? ---------- */
+  .dlg-bg{position:absolute;inset:0;padding:4px 6px;display:grid;gap:3px;align-content:start;background:var(--cream)}
+  .dlg-bg .bhero{height:24px;border-radius:12px;
+    background:linear-gradient(160deg,var(--purple) 0%, var(--purple-deep) 62%, var(--purple-deepest) 100%)}
+  .dlg-bg .brow{height:9px;border-radius:999px;background:var(--lav)}
+  .dlg-scrim{position:absolute;inset:0;background:rgba(43,44,49,.34);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
+  .dlg{position:absolute;left:16px;right:16px;top:4px;bottom:4px;border-radius:15px;padding:3px 8px;background:var(--paper);
+    display:flex;flex-direction:column;gap:2px;justify-content:center;
+    box-shadow:0 22px 40px -26px rgba(43,44,49,.8), inset 0 1px 0 rgba(255,255,255,.95);
+    border:1px solid rgba(255,255,255,.8)}
+  .dlg-top{display:flex;align-items:center;gap:5px}
+  .dlg-ico{width:13px;height:13px;flex:none;border-radius:5px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-ink)}
+  .dlg-ico .ic{width:8px;height:8px;stroke-width:2.4}
+  .dlg-top strong{font-size:9.5px;font-weight:900;letter-spacing:-.02em}
+  .dlg-bot{display:flex;align-items:center;gap:5px}
+  .dlg-bot span{font-size:8px;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dlg-btns{margin-left:auto;display:inline-flex;gap:4px;flex:none}
+  .dlg-btns i{font-style:normal;display:inline-flex;align-items:center;height:12px;padding:0 6px;border-radius:999px;
+    font-size:7.5px;font-weight:850;color:var(--ink);background:var(--pill)}
+  .dlg-btns i.danger{color:var(--pink-ink);background:var(--pink-soft)}
+  #dlg.run .dlg{animation:dlgIn 1600ms var(--sheet-ease) both}
+  #dlg.run .dlg-scrim{animation:dlgScrim 1600ms var(--ease) both}
+  @keyframes dlgIn{
+    0%{opacity:0;transform:scale(.94)}
+    26%{opacity:1;transform:scale(1)}
+    48%{opacity:1;transform:scale(1)}
+    64%{opacity:0;transform:scale(.94)}
+    74%{opacity:0;transform:scale(.94)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes dlgScrim{
+    0%{opacity:0}
+    11%{opacity:1}
+    48%{opacity:1}
+    59%{opacity:0}
+    74%{opacity:0}
+    85%{opacity:1}
+    100%{opacity:1}
+  }
+
+  /* ---------- 6 · estado reduced motion ---------- */
+  .stage-rm{padding:4px 6px;display:flex;flex-direction:column;gap:3px}
+  .rm-head{display:flex;align-items:center;gap:5px;flex:none;height:14px}
+  .rm-chip{display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;font-size:7.5px;font-weight:850;
+    letter-spacing:.02em;color:var(--purple-ink);background:var(--lav);white-space:nowrap}
+  .rm-state{margin-left:auto;font-size:8px;font-weight:800;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm-row{display:flex;align-items:center;gap:6px;flex:1;min-height:0}
+  .rm-mini{position:relative;flex:none;height:24px;border-radius:8px;overflow:hidden}
+  .m-dock{width:46px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;background:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30)}
+  .m-dock i{width:4px;height:4px;border-radius:50%;justify-self:center;background:rgba(255,255,255,.62)}
+  .m-dock i.on{width:10px;height:10px;background:var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+  .m-sheet{width:46px;background:var(--cream)}
+  .m-sheet i.top{position:absolute;left:3px;right:3px;top:2px;height:10px;border-radius:5px;background:var(--purple)}
+  .m-sheet i.bot{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:6px 6px 0 0;background:var(--paper);
+    box-shadow:0 -2px 5px rgba(43,44,49,.22)}
+  .m-dlg{width:46px;background:rgba(43,44,49,.38);display:grid;place-items:center}
+  .m-dlg i{width:26px;height:14px;border-radius:5px;background:var(--paper);box-shadow:0 4px 8px -6px rgba(43,44,49,.7)}
+  .rm-txt{flex:1;min-width:0;font-size:8.5px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  #rm.run .rm-mini{animation:rmSnap 1ms linear both}
+  @keyframes rmSnap{
+    0%{opacity:0}
+    100%{opacity:1}
+  }
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .dock{background:var(--ink)}
+    .sh-scrim{background:rgba(43,44,49,.46)}
+    .dlg-scrim{background:rgba(43,44,49,.5)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    #dock.run .dock-ind{left:var(--s1)}
+    #dock.run .i2{color:#FFFFFF}
+    #dock.run .i3{color:rgba(255,255,255,.62)}
+    #sax.run .sax-a{opacity:1;transform:none}
+    #sax.run .sax-b{opacity:0;transform:none}
+    #ft.run .seg-thumb{left:2px}
+    #ft.run .seg-b.b1{color:#FFFFFF}
+    #ft.run .seg-b.b2{color:var(--ink-soft)}
+    #ft.run .ft-a{opacity:1;transform:none}
+    #ft.run .ft-b{opacity:0;transform:none}
+    #sheet.run .sh-sheet{transform:translateY(0)}
+    #sheet.run .sh-scrim{opacity:1;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+    #dlg.run .dlg{opacity:1;transform:none}
+    #dlg.run .dlg-scrim{opacity:1}
+    #rm.run .rm-mini{opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7"/><path d="M12 10.4V14l2.4 1.5M9.6 3.6h4.8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.4 6.6 8.4 12l6 5.4"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M14.4 9.6c-.6-.9-1.5-1.3-2.4-1.3-1.4 0-2.4.7-2.4 1.8 0 1.2 1 1.5 2.4 1.8 1.4.3 2.4.7 2.4 1.9 0 1.1-1 1.9-2.4 1.9-1 0-2-.4-2.6-1.4M12 6.9v10.2"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M6.6 4.4v6.2a2.4 2.4 0 0 0 4.8 0V4.4M9 4.4v15.2M16.4 4.4c1.8 1 2.6 2.6 2.6 4.8s-.8 3.4-2.6 4.2v6.2"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M9.4 7.6V5.8a1.4 1.4 0 0 1 1.4-1.4h2.4a1.4 1.4 0 0 1 1.4 1.4v1.8M7.4 7.6l.8 10.2a1.8 1.8 0 0 0 1.8 1.6h4a1.8 1.8 0 0 0 1.8-1.6l.8-10.2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">08 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las transiciones de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Transiciones y superficies</h1>
+    <p>Dock, pantalla, tab, hoja modal y diálogo con recetas de Faro Pastel.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">container 480 ms</span>
+      <span class="cap">page 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">scrim 180 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · ContainerTransform del dock -->
+    <section class="card" aria-labelledby="t-dock">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ContainerTransform</span>
+          <h2 id="t-dock">Dock · indicador Finanzas → Enfoque</h2>
+        </div>
+        <button class="replay" type="button" data-run="dock" aria-label="Reproducir container transform del dock">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-dock" id="dock" role="img"
+        aria-label="Dock de vidrio oscuro con cinco destinos: el indicador circular lavanda viaja de Finanzas a Enfoque en 480 milisegundos con easing estándar y los íconos cambian de color en 180 milisegundos. Estado final: indicador en Finanzas.">
+        <div class="dock" aria-hidden="true">
+          <span class="dock-ind"></span>
+          <span class="dock-i i1"><svg class="ic"><use href="#i-home"/></svg></span>
+          <span class="dock-i i2 on"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <span class="dock-i i3"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <span class="dock-i i4"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="dock-i i5"><svg class="ic"><use href="#i-cal"/></svg></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">container 480 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">íconos · state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 2 · SharedAxis X -->
+    <section class="card" aria-labelledby="t-sax">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">SharedAxis · X</span>
+          <h2 id="t-sax">Finanzas → Bitácora de Transacciones</h2>
+        </div>
+        <button class="replay" type="button" data-run="sax" aria-label="Reproducir SharedAxis X entre Finanzas y Bitácora de Transacciones">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="sax" role="img"
+        aria-label="Cambio de pantalla SharedAxis X: ida de Finanzas a Bitácora de Transacciones con su título y flecha de volver, y vuelta a Finanzas. Slide y fade de 420 milisegundos con easing estándar. Estado final: Finanzas visible.">
+        <div class="sax-panel sax-a" aria-hidden="true">
+          <div class="sx-head">
+            <span class="sx-ico"><svg class="ic"><use href="#i-wallet"/></svg></span>
+            <strong>Finanzas</strong>
+          </div>
+          <div class="sx-row"><span class="sx-lbl">Saldo total</span><b>Bs. 2.140,50</b></div>
+          <div class="sx-row"><span class="sx-lbl">Efectivo</span><b>Bs. 1.580,50</b></div>
+        </div>
+        <div class="sax-panel sax-b" aria-hidden="true">
+          <div class="sx-head">
+            <span class="sx-back"><svg class="ic"><use href="#i-back"/></svg></span>
+            <strong>Bitácora de Transacciones</strong>
+          </div>
+          <div class="sx-row">
+            <span class="sx-ico sm butter"><svg class="ic"><use href="#i-coin"/></svg></span>
+            <span class="sx-lbl">Beca universitaria</span><b>+Bs. 450,00</b>
+          </div>
+          <div class="sx-row">
+            <span class="sx-ico sm peach"><svg class="ic"><use href="#i-food"/></svg></span>
+            <span class="sx-lbl">Almuerzo universitario</span><b>−Bs. 35,00</b>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · slide 22 px + fade</span>
+        <span class="spec">cubic-bezier(.2,0,0,1)</span>
+      </div>
+    </section>
+
+    <!-- 3 · FadeThrough -->
+    <section class="card" aria-labelledby="t-ft">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">FadeThrough</span>
+          <h2 id="t-ft">Tab Transacciones → Metas de Ahorro</h2>
+        </div>
+        <button class="replay" type="button" data-run="ft" aria-label="Reproducir FadeThrough entre Transacciones y Metas de Ahorro">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-ft" id="ft" role="img"
+        aria-label="Cambio de tab FadeThrough: la lista de Transacciones sale en 90 milisegundos y la de Metas de Ahorro entra en 210 milisegundos con una escala leve, mientras el thumb del segmentado se morfea en 480 milisegundos. Estado final: Transacciones activo.">
+        <div class="seg" aria-hidden="true">
+          <span class="seg-thumb"></span>
+          <span class="seg-b b1 on">Transacciones</span>
+          <span class="seg-b b2">Metas de Ahorro</span>
+        </div>
+        <div class="ft-body" aria-hidden="true">
+          <div class="ft-panel ft-a">
+            <div class="ft-row">
+              <span class="sx-ico sm peach"><svg class="ic"><use href="#i-food"/></svg></span>
+              <span class="sx-lbl">Almuerzo universitario</span><b>−Bs. 35,00</b>
+            </div>
+            <div class="ft-row">
+              <span class="sx-ico sm"><svg class="ic"><use href="#i-cup"/></svg></span>
+              <span class="sx-lbl">Café con Ana</span><b>−Bs. 22,00</b>
+            </div>
+          </div>
+          <div class="ft-panel ft-b">
+            <div class="ft-goal">
+              <span class="ft-ring">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <circle cx="10" cy="10" r="7.6" fill="none" stroke="#F2F0E0" stroke-width="3"/>
+                  <circle cx="10" cy="10" r="7.6" fill="none" stroke="#807FD5" stroke-width="3" stroke-linecap="round"
+                    stroke-dasharray="47.75" stroke-dashoffset="18.15" transform="rotate(-90 10 10)"/>
+                </svg>
+                <b>62%</b>
+              </span>
+              <span class="ft-gtxt">
+                <strong>Fondo de Emergencia</strong>
+                <span>Bs. 620,00 de Bs. 1.000,00</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">salida 90 ms + entrada 210 ms · state</span>
+        <span class="spec">thumb · container 480 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Sheet modal -->
+    <section class="card" aria-labelledby="t-sheet">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Sheet modal</span>
+          <h2 id="t-sheet">Nueva Transacción desde abajo</h2>
+        </div>
+        <button class="replay" type="button" data-run="sheet" aria-label="Reproducir la hoja modal Nueva Transacción">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="sheet" role="img"
+        aria-label="Hoja modal Nueva Transacción: entra desde abajo en 420 milisegundos con eased emphasized decelerate, el scrim aparece en 180 milisegundos y el vidrio del hero de fondo profundiza su blur al abrir. Cierre inverso en 260 milisegundos y reapertura. Estado final: hoja abierta con scrim aplicado.">
+        <div class="sh-bg" aria-hidden="true">
+          <div class="sh-hero">
+            <span class="sh-eyebrow"><svg class="ic"><use href="#i-wallet"/></svg>Saldo total</span>
+            <b>Bs. 2.140,50</b>
+          </div>
+          <div class="sh-chips"><i></i><i></i></div>
+        </div>
+        <div class="sh-scrim" aria-hidden="true"></div>
+        <div class="sh-sheet" aria-hidden="true">
+          <span class="grab"></span>
+          <div class="sh-title">
+            <strong>Nueva Transacción</strong>
+            <span><svg class="ic"><use href="#i-plus"/></svg>Gasto</span>
+          </div>
+          <div class="sh-row">
+            <span class="sh-tile"><svg class="ic"><use href="#i-food"/></svg></span>
+            <span>Almuerzo universitario</span>
+            <b>−Bs. 35,00</b>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · cubic-bezier(.05,.7,.1,1)</span>
+        <span class="spec">cierre 260 ms · scrim 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Diálogo -->
+    <section class="card" aria-labelledby="t-dlg">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Diálogo</span>
+          <h2 id="t-dlg">¿Eliminar Meta?</h2>
+        </div>
+        <button class="replay" type="button" data-run="dlg" aria-label="Reproducir el diálogo ¿Eliminar Meta?">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="dlg" role="img"
+        aria-label="Diálogo de confirmación ¿Eliminar Meta?: escala de .94 a 1 con fade en 420 milisegundos con eased emphasized decelerate y scrim en 180 milisegundos. Cierre inverso y reapertura. Estado final: diálogo visible y centrado.">
+        <div class="dlg-bg" aria-hidden="true">
+          <span class="bhero"></span>
+          <span class="brow"></span>
+        </div>
+        <div class="dlg-scrim" aria-hidden="true"></div>
+        <div class="dlg" aria-hidden="true">
+          <div class="dlg-top">
+            <span class="dlg-ico"><svg class="ic"><use href="#i-trash"/></svg></span>
+            <strong>¿Eliminar Meta?</strong>
+          </div>
+          <div class="dlg-bot">
+            <span>Se devuelven Bs. 620,00 a Efectivo.</span>
+            <span class="dlg-btns"><i>Cancelar</i><i class="danger">Eliminar</i></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · scale .94 → 1 + fade</span>
+        <span class="spec">scrim 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Reduced motion -->
+    <section class="card" aria-labelledby="t-rm">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">prefers-reduced-motion</span>
+          <h2 id="t-rm">Estado reduced motion</h2>
+        </div>
+        <button class="replay" type="button" data-run="rm" aria-label="Reproducir el salto instantáneo del estado reduced motion">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-rm" id="rm">
+        <div class="rm-head">
+          <span class="rm-chip">prefers-reduced-motion: reduce</span>
+          <span class="rm-state" id="rmState">comprobando…</span>
+        </div>
+        <div class="rm-row">
+          <span class="rm-mini m-dock" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i></i></span>
+          <span class="rm-mini m-sheet" aria-hidden="true"><i class="top"></i><i class="bot"></i></span>
+          <span class="rm-mini m-dlg" aria-hidden="true"><i></i></span>
+          <span class="rm-txt">Sin animación: dock en Finanzas, hoja abierta y diálogo visible.</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">0 ms · salto directo al estado final visible</span>
+        <span class="spec">sin animación</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['dock','sax','ft','sheet','dlg','rm'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function setState(){
+    var el = document.getElementById('rmState');
+    if(!el) return;
+    el.textContent = (mq && mq.matches)
+      ? 'reduce activo · animaciones apagadas'
+      : 'reduce inactivo · las demos animan';
+  }
+
+  setState();
+  if(mq && mq.addEventListener){ mq.addEventListener('change', setState); }
+
+  if(mq && mq.matches){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  } else {
+    setTimeout(replayAll, 500);
+  }
+})();
+</script>
+</body>
+</html>

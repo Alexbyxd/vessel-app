@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>06 · Ajustes — Sam</title>
+<!-- Paleta: tokens de app/DESIGN.md (Soft Tock). Dirección 02 · Cromo pastel. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --surface:#fcf9f8; --s-low:#f6f3f2; --s-lowest:#ffffff; --s-cont:#f0eded; --s-high:#eae7e7; --s-highest:#e5e2e1;
+    --on:#1c1b1b; --on-var:#544245; --inv:#313030; --inv-on:#f3f0ef;
+    --outline:#877275; --outline-v:#dac0c4;
+    --primary:#9c3f59; --on-primary:#ffffff; --primary-c:#ff8eaa; --on-primary-c:#79233e;
+    --primary-f:#ffd9df; --primary-fd:#ffb1c2; --on-primary-f:#3f0018;
+    --secondary:#536164; --secondary-c:#d6e5e9; --on-secondary-v:#3c494d;
+    --tertiary:#2a6767; --tertiary-c:#7fbbba; --tertiary-f:#b1eeed; --tertiary-fd:#95d1d1; --on-tertiary-c:#004c4c;
+    --error:#ba1a1a; --on-error:#ffffff; --error-c:#ffdad6; --on-error-c:#93000a;
+    --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-tile:26px; --r-card:30px;
+    --shadow: 0 18px 34px -22px rgba(156,63,89,.34), 0 2px 8px -4px rgba(28,27,27,.10);
+    --press: 140ms cubic-bezier(.2,0,0,1);
+    --state: 180ms cubic-bezier(.2,0,0,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--surface); color:var(--on);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    background:
+      radial-gradient(260px 220px at 4% 0%, rgba(255,217,223,.95), transparent 70%),
+      radial-gradient(280px 240px at 98% 4%, rgba(214,229,233,.90), transparent 72%),
+      radial-gradient(320px 280px at 88% 92%, rgba(177,238,237,.60), transparent 72%),
+      radial-gradient(300px 260px at 8% 95%, rgba(255,177,194,.55), transparent 72%),
+      var(--surface);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .ic-sm{width:15px;height:15px;stroke-width:2.1}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+  /* ---------- barra flotante de vidrio (capa flotante) ---------- */
+  .bar{
+    position:relative; z-index:3; margin:14px 16px 0; height:52px;
+    display:flex; align-items:center; gap:10px; padding:0 12px 0 8px;
+    border-radius:var(--r-xl); border:1px solid rgba(255,255,255,.92);
+    background:linear-gradient(158deg, rgba(255,255,255,.72), rgba(255,255,255,.52));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 22px 40px -22px rgba(156,63,89,.55);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+  }
+  .bar h1{margin:0;font-size:18px;line-height:1.05;font-weight:840;letter-spacing:-.03em}
+  .bar p{margin:3px 0 0;font-size:10.5px;line-height:1.2;font-weight:500;color:var(--on-var)}
+  .iconbtn{
+    flex:none; display:grid; place-items:center; cursor:pointer; color:var(--on);
+    background:rgba(28,27,27,.06); border:1px solid rgba(255,255,255,.85);
+    transition:transform var(--press), background var(--state);
+  }
+  .iconbtn:active{transform:scale(.94)}
+  .iconbtn.big{width:40px;height:40px;border-radius:14px}
+  .iconbtn.sm{width:34px;height:34px;border-radius:12px;background:var(--s-low);border-color:rgba(28,27,27,.05)}
+  .pill-live{
+    margin-left:auto; display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 10px;
+    border-radius:999px; font-size:9.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--on-var); background:rgba(255,255,255,.66); border:1px solid rgba(255,255,255,.92);
+  }
+  .pill-live i{width:6px;height:6px;border-radius:50%;background:var(--tertiary);animation:livePulse 2.4s ease-in-out infinite}
+  @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+  /* ---------- contenido ---------- */
+  main{position:relative;z-index:2;padding:12px 16px 0;display:grid;gap:10px}
+  .card{
+    background:var(--s-lowest); border:1px solid rgba(255,255,255,.9);
+    border-radius:var(--r-tile); box-shadow:var(--shadow); padding:13px;
+  }
+  .card h2{margin:0;font-size:17px;line-height:1.05;font-weight:840;letter-spacing:-.025em}
+
+  /* perfiles */
+  .profile{display:flex;align-items:center;gap:10px;padding:10px 11px}
+  .avatar{
+    width:44px;height:44px;border-radius:16px;flex:none;display:grid;place-items:center;
+    color:var(--on-primary-c);
+    background:linear-gradient(150deg, var(--primary-f), var(--primary-fd) 78%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.85), 0 10px 20px -14px rgba(156,63,89,.55);
+  }
+  .avatar .ic{width:23px;height:23px;stroke-width:1.7}
+  .who{min-width:0;margin-right:auto}
+  .who h2{margin:0;font-size:15.5px;line-height:1.15;font-weight:830;letter-spacing:-.02em}
+  .who p{margin:3px 0 0;font-size:11px;line-height:1.25;color:var(--on-var)}
+
+  /* encabezado de sección con chip de acción */
+  .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .chip-btn{
+    display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;cursor:pointer;
+    border-radius:999px; font-family:inherit; font-size:10.5px; font-weight:750; color:var(--on-var);
+    background:var(--s-low); border:1px solid var(--outline-v);
+    transition:transform var(--press), background var(--state), color var(--state);
+  }
+  .chip-btn:active{transform:scale(.96)}
+  .chip-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .pill-meta{
+    display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+    font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--on-tertiary-c); background:var(--tertiary-f);
+  }
+
+  .micro{
+    display:block; margin:0 0 6px; font-size:10px; line-height:14px; font-weight:800;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--on-var);
+  }
+  .micro.mt{margin-top:8px}
+
+  .row{display:flex;align-items:center;gap:8px}
+  .field{
+    flex:1; min-width:0; display:flex; align-items:center; gap:8px; height:44px; padding:0 12px;
+    border-radius:var(--r-lg); background:var(--s-low);
+    border:1.5px solid var(--error);
+  }
+  .field .cur{font-size:13px;font-weight:800;color:var(--primary)}
+  .field input{
+    flex:1; min-width:0; border:0; background:transparent; outline:none;
+    font-family:inherit; font-size:15px; font-weight:750; color:var(--on); font-variant-numeric:tabular-nums;
+  }
+  .field input::placeholder{color:var(--on-var); opacity:.72; font-weight:600}
+  .field:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;
+    font-family:inherit; font-weight:750; border-radius:var(--r-lg); border:0;
+    transition:transform var(--press), background var(--state);
+  }
+  .btn:active{transform:scale(.96)}
+  .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .btn.primary{
+    height:44px; padding:0 18px; font-size:13.5px; color:var(--on-primary);
+    background:var(--primary); box-shadow:0 12px 22px -14px rgba(156,63,89,.9);
+  }
+  .btn.pressed{transform:scale(.96)}
+
+  /* bloque de error con ErrorShake */
+  .err{
+    display:flex;align-items:center;gap:7px;margin:8px 0 0;padding:8px 10px;
+    border-radius:var(--r-md); font-size:11.5px;line-height:15px;font-weight:700;
+    color:var(--on-error-c); background:var(--error-c);
+  }
+  .err .ic{color:var(--error)}
+  @keyframes errorShake{
+    0%,100%{transform:translateX(0)}
+    14%{transform:translateX(-8px)}
+    30%{transform:translateX(7px)}
+    46%{transform:translateX(-5px)}
+    62%{transform:translateX(3px)}
+    78%{transform:translateX(-1px)}
+  }
+  .err.play{animation:errorShake 420ms ease-in-out}
+
+  /* selector de moneda */
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    height:30px; padding:0 12px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:750;
+    color:var(--on); background:var(--s-low); border:1px solid var(--outline-v); border-radius:var(--r-md);
+    transition:transform var(--press), background var(--state), color var(--state), border-color var(--state);
+  }
+  .chip:active{transform:scale(.96)}
+  .chip:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .chip.on{color:var(--on-primary); background:var(--primary); border-color:var(--primary); box-shadow:0 10px 18px -12px rgba(156,63,89,.9)}
+
+  /* tema */
+  .seg{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;
+    background:var(--s-low);border-radius:var(--r-lg);border:1px solid rgba(28,27,27,.05);
+  }
+  .seg button{
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;cursor:pointer;
+    font-family:inherit;font-size:12px;font-weight:750;color:var(--on-var);background:transparent;border:0;border-radius:var(--r-md);
+    transition:transform var(--press), background var(--state), color var(--state);
+  }
+  .seg button:active{transform:scale(.97)}
+  .seg button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .seg button.on{color:var(--on-primary);background:var(--primary);box-shadow:0 10px 18px -12px rgba(156,63,89,.9)}
+
+  .sub-h{margin:9px 0 4px;font-size:12.5px;font-weight:830;letter-spacing:-.01em;color:var(--on);display:flex;align-items:center;gap:6px}
+  .sub-h .ic{color:var(--outline);width:15px;height:15px}
+  .switches{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .switches li{display:flex;align-items:center;gap:10px;padding:3px 0}
+  .sw-t{display:grid;gap:1px;min-width:0;margin-right:auto}
+  .sw-t b{font-size:12.5px;font-weight:750;line-height:15px}
+  .sw-t small{font-size:10.5px;font-weight:500;line-height:13px;color:var(--on-var)}
+  .switch{
+    position:relative;flex:none;width:44px;height:26px;border-radius:999px;cursor:pointer;border:0;padding:0;
+    background:var(--s-highest); transition:background var(--state), transform var(--press);
+  }
+  .switch:active{transform:scale(.95)}
+  .switch:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--primary-f);box-shadow:0 2px 5px rgba(28,27,27,.25);transition:left var(--state)}
+  .switch[aria-checked="true"]{background:var(--primary)}
+  .switch[aria-checked="true"] i{left:21px;background:var(--on-primary)}
+
+  /* filas de datos */
+  .rows{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .row-btn{
+    width:100%; display:flex; align-items:center; gap:10px; padding:6px 8px; cursor:pointer; text-align:left;
+    font-family:inherit; color:var(--on); background:var(--s-low);
+    border:1px solid rgba(28,27,27,.05); border-radius:var(--r-lg);
+    transition:transform var(--press), background var(--state);
+  }
+  .row-btn:active{transform:scale(.985)}
+  .row-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .ric{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center}
+  .ric .ic{width:17px;height:17px}
+  .r-1{color:var(--on-primary-c);background:var(--primary-f)}
+  .r-2{color:var(--on-tertiary-c);background:var(--tertiary-f)}
+  .r-3{color:var(--on-secondary-v);background:var(--secondary-c)}
+  .rt{display:grid;gap:1px;min-width:0}
+  .rt b{font-size:12.5px;font-weight:750;line-height:15px}
+  .rt small{font-size:10.5px;font-weight:500;line-height:13px;color:var(--on-var)}
+  .chev{width:16px;height:16px;color:var(--outline-v);margin-left:auto}
+
+  /* ShimmerSkeleton: fila de ajustes cargando */
+  .skel-row{
+    display:flex; align-items:center; gap:10px; padding:6px 8px;
+    border-radius:var(--r-lg); background:var(--s-low); border:1px solid rgba(28,27,27,.05);
+  }
+  .skel{
+    display:block; height:9px; width:96px; border-radius:6px; background:var(--s-highest);
+    position:relative; overflow:hidden;
+  }
+  .skel::after{
+    content:""; position:absolute; inset:0; transform:translateX(-100%);
+    background:linear-gradient(100deg, rgba(255,255,255,0) 18%, rgba(255,255,255,.78) 50%, rgba(255,255,255,0) 82%);
+    animation:shimmer 1.4s linear infinite;
+  }
+  .skel-row .skel-val{margin-left:auto;font-size:10px;font-weight:750;letter-spacing:.04em;color:var(--on-var)}
+  @keyframes shimmer{to{transform:translateX(100%)}}
+
+  /* zona de peligro */
+  .danger{
+    background:var(--error-c); border:1px solid rgba(186,26,26,.22);
+    border-radius:var(--r-tile); padding:12px 13px;
+  }
+  .danger-h{display:flex;align-items:center;gap:7px;color:var(--on-error-c)}
+  .danger-h .ic{color:var(--error);width:17px;height:17px}
+  .danger-h h2{font-size:12px;font-weight:840;letter-spacing:.12em;text-transform:uppercase;margin:0}
+  .danger p{margin:5px 0 8px;font-size:11.5px;line-height:15.5px;font-weight:500;color:var(--on-error-c)}
+  .danger-btn{
+    width:100%; height:38px; font-size:12.5px; color:var(--on-error); background:var(--error);
+    box-shadow:0 12px 22px -14px rgba(186,26,26,.9);
+  }
+  .danger-btn:focus-visible{outline:2px solid var(--on-error-c);outline-offset:2px}
+
+  /* FadeInUp: estado base visible; el JS reproduce la entrada en bucle */
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .rise.play{animation:fadeInUp .46s cubic-bezier(.2,0,0,1) both}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.4 6.6 8.6 12l5.8 5.4"/><path d="M19.4 12H8.8"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.4v11"/><path d="M11 4.6 5.8 14.4H11z"/><path d="M13 9.6l4.4 4.8H13z"/><path d="M4.4 17.2h15.2l-2 3.4H6.4z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M15.6 5.4l3 3M5.2 18.8l1-4 9.2-9.2a1.6 1.6 0 0 1 2.3 0l1.7 1.7a1.6 1.6 0 0 1 0 2.3l-9.2 9.2z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.6 19h16.8z"/><path d="M12 9.6v4.2M12 16.7v.4"/></symbol>
+  <symbol id="i-slash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.6 6.6l10.8 10.8"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.4v2M12 18.6v2M3.4 12h2M18.6 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.6A7.6 7.6 0 0 1 9.4 5a7.8 7.8 0 1 0 9.6 9.6z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><rect x="3.6" y="5" width="16.8" height="11.6" rx="2.6"/><path d="M9 20h6"/><path d="M12 5v11.6" /></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M7.4 10.6a4.6 4.6 0 0 1 9.2 0c0 3.4 1.4 4.8 1.4 4.8H6s1.4-1.4 1.4-4.8z"/><path d="M10.4 18.6a1.7 1.7 0 0 0 3.2 0"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.6v9.8M8.4 11l3.6 3.6L15.6 11"/><path d="M5 18.6h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19.4V9.6M8.4 13 12 9.4l3.6 3.6"/><path d="M5 5.4h14"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="6.6" ry="2.8"/><path d="M5.4 7v10c0 1.5 3 2.8 6.6 2.8s6.6-1.3 6.6-2.8V7"/><path d="M5.4 12c0 1.5 3 2.8 6.6 2.8s6.6-1.3 6.6-2.8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5.4 7.4h13.2M9.6 7.4V5.2h4.8v2.2"/><path d="M7.2 7.4l.9 11.4h7.8l.9-11.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 15.4 12l-6 5.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="bar">
+    <button class="iconbtn big" type="button" aria-label="Volver a Inicio"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div>
+      <h1>Ajustes</h1>
+      <p>Configuración y gestión de bitácora.</p>
+    </div>
+    <span class="pill-live"><i></i>Local</span>
+  </header>
+
+  <main>
+    <!-- Perfil del capitán -->
+    <section class="card profile rise" aria-label="Perfil del capitán">
+      <span class="avatar" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+      <div class="who">
+        <h2>Alejandro Valdés</h2>
+        <p>26 años • Cumpleaños: 14/03/1999</p>
+      </div>
+      <button class="iconbtn sm" type="button" aria-label="Editar perfil del capitán"><svg class="ic ic-sm"><use href="#i-edit"/></svg></button>
+    </section>
+
+    <!-- Finanzas -->
+    <section class="card rise" aria-labelledby="h-finanzas">
+      <div class="head">
+        <h2 id="h-finanzas">Finanzas</h2>
+        <button class="chip-btn" type="button" aria-pressed="false" aria-label="Dejar el límite mensual sin límite">
+          <svg class="ic ic-sm"><use href="#i-slash"/></svg>Sin límite
+        </button>
+      </div>
+
+      <label class="micro" for="limite">Límite mensual (Paz Mental)</label>
+      <div class="row">
+        <div class="field">
+          <span class="cur" aria-hidden="true">Bs.</span>
+          <input id="limite" name="limite" type="text" inputmode="decimal" placeholder="1000" autocomplete="off" aria-invalid="true" aria-describedby="err-presupuesto">
+        </div>
+        <button class="btn primary press-demo" type="button">Guardar</button>
+      </div>
+      <p class="err" id="err-presupuesto" role="alert">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-alert"/></svg>
+        Ingresá un monto de presupuesto válido.
+      </p>
+
+      <span class="micro mt" id="lbl-moneda">Símbolo de moneda</span>
+      <div class="chips" role="radiogroup" aria-labelledby="lbl-moneda">
+        <button class="chip on" type="button" role="radio" aria-checked="true">Bs.</button>
+        <button class="chip" type="button" role="radio" aria-checked="false">$</button>
+        <button class="chip" type="button" role="radio" aria-checked="false">USD</button>
+        <button class="chip" type="button" role="radio" aria-checked="false">EUR</button>
+        <button class="chip" type="button" role="radio" aria-checked="false">€</button>
+        <button class="chip" type="button" role="radio" aria-checked="false">S/.</button>
+      </div>
+    </section>
+
+    <!-- Apariencia y notificaciones -->
+    <section class="card rise" aria-labelledby="h-apariencia">
+      <div class="head">
+        <h2 id="h-apariencia">Apariencia</h2>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Tema de la aplicación">
+        <button type="button" role="radio" aria-checked="false"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sun"/></svg>Claro</button>
+        <button type="button" role="radio" aria-checked="false"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-moon"/></svg>Oscuro</button>
+        <button type="button" role="radio" aria-checked="true" class="on"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-auto"/></svg>Sistema</button>
+      </div>
+
+      <h2 class="sub-h" id="h-notificaciones"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Notificaciones</h2>
+      <ul class="switches" aria-labelledby="h-notificaciones">
+        <li>
+          <span class="sw-t"><b>Recordatorios de Agenda</b><small>Tu alarma de actividades</small></span>
+          <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Recordatorios de Agenda"><i></i></button>
+        </li>
+        <li>
+          <span class="sw-t"><b>Aviso de tormenta</b><small>Cuando el gasto pasa tu límite</small></span>
+          <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Aviso de tormenta"><i></i></button>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Datos y respaldo -->
+    <section class="card rise" aria-labelledby="h-datos">
+      <div class="head">
+        <h2 id="h-datos">Datos y respaldo</h2>
+        <span class="pill-meta">100% Local-First</span>
+      </div>
+      <ul class="rows">
+        <li>
+          <button class="row-btn" type="button">
+            <span class="ric r-1" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+            <span class="rt"><b>Exportar copia de seguridad</b><small>Guarda todas las tablas en JSON o CSV</small></span>
+            <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+        </li>
+        <li>
+          <button class="row-btn" type="button">
+            <span class="ric r-2" aria-hidden="true"><svg class="ic"><use href="#i-upload"/></svg></span>
+            <span class="rt"><b>Restaurar copia de seguridad</b><small>Restaura un respaldo JSON con validación</small></span>
+            <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+        </li>
+        <li class="skel-row" aria-live="polite">
+          <span class="ric r-3" aria-hidden="true"><svg class="ic"><use href="#i-disk"/></svg></span>
+          <span class="rt"><b>Tamaño en disco (SQLite)</b><span class="skel" aria-hidden="true"></span></span>
+          <span class="skel-val" role="status">Calculando…</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Zona de peligro -->
+    <section class="danger rise" aria-labelledby="h-peligro">
+      <div class="danger-h">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <h2 id="h-peligro">Zona de peligro</h2>
+      </div>
+      <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+      <button class="btn danger-btn press-demo" type="button">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-trash"/></svg>
+        Restablecer de Fábrica
+      </button>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+
+  // FadeInUp en bucle: el estado base ya muestra el contenido (primer frame real).
+  var rises = Array.prototype.slice.call(document.querySelectorAll('.rise'));
+  function playRise() {
+    rises.forEach(function (el, i) {
+      el.classList.remove('play');
+      void el.offsetWidth;
+      el.style.animationDelay = (i * 60) + 'ms';
+      el.classList.add('play');
+    });
+  }
+  setTimeout(playRise, 2200);
+  setInterval(playRise, 6000);
+
+  // ErrorShake sobre el bloque de validación.
+  var err = document.getElementById('err-presupuesto');
+  function playShake() {
+    err.classList.remove('play');
+    void err.offsetWidth;
+    err.classList.add('play');
+  }
+  setTimeout(playShake, 2600);
+  setInterval(playShake, 5200);
+
+  // ButtonScale: pulsación periódica de demostración sobre las acciones principales.
+  var demos = Array.prototype.slice.call(document.querySelectorAll('.press-demo'));
+  setInterval(function () {
+    demos.forEach(function (b) {
+      b.classList.add('pressed');
+      setTimeout(function () { b.classList.remove('pressed'); }, 160);
+    });
+  }, 3000);
+})();
+</script>
+</body>
+</html>

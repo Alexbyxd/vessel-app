@@ -1,0 +1,27 @@
+{
+  "title": "Sam · Inicio (rediseño Material 3 Expressive + Liquid Glass)",
+  "brief": "Rediseño total del Inicio de Sam (dashboard: Faro de Paz Mental, Resumen de Navegación y dock flotante de 5 destinos) sobre los tokens de color de app/DESIGN.md (Soft Tock). Híbrido único para todas las plataformas: estructura, formas y tipografía Material 3 Expressive, superficies Liquid Glass. Tres tratamientos visuales sobre la misma arquitectura y navegación; cambian densidad, superficies, tipografía y uso del vidrio.",
+  "artboards": [
+    {
+      "file": "01-cristal-profundo.html",
+      "title": "01 · Cristal profundo",
+      "tradeoff": "Vidrio en todas las superficies sobre fondo oscuro derivado de inverse-surface/on-surface con blooms de la paleta: máxima profundidad y foco en la métrica, pero el blur (3 capas de backdrop-filter) es costoso en gama baja y el texto chico compite con los reflejos.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "02-cromo-pastel.html",
+      "title": "02 · Cromo pastel",
+      "tradeoff": "Superficies tonales opacas de M3E sobre canvas cálido y tipografía grande y aireada: la más legible y accesible (contraste AA holgado, cero blur en contenido), con el vidrio relegado solo a la capa flotante; es la menos 'espectacular' de las tres.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "03-tinta-rosa.html",
+      "title": "03 · Tinta rosa",
+      "tradeoff": "Alto contraste tinta + primary-container con geometría M3E dura (bordes de 2px, sombras sólidas, densidad alta): la de mayor personalidad y escaneo más rápido, y el vidrio queda quirúrgico (solo el dock); es también la más ruidosa y la más lejos de la calma del 'faro'.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

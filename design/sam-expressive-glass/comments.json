@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "87i42jbv",
+      "file": "01-inicio.html",
+      "selector": "body > div > header",
+      "excerpt": "¡Buenas tardes, Capitán! Puerto principal y faro de control.",
+      "comment": "quiero que esto se ve muy simple cambialo",
+      "createdAt": "2026-12-20T19:56:04.293Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "bx2ebjy6",
+      "file": "01-inicio.html",
+      "selector": "body > div > main > section:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > span",
+      "excerpt": "",
+      "comment": "esto debera tener una animacion",
+      "createdAt": "2026-12-20T19:56:21.498Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "n501wjo9",
+      "file": "01-inicio.html",
+      "selector": "body > div > main > div:nth-of-type(2) > button",
+      "excerpt": "Gastos de Hoy Bs. 125,00 Bitácora financiera",
+      "comment": "me gustaria que en vez de solo mostrar eso haya un grafico con animacion llama  mas la atencion",
+      "createdAt": "2026-12-20T19:56:58.637Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "2f6bujjq",
+      "file": "01-inicio.html",
+      "selector": "body > div > main > section:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+      "excerpt": "Almuerzo −Bs. 85,00 Efectivo",
+      "comment": "muy simple cambialo",
+      "createdAt": "2026-12-20T19:57:08.872Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "zfztk718",
+      "file": "02-finanzas.html",
+      "selector": "body > div > header",
+      "excerpt": "Finanzas Buenas tardes, Capitán · Dominá tus mareas con calma.",
+      "comment": "igual se ve simple mejoralo",
+      "createdAt": "2026-12-20T19:57:25.982Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "3hq71hn1",
+      "file": "02-finanzas.html",
+      "selector": "body > div > main > section:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(1)",
+      "excerpt": "Almuerzo Comida 12:40 −Bs. 85,00 Efectivo",
+      "comment": "igual se ve simple mejoralo",
+      "createdAt": "2026-12-20T19:57:39.310Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "bqqkx6bq",
+      "file": "03-enfoque.html",
+      "selector": "body > div > header",
+      "excerpt": "Buenas tardes, Capitán Tu faro de concentración.",
+      "comment": "igual se ve simple mejoralo",
+      "createdAt": "2026-12-20T19:57:57.352Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "glz8wo2v",
+      "file": "04-diario.html",
+      "selector": "body > div > header",
+      "excerpt": "Buenas tardes, Capitán Tu bitácora de viaje interior.",
+      "comment": "igual se ve simple mejoralo",
+      "createdAt": "2026-12-20T19:58:01.684Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    },
+    {
+      "id": "baktidb7",
+      "file": "05-agenda.html",
+      "selector": "body > div > header",
+      "excerpt": "Buenas tardes, Capitán Organizá tu día de manera consciente.",
+      "comment": "igual se ve simple mejoralo",
+      "createdAt": "2026-12-20T19:58:07.312Z",
+      "status": "resolved",
+      "sentAt": "2026-12-20T19:59:04.588Z",
+      "resolvedAt": "2026-12-20T20:07:21.275Z",
+      "resolution": "Mastheads expresivos en los 5 headers (eyebrow de fecha, título héroe, lavado tonal, marca), animación del icono del gauge, gráfico de barras semanal animado en «Gastos de Hoy» y filas de movimientos enriquecidas."
+    }
+  ]
+}

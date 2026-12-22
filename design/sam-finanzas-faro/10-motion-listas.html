@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>10 · Entrada de listas y contenido — Finanzas · Sam Faro Pastel</title>
+<!-- Finanzas Faro Pastel · lámina 10: capa de entrada de listas y contenido (S11–S15, T8).
+     Demos autocontenidas, cada una se auto-reproduce al cargar y tiene botón «Reproducir»:
+       1. StaggeredList de movimientos   → page 420 ms FadeInUp 8 px + stagger 60 ms
+       2. Ranking de categorías          → bars 700 ms scaleX desde la izquierda, stagger 70 ms, pop de cifras
+       3. Metas de ahorro                → ring 700 ms + barra de faltante `bars`, isla entra con `page`
+       4. Islas del Archipiélago         → cards escalonadas + anillos grandes en secuencia
+       5. Expand / collapse de fila      → alto animado (`page`) + chevron en `state` 180 ms
+       6. Reordenar (opcional)           → las filas se deslizan con `sheet` 420 ms emphasized decelerate
+     Tradeoff: la lámina mide 430×932 exacto (frame fijo) con el encabezado fijo y la columna de demos
+     con scroll interno; así las 6 demos caben completas sin recortar ninguna y el frame no crece.
+     Solo tokens de design/system.md; sin URLs externas, CDN ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones, todo en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hairline:#E7E5CB;
+    /* Motion · Finanzas (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+
+  /* ---------- encabezado de la lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:14px 16px 8px}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+    font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:7px 0 0;font-size:22px;line-height:1.1;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:4px 0 0;font-size:11.5px;line-height:1.35;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+  .cap{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;
+    font-size:9px;font-weight:800;color:var(--meta);background:var(--paper);
+    border:1px solid rgba(43,44,49,.07);box-shadow:0 6px 12px -10px rgba(43,44,49,.4)}
+  .hint{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 9px;border-radius:999px;
+    font-size:9px;font-weight:800;color:var(--purple-ink);background:rgba(217,215,251,.62);
+    border:1px solid rgba(128,127,213,.28)}
+  .hint .dot{width:5px;height:5px;border-radius:50%;background:var(--lav-deep)}
+
+  /* ---------- columna de demos con scroll interno (frame 430×932 intacto) ---------- */
+  .demos{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 16px 16px;
+    display:grid;gap:11px;align-content:start}
+  .demos::-webkit-scrollbar{width:0;height:0}
+
+  .card{padding:12px 13px 13px;border-radius:28px;background:var(--paper);
+    border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-title{display:flex;align-items:center;gap:8px;min-width:0}
+  .chead-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .chead-ico .ic{width:14px;height:14px;stroke-width:2.4}
+  .chead-ico.peach{background:var(--peach);color:var(--ink)}
+  .chead-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .chead-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .chead-ico.butter{background:var(--butter);color:var(--ink)}
+  .card-title>div{display:grid;gap:1px;min-width:0}
+  .micro{font-size:8.5px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--meta);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:14px;font-weight:850;letter-spacing:-.018em}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;
+    border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:850;color:#FFFFFF;
+    background:var(--ink);box-shadow:0 10px 16px -12px rgba(43,44,49,.8);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-5px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:13px;height:13px;stroke-width:2.4;color:var(--spark)}
+  .spec-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .spec{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+    font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--meta);background:var(--paper-pill);
+    border:1px solid rgba(43,44,49,.06)}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+
+  .stage{margin-top:9px;padding:9px;border-radius:24px;background:var(--paper-pill)}
+
+  /* ---------- fila de movimiento (rail + tile + método + cuota) ---------- */
+  .moves{display:grid;gap:6px}
+  .mv{position:relative;display:flex;align-items:center;gap:9px;min-height:54px;padding:8px 10px 8px 13px;
+    border-radius:20px;background:var(--paper);box-shadow:0 12px 22px -20px rgba(43,44,49,.55);overflow:hidden}
+  .mv .rail,.xmv .rail{position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:0 4px 4px 0;
+    background:var(--peach);transform-origin:top center}
+  .mv.rail-lav .rail{background:var(--lav)}
+  .mv.rail-butter .rail{background:var(--butter)}
+  .mv.rail-pink .rail{background:var(--pink-soft)}
+  .mv.rail-mint .rail{background:var(--mint)}
+  .m-ico{position:relative;width:38px;height:38px;flex:none;border-radius:14px;display:grid;place-items:center;
+    color:var(--ink);background:var(--peach)}
+  .m-ico .ic{width:18px;height:18px;stroke-width:2.2}
+  .m-ico.peach{background:var(--peach)}
+  .m-ico.lav{background:var(--lav)}
+  .m-ico.mint{background:var(--mint)}
+  .m-ico.butter{background:var(--butter)}
+  .m-ico.pinksoft{background:var(--pink-soft)}
+  .m-txt{flex:1;min-width:0;display:grid;gap:3px}
+  .m-txt strong{font-size:12px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m-meta{display:flex;align-items:center;gap:5px;min-width:0;font-size:9.5px;font-weight:750;color:var(--meta);
+    white-space:nowrap;overflow:hidden}
+  .m-cat{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--meta);white-space:nowrap}
+  .m-cat i{width:6px;height:6px;flex:none;border-radius:50%;background:var(--orange-deep)}
+  .m-cat i.lav{background:var(--lav-deep)}
+  .m-cat i.pink{background:var(--pink)}
+  .m-cat i.mint{background:var(--mint-deep)}
+  .pay{height:18px;display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:7px;
+    background:var(--paper-pill);font-size:8.5px;font-weight:850;color:var(--meta);white-space:nowrap}
+  .pay .ic{width:10px;height:10px;stroke-width:2.4}
+  .m-time{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:750;white-space:nowrap}
+  .m-time .ic{width:10px;height:10px;stroke-width:2.5}
+  .m-amt{display:grid;justify-items:end;gap:4px;flex:none}
+  .m-amt b{font-size:12.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .m-amt.in b{color:var(--mint-ink)}
+  .m-quota{display:flex;align-items:center;gap:4px}
+  .qbar{display:block;width:36px;height:5px;border-radius:999px;background:var(--track);overflow:hidden}
+  .qbar i{display:block;height:100%;border-radius:999px;transform-origin:left center;
+    background:linear-gradient(90deg,var(--orange) 0%, var(--lav-stream) 100%)}
+  .m-amt.in .qbar i{background:linear-gradient(90deg,var(--mint-deep) 0%, var(--lav-stream) 100%)}
+  .m-quota em{font-style:normal;font-size:9px;font-weight:850;color:var(--meta)}
+
+  @keyframes fadeInUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes railIn{from{transform:scaleY(.2);opacity:.35}to{transform:scaleY(1);opacity:1}}
+  @keyframes tileIn{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:scale(1)}}
+  @keyframes chipIn{from{opacity:0;translate:-4px 0}to{opacity:1;translate:0 0}}
+  @keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes ringFill{from{stroke-dashoffset:131.9}to{stroke-dashoffset:var(--off,0)}}
+  @keyframes ringFillBig{from{stroke-dashoffset:157.1}to{stroke-dashoffset:var(--off,0)}}
+  @keyframes amountPop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* demo 1 · StaggeredList: page 420 ms + stagger 60 ms, y rail/tile/método/cuota en orden */
+  .moves.run .mv{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .moves.run .mv .rail{animation:railIn var(--state) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger) + 50ms)}
+  .moves.run .mv .m-ico{animation:tileIn var(--state) var(--ease-bars) both;animation-delay:calc(var(--i,0) * var(--stagger) + 80ms)}
+  .moves.run .mv .pay{animation:chipIn var(--state) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger) + 110ms)}
+  .moves.run .mv .qbar i{animation:barGrow var(--page) var(--ease-bars) both;animation-delay:calc(var(--i,0) * var(--stagger) + 140ms)}
+
+  /* ---------- demo 2 · ranking de categorías ---------- */
+  .rank{display:grid;gap:9px}
+  .rrow{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center}
+  .rmark{width:24px;height:24px;border-radius:9px;display:grid;place-items:center;
+    font-size:9.5px;font-weight:900;color:var(--ink);background:var(--peach)}
+  .rmark.r2{background:var(--lav)}
+  .rmark.r3{background:var(--mint)}
+  .rmark.r4{background:var(--pink-soft)}
+  .rmain{display:grid;gap:4px;min-width:0}
+  .rlbl{display:flex;align-items:center;gap:5px;min-width:0}
+  .rlbl .ri{width:16px;height:16px;flex:none;display:grid;place-items:center;border-radius:6px;background:var(--peach);color:var(--ink)}
+  .rlbl .ri .ic{width:11px;height:11px;stroke-width:2.5}
+  .rlbl .ri.lav{background:var(--lav)}
+  .rlbl .ri.mint{background:var(--mint)}
+  .rlbl .ri.pink{background:var(--pink-soft)}
+  .rlbl strong{font-size:11.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap}
+  .rlbl span{font-size:9px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ramt{margin-left:auto;font-size:12px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;
+    display:inline-block;transform-origin:100% 50%}
+  .rbar{height:7px;border-radius:999px;background:var(--track);overflow:hidden}
+  .rbar i{display:block;height:100%;border-radius:999px;transform-origin:left center;
+    background:linear-gradient(90deg,var(--orange) 0%, var(--lav-stream) 100%)}
+  .rank.run .rbar i{animation:barGrow var(--bars) var(--ease-bars) both;animation-delay:calc(var(--i,0) * 70ms)}
+  .rank.run .ramt{animation:amountPop var(--bounce) var(--ease-bars) both;animation-delay:calc(var(--i,0) * 70ms + 700ms)}
+
+  /* ---------- demo 3 · metas de ahorro (anillo + barra de faltante) ---------- */
+  .goals{display:grid;gap:8px}
+  .goal{padding:11px 13px 12px;border-radius:26px;background:var(--lav);--arc:var(--lav-deep);
+    box-shadow:0 14px 26px -22px rgba(43,44,49,.55)}
+  .goal.mint{background:var(--mint);--arc:var(--mint-deep)}
+  .ghead{display:flex;align-items:center;gap:10px}
+  .gring{position:relative;width:52px;height:52px;flex:none;display:grid;place-items:center}
+  .gring svg{position:absolute;inset:0;width:100%;height:100%}
+  .gring .trk{stroke:rgba(255,255,255,.78)}
+  .gring .arc{stroke:var(--arc);stroke-dasharray:131.9;stroke-dashoffset:var(--off,0)}
+  .gring b{position:relative;font-size:12.5px;font-weight:900;letter-spacing:-.03em}
+  .gtxt{flex:1;min-width:0;display:grid;gap:1px}
+  .gtxt small{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:850;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gtxt small .ic{width:11px;height:11px;stroke-width:2.4}
+  .gtxt strong{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:900;letter-spacing:-.018em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gtxt strong .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .gtxt p{margin:0;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:750;color:var(--meta)}
+  .gtxt p .ic{width:11px;height:11px;stroke-width:2.4}
+  .gfoot{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .gbar{flex:1;height:7px;border-radius:999px;background:rgba(255,255,255,.72);overflow:hidden}
+  .gbar i{display:block;height:100%;border-radius:999px;transform-origin:left center;
+    background:linear-gradient(90deg,var(--arc) 0%, var(--purple-ink) 100%)}
+  .faltan{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .faltan .ic{width:12px;height:12px;stroke-width:2.5}
+  .goal .faltan .ic{color:var(--arc)}
+  .goals.run .goal{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .goals.run .gring .arc{animation:ringFill var(--ring) var(--ease-bars) both;animation-delay:calc(var(--i,0) * var(--stagger) + 100ms)}
+  .goals.run .gbar i{animation:barGrow var(--bars) var(--ease-bars) both;animation-delay:calc(var(--i,0) * var(--stagger) + 140ms)}
+
+  /* ---------- demo 4 · islas del Archipiélago ---------- */
+  .islands{display:grid;gap:8px}
+  .island{position:relative;padding:11px 12px 12px;border-radius:28px;background:var(--paper);overflow:hidden;
+    --gc:var(--orange-deep);--gt:var(--peach);
+    box-shadow:0 14px 26px -22px rgba(43,44,49,.55)}
+  .island.i2{--gc:var(--lav-deep);--gt:var(--lav)}
+  .island.i3{--gc:var(--mint-deep);--gt:var(--mint)}
+  .island::before{content:"";position:absolute;right:-38px;top:-48px;width:132px;height:132px;border-radius:50%;
+    background:var(--gt);opacity:.5;pointer-events:none}
+  .island-accent{position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 5px 5px 0;background:var(--gc)}
+  .island-head{position:relative;display:flex;align-items:center;gap:11px}
+  .iring{position:relative;width:64px;height:64px;flex:none;display:grid;place-items:center}
+  .iring svg{position:absolute;inset:0;width:100%;height:100%}
+  .iring .trk{stroke:var(--track)}
+  .iring .ring-prog{stroke:var(--gc);stroke-dasharray:157.1;stroke-dashoffset:var(--off,0)}
+  .iring b{position:relative;font-size:14px;font-weight:900;letter-spacing:-.04em}
+  .itxt{flex:1;min-width:0;display:grid;gap:1px}
+  .ikicker{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:850;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--meta)}
+  .ikicker .ic{width:11px;height:11px;stroke-width:2.4;color:var(--gc)}
+  .itxt strong{font-size:13px;font-weight:900;letter-spacing:-.018em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .itxt p{margin:0;font-size:10.5px;font-weight:750;color:var(--meta)}
+  .icount{flex:none;height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 8px;border-radius:999px;
+    background:var(--paper-pill);font-size:8.5px;font-weight:850;color:var(--meta);white-space:nowrap}
+  .icount .ic{width:11px;height:11px;stroke-width:2.4;color:var(--lav-deep)}
+  .island.i3 .icount .ic{color:var(--mint-deep)}
+  .ibody{position:relative;display:flex;align-items:center;gap:8px;margin-top:10px}
+  .ibar{flex:1;height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+  .ibar i{display:block;height:100%;border-radius:999px;transform-origin:left center;
+    background:linear-gradient(90deg,var(--gc) 0%, var(--lav-deep) 100%)}
+  .island .faltan .ic{color:var(--gc)}
+  .islands.run .island{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .islands.run .iring .ring-prog{animation:ringFillBig var(--ring) var(--ease-bars) both;animation-delay:calc(var(--i,0) * 140ms + 200ms)}
+  .islands.run .ibar i{animation:barGrow var(--bars) var(--ease-bars) both;animation-delay:calc(var(--i,0) * 140ms + 260ms)}
+
+  /* ---------- demo 5 · expand / collapse de fila ---------- */
+  .xmv{position:relative;border-radius:20px;background:var(--paper);overflow:hidden;
+    box-shadow:0 12px 22px -20px rgba(43,44,49,.55)}
+  .xhead{display:flex;align-items:center;gap:9px;width:100%;min-height:54px;padding:8px 10px 8px 13px;
+    border:0;background:transparent;font-family:inherit;color:var(--ink);text-align:left;cursor:pointer;
+    transition:transform var(--press) var(--ease)}
+  .xhead:active{transform:scale(.985)}
+  .xchev{width:30px;height:30px;flex:none;border-radius:999px;display:grid;place-items:center;
+    background:var(--paper-pill);color:var(--ink);
+    transition:transform var(--state) var(--ease),background var(--state) var(--ease)}
+  .xchev .ic{width:14px;height:14px;stroke-width:2.6}
+  .xmv.open .xchev{transform:rotate(90deg);background:var(--lav);color:var(--purple-ink)}
+  .xdetail{height:0;overflow:hidden;opacity:0;
+    transition:height var(--page) var(--ease),opacity var(--state) var(--ease)}
+  .xmv.open .xdetail{height:54px;opacity:1}
+  .xmv.noanim .xdetail{transition:none}
+  .xinner{margin:0 11px 10px;padding:8px 11px;border-radius:14px;background:var(--paper-pill);
+    display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .xinner>div{min-width:0}
+  .xinner dt{font-size:7.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--meta)}
+  .xinner dd{margin:2px 0 0;font-size:10.5px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- demo 6 · reordenar filas con sheet ---------- */
+  .reorder .mv{padding:6px 6px 6px 13px}
+  .grip{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:15px;
+    background:var(--paper-pill);color:var(--ink);cursor:pointer;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .grip:active{transform:scale(.96);background:var(--lav)}
+  .grip .ic{width:17px;height:17px;stroke-width:1.8}
+  .travelling{position:relative;z-index:2;box-shadow:0 18px 26px -18px rgba(43,44,49,.55)}
+
+  /* ---------- pie de lámina ---------- */
+  .tip{display:flex;align-items:flex-start;gap:8px;padding:11px 13px;border-radius:24px;color:#FFFFFF;
+    background:var(--ink);box-shadow:0 16px 26px -20px rgba(43,44,49,.75)}
+  .tip .ti{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
+    background:rgba(255,255,255,.12);color:var(--spark)}
+  .tip .ti .ic{width:14px;height:14px;stroke-width:2.2}
+  .tip p{margin:0;font-size:10.5px;font-weight:700;line-height:1.4;color:rgba(255,255,255,.86)}
+  .tip b{color:#FFFFFF;font-weight:900}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .mv,.goal,.island{opacity:1;translate:0 0}
+    .mv .rail,.m-ico,.pay{opacity:1;transform:none}
+    .qbar i,.rbar i,.gbar i,.ibar i{transform:none;opacity:1}
+    .ramt{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M5.6 12h12.8M5.6 16.4h8.2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M11.4 4.6H6a1.4 1.4 0 0 0-1.4 1.4v5.4a2 2 0 0 0 .6 1.4l6.6 6.6a2 2 0 0 0 2.8 0l4.8-4.8a2 2 0 0 0 0-2.8L12.8 5.2a2 2 0 0 0-1.4-.6z"/><circle cx="8.6" cy="8.6" r="1.2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/></symbol>
+  <symbol id="i-island" viewBox="0 0 24 24"><path d="M4 18.4c3-1.4 5.4-1.4 8 0s5 1.4 8 0M12 18.2V9.4M12 9.4c-2.4-1.6-4.6-1.4-6.4.4M12 9.4c2.4-1.6 4.6-1.4 6.4.4M9.6 5.6 12 8l2.4-2.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.6 6.6 15.6 12l-6 5.4"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9.4" cy="7.4" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.6" cy="7.4" r="1.4" fill="currentColor" stroke="none"/><circle cx="9.4" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9.4" cy="16.6" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.6" cy="16.6" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M14.4 9.6c-.6-.9-1.5-1.3-2.4-1.3-1.4 0-2.4.7-2.4 1.8 0 1.2 1 1.5 2.4 1.8 1.4.3 2.4.7 2.4 1.9 0 1.1-1 1.9-2.4 1.9-1 0-2-.4-2.6-1.4M12 6.9v10.2"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M6.6 4.4v6.2a2.4 2.4 0 0 0 4.8 0V4.4M9 4.4v15.2M16.4 4.4c1.8 1 2.6 2.6 2.6 4.8s-.8 3.4-2.6 4.2v6.2"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.6" y="5.6" width="14.8" height="12" rx="3.6"/><path d="M4.6 11.4h14.8M8.6 17.6v1.8M15.4 17.6v1.8"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.4" y="6.4" width="17.2" height="11.6" rx="3.2"/><path d="M3.4 10.6h17.2M7 14.4h3.6"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6.6" width="18" height="10.8" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 9.6v.01M17.8 14.4v.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.8v4.4l2.8 1.7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20V5.2M6 5.6h10.4l-1.8 3.4 1.8 3.4H6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/><path d="M18.4 16.2c.3 1.7.9 2.3 2.6 2.6-1.7.3-2.3.9-2.6 2.6-.3-1.7-.9-2.3-2.6-2.6 1.7-.3 2.3-.9 2.6-2.6z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.8 9.2l-1.6 4.4-4.4 1.6 1.6-4.4z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">10 · Motion</span>
+      <span class="tag alt">Listas y contenido</span>
+    </div>
+    <h1>Entrada de listas</h1>
+    <p>Filas, ranking, anillos e islas de Finanzas entran con las recetas del sistema.</p>
+    <div class="caps">
+      <span class="cap">StaggeredList</span>
+      <span class="cap">FadeInUp 8 px</span>
+      <span class="cap">bars · ring 700 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="hint"><span class="dot" aria-hidden="true"></span>6 demos · deslizá la columna</span>
+    </div>
+  </header>
+
+  <main class="demos" aria-label="Demos de entrada de listas y contenido de Finanzas">
+
+    <!-- 1 · StaggeredList de movimientos -->
+    <section class="card" aria-labelledby="t-list">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-list"/></svg></span>
+          <div>
+            <span class="micro">StaggeredList · stagger 60 ms</span>
+            <h2 id="t-list">Movimientos recientes</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="list" aria-label="Reproducir la entrada escalonada de movimientos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">page 420 ms</span>
+        <span class="spec">stagger 60 ms</span>
+        <span class="spec">FadeInUp 8 px</span>
+        <span class="spec">cubic-bezier(.2,0,0,1)</span>
+      </div>
+      <div class="stage">
+        <div class="moves" id="movList" role="list" aria-label="Movimientos de hoy, 20 de diciembre">
+          <article class="mv rail-butter" style="--i:0" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+            <span class="m-txt">
+              <strong>Beca universitaria</strong>
+              <span class="m-meta">
+                <span class="m-cat"><i></i>Ingreso</span>
+                <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Tarjeta</span>
+                <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>09:05</span>
+              </span>
+            </span>
+            <span class="m-amt in">
+              <b>+Bs. 450,00</b>
+              <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:88%"></i></span><em>88%</em></span>
+            </span>
+          </article>
+          <article class="mv rail-peach" style="--i:1" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>
+            <span class="m-txt">
+              <strong>Almuerzo universitario</strong>
+              <span class="m-meta">
+                <span class="m-cat"><i></i>Comida</span>
+                <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</span>
+                <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>12:40</span>
+              </span>
+            </span>
+            <span class="m-amt">
+              <b>−Bs. 35,00</b>
+              <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:7%"></i></span><em>7%</em></span>
+            </span>
+          </article>
+          <article class="mv rail-lav" style="--i:2" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span>
+            <span class="m-txt">
+              <strong>Pasaje trufi</strong>
+              <span class="m-meta">
+                <span class="m-cat"><i class="lav"></i>Transporte</span>
+                <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</span>
+                <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>11:10</span>
+              </span>
+            </span>
+            <span class="m-amt">
+              <b>−Bs. 4,50</b>
+              <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:1%"></i></span><em>1%</em></span>
+            </span>
+          </article>
+          <article class="mv rail-pink" style="--i:3" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico pinksoft" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>
+            <span class="m-txt">
+              <strong>Café con Ana</strong>
+              <span class="m-meta">
+                <span class="m-cat"><i class="pink"></i>Salidas</span>
+                <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg>Tarjeta</span>
+                <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>08:15</span>
+              </span>
+            </span>
+            <span class="m-amt">
+              <b>−Bs. 22,00</b>
+              <span class="m-quota" aria-hidden="true"><span class="qbar"><i style="width:4%"></i></span><em>4%</em></span>
+            </span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Ranking de categorías -->
+    <section class="card" aria-labelledby="t-rank">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-tag"/></svg></span>
+          <div>
+            <span class="micro">Ranking · bars 700 ms</span>
+            <h2 id="t-rank">Categorías de diciembre</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="rank" aria-label="Reproducir el crecimiento del ranking de categorías">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">bars 700 ms</span>
+        <span class="spec">stagger 70 ms</span>
+        <span class="spec">scaleX desde la izquierda</span>
+        <span class="spec">cubic-bezier(.2,.9,.3,1.15)</span>
+        <span class="spec">pop 420 ms</span>
+      </div>
+      <div class="rank" id="rankList" role="list" aria-label="Ranking de categorías por gasto de diciembre">
+        <div class="rrow" style="--i:0" role="listitem">
+          <span class="rmark" aria-hidden="true">1</span>
+          <div class="rmain">
+            <div class="rlbl">
+              <span class="ri" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>
+              <strong>Comida</strong><span>7 movimientos</span>
+              <b class="ramt">Bs. 420,00</b>
+            </div>
+            <div class="rbar" aria-hidden="true"><i style="width:100%"></i></div>
+          </div>
+        </div>
+        <div class="rrow" style="--i:1" role="listitem">
+          <span class="rmark r2" aria-hidden="true">2</span>
+          <div class="rmain">
+            <div class="rlbl">
+              <span class="ri lav" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span>
+              <strong>Transporte</strong><span>5 movimientos</span>
+              <b class="ramt">Bs. 180,00</b>
+            </div>
+            <div class="rbar" aria-hidden="true"><i style="width:43%"></i></div>
+          </div>
+        </div>
+        <div class="rrow" style="--i:2" role="listitem">
+          <span class="rmark r3" aria-hidden="true">3</span>
+          <div class="rmain">
+            <div class="rlbl">
+              <span class="ri mint" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>
+              <strong>Salidas</strong><span>4 movimientos</span>
+              <b class="ramt">Bs. 150,00</b>
+            </div>
+            <div class="rbar" aria-hidden="true"><i style="width:36%"></i></div>
+          </div>
+        </div>
+        <div class="rrow" style="--i:3" role="listitem">
+          <span class="rmark r4" aria-hidden="true">4</span>
+          <div class="rmain">
+            <div class="rlbl">
+              <span class="ri pink" aria-hidden="true"><svg class="ic"><use href="#i-tag"/></svg></span>
+              <strong>Estudio</strong><span>2 movimientos</span>
+              <b class="ramt">Bs. 90,00</b>
+            </div>
+            <div class="rbar" aria-hidden="true"><i style="width:21%"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Metas de ahorro -->
+    <section class="card" aria-labelledby="t-goals">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-target"/></svg></span>
+          <div>
+            <span class="micro">Metas de ahorro · ring 700 ms</span>
+            <h2 id="t-goals">Meta destacada</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="goals" aria-label="Reproducir el llenado de anillos y barras de las metas de ahorro">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">ring 700 ms</span>
+        <span class="spec">bars 700 ms</span>
+        <span class="spec">isla con page 420 ms</span>
+        <span class="spec">cubic-bezier(.2,.9,.3,1.15)</span>
+      </div>
+      <div class="stage goals" id="goals">
+        <article class="goal" style="--i:0">
+          <div class="ghead">
+            <div class="gring" role="img" aria-label="62 por ciento de la meta Fondo de Emergencia">
+              <svg viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+                <circle class="trk" cx="26" cy="26" r="21" fill="none" stroke-width="6"/>
+                <circle class="arc" cx="26" cy="26" r="21" fill="none" stroke-width="6" stroke-linecap="round"
+                        transform="rotate(-90 26 26)" style="--off:50.1"/>
+              </svg>
+              <b>62%</b>
+            </div>
+            <div class="gtxt">
+              <small><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Metas de ahorro · 3 activas</small>
+              <strong><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Fondo de Emergencia</strong>
+              <p><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg>Bs. 620,00 de Bs. 1.000,00</p>
+            </div>
+          </div>
+          <div class="gfoot">
+            <span class="gbar" aria-hidden="true"><i style="width:62%"></i></span>
+            <span class="faltan"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Faltan Bs. 380,00</span>
+          </div>
+        </article>
+        <article class="goal mint" style="--i:1">
+          <div class="ghead">
+            <div class="gring" role="img" aria-label="34 por ciento de la meta Viaje a la costa">
+              <svg viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+                <circle class="trk" cx="26" cy="26" r="21" fill="none" stroke-width="6"/>
+                <circle class="arc" cx="26" cy="26" r="21" fill="none" stroke-width="6" stroke-linecap="round"
+                        transform="rotate(-90 26 26)" style="--off:87.1"/>
+              </svg>
+              <b>34%</b>
+            </div>
+            <div class="gtxt">
+              <small><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Metas de ahorro · 3 activas</small>
+              <strong><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Viaje a la costa</strong>
+              <p><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg>Bs. 510,00 de Bs. 1.500,00</p>
+            </div>
+          </div>
+          <div class="gfoot">
+            <span class="gbar" aria-hidden="true"><i style="width:34%"></i></span>
+            <span class="faltan"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Faltan Bs. 990,00</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4 · Islas del Archipiélago -->
+    <section class="card" aria-labelledby="t-islands">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-island"/></svg></span>
+          <div>
+            <span class="micro">Archipiélago · anillos en secuencia</span>
+            <h2 id="t-islands">Archipiélago de Metas</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="islands" aria-label="Reproducir la entrada de islas y el llenado de sus anillos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">page 420 ms</span>
+        <span class="spec">stagger 60 ms</span>
+        <span class="spec">ring 700 ms en secuencia</span>
+        <span class="spec">bars 700 ms</span>
+      </div>
+      <div class="stage islands" id="islands">
+        <article class="island i1" style="--i:0">
+          <span class="island-accent" aria-hidden="true"></span>
+          <div class="island-head">
+            <div class="iring" role="img" aria-label="62 por ciento de la meta Fondo de Emergencia">
+              <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                <circle class="trk" cx="32" cy="32" r="25" fill="none" stroke-width="7"/>
+                <circle class="ring-prog" cx="32" cy="32" r="25" fill="none" stroke-width="7" stroke-linecap="round"
+                        transform="rotate(-90 32 32)" style="--off:59.7"/>
+              </svg>
+              <b>62%</b>
+            </div>
+            <div class="itxt">
+              <span class="ikicker"><svg class="ic" aria-hidden="true"><use href="#i-island"/></svg>Isla activa</span>
+              <strong>Fondo de Emergencia</strong>
+              <p>Bs. 620,00 de Bs. 1.000,00</p>
+            </div>
+            <span class="icount"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>mar 2027</span>
+          </div>
+          <div class="ibody">
+            <span class="ibar" aria-hidden="true"><i style="width:62%"></i></span>
+            <span class="faltan"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Faltan Bs. 380,00</span>
+          </div>
+        </article>
+        <article class="island i2" style="--i:1">
+          <span class="island-accent" aria-hidden="true"></span>
+          <div class="island-head">
+            <div class="iring" role="img" aria-label="34 por ciento de la meta Viaje a la costa">
+              <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                <circle class="trk" cx="32" cy="32" r="25" fill="none" stroke-width="7"/>
+                <circle class="ring-prog" cx="32" cy="32" r="25" fill="none" stroke-width="7" stroke-linecap="round"
+                        transform="rotate(-90 32 32)" style="--off:103.7"/>
+              </svg>
+              <b>34%</b>
+            </div>
+            <div class="itxt">
+              <span class="ikicker"><svg class="ic" aria-hidden="true"><use href="#i-island"/></svg>Isla activa</span>
+              <strong>Viaje a la costa</strong>
+              <p>Bs. 510,00 de Bs. 1.500,00</p>
+            </div>
+            <span class="icount"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>jun 2026</span>
+          </div>
+          <div class="ibody">
+            <span class="ibar" aria-hidden="true"><i style="width:34%"></i></span>
+            <span class="faltan"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Faltan Bs. 990,00</span>
+          </div>
+        </article>
+        <article class="island i3" style="--i:2">
+          <span class="island-accent" aria-hidden="true"></span>
+          <div class="island-head">
+            <div class="iring" role="img" aria-label="100 por ciento de la meta Colchón de estudio">
+              <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                <circle class="trk" cx="32" cy="32" r="25" fill="none" stroke-width="7"/>
+                <circle class="ring-prog" cx="32" cy="32" r="25" fill="none" stroke-width="7" stroke-linecap="round"
+                        transform="rotate(-90 32 32)" style="--off:0"/>
+              </svg>
+              <b>100%</b>
+            </div>
+            <div class="itxt">
+              <span class="ikicker"><svg class="ic" aria-hidden="true"><use href="#i-island"/></svg>En puerto</span>
+              <strong>Colchón de estudio</strong>
+              <p>Bs. 110,00 de Bs. 110,00</p>
+            </div>
+            <span class="icount"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>completada</span>
+          </div>
+          <div class="ibody">
+            <span class="ibar" aria-hidden="true"><i style="width:100%"></i></span>
+            <span class="faltan"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Meta cumplida</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5 · Expand / collapse de fila -->
+    <section class="card" aria-labelledby="t-expand">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+          <div>
+            <span class="micro">Expand / collapse · state 180 ms</span>
+            <h2 id="t-expand">Detalle de movimiento</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="expand" aria-label="Reproducir la expansión de la fila de movimiento">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">alto · page 420 ms</span>
+        <span class="spec">chevron · state 180 ms</span>
+        <span class="spec">cubic-bezier(.2,0,0,1)</span>
+      </div>
+      <div class="stage">
+        <article class="xmv open" id="xRow">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="xhead" type="button" id="xToggle" aria-expanded="true" aria-controls="xDetail"
+                  aria-label="Almuerzo universitario, menos Bs. 35,00. Mostrar u ocultar categoría, hora e ID">
+            <span class="m-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>
+            <span class="m-txt">
+              <strong>Almuerzo universitario</strong>
+              <span class="m-meta">
+                <span class="m-cat"><i></i>Comida</span>
+                <span class="pay"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Efectivo</span>
+                <span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>12:40</span>
+              </span>
+            </span>
+            <span class="m-amt"><b>−Bs. 35,00</b></span>
+            <span class="xchev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+          </button>
+          <div class="xdetail" id="xDetail">
+            <dl class="xinner">
+              <div><dt>Categoría</dt><dd><span class="m-cat"><i></i>Comida</span></dd></div>
+              <div><dt>Hora</dt><dd>12:40</dd></div>
+              <div><dt>ID</dt><dd>#SAM-2048</dd></div>
+            </dl>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6 · Reordenar filas (opcional) -->
+    <section class="card" aria-labelledby="t-reorder">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-grip"/></svg></span>
+          <div>
+            <span class="micro">Reordenar · sheet 420 ms</span>
+            <h2 id="t-reorder">Reordenar filas</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="reorder" aria-label="Reproducir el reordenado de filas">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">sheet 420 ms</span>
+        <span class="spec">cubic-bezier(.05,.7,.1,1)</span>
+        <span class="spec">emphasized decelerate</span>
+      </div>
+      <div class="stage">
+        <div class="moves reorder" id="reorderList" role="list" aria-label="Movimientos para reordenar">
+          <article class="mv rail-peach" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-food"/></svg></span>
+            <span class="m-txt">
+              <strong>Almuerzo universitario</strong>
+              <span class="m-meta"><span class="m-cat"><i></i>Comida</span><span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>12:40</span></span>
+            </span>
+            <span class="m-amt"><b>−Bs. 35,00</b></span>
+            <button class="grip" type="button" aria-label="Mover al final Almuerzo universitario">
+              <svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg>
+            </button>
+          </article>
+          <article class="mv rail-lav" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-bus"/></svg></span>
+            <span class="m-txt">
+              <strong>Pasaje trufi</strong>
+              <span class="m-meta"><span class="m-cat"><i class="lav"></i>Transporte</span><span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>11:10</span></span>
+            </span>
+            <span class="m-amt"><b>−Bs. 4,50</b></span>
+            <button class="grip" type="button" aria-label="Mover arriba Pasaje trufi">
+              <svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg>
+            </button>
+          </article>
+          <article class="mv rail-pink" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico pinksoft" aria-hidden="true"><svg class="ic"><use href="#i-cup"/></svg></span>
+            <span class="m-txt">
+              <strong>Café con Ana</strong>
+              <span class="m-meta"><span class="m-cat"><i class="pink"></i>Salidas</span><span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>08:15</span></span>
+            </span>
+            <span class="m-amt"><b>−Bs. 22,00</b></span>
+            <button class="grip" type="button" aria-label="Mover arriba Café con Ana">
+              <svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg>
+            </button>
+          </article>
+          <article class="mv rail-butter" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="m-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+            <span class="m-txt">
+              <strong>Beca universitaria</strong>
+              <span class="m-meta"><span class="m-cat"><i></i>Ingreso</span><span class="m-time"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>09:05</span></span>
+            </span>
+            <span class="m-amt in"><b>+Bs. 450,00</b></span>
+            <button class="grip" type="button" aria-label="Mover arriba Beca universitaria">
+              <svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg>
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <aside class="tip" aria-label="Nota de reduced motion">
+      <span class="ti" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+      <p>Con <b>prefers-reduced-motion: reduce</b> no corre ninguna animación y todo queda en su estado final: filas visibles, barras al 100 % y anillos llenos.</p>
+    </aside>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var movList = document.getElementById('movList');
+  var rankList = document.getElementById('rankList');
+  var goals = document.getElementById('goals');
+  var islands = document.getElementById('islands');
+  var xRow = document.getElementById('xRow');
+  var xToggle = document.getElementById('xToggle');
+  var reorderList = document.getElementById('reorderList');
+
+  /* --- entrada de listas / ranking / anillos: se re-dispara quitando y reponiendo .run --- */
+  function rerun(el){
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  /* --- expand / collapse de la fila (alto animado + chevron en state) --- */
+  function setOpen(open){
+    xRow.classList.toggle('open', open);
+    xToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function runExpand(){
+    if(reduce){ setOpen(true); return; }
+    xRow.classList.add('noanim');
+    setOpen(false);
+    void xRow.offsetWidth;
+    xRow.classList.remove('noanim');
+    window.requestAnimationFrame(function(){ setOpen(true); });
+  }
+  xToggle.addEventListener('click', function(){
+    xRow.classList.remove('noanim');
+    setOpen(!xRow.classList.contains('open'));
+  });
+
+  /* --- reordenar: FLIP con token sheet (420ms emphasized decelerate) --- */
+  var flipTimers = [];
+  function settleRows(){
+    flipTimers.forEach(function(t){ window.clearTimeout(t); });
+    flipTimers = [];
+    Array.prototype.forEach.call(reorderList.children, function(el){
+      el.classList.remove('travelling');
+      el.style.transition = '';
+      el.style.transform = '';
+    });
+  }
+  function syncGrips(){
+    Array.prototype.forEach.call(reorderList.children, function(el, idx){
+      var btn = el.querySelector('.grip');
+      var name = el.querySelector('strong').textContent;
+      btn.setAttribute('aria-label', (idx === 0 ? 'Mover al final ' : 'Mover arriba ') + name);
+    });
+  }
+  function moveRow(row, ref){
+    if(!row || row === ref) return;
+    settleRows();
+    var items = Array.prototype.slice.call(reorderList.children);
+    var before = items.map(function(el){ return el.getBoundingClientRect().top; });
+    reorderList.insertBefore(row, ref || null);
+    syncGrips();
+    if(reduce) return;
+    items.forEach(function(el, idx){
+      var delta = before[idx] - el.getBoundingClientRect().top;
+      if(Math.abs(delta) < 1) return;
+      el.classList.add('travelling');
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + delta + 'px)';
+      void el.offsetWidth;
+      el.style.transition = 'transform var(--sheet) var(--ease-sheet)';
+      el.style.transform = 'translateY(0)';
+    });
+    flipTimers.push(window.setTimeout(settleRows, 560));
+  }
+  function runReorder(){
+    var items = Array.prototype.slice.call(reorderList.children);
+    if(items.length < 3) return;
+    settleRows();
+    moveRow(items[items.length - 1], items[1]);
+  }
+  reorderList.addEventListener('click', function(ev){
+    var target = ev.target;
+    var btn = target && target.closest ? target.closest('.grip') : null;
+    if(!btn) return;
+    var row = btn.closest('.mv');
+    if(!row) return;
+    moveRow(row, row.previousElementSibling || null);
+  });
+
+  var runners = {
+    list: function(){ rerun(movList); },
+    rank: function(){ rerun(rankList); },
+    goals: function(){ rerun(goals); },
+    islands: function(){ rerun(islands); },
+    expand: runExpand,
+    reorder: runReorder
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  syncGrips();
+
+  /* --- auto-reproducción al cargar (una tras otra, como en las láminas anteriores) --- */
+  if(!reduce){
+    window.setTimeout(function(){ rerun(movList); }, 420);
+    window.setTimeout(function(){ rerun(rankList); }, 1100);
+    window.setTimeout(function(){ rerun(goals); }, 1750);
+    window.setTimeout(function(){ rerun(islands); }, 2400);
+    window.setTimeout(runExpand, 3050);
+    window.setTimeout(runReorder, 3650);
+  }
+})();
+</script>
+</body>
+</html>

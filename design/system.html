@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440, initial-scale=1">
+<title>Sam · Sistema de diseño — Faro Pastel</title>
+<!--
+  Tablero del sistema Faro Pastel (M3 Expressive + Liquid Glass, paleta ref5).
+  Fuente única de tokens: app/DESIGN.md. Contrato: design/system.md.
+  Referencia viva: design/sam-inicio-ref5/01-inicio-ref5.html.
+  Autocontenido: CSS, SVG y JS inline; sin URLs externas.
+-->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+
+    /* ---- paleta Faro Pastel de app/DESIGN.md ---- */
+    --surface:#fcfee8;
+    --surface-container-lowest:#ffffff;
+    --surface-container:#f2f0e0;
+    --surface-container-high:#f4f0dc;
+    --surface-container-highest:#e7e5cb;
+    --on-surface:#2b2c31;
+    --on-surface-variant:#8a8a7f;
+    --on-surface-strong:rgba(43,44,49,.62);
+    --outline-variant:#e7e5cb;
+    --purple:#7a83c3;
+    --purple-soft:#8d95d6;
+    --purple-deep:#6e78bc;
+    --purple-deepest:#666fb0;
+    --on-purple:#ffffff;
+    --purple-ink:#4b3f86;
+    --purple-tint:#dde0ff;
+    --lavender:#d9d7fb;
+    --lavender-deep:#807fd5;
+    --lavender-stream:#c9c6f6;
+    --lavender-stream-deep:#bbb8f4;
+    --peach:#f7d7b0;
+    --orange:#f8a65f;
+    --orange-deep:#ee8d3f;
+    --orange-hot:#f6933f;
+    --pink:#ec6a85;
+    --pink-soft:#f9d6e0;
+    --pink-ink:#b8465f;
+    --rose:#e8617f;
+    --green:#388074;
+    --mint:#cde9df;
+    --mint-deep:#2f8f73;
+    --mint-ink:#1f6b50;
+    --butter:#fde3b8;
+    --butter-soft:#fce1a6;
+    --apricot:#f7c9a6;
+    --apricot-deep:#f3c9a9;
+    --spark:#ffd58a;
+    --face-ink:#7a5a2e;
+    --paper-warm:#f2f1da;
+    --paper-pill:#f4f0dc;
+
+    /* alias semánticos (mismos valores de DESIGN.md) */
+    --cream:var(--surface);
+    --paper:var(--surface-container-lowest);
+    --ink:var(--on-surface);
+    --muted:var(--on-surface-variant);
+    --hairline:var(--surface-container-highest);
+    --paper-pill-alias:var(--paper-pill);
+
+    /* ---- glass ---- */
+    --blur:26px;
+    --blur-sm:14px;
+    --blur-md:22px;
+    --sat:170%;
+    --dock-tint:rgba(43,44,49,.86);
+    --light-tint:rgba(255,255,255,.55);
+    --lav-tint:rgba(128,127,213,.78);
+    --hero-tint:rgba(255,255,255,.16);
+    --border-dark:rgba(255,255,255,.16);
+    --border-light:rgba(43,44,49,.08);
+    --spec-dark:inset 0 1px 0 rgba(255,255,255,.30);
+    --spec-light:inset 0 1px 0 rgba(255,255,255,.95);
+
+    /* ---- sombras ---- */
+    --shadow-hero:0 22px 34px -22px rgba(102,111,176,.9);
+    --shadow-card:0 16px 30px -24px rgba(43,44,49,.55);
+    --shadow-dock:0 18px 28px -18px rgba(43,44,49,.75);
+
+    /* ---- radios ---- */
+    --r-hero:38px;
+    --r-card:30px;
+    --r-tile:28px;
+    --r-squircle:20px;
+    --r-full:999px;
+
+    /* ---- motion ---- */
+    --m-press:140ms;
+    --m-state:180ms;
+    --m-page:420ms;
+    --m-container:480ms;
+    --m-stagger:60ms;
+    --m-bars:700ms;
+    --m-ring:700ms;
+    --m-bounce:420ms;
+    --m-ease:cubic-bezier(.2,0,0,1);
+    --m-bars-ease:cubic-bezier(.2,.9,.3,1.15);
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:1440px;height:1200px;overflow:hidden;
+    background:var(--surface);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .glass :focus-visible,.glass-light:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .dock :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .ic{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .board{
+    position:relative;width:1440px;height:1200px;overflow:hidden;isolation:isolate;
+    padding:16px 20px;display:flex;flex-direction:column;gap:12px;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.62), rgba(205,233,223,.25) 42%, transparent 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.58), rgba(247,215,176,.22) 42%, transparent 78%),
+      radial-gradient(300px 240px at 100% 0%, rgba(255,214,224,.50), transparent 72%),
+      radial-gradient(280px 230px at 0% 18%, rgba(217,215,251,.45), transparent 74%),
+      radial-gradient(360px 260px at 55% 45%, rgba(221,224,255,.28), transparent 76%),
+      var(--surface);
+  }
+
+  /* ---------- header ---------- */
+  .board-head{
+    flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:2px 4px 0;
+  }
+  .eyebrow{
+    margin:0 0 3px;font-size:9px;line-height:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--purple-ink);
+  }
+  .board-head h1{
+    margin:0;font-size:28px;line-height:30px;font-weight:900;letter-spacing:-.035em;color:var(--ink);
+  }
+  .head-meta{margin:0;max-width:720px;text-align:right;font-size:10px;line-height:14px;font-weight:650;color:var(--muted)}
+  .head-meta b{color:var(--ink);font-weight:850}
+  .head-chips{display:flex;gap:6px;margin-top:5px;justify-content:flex-end}
+  .head-chip{
+    display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.08);
+    font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--ink);
+  }
+  .head-chip i{width:6px;height:6px;border-radius:50%;background:var(--lavender-deep);display:block}
+  .head-chip.mint i{background:var(--mint-deep)}
+  .head-chip.peach i{background:var(--orange-deep)}
+
+  /* ---------- panels ---------- */
+  .row-a{flex:none;height:585px;display:grid;grid-template-columns:1.28fr .78fr .94fr;gap:12px;min-height:0}
+  .row-b{flex:1;min-height:0;display:flex}
+  .panel{
+    position:relative;min-height:0;overflow:hidden;
+    background:rgba(255,255,255,.74);
+    border:1px solid rgba(43,44,49,.08);
+    border-radius:var(--r-card);
+    box-shadow:var(--shadow-card);
+    padding:13px 15px;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .panel-head{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .panel-head h2{
+    margin:0;font-size:14.5px;line-height:18px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+  }
+  .panel-head h2 span{color:var(--purple);margin-right:4px}
+  .panel-head p{margin:0;font-size:8.5px;line-height:12px;font-weight:650;color:var(--muted);text-align:right}
+
+  /* ---------- palette ---------- */
+  .swatch-columns{columns:2;column-gap:14px;min-height:0}
+  .swatch-group{break-inside:avoid;margin:0 0 8px}
+  .swatch-group h3{
+    margin:0 0 3px;font-size:8px;line-height:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--purple-ink);
+  }
+  .swatches{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .swatch{display:flex;align-items:center;gap:5px;height:16px;font-size:8.6px;line-height:16px;min-width:0}
+  .swatch .chip{
+    width:14px;height:14px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(43,44,49,.12);
+    background:var(--c);
+  }
+  .swatch .tok{font-weight:750;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swatch .hex{margin-left:auto;font-size:7.4px;font-weight:650;color:var(--muted);white-space:nowrap}
+
+  /* ---------- typography ---------- */
+  .col-mid{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .typo-panel{height:414px;flex:none}
+  .typo-list{display:flex;flex-direction:column;min-height:0}
+  .style-row{
+    display:flex;align-items:baseline;gap:9px;padding:3px 0;
+    border-bottom:1px dashed rgba(43,44,49,.08);
+  }
+  .style-row:last-child{border-bottom:0}
+  .style-meta{
+    flex:none;width:98px;display:flex;flex-direction:column;gap:1px;
+    font-size:7.3px;line-height:9px;font-weight:700;color:var(--muted);
+  }
+  .style-meta b{font-size:8.2px;line-height:10px;font-weight:850;color:var(--purple-ink);letter-spacing:.01em}
+  .style-sample{min-width:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-display-score{font-size:78px;line-height:.9;font-weight:900;letter-spacing:-.055em}
+  .t-headline-xl{font-size:30px;line-height:30px;font-weight:900;letter-spacing:-.035em}
+  .t-headline-card{font-size:26px;line-height:28px;font-weight:900;letter-spacing:-.03em}
+  .t-title-tile{font-size:23px;line-height:24px;font-weight:900;letter-spacing:-.04em}
+  .t-title-section{font-size:15px;line-height:20px;font-weight:850;letter-spacing:-.015em}
+  .t-title-hero{font-size:13.5px;line-height:17px;font-weight:850}
+  .t-body-md{font-size:11.5px;line-height:16px;font-weight:700}
+  .t-body-sm{font-size:11px;line-height:15px;font-weight:650;color:var(--muted)}
+  .t-micro-label{font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+  .t-label-xs{font-size:9.5px;line-height:12px;font-weight:800}
+
+  /* ---------- shapes ---------- */
+  .shapes-panel{flex:1;min-height:0;gap:6px}
+  .shape-row{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;flex:1;min-height:0}
+  .shape-item{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+  .shape{
+    width:52px;height:42px;display:grid;place-items:center;
+    font-size:8px;font-weight:850;color:var(--ink);
+  }
+  .shape.hero{background:linear-gradient(160deg,var(--purple),var(--purple-deep) 62%,var(--purple-deepest));border-radius:38px;color:#fff;box-shadow:var(--shadow-hero)}
+  .shape.card{background:var(--paper);border:1px solid rgba(43,44,49,.08);border-radius:30px;box-shadow:var(--shadow-card)}
+  .shape.tile{background:var(--peach);border-radius:28px}
+  .shape.squircle{background:var(--lavender-deep);border-radius:20px}
+  .shape.cookie{background:var(--mint);border-radius:12px 14px 12px 16px;color:var(--mint-ink);width:60px}
+  .shape-item span{font-size:7.6px;line-height:10px;font-weight:750;color:var(--muted);white-space:nowrap}
+
+  /* ---------- glass panel ---------- */
+  .glass-panel{gap:8px}
+  .wash-panel{
+    flex:1;min-height:0;border-radius:24px;padding:13px;
+    display:flex;flex-direction:column;justify-content:space-between;gap:9px;
+    background:
+      radial-gradient(180px 160px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.45) 42%, transparent 78%),
+      radial-gradient(180px 160px at 100% 100%, rgba(247,215,176,.92), rgba(247,215,176,.4) 42%, transparent 78%),
+      radial-gradient(170px 140px at 100% 0%, rgba(255,214,224,.55), transparent 72%),
+      radial-gradient(160px 140px at 0% 20%, rgba(217,215,251,.55), transparent 74%),
+      var(--surface);
+    border:1px solid rgba(43,44,49,.08);
+    overflow:hidden;
+  }
+  .specimen{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .spec-label{font-size:7.6px;line-height:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--purple-ink)}
+  .specimen-row{display:flex;gap:10px;align-items:flex-end;justify-content:space-between}
+  .specimen-row .specimen{flex:1}
+
+  .glass{
+    -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  }
+  .dock{
+    position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;
+    height:64px;padding:0 8px;border-radius:999px;background:var(--dock-tint);
+    -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid var(--border-dark);
+    box-shadow:var(--spec-dark), inset 0 -1px 0 rgba(255,255,255,.06), var(--shadow-dock);
+  }
+  .dock-ind{
+    position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lavender-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transform:translate(-999px,-999px);
+  }
+  .dock.ready .dock-ind{transition:transform var(--m-container) var(--m-ease)}
+  .dock-item{
+    position:relative;z-index:1;display:grid;place-items:center;height:48px;padding:0;border:0;border-radius:999px;
+    background:transparent;color:rgba(255,255,255,.62);cursor:pointer;
+    transition:color var(--m-state) var(--m-ease), transform var(--m-press) var(--m-ease);
+  }
+  .dock-item.on{color:#fff}
+  .dock-item:active{transform:scale(.96)}
+  .dock-item .ic{width:21px;height:21px;stroke-width:2}
+
+  .glass-light{
+    background:var(--light-tint);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    border:1px solid var(--border-light);
+    box-shadow:var(--spec-light), 0 6px 12px -10px rgba(43,44,49,.35);
+  }
+  .bell{
+    position:relative;width:44px;height:44px;flex:none;border-radius:50%;padding:0;border:1px solid var(--border-light);
+    display:grid;place-items:center;color:var(--ink);cursor:pointer;background:var(--light-tint);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:var(--spec-light), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--m-press) var(--m-ease);
+  }
+  .bell:active{transform:scale(.96)}
+  .bell .dot{
+    position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--pink);
+    box-shadow:0 0 0 2px rgba(255,255,255,.92);
+  }
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;
+    font-size:10px;line-height:1;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:var(--spec-light), 0 6px 12px -10px rgba(43,44,49,.35);
+  }
+  .pill i{width:6px;height:6px;border-radius:50%;background:var(--mint-deep);display:block}
+  .fab{
+    width:56px;height:56px;border-radius:20px;padding:0;display:grid;place-items:center;cursor:pointer;color:#fff;
+    background:var(--lav-tint);border:1px solid rgba(255,255,255,.38);
+    -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 14px 24px -12px rgba(102,111,176,.9), 0 2px 6px -2px rgba(43,44,49,.25);
+    transition:transform var(--m-press) var(--m-ease);
+  }
+  .fab:active{transform:scale(.96)}
+  .fab .ic{width:22px;height:22px;stroke-width:2.4}
+  .toggle{
+    display:inline-flex;align-items:center;gap:2px;height:28px;padding:2px;border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid var(--border-light);
+    box-shadow:var(--spec-light), 0 6px 12px -10px rgba(43,44,49,.35);
+    font-size:9.5px;font-weight:800;color:var(--muted);
+  }
+  .toggle-thumb{
+    height:20px;padding:0 10px;display:inline-flex;align-items:center;border-radius:999px;background:var(--ink);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 4px 8px -5px rgba(43,44,49,.5);
+  }
+  .toggle-opt{height:20px;padding:0 10px;display:inline-flex;align-items:center}
+  .hero-mini{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:10px 12px;border-radius:24px;color:#fff;
+    background:linear-gradient(160deg,var(--purple) 0%,var(--purple-deep) 62%,var(--purple-deepest) 100%);
+    box-shadow:var(--shadow-hero);
+  }
+  .hero-mini .score-mini{font-size:23px;line-height:1;font-weight:900;letter-spacing:-.04em}
+  .hero-mini .score-mini span{font-size:12px;color:var(--purple-tint)}
+  .chip-bs{
+    display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;
+    font-size:10.5px;font-weight:850;color:#fff;background:var(--hero-tint);
+    -webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+    white-space:nowrap;
+  }
+  .fallback-note{
+    margin:0;flex:none;padding:6px 9px;border-radius:12px;
+    background:var(--paper-pill);border:1px dashed rgba(43,44,49,.16);
+    font-size:8.1px;line-height:11px;font-weight:700;color:var(--ink);
+  }
+  .fallback-note b{color:var(--purple-ink);font-weight:850}
+
+  /* fallback opaco si el navegador no soporta backdrop-filter */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .dock{background:var(--ink)}
+    .bell,.glass-light{background:var(--paper);border-color:var(--border-light)}
+    .pill{background:var(--paper-warm);border-color:var(--hairline)}
+    .toggle{background:var(--paper-pill);border-color:rgba(43,44,49,.10)}
+    .fab{background:var(--lavender-deep);border-color:rgba(255,255,255,.42)}
+    .chip-bs{background:var(--purple-soft);border-color:rgba(255,255,255,.42)}
+  }
+
+  /* ---------- motion panel ---------- */
+  .motion-panel{flex:1;min-height:0;gap:8px}
+  .motion-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);gap:11px}
+  .demo-card{
+    min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px;
+    padding:10px 11px;border-radius:22px;
+    background:var(--surface);border:1px solid rgba(43,44,49,.08);
+  }
+  .demo-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  .demo-head h3{margin:0;font-size:11px;line-height:14px;font-weight:850;letter-spacing:-.01em;color:var(--ink)}
+  .demo-head span{font-size:7.6px;line-height:10px;font-weight:750;color:var(--muted);white-space:nowrap}
+  .demo-stage{
+    flex:1;min-height:0;border-radius:16px;padding:10px;display:grid;place-items:center;
+    background:
+      radial-gradient(120px 100px at 100% 0%, rgba(255,214,224,.45), transparent 72%),
+      radial-gradient(130px 110px at 0% 100%, rgba(205,233,223,.5), transparent 74%),
+      var(--paper);
+    border:1px solid rgba(43,44,49,.07);
+    overflow:hidden;
+  }
+  .demo-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .demo-foot p{margin:0;font-size:8px;line-height:10px;font-weight:650;color:var(--muted)}
+  .replay{
+    flex:none;height:26px;padding:0 10px;border-radius:999px;border:0;cursor:pointer;
+    background:var(--ink);color:#fff;font-family:inherit;font-size:9px;font-weight:850;letter-spacing:.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 6px 12px -8px rgba(43,44,49,.6);
+    transition:transform var(--m-press) var(--m-ease);
+  }
+  .replay:active{transform:scale(.96)}
+
+  /* demo 1: ButtonScale */
+  .demo-press{
+    width:96px;height:56px;border-radius:20px;display:grid;place-items:center;
+    background:var(--lavender-deep);color:#fff;font-size:11px;font-weight:850;
+    box-shadow:0 12px 20px -12px rgba(128,127,213,.9), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform var(--m-press) var(--m-ease);
+  }
+  .demo-press.pressed{transform:scale(.96)}
+
+  /* demo 2: dock indicator travel */
+  .m-dock{
+    position:relative;width:220px;height:64px;padding:0 8px;border-radius:999px;
+    display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;
+    background:var(--dock-tint);border:1px solid var(--border-dark);
+    box-shadow:var(--spec-dark), inset 0 -1px 0 rgba(255,255,255,.06), var(--shadow-dock);
+    color:rgba(255,255,255,.62);
+  }
+  .m-dock .m-ind{
+    position:absolute;top:11px;left:0;width:42px;height:42px;border-radius:50%;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lavender-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18);
+    transform:translate(7.2px,0);
+    transition:transform var(--m-container) var(--m-ease);
+  }
+  .m-dock.moved .m-ind{transform:translate(92px,0)}
+  .m-dock span{position:relative;z-index:1;display:grid;place-items:center;height:48px}
+  .m-dock span.on{color:#fff}
+  .m-dock .ic{width:21px;height:21px;stroke-width:2}
+
+  /* demo 3: chart bars grow */
+  .bars-stage{
+    width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:7px;padding:0 4px 4px;
+    border-bottom:1px solid rgba(43,44,49,.12);
+  }
+  .bar{
+    width:18px;border-radius:999px;transform-origin:bottom;
+    background:linear-gradient(180deg, var(--orange) 0%, var(--orange-hot) 45%, var(--lavender-stream) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+    transform:scaleY(1);
+  }
+  .bars-stage.play .bar{animation:barGrow var(--m-bars) var(--m-bars-ease) both;animation-delay:calc(var(--i,0) * 35ms)}
+  @keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+  /* demo 4: LikeBounce */
+  .demo-bell{
+    position:relative;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+    background:var(--light-tint);border:1px solid var(--border-light);color:var(--ink);
+    box-shadow:var(--spec-light), 0 8px 16px -12px rgba(43,44,49,.4);
+    transform:scale(1);
+  }
+  .demo-bell .ic{width:23px;height:23px}
+  .demo-bell .dot{position:absolute;top:10px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 2px rgba(255,255,255,.92)}
+  .demo-bell.pop{animation:likeBounce var(--m-bounce) var(--m-ease) both}
+  @keyframes likeBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* demo 5: stagger FadeInUp */
+  .stagger-stage{width:100%;display:flex;flex-direction:column;gap:7px}
+  .stagger-row{
+    display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:12px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.08);
+    font-size:9px;line-height:11px;font-weight:750;color:var(--ink);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.35);
+    opacity:1;transform:translateY(0);
+  }
+  .stagger-row i{width:18px;height:18px;border-radius:7px;flex:none;display:block}
+  .stagger-row:nth-child(1) i{background:var(--lavender)}
+  .stagger-row:nth-child(2) i{background:var(--peach)}
+  .stagger-row:nth-child(3) i{background:var(--mint)}
+  .stagger-stage.play .stagger-row{animation:fadeInUp .2s var(--m-ease) both;animation-delay:calc(var(--i,0) * var(--m-stagger))}
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* reduced motion: todo al estado final visible, sin animación ni transición */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .demo-press{transform:none!important}
+    .m-dock .m-ind{transition:none!important}
+    .bar{transform:scaleY(1)!important}
+    .demo-bell{transform:scale(1)!important}
+    .stagger-row{opacity:1!important;transform:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.4 12 4.5l8 6.9v7.1a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M9.7 20v-5.4h4.6V20"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m14.8 9.2-1.4 4.2-4.2 1.4 1.4-4.2z"/></symbol>
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.5 4.5c-6 .2-10.2 3-10.2 8.7 0 2.2.7 4.2 1.8 6.3 3.9-.4 8.4-4.5 8.4-15z"/><path d="M5 20c1.8-4 4.2-6.4 7.8-8.9"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="4"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 4.2a5.6 5.6 0 0 0-5.6 5.6c0 4.2-1.6 5.6-2.2 6.2h15.6c-.6-.6-2.2-2-2.2-6.2A5.6 5.6 0 0 0 12 4.2z"/><path d="M10 19.2a2.1 2.1 0 0 0 4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+</svg>
+
+<div class="board">
+  <header class="board-head">
+    <div>
+      <p class="eyebrow">Sam · Diseño · M3 Expressive + Liquid Glass</p>
+      <h1>Faro Pastel — sistema de diseño</h1>
+    </div>
+    <div>
+      <p class="head-meta">
+        Fuente única: <b>app/DESIGN.md</b> · contrato <b>design/system.md</b> · referencia viva <b>01-inicio-ref5.html</b>.
+        Paleta ref5, Plus Jakarta Sans 600–900, vidrio solo en capas flotantes.
+      </p>
+      <div class="head-chips" aria-label="Resumen de tokens">
+        <span class="head-chip"><i></i>40 tokens de color</span>
+        <span class="head-chip mint"><i></i>10 estilos tipográficos</span>
+        <span class="head-chip peach"><i></i>blur 26 · dock 64 / 42</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="display:flex;flex-direction:column;gap:12px;min-height:0;flex:1">
+    <div class="row-a">
+      <!-- 01 PALETA -->
+      <section class="panel palette-panel" aria-labelledby="pal-title">
+        <div class="panel-head">
+          <h2 id="pal-title"><span>01</span>Paleta · Faro Pastel</h2>
+          <p>Valores exactos de <b>app/DESIGN.md</b>; solo estos y sus alfas</p>
+        </div>
+        <div class="swatch-columns">
+          <div class="swatch-group">
+            <h3>Lienzo / superficies</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="surface #fcfee8"><span class="chip" style="--c:var(--surface)"></span><span class="tok">surface</span><span class="hex">#fcfee8</span></li>
+              <li class="swatch" aria-label="surface-container-lowest #ffffff"><span class="chip" style="--c:var(--surface-container-lowest)"></span><span class="tok">surface-container-lowest</span><span class="hex">#ffffff</span></li>
+              <li class="swatch" aria-label="surface-container #f2f0e0"><span class="chip" style="--c:var(--surface-container)"></span><span class="tok">surface-container</span><span class="hex">#f2f0e0</span></li>
+              <li class="swatch" aria-label="surface-container-high #f4f0dc"><span class="chip" style="--c:var(--surface-container-high)"></span><span class="tok">surface-container-high</span><span class="hex">#f4f0dc</span></li>
+              <li class="swatch" aria-label="surface-container-highest #e7e5cb"><span class="chip" style="--c:var(--surface-container-highest)"></span><span class="tok">surface-container-highest</span><span class="hex">#e7e5cb</span></li>
+              <li class="swatch" aria-label="outline-variant #e7e5cb"><span class="chip" style="--c:var(--outline-variant)"></span><span class="tok">outline-variant</span><span class="hex">#e7e5cb</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Tinta</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="on-surface #2b2c31"><span class="chip" style="--c:var(--on-surface)"></span><span class="tok">on-surface</span><span class="hex">#2b2c31</span></li>
+              <li class="swatch" aria-label="on-surface-variant #8a8a7f"><span class="chip" style="--c:var(--on-surface-variant)"></span><span class="tok">on-surface-variant</span><span class="hex">#8a8a7f</span></li>
+              <li class="swatch" aria-label="on-surface-strong rgba(43,44,49,.62)"><span class="chip" style="--c:var(--on-surface-strong)"></span><span class="tok">on-surface-strong</span><span class="hex">rgba(43,44,49,.62)</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Morado / hero</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="purple #7a83c3"><span class="chip" style="--c:var(--purple)"></span><span class="tok">purple</span><span class="hex">#7a83c3</span></li>
+              <li class="swatch" aria-label="purple-soft #8d95d6"><span class="chip" style="--c:var(--purple-soft)"></span><span class="tok">purple-soft</span><span class="hex">#8d95d6</span></li>
+              <li class="swatch" aria-label="purple-deep #6e78bc"><span class="chip" style="--c:var(--purple-deep)"></span><span class="tok">purple-deep</span><span class="hex">#6e78bc</span></li>
+              <li class="swatch" aria-label="purple-deepest #666fb0"><span class="chip" style="--c:var(--purple-deepest)"></span><span class="tok">purple-deepest</span><span class="hex">#666fb0</span></li>
+              <li class="swatch" aria-label="on-purple #ffffff"><span class="chip" style="--c:var(--on-purple)"></span><span class="tok">on-purple</span><span class="hex">#ffffff</span></li>
+              <li class="swatch" aria-label="purple-ink #4b3f86"><span class="chip" style="--c:var(--purple-ink)"></span><span class="tok">purple-ink</span><span class="hex">#4b3f86</span></li>
+              <li class="swatch" aria-label="purple-tint #dde0ff"><span class="chip" style="--c:var(--purple-tint)"></span><span class="tok">purple-tint</span><span class="hex">#dde0ff</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Lavanda</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="lavender #d9d7fb"><span class="chip" style="--c:var(--lavender)"></span><span class="tok">lavender</span><span class="hex">#d9d7fb</span></li>
+              <li class="swatch" aria-label="lavender-deep #807fd5"><span class="chip" style="--c:var(--lavender-deep)"></span><span class="tok">lavender-deep</span><span class="hex">#807fd5</span></li>
+              <li class="swatch" aria-label="lavender-stream #c9c6f6"><span class="chip" style="--c:var(--lavender-stream)"></span><span class="tok">lavender-stream</span><span class="hex">#c9c6f6</span></li>
+              <li class="swatch" aria-label="lavender-stream-deep #bbb8f4"><span class="chip" style="--c:var(--lavender-stream-deep)"></span><span class="tok">lavender-stream-deep</span><span class="hex">#bbb8f4</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Durazno / naranja</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="peach #f7d7b0"><span class="chip" style="--c:var(--peach)"></span><span class="tok">peach</span><span class="hex">#f7d7b0</span></li>
+              <li class="swatch" aria-label="orange #f8a65f"><span class="chip" style="--c:var(--orange)"></span><span class="tok">orange</span><span class="hex">#f8a65f</span></li>
+              <li class="swatch" aria-label="orange-deep #ee8d3f"><span class="chip" style="--c:var(--orange-deep)"></span><span class="tok">orange-deep</span><span class="hex">#ee8d3f</span></li>
+              <li class="swatch" aria-label="orange-hot #f6933f"><span class="chip" style="--c:var(--orange-hot)"></span><span class="tok">orange-hot</span><span class="hex">#f6933f</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Rosa</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="pink #ec6a85"><span class="chip" style="--c:var(--pink)"></span><span class="tok">pink</span><span class="hex">#ec6a85</span></li>
+              <li class="swatch" aria-label="pink-soft #f9d6e0"><span class="chip" style="--c:var(--pink-soft)"></span><span class="tok">pink-soft</span><span class="hex">#f9d6e0</span></li>
+              <li class="swatch" aria-label="pink-ink #b8465f"><span class="chip" style="--c:var(--pink-ink)"></span><span class="tok">pink-ink</span><span class="hex">#b8465f</span></li>
+              <li class="swatch" aria-label="rose #e8617f"><span class="chip" style="--c:var(--rose)"></span><span class="tok">rose</span><span class="hex">#e8617f</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Verde / menta</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="green #388074"><span class="chip" style="--c:var(--green)"></span><span class="tok">green</span><span class="hex">#388074</span></li>
+              <li class="swatch" aria-label="mint #cde9df"><span class="chip" style="--c:var(--mint)"></span><span class="tok">mint</span><span class="hex">#cde9df</span></li>
+              <li class="swatch" aria-label="mint-deep #2f8f73"><span class="chip" style="--c:var(--mint-deep)"></span><span class="tok">mint-deep</span><span class="hex">#2f8f73</span></li>
+              <li class="swatch" aria-label="mint-ink #1f6b50"><span class="chip" style="--c:var(--mint-ink)"></span><span class="tok">mint-ink</span><span class="hex">#1f6b50</span></li>
+            </ul>
+          </div>
+          <div class="swatch-group">
+            <h3>Cálidos auxiliares</h3>
+            <ul class="swatches">
+              <li class="swatch" aria-label="butter #fde3b8"><span class="chip" style="--c:var(--butter)"></span><span class="tok">butter</span><span class="hex">#fde3b8</span></li>
+              <li class="swatch" aria-label="butter-soft #fce1a6"><span class="chip" style="--c:var(--butter-soft)"></span><span class="tok">butter-soft</span><span class="hex">#fce1a6</span></li>
+              <li class="swatch" aria-label="apricot #f7c9a6"><span class="chip" style="--c:var(--apricot)"></span><span class="tok">apricot</span><span class="hex">#f7c9a6</span></li>
+              <li class="swatch" aria-label="apricot-deep #f3c9a9"><span class="chip" style="--c:var(--apricot-deep)"></span><span class="tok">apricot-deep</span><span class="hex">#f3c9a9</span></li>
+              <li class="swatch" aria-label="spark #ffd58a"><span class="chip" style="--c:var(--spark)"></span><span class="tok">spark</span><span class="hex">#ffd58a</span></li>
+              <li class="swatch" aria-label="face-ink #7a5a2e"><span class="chip" style="--c:var(--face-ink)"></span><span class="tok">face-ink</span><span class="hex">#7a5a2e</span></li>
+              <li class="swatch" aria-label="paper-warm #f2f1da"><span class="chip" style="--c:var(--paper-warm)"></span><span class="tok">paper-warm</span><span class="hex">#f2f1da</span></li>
+              <li class="swatch" aria-label="paper-pill #f4f0dc"><span class="chip" style="--c:var(--paper-pill)"></span><span class="tok">paper-pill</span><span class="hex">#f4f0dc</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 TIPOGRAFÍA + 03 RADIOS -->
+      <div class="col-mid">
+        <section class="panel typo-panel" aria-labelledby="typo-title">
+          <div class="panel-head">
+            <h2 id="typo-title"><span>02</span>Tipografía</h2>
+            <p>Plus Jakarta Sans (app) · stack del sistema</p>
+          </div>
+          <div class="typo-list">
+            <div class="style-row">
+              <div class="style-meta"><b>display-score</b><span>78/70 · 900 · -.055em</span></div>
+              <div class="style-sample t-display-score">78<span style="color:var(--purple)">%</span></div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>headline-xl</b><span>30/30 · 900 · -.035em</span></div>
+              <div class="style-sample t-headline-xl">Tu puerto hoy</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>headline-card</b><span>26/28 · 900 · -.03em</span></div>
+              <div class="style-sample t-headline-card">Calmado</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>title-tile</b><span>23/24 · 900 · -.04em</span></div>
+              <div class="style-sample t-title-tile">Bs. 125,00</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>title-section</b><span>15/20 · 850 · -.015em</span></div>
+              <div class="style-sample t-title-section">Gastos de la semana</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>title-hero</b><span>13.5/17 · 850</span></div>
+              <div class="style-sample t-title-hero">Faro de Paz Mental</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>body-md</b><span>11.5/16 · 700</span></div>
+              <div class="style-sample t-body-md">Tu calma también se nota en tus finanzas.</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>body-sm</b><span>11/15 · 650</span></div>
+              <div class="style-sample t-body-sm">Domingo, 20 de diciembre</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>micro-label</b><span>10/13 · 800 · .18em</span></div>
+              <div class="style-sample t-micro-label">En tiempo real</div>
+            </div>
+            <div class="style-row">
+              <div class="style-meta"><b>label-xs</b><span>9.5/12 · 800</span></div>
+              <div class="style-sample t-label-xs">Lun · Mar · Mié · Jue · Vie · Sáb · Dom</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel shapes-panel" aria-labelledby="shape-title">
+          <div class="panel-head">
+            <h2 id="shape-title"><span>03</span>Radios y formas</h2>
+            <p>M3 Expressive</p>
+          </div>
+          <div class="shape-row">
+            <div class="shape-item"><div class="shape hero">H</div><span>hero 38</span></div>
+            <div class="shape-item"><div class="shape card">C</div><span>card 30</span></div>
+            <div class="shape-item"><div class="shape tile">T</div><span>tile 28</span></div>
+            <div class="shape-item"><div class="shape squircle">+</div><span>squircle 20</span></div>
+            <div class="shape-item"><div class="shape cookie">Estable</div><span>cookie 12·14·12·16</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 04 VIDRIO -->
+      <section class="panel glass-panel" aria-labelledby="glass-title">
+        <div class="panel-head">
+          <h2 id="glass-title"><span>04</span>Vidrio líquido</h2>
+          <p>Vidrio solo en capas flotantes · nunca detrás de texto denso</p>
+        </div>
+        <div class="wash-panel" aria-label="Muestras de vidrio sobre lavados pastel">
+          <div class="specimen">
+            <span class="spec-label">Dock oscuro · 64 px · blur 26 · sat 170 %</span>
+            <nav class="dock" aria-label="Navegación principal (muestra)">
+              <span class="dock-ind" aria-hidden="true"></span>
+              <button class="dock-item on" type="button" data-dock aria-label="Inicio" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></button>
+              <button class="dock-item" type="button" data-dock aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></button>
+              <button class="dock-item" type="button" data-dock aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></button>
+              <button class="dock-item" type="button" data-dock aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg></button>
+              <button class="dock-item" type="button" data-dock aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+            </nav>
+          </div>
+
+          <div class="specimen-row">
+            <div class="specimen">
+              <span class="spec-label">Campana y pills claras · blur 14–18</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="bell" type="button" aria-label="Notificaciones"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-bell"/></svg><i class="dot" aria-hidden="true"></i></button>
+                <span class="pill glass-light"><i aria-hidden="true"></i>En tiempo real</span>
+              </div>
+            </div>
+            <div class="specimen" style="flex:none;align-items:flex-end">
+              <span class="spec-label">FAB lavanda · blur 22</span>
+              <button class="fab" type="button" aria-label="Nuevo gasto"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+
+          <div class="specimen-row" style="align-items:stretch">
+            <div class="specimen">
+              <span class="spec-label">Toggle segmentado · blur 16</span>
+              <div class="toggle" role="group" aria-label="Rango: Semana o Mes" style="margin-top:4px">
+                <span class="toggle-thumb">Semana</span>
+                <span class="toggle-opt">Mes</span>
+              </div>
+            </div>
+            <div class="specimen">
+              <span class="spec-label">Chip sobre hero · blur 10</span>
+              <div class="hero-mini" style="margin-top:4px">
+                <span class="score-mini">78<span>%</span></span>
+                <span class="chip-bs">Bs. 2.140,50</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="fallback-note">
+          <b>Fallback opaco</b> · <code>@supports not (backdrop-filter: blur(1px))</code>:
+          dock → <b>on-surface #2b2c31</b> · campana/pills → <b>surface-container-lowest #ffffff</b> · FAB → <b>lavender-deep #807fd5</b> · chip → <b>purple-soft #8d95d6</b>.
+        </p>
+      </section>
+    </div>
+
+    <!-- 05 MOTION -->
+    <div class="row-b">
+      <section class="panel motion-panel" aria-labelledby="motion-title">
+        <div class="panel-head">
+          <h2 id="motion-title"><span>05</span>Motion · M3 Expressive</h2>
+          <p>press 140 ms · state 180 · page 420 · container 480 · stagger 60 · bars/ring 700 · bounce 420 · ease cubic-bezier(.2,0,0,1)</p>
+        </div>
+        <div class="motion-grid">
+          <article class="demo-card" aria-labelledby="demo-press-title">
+            <div class="demo-head"><h3 id="demo-press-title">ButtonScale</h3><span>press 140 ms</span></div>
+            <div class="demo-stage">
+              <div class="demo-press" aria-hidden="true">Presionar</div>
+            </div>
+            <div class="demo-foot">
+              <p>escala .96 al presionar</p>
+              <button class="replay" type="button" data-demo="press" aria-label="Reproducí: ButtonScale">Reproducí</button>
+            </div>
+          </article>
+
+          <article class="demo-card" aria-labelledby="demo-dock-title">
+            <div class="demo-head"><h3 id="demo-dock-title">Dock travel</h3><span>container 480 ms</span></div>
+            <div class="demo-stage">
+              <div class="m-dock" role="group" aria-label="Indicador del dock viajando entre destinos">
+                <span class="m-ind" aria-hidden="true"></span>
+                <span class="on" aria-hidden="true"><svg class="ic"><use href="#i-home"/></svg></span>
+                <span aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg></span>
+                <span aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+                <span aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+                <span aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+              </div>
+            </div>
+            <div class="demo-foot">
+              <p>indicador 42 que viaja</p>
+              <button class="replay" type="button" data-demo="dock" aria-label="Reproducí: Dock indicator travel">Reproducí</button>
+            </div>
+          </article>
+
+          <article class="demo-card" aria-labelledby="demo-bars-title">
+            <div class="demo-head"><h3 id="demo-bars-title">Chart bars</h3><span>bars 700 ms</span></div>
+            <div class="demo-stage">
+              <div class="bars-stage" aria-hidden="true">
+                <span class="bar" style="--i:0;height:40%"></span>
+                <span class="bar" style="--i:1;height:64%"></span>
+                <span class="bar" style="--i:2;height:52%"></span>
+                <span class="bar" style="--i:3;height:86%"></span>
+                <span class="bar" style="--i:4;height:58%"></span>
+              </div>
+            </div>
+            <div class="demo-foot">
+              <p>crecen desde la base</p>
+              <button class="replay" type="button" data-demo="bars" aria-label="Reproducí: Chart bars grow">Reproducí</button>
+            </div>
+          </article>
+
+          <article class="demo-card" aria-labelledby="demo-bell-title">
+            <div class="demo-head"><h3 id="demo-bell-title">LikeBounce</h3><span>bounce 420 ms</span></div>
+            <div class="demo-stage">
+              <div class="demo-bell" aria-hidden="true">
+                <svg class="ic"><use href="#i-bell"/></svg>
+                <i class="dot"></i>
+              </div>
+            </div>
+            <div class="demo-foot">
+              <p>1 → 1.16 → 1</p>
+              <button class="replay" type="button" data-demo="bounce" aria-label="Reproducí: LikeBounce">Reproducí</button>
+            </div>
+          </article>
+
+          <article class="demo-card" aria-labelledby="demo-stagger-title">
+            <div class="demo-head"><h3 id="demo-stagger-title">Stagger FadeInUp</h3><span>stagger 60 ms</span></div>
+            <div class="demo-stage">
+              <div class="stagger-stage" aria-hidden="true">
+                <div class="stagger-row" style="--i:0"><i></i>Semana 1 · hero</div>
+                <div class="stagger-row" style="--i:1"><i></i>Semana 2 · gráfico</div>
+                <div class="stagger-row" style="--i:2"><i></i>Semana 3 · ánimo</div>
+              </div>
+            </div>
+            <div class="demo-foot">
+              <p>entrada escalonada</p>
+              <button class="replay" type="button" data-demo="stagger" aria-label="Reproducí: Stagger FadeInUp">Reproducí</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Dock specimen: indicador circular que viaja al destino activo (480 ms). */
+  var dock = document.querySelector('.dock');
+  if (dock) {
+    var ind = dock.querySelector('.dock-ind');
+    var items = Array.prototype.slice.call(dock.querySelectorAll('[data-dock]'));
+    function placeIndicator(item) {
+      var dr = dock.getBoundingClientRect();
+      var ir = item.getBoundingClientRect();
+      var size = 42;
+      var x = ir.left - dr.left + (ir.width - size) / 2;
+      var y = ir.top - dr.top + (ir.height - size) / 2;
+      ind.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)';
+    }
+    function activateDock(item) {
+      items.forEach(function(it) {
+        var on = it === item;
+        it.classList.toggle('on', on);
+        if (on) { it.setAttribute('aria-current', 'page'); }
+        else { it.removeAttribute('aria-current'); }
+      });
+      placeIndicator(item);
+    }
+    items.forEach(function(item) {
+      item.addEventListener('click', function() { activateDock(item); });
+    });
+    placeIndicator(items[0]);
+    requestAnimationFrame(function() { dock.classList.add('ready'); });
+  }
+
+  /* Motion demos: botón «Reproducí» por demo. */
+  var pressTimer = null;
+  function replay(demo) {
+    if (demo === 'press') {
+      var target = document.querySelector('.demo-press');
+      if (!target) return;
+      if (pressTimer) { window.clearTimeout(pressTimer); }
+      target.classList.remove('pressed');
+      if (reduceMotion) return;
+      void target.offsetWidth;
+      target.classList.add('pressed');
+      pressTimer = window.setTimeout(function() {
+        target.classList.remove('pressed');
+      }, 260);
+      return;
+    }
+    if (demo === 'dock') {
+      var dockDemo = document.querySelector('.m-dock');
+      if (dockDemo) dockDemo.classList.toggle('moved');
+      return;
+    }
+    if (demo === 'bars') {
+      var bars = document.querySelector('.bars-stage');
+      if (!bars) return;
+      bars.classList.remove('play');
+      void bars.offsetWidth;
+      bars.classList.add('play');
+      return;
+    }
+    if (demo === 'bounce') {
+      var bell = document.querySelector('.demo-bell');
+      if (!bell) return;
+      bell.classList.remove('pop');
+      void bell.offsetWidth;
+      bell.classList.add('pop');
+      return;
+    }
+    if (demo === 'stagger') {
+      var stag = document.querySelector('.stagger-stage');
+      if (!stag) return;
+      stag.classList.remove('play');
+      void stag.offsetWidth;
+      stag.classList.add('play');
+    }
+  }
+
+  document.querySelectorAll('[data-demo]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      replay(btn.getAttribute('data-demo'));
+    });
+  });
+})();
+</script>
+</body>
+</html>
