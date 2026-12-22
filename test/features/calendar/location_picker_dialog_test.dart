@@ -1,38 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:vessel_app/features/calendar/models/activity_location.dart';
 import 'package:vessel_app/features/calendar/widgets/location_picker_dialog.dart';
 
-void main() {
-  Widget buildTestableWidget(Widget child, {Size surfaceSize = const Size(800, 600)}) {
-    return shadcn.ShadcnApp(
-      home: Scaffold(
-        body: MediaQuery(
-          data: MediaQueryData(size: surfaceSize),
-          child: child,
-        ),
-      ),
-    );
-  }
+import '../../helpers/pump_app.dart';
 
+Future<void> _pumpDialog(WidgetTester tester, Widget child) async {
+  await pumpSamApp(tester, Scaffold(body: child));
+  await tester.pumpAndSettle();
+}
+
+void main() {
   group('LocationPickerDialog', () {
     testWidgets('renders properly in picker mode with GPS and search bar',
         (tester) async {
-      await tester.pumpWidget(
-        buildTestableWidget(
-          const LocationPickerDialog(
-            initialLocation: ActivityLocation(
-              name: 'Marina Real',
-              latitude: 39.46,
-              longitude: -0.37,
-            ),
-            mode: LocationPickerMode.picker,
+      await _pumpDialog(
+        tester,
+        const LocationPickerDialog(
+          initialLocation: ActivityLocation(
+            name: 'Marina Real',
+            latitude: 39.46,
+            longitude: -0.37,
           ),
+          mode: LocationPickerMode.picker,
         ),
       );
-      await tester.pumpAndSettle();
 
       expect(find.text('Seleccionar Ubicación'), findsOneWidget);
       expect(find.text('Marina Real'), findsWidgets);
@@ -45,19 +38,17 @@ void main() {
 
     testWidgets('renders properly in viewer mode without GPS button',
         (tester) async {
-      await tester.pumpWidget(
-        buildTestableWidget(
-          const LocationPickerDialog(
-            initialLocation: ActivityLocation(
-              name: 'Faro de Alejandría',
-              latitude: 31.21,
-              longitude: 29.88,
-            ),
-            mode: LocationPickerMode.viewer,
+      await _pumpDialog(
+        tester,
+        const LocationPickerDialog(
+          initialLocation: ActivityLocation(
+            name: 'Faro de Alejandría',
+            latitude: 31.21,
+            longitude: 29.88,
           ),
+          mode: LocationPickerMode.viewer,
         ),
       );
-      await tester.pumpAndSettle();
 
       expect(find.text('Ubicación en el Mapa'), findsOneWidget);
       expect(find.text('Faro de Alejandría'), findsWidgets);
@@ -68,9 +59,10 @@ void main() {
 
     testWidgets('clears coordinates when clicking Limpiar in picker mode',
         (tester) async {
-      await tester.pumpWidget(
-        buildTestableWidget(
-          Builder(
+      await pumpSamApp(
+        tester,
+        Scaffold(
+          body: Builder(
             builder: (context) => TextButton(
               onPressed: () => LocationPickerDialog.show(
                 context,
@@ -107,20 +99,17 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      await tester.pumpWidget(
-        buildTestableWidget(
-          const LocationPickerDialog(
-            initialLocation: ActivityLocation(
-              name: 'Narrow Point',
-              latitude: 40.0,
-              longitude: -3.0,
-            ),
-            mode: LocationPickerMode.picker,
+      await _pumpDialog(
+        tester,
+        const LocationPickerDialog(
+          initialLocation: ActivityLocation(
+            name: 'Narrow Point',
+            latitude: 40.0,
+            longitude: -3.0,
           ),
-          surfaceSize: const Size(320, 600),
+          mode: LocationPickerMode.picker,
         ),
       );
-      await tester.pumpAndSettle();
 
       expect(find.text('Limpiar'), findsOneWidget);
       expect(find.text('Cancelar'), findsOneWidget);

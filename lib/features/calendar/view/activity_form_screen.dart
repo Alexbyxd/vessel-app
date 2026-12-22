@@ -1,31 +1,26 @@
 import 'dart:convert';
-import 'package:flutter/material.dart' hide TextField;
+
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show Alert, Button, InputFeature, TextField, ToastLocation, showToast;
-import 'package:vessel_app/database/database.dart';
+import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/core/calendar_permissions.dart';
+import 'package:vessel_app/database/database.dart';
+import 'package:vessel_app/shared/ui/app_alert.dart';
+import 'package:vessel_app/shared/ui/app_button.dart';
+import 'package:vessel_app/shared/ui/app_snack_bar.dart';
+import 'package:vessel_app/shared/ui/app_system_ui.dart';
+import 'package:vessel_app/shared/ui/app_text_field.dart';
+import 'package:vessel_app/shared/ui/glass_surface.dart';
+import 'package:vessel_app/shared/ui/press_scale.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
 import 'package:vessel_app/shared/utils/ming_cute_icons_map.dart';
+
 import '../models/activity_location.dart';
-import '../widgets/location_picker_dialog.dart';
 import '../viewmodel/calendar_vm.dart';
+import '../widgets/location_picker_dialog.dart';
 
-// ── Nautical Palette Constants ─────────────────
-const _kBurgundy = Color(0xFF7E2742);
-const _kTeal = Color(0xFF1A5C5F);
-const _kParchment = Color(0xFFFAF6F2);
-const _kParchmentCard = Color(0xFFFCFBF7);
-const _kBorder = Color(0xFFF0E9D3);
-const _kTextPrimary = Color(0xFF1C1B1B);
-const _kTextSecondary = Color(0xFF544245);
-const _kTextMuted = Color(0xFF877275);
-
-// ─────────────────────────────────────────────
-//  Model: a scheduled alarm entry
-// ─────────────────────────────────────────────
 enum _AlarmUnit { minutes, hours, days, weeks, months }
 
 extension _AlarmUnitLabel on _AlarmUnit {
@@ -53,9 +48,6 @@ class _AlarmEntry {
   String get label => '$value ${unit.label} antes';
 }
 
-// ─────────────────────────────────────────────
-//  Screen
-// ─────────────────────────────────────────────
 class ActivityFormScreen extends ConsumerStatefulWidget {
   final Activity? activity;
   const ActivityFormScreen({super.key, this.activity});
@@ -64,16 +56,13 @@ class ActivityFormScreen extends ConsumerStatefulWidget {
   ConsumerState<ActivityFormScreen> createState() => _ActivityFormScreenState();
 }
 
-class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
-    with TickerProviderStateMixin {
-  // Controllers
+class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
   late final TextEditingController _titleCtrl;
   late final TextEditingController _descCtrl;
   late final TextEditingController _locCtrl;
   final TextEditingController _iconSearchCtrl = TextEditingController();
   final ScrollController _timeScrollCtrl = ScrollController();
 
-  // Form state
   late DateTime _selectedDate;
   late int _selectedHour;
   late int _selectedMinute;
@@ -82,12 +71,9 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
   String _iconSearchQuery = '';
   late ActivityLocation _activityLocation;
 
-  // Alarms (multi)
-  final List<_AlarmEntry> _alarms = [];
-
+  final List<_AlarmEntry> _alarms = <_AlarmEntry>[];
   bool _isSaving = false;
 
-  // Time carousel: slots every 30 min
   static const _slotWidth = 84.0;
   late final List<DateTime> _timeSlots;
 
@@ -116,15 +102,16 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     _selectedDate = act?.activityTime ?? now;
     _selectedHour = act?.activityTime.hour ?? now.hour;
     _selectedMinute = (act?.activityTime.minute ?? now.minute) ~/ 30 * 30;
-    _selectedColor = Color(act?.color ?? _kTeal.toARGB32());
+    _selectedColor = Color(act?.color ?? AppColors.tertiary.toARGB32());
     _selectedIconKey = act?.icon ?? 'mgc_sailboat_fill';
 
     if (act?.alarmsJson != null && act!.alarmsJson!.isNotEmpty) {
       try {
         final List<dynamic> decoded = jsonDecode(act.alarmsJson!);
         for (final item in decoded) {
-          final val = item['value'] as int;
-          final unitStr = item['unit'] as String;
+          final map = item as Map<String, dynamic>;
+          final val = map['value'] as int;
+          final unitStr = map['unit'] as String;
           final unit = _AlarmUnit.values.firstWhere(
             (u) => u.name == unitStr,
             orElse: () => _AlarmUnit.minutes,
@@ -138,7 +125,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
       setState(() => _iconSearchQuery = _iconSearchCtrl.text.toLowerCase());
     });
 
-    _timeSlots = List.generate(48, (i) {
+    _timeSlots = List<DateTime>.generate(48, (i) {
       final base = DateTime(2000, 1, 1);
       return base.add(Duration(minutes: i * 30));
     });
@@ -156,7 +143,6 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     super.dispose();
   }
 
-  // ── Time helpers ─────────────────────────────
   int get _selectedSlotIndex {
     final totalMin = _selectedHour * 60 + _selectedMinute;
     return (totalMin ~/ 30).clamp(0, _timeSlots.length - 1);
@@ -166,9 +152,13 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     if (!_timeScrollCtrl.hasClients) return;
     final vw = _timeScrollCtrl.position.viewportDimension;
     final offset = _selectedSlotIndex * _slotWidth - vw / 2 + _slotWidth / 2;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     _timeScrollCtrl.animateTo(
       offset.clamp(0.0, _timeScrollCtrl.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 400),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 400),
       curve: Curves.easeOut,
     );
   }
@@ -180,10 +170,10 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
         ? dt.hour - 12
         : dt.hour;
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-    return '${h.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')} $ampm';
+    return '${h.toString().padLeft(2, '0')}:'
+        '${dt.minute.toString().padLeft(2, '0')} $ampm';
   }
 
-  // ── Date / time pickers ──────────────────────
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -192,11 +182,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
       lastDate: DateTime(2100),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: ColorScheme.light(
-            primary: _selectedColor,
-            onPrimary: Colors.white,
-            surface: _kParchmentCard,
-            onSurface: _kTextPrimary,
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+            primary: AppColors.primary,
+            onPrimary: AppColors.onPrimary,
+            surface: AppColors.surfaceContainerLowest,
+            onSurface: AppColors.onSurface,
           ),
         ),
         child: child!,
@@ -211,11 +201,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
       initialTime: TimeOfDay(hour: _selectedHour, minute: _selectedMinute),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: ColorScheme.light(
-            primary: _selectedColor,
-            onPrimary: Colors.white,
-            surface: _kParchmentCard,
-            onSurface: _kTextPrimary,
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+            primary: AppColors.primary,
+            onPrimary: AppColors.onPrimary,
+            surface: AppColors.surfaceContainerLowest,
+            onSurface: AppColors.onSurface,
           ),
         ),
         child: child!,
@@ -230,7 +220,6 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     }
   }
 
-  // ── Alarm management ─────────────────────────
   void _addAlarm() {
     setState(
       () => _alarms.add(_AlarmEntry(value: 10, unit: _AlarmUnit.minutes)),
@@ -241,7 +230,6 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     setState(() => _alarms.removeAt(i));
   }
 
-  // ── Location management ──────────────────────
   Future<void> _openLocationPicker() async {
     final picked = await LocationPickerDialog.show(
       context,
@@ -257,17 +245,13 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     }
   }
 
-  // ── Save ─────────────────────────────────────
   Future<void> _save() async {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      showToast(
-        context: context,
-        location: ToastLocation.topCenter,
-        showDuration: const Duration(milliseconds: 3000),
-        builder: (context, overlay) => const Alert.destructive(
-          title: Text('El nombre de la actividad es obligatorio.'),
-        ),
+      AppSnackBar.show(
+        context,
+        message: 'El nombre de la actividad es obligatorio.',
+        tone: AppAlertTone.error,
       );
       return;
     }
@@ -285,14 +269,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     final vm = ref.read(calendarVmProvider.notifier);
     bool success;
 
-    // Serialize alarms
     final serializedAlarms = _alarms
-        .map((e) => {'value': e.value, 'unit': e.unit.name})
+        .map((e) => <String, dynamic>{'value': e.value, 'unit': e.unit.name})
         .toList();
     final alarmsJson = jsonEncode(serializedAlarms);
 
-    // Runtime permissions (notifications / exact alarms). The activity is
-    // always saved; a denial only changes the feedback we show.
     var permissionOutcome = AlarmPermissionOutcome.granted;
     if (_alarms.isNotEmpty) {
       permissionOutcome = await ensureCalendarAlarmPermissions();
@@ -303,8 +284,8 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
         currentLoc.isEmpty ? null : currentLoc.serialize();
     final locationToSave =
         (locationSerialized != null && locationSerialized.isNotEmpty)
-            ? locationSerialized
-            : null;
+        ? locationSerialized
+        : null;
 
     if (widget.activity == null) {
       success = await vm.addActivity(
@@ -334,8 +315,8 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
       );
     }
 
-    setState(() => _isSaving = false);
     if (!mounted) return;
+    setState(() => _isSaving = false);
 
     if (success) {
       final planned = _alarms.isEmpty
@@ -348,147 +329,163 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
               now: DateTime.now(),
             );
       if (permissionOutcome == AlarmPermissionOutcome.deniedButSaved) {
-        showToast(
-          context: context,
-          location: ToastLocation.topCenter,
-          showDuration: const Duration(milliseconds: 3000),
-          builder: (context, overlay) => const Alert(
-            title: Text(
+        AppSnackBar.show(
+          context,
+          message:
               'Actividad guardada, pero sin permiso de notificaciones la alarma puede no sonar. Activalo en Ajustes.',
-            ),
-          ),
+          tone: AppAlertTone.warning,
         );
       } else if (_alarms.isNotEmpty && planned.isEmpty) {
-        showToast(
-          context: context,
-          location: ToastLocation.topCenter,
-          showDuration: const Duration(milliseconds: 3000),
-          builder: (context, overlay) => const Alert(
-            title: Text(
+        AppSnackBar.show(
+          context,
+          message:
               'Actividad guardada, pero todas las alarmas ya quedaron en el pasado y no se programó ningún aviso.',
-            ),
-          ),
+          tone: AppAlertTone.warning,
         );
       } else {
-        showToast(
-          context: context,
-          location: ToastLocation.topCenter,
-          showDuration: const Duration(milliseconds: 3000),
-          builder: (context, overlay) => Alert(
-            title: Text(
-              widget.activity == null
-                  ? 'Actividad creada exitosamente.'
-                  : 'Actividad actualizada.',
-            ),
-          ),
+        AppSnackBar.show(
+          context,
+          message: widget.activity == null
+              ? 'Actividad creada exitosamente.'
+              : 'Actividad actualizada.',
+          tone: AppAlertTone.success,
         );
       }
       Navigator.of(context).pop(true);
     } else {
       final vmError = ref.read(calendarVmProvider).value?.errorMessage;
-      showToast(
-        context: context,
-        location: ToastLocation.topCenter,
-        showDuration: const Duration(milliseconds: 3000),
-        builder: (context, overlay) => Alert.destructive(
-          title: Text(vmError ?? 'Ocurrió un error al guardar.'),
-        ),
+      AppSnackBar.show(
+        context,
+        message: vmError ?? 'Ocurrió un error al guardar.',
+        tone: AppAlertTone.error,
       );
     }
   }
 
-  // ─────────────────────────────────────────────
-  //  BUILD
-  // ─────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.activity != null;
+    final padding = MediaQuery.paddingOf(context);
+    final brightness = Theme.of(context).brightness;
 
-    return Scaffold(
-      backgroundColor: _kParchment,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(isEdit),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 120),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 16),
-                      _buildInputsSection(),
-                      const SizedBox(height: 12),
-                      _buildSectionDivider(),
-                      _buildTimeSection(),
-                      _buildSectionDivider(),
-                      const SizedBox(height: 16),
-                      _buildDateSection(),
-                      const SizedBox(height: 20),
-                      _buildSectionDivider(),
-                      _buildAlarmSection(),
-                      _buildSectionDivider(),
-                      const SizedBox(height: 16),
-                      _buildColorSection(),
-                      const SizedBox(height: 20),
-                      _buildSectionDivider(),
-                      const SizedBox(height: 16),
-                      _buildIconSection(),
-                      const SizedBox(height: 24),
-                    ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.of(brightness),
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        extendBody: true,
+        body: Stack(
+          children: <Widget>[
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: <Widget>[
+                  _buildHeader(isEdit),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        16,
+                        16,
+                        padding.bottom + 140,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          _buildInputsSection(),
+                          const SizedBox(height: 12),
+                          _buildSectionDivider(),
+                          _buildTimeSection(),
+                          _buildSectionDivider(),
+                          const SizedBox(height: 16),
+                          _buildDateSection(),
+                          const SizedBox(height: 20),
+                          _buildSectionDivider(),
+                          _buildAlarmSection(),
+                          _buildSectionDivider(),
+                          const SizedBox(height: 16),
+                          _buildColorSection(),
+                          const SizedBox(height: 20),
+                          _buildSectionDivider(),
+                          const SizedBox(height: 16),
+                          _buildIconSection(),
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildSaveBar(isEdit, padding.bottom),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: _buildSaveButton(),
     );
   }
 
   Widget _buildHeader(bool isEdit) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 12, 16, 12),
-      decoration: const BoxDecoration(
-        color: _kParchmentCard,
-        border: Border(
-          bottom: BorderSide(color: _kBorder, width: 1),
-        ),
-      ),
+    return GlassSurface(
+      borderRadius: 0,
+      padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
       child: Row(
-        children: [
-          Button.ghost(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Icon(
-              MingCuteIcons.mgc_close_line,
-              size: 22,
-              color: _kTeal,
+        children: <Widget>[
+          PressScale(
+            semanticLabel: 'Cerrar',
+            onTap: () => Navigator.of(context).pop(),
+            scale: 0.96,
+            child: ExcludeSemantics(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest.withValues(
+                    alpha: 0.72,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+                ),
+                child: const Center(
+                  child: Icon(
+                    MingCuteIcons.mgc_close_line,
+                    size: 22,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+              ),
             ),
           ),
           Expanded(
             child: Text(
               isEdit ? 'Editar Actividad' : 'Nueva Actividad',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'serif',
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: _kBurgundy,
-                letterSpacing: -0.3,
+              style: AppTypography.headlineSm.copyWith(
+                fontSize: 20,
+                color: AppColors.onSurface,
               ),
             ),
           ),
-          Button.ghost(
-            onPressed: _isSaving ? null : _save,
-            child: const Text(
-              'Guardar',
-              style: TextStyle(
-                color: _kBurgundy,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
+          PressScale(
+            semanticLabel: 'Guardar',
+            onTap: _isSaving ? null : _save,
+            scale: 0.96,
+            child: ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
+                ),
+                child: Text(
+                  'Guardar',
+                  style: AppTypography.labelSm.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
               ),
             ),
           ),
@@ -497,94 +494,125 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     );
   }
 
-  // ── Input fields ─────────────────────────────
   Widget _buildInputsSection() {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _kParchmentCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _kBorder),
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadii.standard.tile),
+        border: Border.all(
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+        ),
+        boxShadow: <BoxShadow>[
+          AppShadows.standard.specular,
+          ...AppShadows.standard.card,
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _field(
+        children: <Widget>[
+          AppTextField(
             controller: _titleCtrl,
             label: 'Nombre de la actividad',
             hint: 'ej. Carrera matutina, Reunión...',
-            icon: MingCuteIcons.mgc_edit_line,
           ),
           const SizedBox(height: 14),
-          _field(
-            controller: _locCtrl,
-            label: 'Ubicación',
-            hint: 'Añadir ubicación o fijar en mapa...',
-            icon: _activityLocation.hasCoordinates
-                ? MingCuteIcons.mgc_map_pin_fill
-                : MingCuteIcons.mgc_location_line,
-            trailing: IconButton(
-              icon: Icon(
-                _activityLocation.hasCoordinates
-                    ? MingCuteIcons.mgc_map_pin_fill
-                    : MingCuteIcons.mgc_map_pin_line,
-                size: 20,
-                color: _activityLocation.hasCoordinates
-                    ? _selectedColor
-                    : _kTeal,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: AppTextField(
+                  controller: _locCtrl,
+                  label: 'Ubicación',
+                  hint: 'Añadir ubicación o fijar en mapa...',
+                ),
               ),
-              onPressed: _openLocationPicker,
-              tooltip: 'Fijar en mapa',
-            ),
-          ),
-          if (_activityLocation.hasCoordinates) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _selectedColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _selectedColor.withValues(alpha: 0.25),
+              const SizedBox(width: 8),
+              PressScale(
+                semanticLabel: 'Fijar en mapa',
+                onTap: _openLocationPicker,
+                scale: 0.96,
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+                      border: Border.all(
+                        color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                      ),
                     ),
+                    child: Center(
+                      child: Icon(
+                        _activityLocation.hasCoordinates
+                            ? MingCuteIcons.mgc_map_pin_fill
+                            : MingCuteIcons.mgc_map_pin_line,
+                        size: 20,
+                        color: _activityLocation.hasCoordinates
+                            ? AppColors.primary
+                            : AppColors.tertiary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_activityLocation.hasCoordinates) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryFixed,
+                    borderRadius: BorderRadius.circular(AppRadii.standard.sm),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
+                    children: <Widget>[
+                      const Icon(
                         MingCuteIcons.mgc_map_pin_fill,
                         size: 13,
-                        color: _selectedColor,
+                        color: AppColors.onPrimaryContainer,
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Lat: ${_activityLocation.latitude!.toStringAsFixed(4)}, Lng: ${_activityLocation.longitude!.toStringAsFixed(4)}',
-                        style: TextStyle(
+                        'Lat: ${_activityLocation.latitude!.toStringAsFixed(4)}, '
+                        'Lng: ${_activityLocation.longitude!.toStringAsFixed(4)}',
+                        style: AppTypography.labelSm.copyWith(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedColor,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onPrimaryContainer,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Spacer(),
-                GestureDetector(
+                PressScale(
+                  semanticLabel: 'Quitar coordenadas',
                   onTap: () {
                     setState(() {
-                      _activityLocation =
-                          _activityLocation.copyWith(clearCoordinates: true);
+                      _activityLocation = _activityLocation.copyWith(
+                        clearCoordinates: true,
+                      );
                     });
                   },
-                  child: const Text(
-                    'Quitar coordenadas',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _kTextMuted,
-                      decoration: TextDecoration.underline,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      'Quitar coordenadas',
+                      style: AppTypography.bodyMd.copyWith(
+                        fontSize: 11,
+                        color: AppColors.onSurfaceVariant,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
                 ),
@@ -592,11 +620,10 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
             ),
           ],
           const SizedBox(height: 14),
-          _field(
+          AppTextField(
             controller: _descCtrl,
             label: 'Notas',
             hint: 'Añadir notas o detalles...',
-            icon: MingCuteIcons.mgc_align_left_line,
             maxLines: 2,
           ),
         ],
@@ -604,91 +631,64 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     );
   }
 
-  Widget _field({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    Widget? trailing,
-    int maxLines = 1,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: _kTextSecondary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          maxLines: maxLines,
-          style: const TextStyle(fontSize: 14, color: _kTextPrimary),
-          placeholder: Text(hint, style: const TextStyle(color: _kTextMuted)),
-          features: [
-            InputFeature.leading(
-              Icon(
-                icon,
-                size: 18,
-                color: _selectedColor.withValues(alpha: 0.75),
-              ),
-            ),
-            if (trailing != null) InputFeature.trailing(trailing),
-          ],
-        ),
-      ],
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: AppTypography.headlineSm.copyWith(
+        fontSize: 16,
+        color: AppColors.onSurface,
+      ),
     );
   }
 
-  // ── Time carousel ────────────────────────────
   Widget _buildTimeSection() {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Seleccionar Hora',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: _kTeal,
-                ),
-              ),
-              GestureDetector(
+            children: <Widget>[
+              _sectionTitle('Seleccionar Hora'),
+              PressScale(
+                semanticLabel: 'Otro horario',
                 onTap: _pickTimeNative,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: _selectedColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: _selectedColor.withValues(alpha: 0.2)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        MingCuteIcons.mgc_alarm_2_line,
-                        size: 14,
-                        color: _selectedColor,
+                child: ExcludeSemantics(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(
+                        AppRadii.standard.full,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Otro horario',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedColor,
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          MingCuteIcons.mgc_alarm_2_line,
+                          size: 14,
+                          color: AppColors.primary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          'Otro horario',
+                          style: AppTypography.labelSm.copyWith(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -697,13 +697,17 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
-              final sidePadding = ((constraints.maxWidth - _slotWidth) / 2).clamp(0.0, 500.0);
+              final sidePadding =
+                  ((constraints.maxWidth - _slotWidth) / 2).clamp(0.0, 500.0);
               return Container(
                 height: 76,
                 decoration: BoxDecoration(
-                  color: _kParchmentCard,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _kBorder),
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppRadii.standard.xl),
+                  border: Border.all(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                  boxShadow: AppShadows.standard.card,
                 ),
                 child: ListView.builder(
                   controller: _timeScrollCtrl,
@@ -723,7 +727,9 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                         _scrollToSelected();
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : AppMotion.standard.state,
                         margin: const EdgeInsets.symmetric(
                           horizontal: 4,
                           vertical: 8,
@@ -734,27 +740,31 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? _selectedColor.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          border: isSelected
-                              ? Border.all(
-                                  color: _selectedColor,
-                                  width: 1.5,
-                                )
-                              : Border.all(color: Colors.transparent),
+                              ? AppColors.primaryFixed
+                              : AppColors.surfaceContainerLowest.withValues(
+                                  alpha: 0,
+                                ),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.surfaceContainerLowest.withValues(
+                                    alpha: 0,
+                                  ),
+                            width: 1.5,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Center(
                           child: Text(
                             _fmtSlot(slot),
-                            style: TextStyle(
+                            style: AppTypography.labelSm.copyWith(
                               fontSize: isSelected ? 15 : 13,
                               fontWeight: isSelected
-                                  ? FontWeight.w700
+                                  ? FontWeight.w800
                                   : FontWeight.w500,
                               color: isSelected
-                                  ? _selectedColor
-                                  : _kTextMuted,
+                                  ? AppColors.onPrimaryContainer
+                                  : AppColors.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -770,67 +780,87 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     );
   }
 
-  // ── Date section ─────────────────────────────
   Widget _buildDateSection() {
-    final months = [
-      'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-      'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
+    final months = <String>[
+      'Ene',
+      'Feb',
+      'Mar',
+      'Abr',
+      'May',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dic',
     ];
-    final weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    final weekdays = <String>[
+      'Lun',
+      'Mar',
+      'Mié',
+      'Jue',
+      'Vie',
+      'Sáb',
+      'Dom',
+    ];
     final dayName = weekdays[(_selectedDate.weekday - 1) % 7];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Fecha',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: _kTeal,
-          ),
-        ),
+      children: <Widget>[
+        _sectionTitle('Fecha'),
         const SizedBox(height: 10),
-        GestureDetector(
+        PressScale(
+          semanticLabel: 'Elegir fecha',
           onTap: _pickDate,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: _kParchmentCard,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _kBorder),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: _selectedColor.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    MingCuteIcons.mgc_calendar_line,
-                    size: 18,
-                    color: _selectedColor,
-                  ),
+          child: ExcludeSemantics(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+                border: Border.all(
+                  color: AppColors.outlineVariant.withValues(alpha: 0.5),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '$dayName, ${_selectedDate.day} de ${months[_selectedDate.month - 1]} ${_selectedDate.year}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: _kTextPrimary,
+                boxShadow: AppShadows.standard.card,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryFixed,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      MingCuteIcons.mgc_calendar_line,
+                      size: 18,
+                      color: AppColors.onPrimaryContainer,
                     ),
                   ),
-                ),
-                const Icon(
-                  MingCuteIcons.mgc_right_line,
-                  size: 16,
-                  color: _kTextMuted,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '$dayName, ${_selectedDate.day} de '
+                      '${months[_selectedDate.month - 1]} '
+                      '${_selectedDate.year}',
+                      style: AppTypography.bodyLg.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    MingCuteIcons.mgc_right_line,
+                    size: 16,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -838,54 +868,52 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     );
   }
 
-  // ── Alarm section (multi-alarm) ───────────────
   Widget _buildAlarmSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: <Widget>[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Alarmas y Recordatorios',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: _kTeal,
-                ),
-              ),
-              GestureDetector(
+            children: <Widget>[
+              _sectionTitle('Alarmas y Recordatorios'),
+              PressScale(
+                semanticLabel: 'Agregar alarma',
                 onTap: _addAlarm,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _selectedColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(100),
-                    border: Border.all(color: _selectedColor.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        MingCuteIcons.mgc_add_line,
-                        size: 14,
-                        color: _selectedColor,
+                child: ExcludeSemantics(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(
+                        AppRadii.standard.full,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Agregar',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: _selectedColor,
-                          fontWeight: FontWeight.bold,
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          MingCuteIcons.mgc_add_line,
+                          size: 14,
+                          color: AppColors.primary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          'Agregar',
+                          style: AppTypography.labelSm.copyWith(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -896,11 +924,16 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
               padding: const EdgeInsets.only(top: 10),
               child: Text(
                 'Sin alarmas programadas. Tocá "Agregar" para recibir notificaciones.',
-                style: const TextStyle(fontSize: 13, color: _kTextMuted),
+                style: AppTypography.bodyMd.copyWith(
+                  fontSize: 13,
+                  color: AppColors.onSurfaceVariant,
+                ),
               ),
             ),
           const SizedBox(height: 6),
-          ..._alarms.asMap().entries.map((e) => _buildAlarmRow(e.key, e.value)),
+          ..._alarms.asMap().entries.map(
+            (e) => _buildAlarmRow(e.key, e.value),
+          ),
         ],
       ),
     );
@@ -911,25 +944,29 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: _kParchmentCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kBorder),
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+        border: Border.all(
+          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+        ),
+        boxShadow: AppShadows.standard.card,
       ),
       child: Row(
-        children: [
-          Icon(
+        children: <Widget>[
+          const Icon(
             MingCuteIcons.mgc_alarm_2_line,
             size: 18,
-            color: _selectedColor,
+            color: AppColors.primary,
           ),
           const SizedBox(width: 10),
-          // Value picker
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: _kBorder),
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppRadii.standard.sm),
+              border: Border.all(
+                color: AppColors.outlineVariant.withValues(alpha: 0.5),
+              ),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<int>(
@@ -941,18 +978,23 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                     setState(() => entry.value = v);
                   }
                 },
-                style: const TextStyle(fontSize: 13, color: _kTextPrimary, fontWeight: FontWeight.w600),
+                style: AppTypography.labelSm.copyWith(
+                  fontSize: 13,
+                  color: AppColors.onSurface,
+                ),
+                dropdownColor: AppColors.surfaceContainerLowest,
               ),
             ),
           ),
           const SizedBox(width: 8),
-          // Unit picker
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: _kBorder),
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppRadii.standard.sm),
+              border: Border.all(
+                color: AppColors.outlineVariant.withValues(alpha: 0.5),
+              ),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<_AlarmUnit>(
@@ -960,11 +1002,14 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                 isDense: true,
                 items: _AlarmUnit.values
                     .map(
-                      (u) => DropdownMenuItem(
+                      (u) => DropdownMenuItem<_AlarmUnit>(
                         value: u,
                         child: Text(
                           u.label,
-                          style: const TextStyle(fontSize: 13),
+                          style: AppTypography.labelSm.copyWith(
+                            fontSize: 13,
+                            color: AppColors.onSurface,
+                          ),
                         ),
                       ),
                     )
@@ -977,23 +1022,33 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                     });
                   }
                 },
-                style: const TextStyle(fontSize: 13, color: _kTextPrimary, fontWeight: FontWeight.w600),
+                style: AppTypography.labelSm.copyWith(
+                  fontSize: 13,
+                  color: AppColors.onSurface,
+                ),
+                dropdownColor: AppColors.surfaceContainerLowest,
               ),
             ),
           ),
           const SizedBox(width: 6),
-          const Text(
+          Text(
             'antes',
-            style: TextStyle(fontSize: 12, color: _kTextSecondary),
+            style: AppTypography.bodyMd.copyWith(
+              fontSize: 12,
+              color: AppColors.onSurfaceVariant,
+            ),
           ),
           const Spacer(),
-          // Remove button
-          Button.ghost(
-            onPressed: () => _removeAlarm(index),
-            child: const Icon(
-              MingCuteIcons.mgc_close_circle_line,
-              size: 18,
-              color: _kBurgundy,
+          PressScale(
+            semanticLabel: 'Quitar alarma',
+            onTap: () => _removeAlarm(index),
+            scale: 0.96,
+            child: const ExcludeSemantics(
+              child: Icon(
+                MingCuteIcons.mgc_close_circle_line,
+                size: 18,
+                color: AppColors.error,
+              ),
             ),
           ),
         ],
@@ -1003,14 +1058,25 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
 
   List<DropdownMenuItem<int>> _buildValueItems(_AlarmUnit unit) {
     final values = switch (unit) {
-      _AlarmUnit.minutes => [5, 10, 15, 20, 30, 45],
-      _AlarmUnit.hours => [1, 2, 3, 4, 5, 6, 12, 24],
-      _AlarmUnit.days => [1, 2, 3, 5, 7],
-      _AlarmUnit.weeks => [1, 2, 3, 4],
-      _AlarmUnit.months => [1, 2, 3, 6, 12],
+      _AlarmUnit.minutes => <int>[5, 10, 15, 20, 30, 45],
+      _AlarmUnit.hours => <int>[1, 2, 3, 4, 5, 6, 12, 24],
+      _AlarmUnit.days => <int>[1, 2, 3, 5, 7],
+      _AlarmUnit.weeks => <int>[1, 2, 3, 4],
+      _AlarmUnit.months => <int>[1, 2, 3, 6, 12],
     };
     return values
-        .map((v) => DropdownMenuItem(value: v, child: Text('$v')))
+        .map(
+          (v) => DropdownMenuItem<int>(
+            value: v,
+            child: Text(
+              '$v',
+              style: AppTypography.labelSm.copyWith(
+                fontSize: 13,
+                color: AppColors.onSurface,
+              ),
+            ),
+          ),
+        )
         .toList();
   }
 
@@ -1024,26 +1090,21 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     };
   }
 
-  // ── Color section (flex_color_picker) ─────────
   Widget _buildColorSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Color de etiqueta',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: _kTeal,
-          ),
-        ),
+      children: <Widget>[
+        _sectionTitle('Color de etiqueta'),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: _kParchmentCard,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _kBorder),
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+            border: Border.all(
+              color: AppColors.outlineVariant.withValues(alpha: 0.5),
+            ),
+            boxShadow: AppShadows.standard.card,
           ),
           child: ColorPicker(
             color: _selectedColor,
@@ -1058,28 +1119,25 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
             enableShadesSelection: true,
             enableTonalPalette: true,
             includeIndex850: true,
-            heading: const Text(
+            heading: Text(
               'Color base',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: _kTextSecondary,
+              style: AppTypography.labelSm.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.onSurfaceVariant,
               ),
             ),
-            subheading: const Text(
+            subheading: Text(
               'Tonos',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: _kTextSecondary,
+              style: AppTypography.labelSm.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.onSurfaceVariant,
               ),
             ),
-            tonalSubheading: const Text(
+            tonalSubheading: Text(
               'Tonalidades',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: _kTextSecondary,
+              style: AppTypography.labelSm.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.onSurfaceVariant,
               ),
             ),
             pickersEnabled: const <ColorPickerType, bool>{
@@ -1096,45 +1154,37 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     );
   }
 
-  // ── Icon section ─────────────────────────────
   Widget _buildIconSection() {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final filtered = mingCuteIconsMap.keys
-        .where((k) => _iconSearchQuery.isEmpty || k.contains(_iconSearchQuery))
+        .where(
+          (k) =>
+              _iconSearchQuery.isEmpty || k.contains(_iconSearchQuery),
+        )
         .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Ícono de la actividad',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: _kTeal,
-          ),
-        ),
+      children: <Widget>[
+        _sectionTitle('Ícono de la actividad'),
         const SizedBox(height: 12),
-        TextField(
+        AppTextField(
           controller: _iconSearchCtrl,
-          placeholder: const Text('Buscar ícono...', style: TextStyle(color: _kTextMuted)),
-          features: const [
-            InputFeature.leading(
-              Icon(
-                MingCuteIcons.mgc_search_line,
-                size: 18,
-                color: _kTextMuted,
-              ),
-            ),
-          ],
+          hint: 'Buscar ícono...',
+          semanticLabel: 'Buscar ícono',
         ),
         const SizedBox(height: 12),
         Container(
           height: 180,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: _kParchmentCard,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _kBorder),
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+            border: Border.all(
+              color: AppColors.outlineVariant.withValues(alpha: 0.5),
+            ),
+            boxShadow: AppShadows.standard.card,
           ),
           child: GridView.builder(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1146,25 +1196,30 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
             itemBuilder: (_, i) {
               final key = filtered[i];
               final isSelected = _selectedIconKey == key;
-              return InkWell(
+              return GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
                   setState(() => _selectedIconKey = key);
                 },
-                borderRadius: BorderRadius.circular(12),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : AppMotion.standard.state,
+                  curve: AppMotion.standard.stateCurve,
                   decoration: BoxDecoration(
-                    color: isSelected ? _selectedColor : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AppRadii.standard.md),
                     border: Border.all(
-                      color: isSelected ? _selectedColor : _kBorder,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.outlineVariant.withValues(alpha: 0.5),
                     ),
                     boxShadow: isSelected
-                        ? [
+                        ? <BoxShadow>[
                             BoxShadow(
-                              color: _selectedColor.withValues(alpha: 0.35),
+                              color: AppColors.primary.withValues(alpha: 0.35),
                               blurRadius: 6,
                               offset: const Offset(0, 3),
                             ),
@@ -1172,11 +1227,15 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                         : null,
                   ),
                   child: AnimatedScale(
-                    duration: const Duration(milliseconds: 200),
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : AppMotion.standard.state,
                     scale: isSelected ? 1.15 : 1.0,
                     child: Icon(
                       mingCuteIconsMap[key],
-                      color: isSelected ? Colors.white : _kTextSecondary,
+                      color: isSelected
+                          ? AppColors.onPrimary
+                          : AppColors.onSurfaceVariant,
                       size: 20,
                     ),
                   ),
@@ -1189,14 +1248,14 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Row(
-              children: [
+              children: <Widget>[
                 Container(
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
                     color: _selectedColor,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
+                    borderRadius: BorderRadius.circular(AppRadii.standard.md),
+                    boxShadow: <BoxShadow>[
                       BoxShadow(
                         color: _selectedColor.withValues(alpha: 0.3),
                         blurRadius: 6,
@@ -1206,17 +1265,16 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
                   ),
                   child: Icon(
                     mingCuteIconsMap[_selectedIconKey],
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Text(
                   _selectedIconKey.replaceAll('mgc_', '').replaceAll('_', ' '),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _kTextSecondary,
+                  style: AppTypography.bodyMd.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -1226,54 +1284,33 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen>
     );
   }
 
-  // ── Divider ──────────────────────────────────
   Widget _buildSectionDivider() {
     return Container(
       height: 1,
-      color: _kBorder.withValues(alpha: 0.6),
+      color: AppColors.outlineVariant.withValues(alpha: 0.4),
       margin: const EdgeInsets.symmetric(vertical: 4),
     );
   }
 
-  // ── Bottom save button ────────────────────────
-  Widget _buildSaveButton() {
+  Widget _buildSaveBar(bool isEdit, double bottomPadding) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x00FAF6F2), Color(0xFFFAF6F2)],
+          colors: <Color>[
+            AppColors.surface.withValues(alpha: 0),
+            AppColors.surface,
+          ],
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      child: Button.primary(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPadding + 16),
+      child: AppButton(
+        label: _isSaving
+            ? 'Guardando…'
+            : (isEdit ? 'Actualizar Actividad' : 'Guardar Actividad'),
+        icon: MingCuteIcons.mgc_check_circle_line,
         onPressed: _isSaving ? null : _save,
-        child: _isSaving
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(MingCuteIcons.mgc_check_circle_line, size: 20),
-                  const SizedBox(width: 10),
-                  Text(
-                    widget.activity == null
-                        ? 'Guardar Actividad'
-                        : 'Actualizar Actividad',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ],
-              ),
       ),
     );
   }

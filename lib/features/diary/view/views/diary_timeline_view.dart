@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart' hide TextField;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show Alert, Button, InputFeature, TextField, ToastLocation, showToast;
 import 'package:vessel_app/database/database.dart';
+import 'package:vessel_app/shared/ui/app_alert.dart';
+import 'package:vessel_app/shared/ui/app_snack_bar.dart';
+import 'package:vessel_app/shared/ui/app_text_field.dart';
+import 'package:vessel_app/shared/ui/press_scale.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
 import '../../viewmodel/diary_vm.dart';
 import 'diary_shared.dart';
 
@@ -36,155 +38,27 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Column(
-      children: [
-        // 1. Top Horizontal Scrollable Filter Bar
+      children: <Widget>[
         _buildFilterBar(),
-
-        // 2 & 3. Timeline List and Floating Quick Post Bar
         Expanded(
           child: Stack(
-            children: [
-              // Timeline List in background
+            children: <Widget>[
               Positioned.fill(
                 child: stateAsync.when(
-                  data: (state) {
-                    // Filter entries by selected mood
-                    var filteredEntries = state.entries;
-                    if (_selectedFilterMood != null) {
-                      filteredEntries = filteredEntries
-                          .where((e) => e.mood == _selectedFilterMood)
-                          .toList();
-                    }
-
-                    // Sort chronologically (newest first for timeline)
-                    final timelineEntries = List<DiaryEntry>.from(
-                      filteredEntries,
-                    );
-                    timelineEntries.sort((a, b) => b.date.compareTo(a.date));
-
-                    if (timelineEntries.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                MingCuteIcons.mgc_compass_line,
-                                color: NauticalColors.tealLight.withValues(
-                                  alpha: 0.35,
-                                ),
-                                size: 56,
-                              )
-                                  .animate(
-                                    onPlay: (c) => c.repeat(reverse: true),
-                                  )
-                                  .moveY(
-                                    begin: -4,
-                                    end: 4,
-                                    duration: 1.5.seconds,
-                                  ),
-                              const SizedBox(height: 16),
-                              const Text(
-                                "No hay bitácoras registradas para este clima.",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: NauticalColors.textMuted,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'Plus Jakarta Sans',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-
-                    // Group entries by date header
-                    final List<TimelineItem> flatItems = [];
-                    String? currentHeader;
-                    for (final entry in timelineEntries) {
-                      final header = _getDateHeader(entry.date);
-                      if (header != currentHeader) {
-                        currentHeader = header;
-                        flatItems.add(HeaderItem(header));
-                      }
-                      flatItems.add(EntryItem(entry));
-                    }
-
-                    return ListView.builder(
-                      padding: const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        top: 12,
-                        bottom: 220.0,
-                      ),
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: flatItems.length,
-                      itemBuilder: (context, index) {
-                        final item = flatItems[index];
-                        if (item is HeaderItem) {
-                          return Padding(
-                            padding: const EdgeInsets.only(
-                              left: 8.0,
-                              right: 8.0,
-                              top: 16.0,
-                              bottom: 8.0,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: NauticalColors.tealMedium,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  item.title,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: NauticalColors.textDark,
-                                    fontFamily: 'Plus Jakarta Sans',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                        final entry = (item as EntryItem).entry;
-                        return _buildTimelineRow(
-                          context: context,
-                          entry: entry,
-                          index: index,
-                          total: flatItems.length,
-                        );
-                      },
-                    );
-                  },
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        NauticalColors.burgundy,
-                      ),
-                    ),
+                  data: _buildTimelineData,
+                  loading: () => const DiaryShimmerList(
+                    includeHero: false,
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 230),
                   ),
-                  error: (err, stack) => Center(
-                    child: Text(
-                      'Error: $err',
-                      style: const TextStyle(color: NauticalColors.burgundy),
-                    ),
+                  error: (error, stackTrace) => DiaryErrorPanel(
+                    error: error,
+                    onRetry: () => ref.read(diaryVmProvider.notifier).refresh(),
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 230),
                   ),
                 ),
               ),
-
-              // Floating Quick Post Bar with keyboard and safe-area adaptation
               Positioned(
-                bottom: bottomInset > 0 ? bottomInset + 8 : 80,
+                bottom: bottomInset > 0 ? bottomInset + 8 : 84,
                 left: 0,
                 right: 0,
                 child: _buildQuickPostBar(),
@@ -196,97 +70,191 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
     );
   }
 
-  Widget _buildFilterBar() {
-    final moods = ['happy', 'calm', 'neutral', 'anxious', 'stressed', 'sad'];
-    return Container(
-      height: 58,
-      decoration: BoxDecoration(
-        color: NauticalColors.parchment,
-        border: const Border(
-          bottom: BorderSide(
-            color: NauticalColors.borderGold,
-            width: 1,
+  Widget _buildTimelineData(DiaryState state) {
+    var filteredEntries = state.entries;
+    if (_selectedFilterMood != null) {
+      filteredEntries = filteredEntries
+          .where((entry) => entry.mood == _selectedFilterMood)
+          .toList();
+    }
+
+    final timelineEntries = List<DiaryEntry>.from(filteredEntries);
+    timelineEntries.sort((a, b) => b.date.compareTo(a.date));
+
+    if (timelineEntries.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppRadii.standard.xl),
+                  boxShadow: AppShadows.standard.card,
+                ),
+                child: const Icon(
+                  MingCuteIcons.mgc_compass_line,
+                  color: AppColors.tertiary,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'No hay bitácoras registradas para este clima.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMd.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
+      );
+    }
+
+    final flatItems = <TimelineItem>[];
+    String? currentHeader;
+    for (final entry in timelineEntries) {
+      final header = getDiaryDateHeader(entry.date);
+      if (header != currentHeader) {
+        currentHeader = header;
+        flatItems.add(HeaderItem(header));
+      }
+      flatItems.add(EntryItem(entry));
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 12,
+        bottom: 230,
       ),
+      physics: const BouncingScrollPhysics(),
+      itemCount: flatItems.length,
+      itemBuilder: (context, index) {
+        final item = flatItems[index];
+        if (item is HeaderItem) {
+          return Padding(
+            padding: const EdgeInsets.only(
+              left: 8,
+              right: 8,
+              top: 14,
+              bottom: 8,
+            ),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: AppColors.tertiary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  item.title,
+                  style: AppTypography.headlineSm.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        final entry = (item as EntryItem).entry;
+        return DiaryFadeInUp(
+          index: index,
+          child: _buildTimelineRow(entry),
+        );
+      },
+    );
+  }
+
+  Widget _buildFilterBar() {
+    final moods = <String?>[null, ...kDiaryMoodKeys];
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+    return SizedBox(
+      height: 52,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        itemCount: moods.length + 1,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        itemCount: moods.length,
         itemBuilder: (context, index) {
-          final isAll = index == 0;
-          final mood = isAll ? null : moods[index - 1];
+          final mood = moods[index];
+          final isAll = mood == null;
           final isSelected = _selectedFilterMood == mood;
+          final details = isAll ? null : getMoodDetails(mood);
+          final label = details?.baseEmotion ?? 'Todos';
+          final icon = details?.icon ?? MingCuteIcons.mgc_list_check_line;
+          final iconColor = isSelected
+              ? AppColors.onPrimary
+              : (details?.color ?? AppColors.onSurfaceVariant);
 
-          final label = isAll ? 'Todos' : getMoodDetails(mood!).label;
-          final icon = isAll
-              ? MingCuteIcons.mgc_list_check_line
-              : getMoodDetails(mood!).icon;
+          void onTap() {
+            setState(() {
+              _selectedFilterMood = mood;
+              if (mood != null) {
+                _quickPostMood = mood;
+              }
+            });
+          }
 
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0),
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedFilterMood = mood;
-                  if (mood != null) {
-                    _quickPostMood = mood;
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? NauticalColors.tealDark
-                      : NauticalColors.parchmentCard,
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Semantics(
+              button: true,
+              selected: isSelected,
+              label: label,
+              onTap: onTap,
+              excludeSemantics: true,
+              child: PressScale(
+                onTap: onTap,
+                scale: 0.96,
+                child: AnimatedContainer(
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : AppMotion.standard.state,
+                  curve: AppMotion.standard.stateCurve,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
                     color: isSelected
-                        ? NauticalColors.tealDark
-                        : NauticalColors.borderLight,
-                    width: 1,
-                  ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: NauticalColors.tealDark.withValues(
-                              alpha: 0.25,
-                            ),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      icon,
+                        ? AppColors.primary
+                        : AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(AppRadii.standard.full),
+                    border: Border.all(
                       color: isSelected
-                          ? Colors.white
-                          : NauticalColors.textMedium,
-                      size: 14,
+                          ? AppColors.primary
+                          : AppColors.outlineVariant.withValues(alpha: 0.75),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: isSelected
-                            ? Colors.white
-                            : NauticalColors.textMedium,
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
-                        fontFamily: 'Plus Jakarta Sans',
-                        fontSize: 12,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(icon, color: iconColor, size: 14),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        style: AppTypography.bodyMd.copyWith(
+                          fontSize: 12,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: isSelected
+                              ? AppColors.onPrimary
+                              : AppColors.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -296,100 +264,75 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
     );
   }
 
-  Widget _buildTimelineRow({
-    required BuildContext context,
-    required DiaryEntry entry,
-    required int index,
-    required int total,
-  }) {
+  Widget _buildTimelineRow(DiaryEntry entry) {
     final details = getMoodDetails(entry.mood);
-    final moodColor = details.color;
-
-    // Time formatting
-    final hour = entry.date.hour;
-    final minute = entry.date.minute.toString().padLeft(2, '0');
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
-    final formattedTime =
-        '${displayHour.toString().padLeft(2, '0')}:$minute $period';
-
-    // Date formatting
-    final formattedDate =
-        '${entry.date.day} de ${getMonthName(entry.date.month)}, ${entry.date.year}';
+    final formattedTime = formatDiaryTime(entry.date);
+    final formattedDate = formatDiaryDate(entry.date);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: NauticalColors.borderLight,
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: NauticalColors.roseAccent.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        button: true,
+        label: 'Abrir entrada: ${entry.title}',
+        child: PressScale(
+          onTap: () => widget.onOpenDetail(entry),
+          scale: 0.985,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(AppRadii.standard.tile),
+              border: Border.all(
+                color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+              ),
+              boxShadow: <BoxShadow>[
+                AppShadows.standard.specular,
+                ...AppShadows.standard.card,
+              ],
             ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => widget.onOpenDetail(entry),
-            borderRadius: BorderRadius.circular(24),
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Mood icon container
+                children: <Widget>[
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: moodColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: moodColor.withValues(alpha: 0.25),
-                        width: 1,
-                      ),
+                      color: details.background,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Center(
-                      child: Icon(details.icon, color: moodColor, size: 24),
+                    child: Icon(
+                      details.icon,
+                      color: details.color,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  // Text and metadata
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Row with Title and Time
+                      children: <Widget>[
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                          children: <Widget>[
                             Expanded(
                               child: Text(
                                 entry.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                  color: NauticalColors.burgundy,
-                                  fontFamily: 'Plus Jakarta Sans',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.bodyLg.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.onSurface,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Text(
                               formattedTime,
-                              style: const TextStyle(
+                              style: AppTypography.bodyMd.copyWith(
                                 fontSize: 11,
-                                color: NauticalColors.textMuted,
-                                fontFamily: 'Plus Jakarta Sans',
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -397,10 +340,9 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
                         const SizedBox(height: 2),
                         Text(
                           formattedDate,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: NauticalColors.textMuted,
-                            fontFamily: 'Plus Jakarta Sans',
+                          style: AppTypography.bodyMd.copyWith(
+                            fontSize: 11,
+                            color: AppColors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -408,40 +350,32 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
                           entry.content,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
+                          style: AppTypography.bodyMd.copyWith(
+                            fontSize: 12.5,
                             height: 1.4,
-                            color: NauticalColors.textDark,
-                            fontFamily: 'Plus Jakarta Sans',
+                            color: AppColors.onSurface,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        // Capsule chip
+                        const SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
+                            horizontal: 9,
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: moodColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(100),
-                            border: Border.all(
-                              color: moodColor.withValues(alpha: 0.2),
-                              width: 1,
-                            ),
+                            color: details.background,
+                            borderRadius:
+                                BorderRadius.circular(AppRadii.standard.full),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(details.icon, color: moodColor, size: 12),
+                            children: <Widget>[
+                              Icon(details.icon, color: details.color, size: 12),
                               const SizedBox(width: 5),
                               Text(
-                                details.label,
-                                style: TextStyle(
-                                  color: moodColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11,
-                                  fontFamily: 'Plus Jakarta Sans',
+                                details.baseEmotion,
+                                style: AppTypography.labelCard.copyWith(
+                                  color: details.color,
                                 ),
                               ),
                             ],
@@ -455,150 +389,81 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
             ),
           ),
         ),
-      ).animate().fade(duration: 300.ms).slideY(begin: 0.04),
+      ),
     );
   }
 
   Widget _buildQuickPostBar() {
-    final activeMoodColor = getMoodDetails(_quickPostMood).color;
+    final activeMood = getMoodDetails(_quickPostMood);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: NauticalColors.parchment.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadii.standard.card),
         border: Border.all(
-          color: NauticalColors.borderGold,
-          width: 1.5,
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: NauticalColors.burgundy.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
+        boxShadow: <BoxShadow>[
+          AppShadows.standard.specular,
+          ...AppShadows.standard.dock,
         ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Quick Mood Selector Row
+        children: <Widget>[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Row(
-              children:
-                  [
-                    'happy',
-                    'calm',
-                    'neutral',
-                    'anxious',
-                    'stressed',
-                    'sad',
-                  ].map((mood) {
-                    final isSelected = _quickPostMood == mood;
-                    final details = getMoodDetails(mood);
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6.0),
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _quickPostMood = mood;
-                          });
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? details.color.withValues(alpha: 0.15)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isSelected
-                                  ? details.color
-                                  : NauticalColors.borderLight,
-                              width: isSelected ? 1.5 : 1.0,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                details.icon,
-                                color: isSelected
-                                    ? details.color
-                                    : NauticalColors.textMuted,
-                                size: 13,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                details.baseEmotion,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? details.color
-                                      : NauticalColors.textDark,
-                                  fontFamily: 'Plus Jakarta Sans',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+              children: <Widget>[
+                for (final mood in kDiaryMoodKeys)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _QuickMoodChip(
+                      mood: mood,
+                      selected: _quickPostMood == mood,
+                      onTap: () {
+                        setState(() => _quickPostMood = mood);
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
-
-          // Input TextField Row with shadcn Button
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
-                child: TextField(
+                child: AppTextField(
                   controller: _quickPostController,
                   focusNode: _quickPostFocusNode,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: NauticalColors.textDark,
-                    fontFamily: 'Plus Jakarta Sans',
-                  ),
-                  placeholder: const Text('Añadir bitácora rápida...'),
-                  features: [
-                    InputFeature.leading(
-                      Icon(
-                        MingCuteIcons.mgc_quill_pen_line,
-                        color: activeMoodColor,
-                        size: 16,
-                      ),
-                    ),
-                  ],
+                  hint: 'Añadir bitácora rápida...',
+                  semanticLabel: 'Bitácora rápida',
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: NauticalColors.burgundy,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Button.ghost(
-                    onPressed: _submitQuickPost,
+              Semantics(
+                label: 'Enviar bitácora rápida',
+                button: true,
+                excludeSemantics: true,
+                onTap: _submitQuickPost,
+                child: PressScale(
+                  onTap: _submitQuickPost,
+                  scale: 0.94,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: activeMood.color,
+                      borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+                    ),
                     child: const Icon(
                       MingCuteIcons.mgc_send_line,
-                      color: Colors.white,
-                      size: 16,
+                      color: AppColors.onPrimary,
+                      size: 18,
                     ),
                   ),
                 ),
@@ -613,13 +478,10 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
   void _submitQuickPost() async {
     final text = _quickPostController.text.trim();
     if (text.isEmpty) {
-      showToast(
-        context: context,
-        location: ToastLocation.topCenter,
-        showDuration: const Duration(milliseconds: 3000),
-        builder: (context, overlay) => const Alert.destructive(
-          title: Text('Escribe algo para crear tu bitácora rápida'),
-        ),
+      AppSnackBar.show(
+        context,
+        message: 'Escribe algo para crear tu bitácora rápida',
+        tone: AppAlertTone.error,
       );
       return;
     }
@@ -639,39 +501,87 @@ class _DiaryTimelineViewState extends ConsumerState<DiaryTimelineView> {
     if (success) {
       _quickPostController.clear();
       _quickPostFocusNode.unfocus();
-      showToast(
-        context: context,
-        location: ToastLocation.topCenter,
-        showDuration: const Duration(milliseconds: 3000),
-        builder: (context, overlay) =>
-            const Alert(title: Text('¡Bitácora rápida guardada con éxito!')),
+      AppSnackBar.show(
+        context,
+        message: '¡Bitácora rápida guardada con éxito!',
+        tone: AppAlertTone.success,
       );
     } else {
       final vmError = ref.read(diaryVmProvider).value?.errorMessage;
-      showToast(
-        context: context,
-        location: ToastLocation.topCenter,
-        showDuration: const Duration(milliseconds: 3000),
-        builder: (context, overlay) => Alert.destructive(
-          title: Text(vmError ?? 'Error al crear la entrada de bitácora'),
-        ),
+      AppSnackBar.show(
+        context,
+        message: vmError ?? 'Error al crear la entrada de bitácora',
+        tone: AppAlertTone.error,
       );
     }
   }
+}
 
-  String _getDateHeader(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-    final entryDate = DateTime(date.year, date.month, date.day);
+class _QuickMoodChip extends StatelessWidget {
+  const _QuickMoodChip({
+    required this.mood,
+    required this.selected,
+    required this.onTap,
+  });
 
-    if (entryDate == today) {
-      return 'Hoy';
-    } else if (entryDate == yesterday) {
-      return 'Ayer';
-    } else {
-      return '${date.day} de ${getMonthName(date.month)}, ${date.year}';
-    }
+  final String mood;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = getMoodDetails(mood);
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: details.baseEmotion,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.96,
+        child: AnimatedContainer(
+          duration: reduceMotion
+              ? Duration.zero
+              : AppMotion.standard.state,
+          curve: AppMotion.standard.stateCurve,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected
+                ? details.background
+                : AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadii.standard.full),
+            border: Border.all(
+              color: selected
+                  ? details.color
+                  : AppColors.outlineVariant.withValues(alpha: 0.75),
+              width: selected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                details.icon,
+                color: selected ? details.color : AppColors.onSurfaceVariant,
+                size: 13,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                details.baseEmotion,
+                style: AppTypography.bodyMd.copyWith(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  color: selected ? details.color : AppColors.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
