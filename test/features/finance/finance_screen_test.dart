@@ -10,6 +10,8 @@ import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/dashboard/view/widgets/faro_loading.dart';
 import 'package:vessel_app/features/finance/view/finance_screen.dart';
+import 'package:vessel_app/features/finance/view/goals_archipelago_screen.dart';
+import 'package:vessel_app/features/finance/view/transactions_bitacora_screen.dart';
 import 'package:vessel_app/features/finance/viewmodel/finance_vm.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
 
@@ -772,6 +774,30 @@ void main() {
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
 
+      // Back to transactions tab and navigate to Bitácora.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('finance_tab_transactions')),
+      );
+      await tester.tap(find.byKey(const ValueKey('finance_tab_transactions')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await tester.ensureVisible(find.byKey(const Key('ver_bitacora_btn')));
+      await tester.tap(find.byKey(const Key('ver_bitacora_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(TransactionsBitacoraScreen), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(TransactionsBitacoraScreen))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // Navigate to Archipiélago from spotlight.
+      await tester.ensureVisible(find.text('Archipiélago'));
+      await tester.tap(find.text('Archipiélago'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(GoalsArchipelagoScreen), findsOneWidget);
     });
   });
 }

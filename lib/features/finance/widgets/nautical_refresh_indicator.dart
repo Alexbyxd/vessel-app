@@ -1,11 +1,14 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
-import 'package:ming_cute_icons/ming_cute_icons.dart';
 
-/// A nautical-themed pull-to-refresh indicator that shows a rotating compass.
+import 'package:flutter/material.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
+
+/// Faro Pastel pull-to-refresh: al arrastrar con resistencia .5 aparece una
+/// brújula que gira (1.2 s) y, al soltar, el contenido hace snap con
+/// `FaroMotion.sheet`. Respeta `MediaQuery.disableAnimations`.
 ///
-/// The child scrollable MUST use [BouncingScrollPhysics] or equivalent
-/// overscroll-enabled physics so the pull gesture is detected.
+/// El scroll hijo debe usar `BouncingScrollPhysics` (o equivalente) para que
+/// el gesto de overscroll sea detectado.
 class NauticalRefreshIndicator extends StatefulWidget {
   final Widget child;
   final Future<void> Function() onRefresh;
@@ -25,9 +28,11 @@ class _NauticalRefreshIndicatorState extends State<NauticalRefreshIndicator>
     with SingleTickerProviderStateMixin {
   double _pullDistance = 0;
   bool _isRefreshing = false;
-  late AnimationController _spinController;
+  bool _reduceMotion = false;
+  late final AnimationController _spinController;
 
   static const double _threshold = 80.0;
+  static const double _resistance = 0.5;
   static const double _size = 46.0;
 
   @override
@@ -35,8 +40,22 @@ class _NauticalRefreshIndicatorState extends State<NauticalRefreshIndicator>
     super.initState();
     _spinController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1200),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduce == _reduceMotion) return;
+    _reduceMotion = reduce;
+    if (_reduceMotion) {
+      _spinController.stop();
+      _spinController.value = 0;
+    } else if (_isRefreshing) {
+      _spinController.repeat();
+    }
   }
 
   @override
@@ -48,62 +67,68 @@ class _NauticalRefreshIndicatorState extends State<NauticalRefreshIndicator>
   @override
   Widget build(BuildContext context) {
     final showIndicator = _pullDistance > 0 || _isRefreshing;
+    final snapDuration = _reduceMotion ? Duration.zero : FaroMotion.sheet;
+    final progress =
+        (_pullDistance / _threshold).clamp(0.0, 1.0).toDouble();
 
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
-        children: [
-          // Push content down when indicator is visible
+        children: <Widget>[
           AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: snapDuration,
+            curve: FaroMotion.sheetCurve,
             padding: EdgeInsets.only(
               top: showIndicator ? _size + 12 : 0,
             ),
             child: widget.child,
           ),
-          // Compass indicator
           AnimatedPositioned(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
-            top: showIndicator ? 0 : -_size,
-            child: _buildCompass(),
+            duration: snapDuration,
+            curve: FaroMotion.sheetCurve,
+            top: showIndicator ? 4 : -_size,
+            child: Semantics(
+              label: _isRefreshing ? 'Actualizando' : 'Deslizá para actualizar',
+              container: true,
+              child: Opacity(
+                opacity: _isRefreshing ? 1.0 : progress.clamp(0.0, 1.0),
+                child: _buildCompass(progress),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCompass() {
-    final progress = (_pullDistance / _threshold).clamp(0.0, 1.0);
+  Widget _buildCompass(double progress) {
     final rotation = _isRefreshing
-        ? _spinController.value * 2 * math.pi
+        ? (_reduceMotion ? 0.0 : _spinController.value * 2 * math.pi)
         : progress * 2 * math.pi;
 
-    return Opacity(
-      opacity: _isRefreshing ? 1.0 : progress.clamp(0.0, 1.0),
-      child: Container(
-        width: _size,
-        height: _size,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF2A6767).withValues(alpha: 0.2),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Transform.rotate(
-          angle: rotation,
-          child: const Icon(
-            MingCuteIcons.mgc_compass_line,
-            size: 24,
-            color: Color(0xFF2A6767),
+    return Container(
+      width: _size,
+      height: _size,
+      decoration: BoxDecoration(
+        color: FaroColors.paper,
+        shape: BoxShape.circle,
+        border: Border.all(color: FaroColors.hairline),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: FaroColors.lavenderDeep.withValues(alpha: 0.24),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
+        ],
+      ),
+      child: Transform.rotate(
+        angle: rotation,
+        child: const Icon(
+          Icons.explore_rounded,
+          size: 25,
+          color: FaroColors.lavenderDeep,
         ),
       ),
     );
@@ -113,10 +138,13 @@ class _NauticalRefreshIndicatorState extends State<NauticalRefreshIndicator>
     if (_isRefreshing) return false;
 
     if (notification is ScrollUpdateNotification) {
-      final overscroll = notification.metrics.minScrollExtent -
-          notification.metrics.pixels;
-      if (notification.metrics.pixels < notification.metrics.minScrollExtent) {
-        _pullDistance = overscroll.clamp(0, _threshold * 1.5);
+      // Solo el arrastre del usuario mueve la brújula; el rebote mecánico no
+      // debe borrar la distancia acumulada antes del snap.
+      if (notification.dragDetails == null) return false;
+      final metrics = notification.metrics;
+      if (metrics.pixels < metrics.minScrollExtent) {
+        final overscroll = metrics.minScrollExtent - metrics.pixels;
+        _pullDistance = (overscroll * _resistance).clamp(0.0, _threshold * 1.5);
       } else {
         _pullDistance = 0;
       }
@@ -126,9 +154,8 @@ class _NauticalRefreshIndicatorState extends State<NauticalRefreshIndicator>
     if (notification is ScrollEndNotification) {
       if (_pullDistance >= _threshold) {
         _startRefresh();
-      } else {
-        _pullDistance = 0;
-        if (mounted) setState(() {});
+      } else if (_pullDistance != 0) {
+        setState(() => _pullDistance = 0);
       }
     }
 
@@ -137,7 +164,9 @@ class _NauticalRefreshIndicatorState extends State<NauticalRefreshIndicator>
 
   Future<void> _startRefresh() async {
     setState(() => _isRefreshing = true);
-    _spinController.repeat();
+    if (!_reduceMotion) {
+      _spinController.repeat();
+    }
 
     try {
       await widget.onRefresh();
