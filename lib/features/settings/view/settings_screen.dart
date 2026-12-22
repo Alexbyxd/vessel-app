@@ -1,20 +1,18 @@
-import 'dart:math' as math;
-import 'package:flutter/material.dart'
-    hide AlertDialog, Divider, TextField, showDialog;
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show
-        Alert,
-        AlertDialog,
-        Button,
-        InputFeature,
-        TextField,
-        ToastLocation,
-        showDialog,
-        showToast;
+import 'package:vessel_app/shared/ui/app_alert.dart';
+import 'package:vessel_app/shared/ui/app_button.dart';
+import 'package:vessel_app/shared/ui/app_sheet.dart';
+import 'package:vessel_app/shared/ui/app_snack_bar.dart';
+import 'package:vessel_app/shared/ui/app_system_ui.dart';
+import 'package:vessel_app/shared/ui/app_text_field.dart';
+import 'package:vessel_app/shared/ui/glass_surface.dart';
+import 'package:vessel_app/shared/ui/press_scale.dart';
+import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
+import 'package:vessel_app/shared/ui/tokens.dart';
 import '../models/settings_state.dart';
 import '../viewmodel/settings_vm.dart';
 
@@ -25,21 +23,10 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _waveController;
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final TextEditingController _budgetController = TextEditingController();
-
-  static const canvasBg = Color(0xFFFCFBF7);
-  static const cardBg = Color(0xFFFFFFFF);
-  static const containerLowBg = Color(0xFFFAF6F2);
-  static const hairlineBorder = Color(0xFFF0E9D3);
-  static const deepTeal = Color(0xFF2A6767);
-  static const deepTealDark = Color(0xFF095050);
-  static const berryWine = Color(0xFF7E2742);
-  static const berryWineLight = Color(0xFF9C3F59);
-  static const headlineColor = Color(0xFF111827);
-  static const subtitleColor = Color(0xFF536164);
+  bool _budgetError = false;
+  int _budgetErrorTrigger = 0;
 
   final List<String> _availableCurrencies = const [
     'Bs.',
@@ -53,18 +40,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   @override
   void initState() {
     super.initState();
-    _waveController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 4),
-    )..repeat();
     Future.microtask(() {
+      if (!mounted) return;
       ref.read(settingsVmProvider.notifier).loadSettings();
     });
   }
 
   @override
   void dispose() {
-    _waveController.dispose();
     _budgetController.dispose();
     super.dispose();
   }
@@ -77,265 +60,135 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
+  void _handleSaveBudget() {
+    final amount = double.tryParse(_budgetController.text.trim());
+    if (amount == null || amount <= 0) {
+      setState(() {
+        _budgetError = true;
+        _budgetErrorTrigger++;
+      });
+      return;
+    }
+    setState(() => _budgetError = false);
+    ref.read(settingsVmProvider.notifier).updateMonthlyBudget(amount);
+  }
+
+  void _handleNoLimit() {
+    setState(() {
+      _budgetController.clear();
+      _budgetError = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(settingsVmProvider);
+    final brightness = Theme.of(context).brightness;
+    final padding = MediaQuery.paddingOf(context);
 
-    return Scaffold(
-      backgroundColor: canvasBg,
-      body: Column(
-        children: [
-          // Wave Header with Back Button
-          _buildHeader(context),
-
-          // Scrollable Settings Sections
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () =>
-                  ref.read(settingsVmProvider.notifier).loadSettings(),
-              color: deepTeal,
-              backgroundColor: cardBg,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20.0,
-                  vertical: 20.0,
-                ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (state.errorMessage != null) ...[
-                            _buildErrorBanner(state.errorMessage!),
-                            const SizedBox(height: 16),
-                          ],
-                          if (state.successMessage != null) ...[
-                            _buildSuccessBanner(state.successMessage!),
-                            const SizedBox(height: 16),
-                          ],
-
-                          // Section 1: Perfil y Preferencias
-                          _buildProfileAndPrefsSection(context, state),
-                          const SizedBox(height: 24),
-
-                          // Section 2: Gestión de Datos
-                          _buildDataManagementSection(context, state),
-                          const SizedBox(height: 24),
-
-                          // Section 3: Acerca de la Bitácora
-                          _buildAboutSection(state),
-                          const SizedBox(height: 40),
-                        ],
-                      ),
-                    ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.of(brightness),
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        extendBody: true,
+        body: Stack(
+          children: <Widget>[
+            const Positioned.fill(child: _SettingsWashes()),
+            Positioned.fill(
+              child: RefreshIndicator(
+                onRefresh: () =>
+                    ref.read(settingsVmProvider.notifier).loadSettings(),
+                color: AppColors.primary,
+                backgroundColor: AppColors.surfaceContainerLowest,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    padding.top + 12 + 52 + 12,
+                    16,
+                    padding.bottom + 96,
                   ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: canvasBg,
-        border: Border(
-          bottom: BorderSide(color: hairlineBorder, width: 1),
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 35,
-            child: AnimatedBuilder(
-              animation: _waveController,
-              builder: (context, child) => CustomPaint(
-                painter: _SettingsWavePainter(
-                  wavePhase: _waveController.value * 2 * math.pi,
-                  waveColor1: const Color(0xFFD9C693).withValues(alpha: 0.12),
-                  waveColor2: deepTeal.withValues(alpha: 0.05),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      // Back Button
-                      IconButton(
-                        onPressed: _handleBack,
-                        icon: const Icon(
-                          MingCuteIcons.mgc_arrow_left_line,
-                          color: deepTeal,
-                          size: 22,
-                        ),
-                        style: IconButton.styleFrom(
-                          backgroundColor: deepTeal.withValues(alpha: 0.08),
-                          padding: const EdgeInsets.all(10),
-                          shape: const CircleBorder(
-                            side: BorderSide(color: hairlineBorder),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (state.errorMessage != null) ...<Widget>[
+                        AppAlert(
+                          message: state.errorMessage!,
+                          tone: AppAlertTone.error,
+                          action: PressScale(
+                            onTap: () => ref
+                                .read(settingsVmProvider.notifier)
+                                .clearMessages(),
+                            semanticLabel: 'Cerrar aviso de error',
+                            child: const Icon(
+                              MingCuteIcons.mgc_close_line,
+                              size: 16,
+                              color: AppColors.onErrorContainer,
+                            ),
                           ),
                         ),
+                        const SizedBox(height: 10),
+                      ],
+                      if (state.successMessage != null) ...<Widget>[
+                        AppAlert(
+                          message: state.successMessage!,
+                          tone: AppAlertTone.success,
+                          action: PressScale(
+                            onTap: () => ref
+                                .read(settingsVmProvider.notifier)
+                                .clearMessages(),
+                            semanticLabel: 'Cerrar aviso de éxito',
+                            child: const Icon(
+                              MingCuteIcons.mgc_close_line,
+                              size: 16,
+                              color: AppColors.onTertiaryContainer,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      _SettingsFadeInUp(
+                        index: 0,
+                        child: _buildProfileCard(context, state),
                       ),
-                      const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: deepTeal.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: hairlineBorder),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              MingCuteIcons.mgc_settings_3_line,
-                              size: 14,
-                              color: deepTeal,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              'Ajustes del Faro',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: deepTeal,
-                                fontFamily: 'Plus Jakarta Sans',
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 10),
+                      _SettingsFadeInUp(
+                        index: 1,
+                        child: _buildFinanceCard(context, state),
+                      ),
+                      const SizedBox(height: 10),
+                      _SettingsFadeInUp(
+                        index: 2,
+                        child: _buildDataSection(context, state),
+                      ),
+                      const SizedBox(height: 10),
+                      _SettingsFadeInUp(
+                        index: 3,
+                        child: _buildDangerZone(context),
+                      ),
+                      const SizedBox(height: 10),
+                      _SettingsFadeInUp(
+                        index: 4,
+                        child: _buildAboutSection(),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.0),
-                    child: Text(
-                      'Configuración y\nGestión de Bitácora.',
-                      style: TextStyle(
-                        fontSize: 26,
-                        height: 1.2,
-                        fontWeight: FontWeight.bold,
-                        color: headlineColor,
-                        fontFamily: 'serif',
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorBanner(String message) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: berryWineLight.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: berryWineLight.withValues(alpha: 0.3),
+            Positioned(
+              top: padding.top + 12,
+              left: 16,
+              right: 16,
+              child: _SettingsHeader(onBack: _handleBack),
+            ),
+          ],
         ),
       ),
-      child: Row(
-        children: [
-          const Icon(
-            MingCuteIcons.mgc_alert_line,
-            color: berryWine,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: berryWine,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Plus Jakarta Sans',
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: () =>
-                ref.read(settingsVmProvider.notifier).clearMessages(),
-            icon: const Icon(
-              MingCuteIcons.mgc_close_line,
-              size: 16,
-              color: berryWine,
-            ),
-            constraints: const BoxConstraints(),
-            padding: EdgeInsets.zero,
-          ),
-        ],
-      ),
     );
   }
 
-  Widget _buildSuccessBanner(String message) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: deepTeal.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: deepTeal.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            MingCuteIcons.mgc_check_circle_line,
-            color: deepTeal,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: deepTeal,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Plus Jakarta Sans',
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: () =>
-                ref.read(settingsVmProvider.notifier).clearMessages(),
-            icon: const Icon(
-              MingCuteIcons.mgc_close_line,
-              size: 16,
-              color: deepTeal,
-            ),
-            constraints: const BoxConstraints(),
-            padding: EdgeInsets.zero,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==================== SECTION 1: PERFIL Y PREFERENCIAS ====================
-
-  Widget _buildProfileAndPrefsSection(BuildContext context, SettingsState state) {
+  Widget _buildProfileCard(BuildContext context, SettingsState state) {
     final user = state.userProfile;
     final name = user?.fullName ?? 'Capitán';
     final age = user?.age ?? 0;
@@ -345,287 +198,193 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         : 'No especificada';
 
     return Container(
+      key: const ValueKey('settings_profile_card'),
+      padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: hairlineBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: deepTeal.withValues(alpha: 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadii.standard.card),
+        border: Border.all(
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+        ),
+        boxShadow: AppShadows.standard.card,
       ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Section Title
-          _buildSectionTitle(
-            icon: MingCuteIcons.mgc_user_3_line,
-            title: 'Perfil y Preferencias',
-            subtitle: 'Credenciales del navegante y calibración económica',
-            color: deepTeal,
-          ),
-          const SizedBox(height: 18),
-
-          // User Profile Card
+      child: Row(
+        children: <Widget>[
           Container(
-            padding: const EdgeInsets.all(16),
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: containerLowBg,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: hairlineBorder),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[AppColors.primaryFixed, AppColors.primaryFixedDim],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.surfaceContainerLowest.withValues(alpha: 0.85),
+              ),
             ),
+            child: const Center(
+              child: Icon(
+                MingCuteIcons.mgc_sailboat_line,
+                size: 23,
+                color: AppColors.onPrimaryContainer,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
             child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: deepTeal.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: hairlineBorder),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          MingCuteIcons.mgc_compass_3_line,
-                          color: deepTeal,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: headlineColor,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$age años • Cumpleaños: $birthdayStr',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: subtitleColor,
-                              fontFamily: 'Plus Jakarta Sans',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => _showEditProfileModal(context, state),
-                      icon: const Icon(
-                        MingCuteIcons.mgc_edit_line,
-                        color: deepTeal,
-                        size: 18,
-                      ),
-                      style: IconButton.styleFrom(
-                        backgroundColor: cardBg,
-                        padding: const EdgeInsets.all(8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: const BorderSide(color: hairlineBorder),
-                        ),
-                      ),
-                    ),
-                  ],
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyLg.copyWith(
+                    fontSize: 15.5,
+                    height: 18 / 15.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.02 * 15.5,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$age años • Cumpleaños: $birthdayStr',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMd.copyWith(
+                    fontSize: 11,
+                    height: 14 / 11,
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(width: 8),
+          _IconButton(
+            icon: MingCuteIcons.mgc_edit_line,
+            semanticLabel: 'Editar perfil del capitán',
+            size: 34,
+            radius: 12,
+            background: AppColors.surfaceContainerLow,
+            borderColor: AppColors.onSurface.withValues(alpha: 0.05),
+            iconColor: AppColors.onSurface,
+            onTap: () => _showEditProfileModal(context, state),
+          ),
+        ],
+      ),
+    );
+  }
 
-          // Presupuesto Mensual / Límite de Alerta de Tormenta
-          const Text(
-            'PRESUPUESTO MENSUAL (PAZ MENTAL)',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: subtitleColor,
-              letterSpacing: 1.0,
-              fontFamily: 'Plus Jakarta Sans',
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Establece el tope de gastos del mes para calibrar el Faro de Paz Mental.',
-            style: TextStyle(
-              fontSize: 12,
-              color: subtitleColor,
-              fontFamily: 'Plus Jakarta Sans',
-            ),
-          ),
-          const SizedBox(height: 10),
+  Widget _buildFinanceCard(BuildContext context, SettingsState state) {
+    final radii = AppRadii.standard;
+    return Container(
+      key: const ValueKey('settings_finance_card'),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(radii.tile),
+        border: Border.all(
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+        ),
+        boxShadow: AppShadows.standard.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
           Row(
-            children: [
+            children: <Widget>[
               Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: containerLowBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: hairlineBorder),
-                  ),
-                  child: TextField(
-                    controller: _budgetController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Finanzas',
+                    style: AppTypography.headlineSm.copyWith(
+                      fontSize: 17,
+                      height: 20 / 17,
+                      color: AppColors.onSurface,
                     ),
-                    style: const TextStyle(
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: headlineColor,
-                    ),
-                    placeholder: const Text(
-                      '1000',
-                      style: TextStyle(
-                        fontFamily: 'Plus Jakarta Sans',
-                        color: subtitleColor,
-                      ),
-                    ),
-                    features: [
-                      InputFeature.leading(
-                        Padding(
-                          padding: const EdgeInsets.only(left: 12, right: 8),
-                          child: Text(
-                            state.currencySymbol,
-                            style: const TextStyle(
-                              fontFamily: 'Plus Jakarta Sans',
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: deepTeal,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              ElevatedButton(
-                onPressed: () {
-                  final amount = double.tryParse(_budgetController.text.trim());
-                  if (amount != null && amount > 0) {
-                    ref
-                        .read(settingsVmProvider.notifier)
-                        .updateMonthlyBudget(amount);
-                  } else {
-                    showToast(
-                      context: context,
-                      location: ToastLocation.topCenter,
-                      builder: (ctx, overlay) => const Alert.destructive(
-                        title: Text('Ingresa un monto de presupuesto válido.'),
-                      ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: deepTeal,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  'Guardar',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Plus Jakarta Sans',
-                  ),
-                ),
+              _ActionChip(
+                icon: MingCuteIcons.mgc_forbid_circle_line,
+                label: 'Sin límite',
+                semanticLabel: 'Dejar el límite mensual sin límite',
+                onTap: _handleNoLimit,
               ),
             ],
           ),
-          const SizedBox(height: 22),
-
-          // Selector de Símbolo de Moneda
-          const Text(
-            'SÍMBOLO DE MONEDA',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: subtitleColor,
-              letterSpacing: 1.0,
-              fontFamily: 'Plus Jakarta Sans',
+          const SizedBox(height: 8),
+          Text(
+            'Límite mensual (Paz Mental)',
+            style: AppTypography.microLabel.copyWith(
+              letterSpacing: 0.14 * 10,
+              color: AppColors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Elige la divisa visual para tus balances y transacciones.',
-            style: TextStyle(
-              fontSize: 12,
-              color: subtitleColor,
-              fontFamily: 'Plus Jakarta Sans',
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: AppTextField(
+                  key: const ValueKey('settings_budget_field'),
+                  controller: _budgetController,
+                  hint: '1000',
+                  prefixText: state.currencySymbol,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  semanticLabel: 'Límite mensual (Paz Mental)',
+                  onChanged: (value) {
+                    if (_budgetError) {
+                      setState(() => _budgetError = false);
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              AppButton(
+                label: 'Guardar',
+                expand: false,
+                onPressed: _handleSaveBudget,
+              ),
+            ],
+          ),
+          if (_budgetError) ...<Widget>[
+            const SizedBox(height: 8),
+            _ErrorShake(
+              trigger: _budgetErrorTrigger,
+              child: const AppAlert(
+                message: 'Ingresá un monto de presupuesto válido.',
+                tone: AppAlertTone.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            'Símbolo de moneda',
+            style: AppTypography.microLabel.copyWith(
+              letterSpacing: 0.14 * 10,
+              color: AppColors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: _availableCurrencies.map((symbol) {
               final isSelected = state.currencySymbol == symbol;
-              return InkWell(
-                onTap: () {
-                  ref
-                      .read(settingsVmProvider.notifier)
-                      .updateCurrencySymbol(symbol);
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? deepTeal
-                        : containerLowBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected ? deepTeal : hairlineBorder,
-                      width: isSelected ? 1.5 : 1.0,
-                    ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: deepTeal.withValues(alpha: 0.2),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    symbol,
-                    style: TextStyle(
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontSize: 13.5,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: isSelected ? Colors.white : headlineColor,
-                    ),
-                  ),
-                ),
+              return _CurrencyChip(
+                symbol: symbol,
+                selected: isSelected,
+                onTap: () => ref
+                    .read(settingsVmProvider.notifier)
+                    .updateCurrencySymbol(symbol),
               );
             }).toList(),
           ),
@@ -634,497 +393,351 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
   }
 
-  // ==================== SECTION 2: GESTIÓN DE DATOS ====================
-
-  Widget _buildDataManagementSection(
-    BuildContext context,
-    SettingsState state,
-  ) {
+  Widget _buildDataSection(BuildContext context, SettingsState state) {
+    final showDbSkeleton = state.isLoading && state.dbSizeBytes == 0;
     return Container(
+      key: const ValueKey('settings_data_card'),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: hairlineBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: deepTeal.withValues(alpha: 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle(
-            icon: MingCuteIcons.mgc_storage_line,
-            title: 'Gestión de Datos',
-            subtitle: 'Exportación, respaldos locales e integridad de la base',
-            color: berryWine,
-          ),
-          const SizedBox(height: 18),
-
-          // Exportar Copia de Seguridad JSON
-          _buildActionTile(
-            icon: MingCuteIcons.mgc_download_2_line,
-            title: 'Exportar Copia de Seguridad',
-            subtitle: 'Guarda todas las tablas y configuraciones en formato JSON.',
-            iconColor: deepTeal,
-            onTap: () => _handleExportBackupJson(context),
-          ),
-          const SizedBox(height: 12),
-
-          // Exportar Transacciones CSV
-          _buildActionTile(
-            icon: MingCuteIcons.mgc_file_export_line,
-            title: 'Exportar Transacciones (CSV)',
-            subtitle: 'Genera un archivo tabular para Excel o Bitácoras externas.',
-            iconColor: deepTeal,
-            onTap: () => _handleExportTransactionsCsv(context),
-          ),
-          const SizedBox(height: 12),
-
-          // Restaurar Copia JSON
-          _buildActionTile(
-            icon: MingCuteIcons.mgc_upload_2_line,
-            title: 'Restaurar Copia de Seguridad',
-            subtitle: 'Restaura una copia previa desde texto JSON con validación.',
-            iconColor: const Color(0xFFD97706),
-            onTap: () => _showRestoreJsonModal(context),
-          ),
-          const SizedBox(height: 20),
-
-          // ZONA DE PELIGRO: Factory Reset
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: berryWineLight.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: berryWineLight.withValues(alpha: 0.25),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(
-                      MingCuteIcons.mgc_alert_line,
-                      color: berryWine,
-                      size: 20,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'ZONA DE PELIGRO',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: berryWine,
-                        letterSpacing: 1.0,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'El reinicio de fábrica borrará permanentemente todas las transacciones, sesiones de enfoque, diario, metas y devolverá la app a su estado inicial.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: subtitleColor,
-                    fontFamily: 'Plus Jakarta Sans',
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _showFactoryResetConfirmation(context),
-                    icon: const Icon(
-                      MingCuteIcons.mgc_delete_2_line,
-                      size: 16,
-                      color: Colors.white,
-                    ),
-                    label: const Text(
-                      'Restablecer de Fábrica',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: berryWine,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      elevation: 0,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==================== SECTION 3: ACERCA DE LA BITÁCORA ====================
-
-  Widget _buildAboutSection(SettingsState state) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: hairlineBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: deepTeal.withValues(alpha: 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle(
-            icon: MingCuteIcons.mgc_sailboat_line,
-            title: 'Acerca de la Bitácora',
-            subtitle: 'Especificaciones del navío y arquitectura privada',
-            color: deepTealDark,
-          ),
-          const SizedBox(height: 18),
-
-          _buildInfoRow(
-            icon: MingCuteIcons.mgc_information_line,
-            label: 'Versión de la Aplicación',
-            value: 'v1.0.0',
-          ),
-          const SizedBox(height: 12),
-          _buildInfoRow(
-            icon: MingCuteIcons.mgc_storage_line,
-            label: 'Tamaño en Disco (SQLite)',
-            value: state.formattedDbSize,
-          ),
-          const SizedBox(height: 12),
-          _buildInfoRow(
-            icon: MingCuteIcons.mgc_shield_line,
-            label: 'Privacidad y Almacenamiento',
-            value: '100% Local-First',
-          ),
-          const SizedBox(height: 18),
-
-          // Nautical Manifesto Card
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: containerLowBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: hairlineBorder),
-            ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  MingCuteIcons.mgc_quill_pen_line,
-                  size: 20,
-                  color: deepTeal,
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Vessel opera de manera 100% autónoma en tu dispositivo. Tu tesorería, diario, metas y agenda nunca abandonan tu puerto sin tu consentimiento explícito.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      fontWeight: FontWeight.w500,
-                      color: subtitleColor,
-                      fontFamily: 'Plus Jakarta Sans',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==================== HELPER WIDGETS & MODALS ====================
-
-  Widget _buildSectionTitle({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 20),
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadii.standard.tile),
+        border: Border.all(
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: headlineColor,
-                  fontFamily: 'Plus Jakarta Sans',
+        boxShadow: AppShadows.standard.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Datos y respaldo',
+                    style: AppTypography.headlineSm.copyWith(
+                      fontSize: 17,
+                      height: 20 / 17,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: subtitleColor,
-                  fontFamily: 'Plus Jakarta Sans',
+              Container(
+                height: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.tertiaryFixed,
+                  borderRadius: BorderRadius.circular(AppRadii.standard.full),
+                ),
+                child: Text(
+                  '100% Local-First',
+                  style: AppTypography.microLabel.copyWith(
+                    fontSize: 9.5,
+                    height: 11 / 9.5,
+                    letterSpacing: 0.08 * 9.5,
+                    color: AppColors.onTertiaryContainer,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color iconColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: containerLowBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: hairlineBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
+          const SizedBox(height: 8),
+          _ActionRow(
+            icon: MingCuteIcons.mgc_download_2_line,
+            iconBackground: AppColors.primaryFixed,
+            iconColor: AppColors.onPrimaryContainer,
+            title: 'Exportar copia de seguridad',
+            subtitle: 'Guarda todas las tablas en JSON o CSV',
+            onTap: () => _handleExportBackupJson(context),
+          ),
+          const SizedBox(height: 4),
+          _ActionRow(
+            icon: MingCuteIcons.mgc_file_export_line,
+            iconBackground: AppColors.secondaryContainer,
+            iconColor: AppColors.onSecondaryFixedVariant,
+            title: 'Exportar transacciones (CSV)',
+            subtitle: 'Genera un archivo tabular para Excel o bitácoras externas',
+            onTap: () => _handleExportTransactionsCsv(context),
+          ),
+          const SizedBox(height: 4),
+          _ActionRow(
+            icon: MingCuteIcons.mgc_upload_2_line,
+            iconBackground: AppColors.tertiaryFixed,
+            iconColor: AppColors.onTertiaryContainer,
+            title: 'Restaurar copia de seguridad',
+            subtitle: 'Restaura un respaldo JSON con validación',
+            onTap: () => _showRestoreJsonModal(context),
+          ),
+          const SizedBox(height: 4),
+          Semantics(
+            container: true,
+            label: 'Tamaño en disco SQLite',
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
               decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+                color: AppColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+                border: Border.all(
+                  color: AppColors.onSurface.withValues(alpha: 0.05),
+                ),
               ),
-              child: Icon(icon, color: iconColor, size: 18),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: headlineColor,
-                      fontFamily: 'Plus Jakarta Sans',
+              child: Row(
+                children: <Widget>[
+                  _RowIcon(
+                    icon: MingCuteIcons.mgc_storage_line,
+                    background: AppColors.secondaryContainer,
+                    color: AppColors.onSecondaryFixedVariant,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Tamaño en disco (SQLite)',
+                          style: AppTypography.labelSm.copyWith(
+                            fontSize: 12.5,
+                            height: 15 / 12.5,
+                            letterSpacing: 0,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        if (showDbSkeleton)
+                          const ShimmerSkeleton(
+                            width: 96,
+                            height: 9,
+                            radius: 6,
+                            semanticLabel: 'Cargando tamaño de base de datos',
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: subtitleColor,
-                      fontFamily: 'Plus Jakarta Sans',
+                  if (showDbSkeleton)
+                    Text(
+                      'Calculando…',
+                      style: AppTypography.labelSm.copyWith(
+                        fontSize: 10,
+                        letterSpacing: 0.4,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    )
+                  else
+                    Text(
+                      state.formattedDbSize,
+                      style: AppTypography.labelSm.copyWith(
+                        fontSize: 12,
+                        letterSpacing: 0,
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
-            const Icon(
-              MingCuteIcons.mgc_arrow_right_line,
-              size: 18,
-              color: subtitleColor,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildInfoRow({
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: deepTeal),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: subtitleColor,
-            fontFamily: 'Plus Jakarta Sans',
-          ),
+  Widget _buildDangerZone(BuildContext context) {
+    return Container(
+      key: const ValueKey('settings_danger_zone'),
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+      decoration: BoxDecoration(
+        color: AppColors.errorContainer,
+        borderRadius: BorderRadius.circular(AppRadii.standard.tile),
+        border: Border.all(
+          color: AppColors.error.withValues(alpha: 0.22),
         ),
-        const Spacer(),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: headlineColor,
-            fontFamily: 'Plus Jakarta Sans',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                MingCuteIcons.mgc_alert_line,
+                size: 17,
+                color: AppColors.error,
+              ),
+              const SizedBox(width: 7),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Zona de peligro',
+                  style: AppTypography.microLabel.copyWith(
+                    fontSize: 12,
+                    height: 15 / 12,
+                    letterSpacing: 0.12 * 12,
+                    color: AppColors.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 5),
+          Text(
+            'El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.',
+            style: AppTypography.bodyMd.copyWith(
+              fontSize: 11.5,
+              height: 15.5 / 11.5,
+              color: AppColors.onErrorContainer,
+            ),
+          ),
+          const SizedBox(height: 8),
+          AppButton(
+            label: 'Restablecer de Fábrica',
+            variant: AppButtonVariant.danger,
+            icon: MingCuteIcons.mgc_delete_2_line,
+            onPressed: () => _showFactoryResetConfirmation(context),
+          ),
+        ],
+      ),
     );
   }
 
-  // --- Handlers & Modals ---
-
-  Future<void> _handleExportBackupJson(BuildContext context) async {
-    final result =
-        await ref.read(settingsVmProvider.notifier).exportBackupJson();
-    if (result != null && context.mounted) {
-      final jsonStr = result.$1;
-      final filePath = result.$2;
-
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        isScrollControlled: true,
-        builder: (ctx) {
-          return Container(
-            padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  Widget _buildAboutSection() {
+    return Container(
+      key: const ValueKey('settings_about_card'),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(AppRadii.standard.tile),
+        border: Border.all(
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+        ),
+        boxShadow: AppShadows.standard.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                MingCuteIcons.mgc_sailboat_line,
+                size: 18,
+                color: AppColors.tertiary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Acerca de la Bitácora',
+                    style: AppTypography.headlineSm.copyWith(
+                      fontSize: 17,
+                      height: 20 / 17,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                'v1.0.0',
+                style: AppTypography.labelSm.copyWith(
+                  fontSize: 12,
+                  letterSpacing: 0,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+              border: Border.all(
+                color: AppColors.onSurface.withValues(alpha: 0.05),
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: hairlineBorder,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
+              children: <Widget>[
+                const Icon(
+                  MingCuteIcons.mgc_quill_pen_line,
+                  size: 19,
+                  color: AppColors.tertiary,
                 ),
-                const SizedBox(height: 18),
-                const Row(
-                  children: [
-                    Icon(
-                      MingCuteIcons.mgc_check_circle_line,
-                      color: deepTeal,
-                      size: 22,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      'Copia de Seguridad Generada',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: headlineColor,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'El archivo de respaldo fue guardado localmente en:\n$filePath',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: subtitleColor,
-                    fontFamily: 'Plus Jakarta Sans',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: jsonStr));
-                      Navigator.pop(ctx);
-                      showToast(
-                        context: context,
-                        location: ToastLocation.topCenter,
-                        builder: (c, o) => const Alert(
-                          title: Text('JSON copiado al portapapeles.'),
-                        ),
-                      );
-                    },
-                    icon: const Icon(
-                      MingCuteIcons.mgc_copy_line,
-                      size: 18,
-                      color: deepTeal,
-                    ),
-                    label: const Text(
-                      'Copiar Contenido JSON',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: deepTeal,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: deepTeal),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Vessel opera de manera 100% autónoma en tu dispositivo. Tu tesorería, diario, metas y agenda nunca abandonan tu puerto sin tu consentimiento explícito.',
+                    style: AppTypography.bodyMd.copyWith(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: AppColors.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
-          );
-        },
-      );
-    }
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleExportBackupJson(BuildContext context) async {
+    final result =
+        await ref.read(settingsVmProvider.notifier).exportBackupJson();
+    if (result == null || !context.mounted) return;
+    final jsonStr = result.$1;
+    final filePath = result.$2;
+
+    await AppSheet.show<void>(
+      context,
+      title: 'Copia de seguridad generada',
+      leadingIcon: MingCuteIcons.mgc_check_circle_line,
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'El archivo de respaldo fue guardado localmente en:\n$filePath',
+                style: AppTypography.bodyMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
+              AppButton(
+                label: 'Copiar contenido JSON',
+                icon: MingCuteIcons.mgc_copy_line,
+                variant: AppButtonVariant.outlined,
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: jsonStr));
+                  Navigator.of(sheetContext).pop();
+                  AppSnackBar.show(
+                    context,
+                    message: 'JSON copiado al portapapeles.',
+                    tone: AppAlertTone.success,
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _handleExportTransactionsCsv(BuildContext context) async {
     final result =
         await ref.read(settingsVmProvider.notifier).exportTransactionsCsv();
-    if (result != null && context.mounted) {
-      final filePath = result.$2;
-      showToast(
-        context: context,
-        location: ToastLocation.topCenter,
-        showDuration: const Duration(seconds: 4),
-        builder: (ctx, overlay) => Alert(
-          title: Text('CSV guardado en: $filePath'),
-        ),
-      );
-    }
+    if (result == null || !context.mounted) return;
+    AppSnackBar.show(
+      context,
+      message: 'CSV guardado en: ${result.$2}',
+      tone: AppAlertTone.success,
+    );
   }
 
   Future<void> _showEditProfileModal(
@@ -1139,237 +752,140 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
     DateTime selectedDate = state.userProfile?.birthday ??
         DateTime.now().subtract(const Duration(days: 365 * 20));
+    String? sheetError;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
+    await AppSheet.show<void>(
+      context,
+      title: 'Editar perfil del capitán',
+      leadingIcon: MingCuteIcons.mgc_edit_line,
+      builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (modalCtx, setModalState) {
+          builder: (modalContext, setModalState) {
             return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(modalCtx).viewInsets.bottom,
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                MediaQuery.of(modalContext).viewInsets.bottom + 16,
               ),
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: const BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                ),
+              child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: hairlineBorder,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    AppTextField(
+                      label: 'Nombre completo',
+                      controller: nameController,
+                      semanticLabel: 'Nombre completo',
                     ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Editar Perfil del Capitán',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: headlineColor,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
+                    const SizedBox(height: 12),
+                    AppTextField(
+                      label: 'Edad',
+                      controller: ageController,
+                      keyboardType: TextInputType.number,
+                      semanticLabel: 'Edad',
                     ),
-                    const SizedBox(height: 16),
-
-                    // Nombre
-                    const Text(
-                      'NOMBRE COMPLETO',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: subtitleColor,
-                        fontFamily: 'Plus Jakarta Sans',
+                    const SizedBox(height: 12),
+                    Text(
+                      'Fecha de nacimiento',
+                      style: AppTypography.labelSm.copyWith(
+                        fontSize: 11.5,
+                        height: 16 / 11.5,
+                        color: AppColors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: containerLowBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: hairlineBorder),
-                      ),
-                      child: TextField(
-                        controller: nameController,
-                        style: const TextStyle(
-                          fontFamily: 'Plus Jakarta Sans',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: headlineColor,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Edad
-                    const Text(
-                      'EDAD',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: subtitleColor,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: containerLowBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: hairlineBorder),
-                      ),
-                      child: TextField(
-                        controller: ageController,
-                        keyboardType: TextInputType.number,
-                        style: const TextStyle(
-                          fontFamily: 'Plus Jakarta Sans',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: headlineColor,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Fecha de Nacimiento
-                    const Text(
-                      'FECHA DE NACIMIENTO',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: subtitleColor,
-                        fontFamily: 'Plus Jakarta Sans',
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    InkWell(
+                    PressScale(
                       onTap: () async {
                         final picked = await showDatePicker(
-                          context: modalCtx,
+                          context: modalContext,
                           initialDate: selectedDate,
                           firstDate: DateTime(1900),
                           lastDate: DateTime.now(),
-                          builder: (c, child) {
+                          builder: (context, child) {
                             return Theme(
-                              data: Theme.of(c).copyWith(
-                                colorScheme: const ColorScheme.light(
-                                  primary: deepTeal,
-                                  onPrimary: Colors.white,
-                                  surface: canvasBg,
-                                ),
+                              data: Theme.of(context).copyWith(
+                                colorScheme: Theme.of(context)
+                                    .colorScheme
+                                    .copyWith(
+                                      primary: AppColors.primary,
+                                      onPrimary: AppColors.onPrimary,
+                                      surface: AppColors.surface,
+                                    ),
                               ),
                               child: child!,
                             );
                           },
                         );
                         if (picked != null) {
-                          setModalState(() {
-                            selectedDate = picked;
-                          });
+                          setModalState(() => selectedDate = picked);
                         }
                       },
+                      semanticLabel: 'Seleccionar fecha de nacimiento',
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: containerLowBg,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: hairlineBorder),
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius:
+                              BorderRadius.circular(AppRadii.standard.lg),
+                          border: Border.all(color: AppColors.outlineVariant),
                         ),
                         child: Row(
-                          children: [
+                          children: <Widget>[
                             const Icon(
                               MingCuteIcons.mgc_calendar_line,
                               size: 18,
-                              color: deepTeal,
+                              color: AppColors.onSurfaceVariant,
                             ),
                             const SizedBox(width: 10),
                             Text(
                               '${selectedDate.day.toString().padLeft(2, '0')}/${selectedDate.month.toString().padLeft(2, '0')}/${selectedDate.year}',
-                              style: const TextStyle(
-                                fontFamily: 'Plus Jakarta Sans',
-                                fontSize: 14,
+                              style: AppTypography.bodyLg.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: headlineColor,
+                                color: AppColors.onSurface,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 22),
-
-                    // Botón Guardar
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          final name = nameController.text.trim();
-                          final age = int.tryParse(ageController.text.trim());
-
-                          if (name.isEmpty) {
-                            showToast(
-                              context: context,
-                              location: ToastLocation.topCenter,
-                              builder: (c, o) => const Alert.destructive(
-                                title: Text('El nombre no puede estar vacío.'),
-                              ),
-                            );
-                            return;
-                          }
-                          if (age == null || age < 0) {
-                            showToast(
-                              context: context,
-                              location: ToastLocation.topCenter,
-                              builder: (c, o) => const Alert.destructive(
-                                title: Text('Ingresa una edad válida.'),
-                              ),
-                            );
-                            return;
-                          }
-
-                          final success = await ref
-                              .read(settingsVmProvider.notifier)
-                              .updateProfile(
-                                name: name,
-                                birthday: selectedDate,
-                                age: age,
-                              );
-
-                          if (success && modalCtx.mounted) {
-                            Navigator.pop(modalCtx);
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: deepTeal,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Actualizar Perfil',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Plus Jakarta Sans',
-                          ),
-                        ),
+                    if (sheetError != null) ...<Widget>[
+                      const SizedBox(height: 10),
+                      AppAlert(
+                        message: sheetError!,
+                        tone: AppAlertTone.error,
                       ),
+                    ],
+                    const SizedBox(height: 18),
+                    AppButton(
+                      label: 'Actualizar Perfil',
+                      onPressed: () async {
+                        final name = nameController.text.trim();
+                        final age = int.tryParse(ageController.text.trim());
+                        if (name.isEmpty) {
+                          setModalState(
+                            () => sheetError = 'El nombre no puede estar vacío.',
+                          );
+                          return;
+                        }
+                        if (age == null || age < 0) {
+                          setModalState(
+                            () => sheetError = 'Ingresa una edad válida.',
+                          );
+                          return;
+                        }
+                        final success = await ref
+                            .read(settingsVmProvider.notifier)
+                            .updateProfile(
+                              name: name,
+                              birthday: selectedDate,
+                              age: age,
+                            );
+                        if (success && modalContext.mounted) {
+                          Navigator.of(modalContext).pop();
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -1379,250 +895,768 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         );
       },
     );
+    nameController.dispose();
+    ageController.dispose();
   }
 
   Future<void> _showRestoreJsonModal(BuildContext context) async {
     final jsonController = TextEditingController();
+    String? sheetError;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: const BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: hairlineBorder,
-                      borderRadius: BorderRadius.circular(8),
+    await AppSheet.show<void>(
+      context,
+      title: 'Restaurar copia de seguridad',
+      leadingIcon: MingCuteIcons.mgc_upload_2_line,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                MediaQuery.of(modalContext).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Pega el contenido JSON de tu respaldo. Advertencia: todos los registros actuales se sobrescribirán de forma atómica.',
+                    style: AppTypography.bodyMd.copyWith(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: AppColors.onSurfaceVariant,
                     ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Restaurar Copia de Seguridad',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: headlineColor,
-                    fontFamily: 'Plus Jakarta Sans',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Pega el contenido JSON de tu respaldo. Advertencia: todos los registros actuales se sobrescribirán de forma atómica.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: subtitleColor,
-                    fontFamily: 'Plus Jakarta Sans',
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  height: 140,
-                  decoration: BoxDecoration(
-                    color: containerLowBg,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: hairlineBorder),
-                  ),
-                  child: TextField(
+                  const SizedBox(height: 12),
+                  AppTextField(
                     controller: jsonController,
-                    maxLines: null,
-                    expands: true,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                      color: headlineColor,
-                    ),
-                    placeholder: const Text(
-                      'Pega aquí el JSON del respaldo...',
-                      style: TextStyle(
-                        fontFamily: 'Plus Jakarta Sans',
-                        fontSize: 12,
-                        color: subtitleColor,
-                      ),
-                    ),
+                    maxLines: 6,
+                    hint: 'Pega aquí el JSON del respaldo...',
+                    semanticLabel: 'Contenido JSON del respaldo',
                   ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          final data = await Clipboard.getData(
-                            Clipboard.kTextPlain,
-                          );
-                          if (data?.text != null) {
-                            jsonController.text = data!.text!;
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(color: hairlineBorder),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text(
-                          'Pegar Portapapeles',
-                          style: TextStyle(
-                            fontFamily: 'Plus Jakarta Sans',
-                            fontWeight: FontWeight.bold,
-                            color: deepTeal,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          final jsonText = jsonController.text.trim();
-                          if (jsonText.isEmpty) {
-                            showToast(
-                              context: context,
-                              location: ToastLocation.topCenter,
-                              builder: (c, o) => const Alert.destructive(
-                                title: Text('El contenido JSON está vacío.'),
-                              ),
-                            );
-                            return;
-                          }
-
-                          final success = await ref
-                              .read(settingsVmProvider.notifier)
-                              .importBackupJson(jsonText);
-
-                          if (success && ctx.mounted) {
-                            Navigator.pop(ctx);
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFD97706),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Restaurar Datos',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Plus Jakarta Sans',
-                          ),
-                        ),
-                      ),
+                  if (sheetError != null) ...<Widget>[
+                    const SizedBox(height: 10),
+                    AppAlert(
+                      message: sheetError!,
+                      tone: AppAlertTone.error,
                     ),
                   ],
-                ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: AppButton(
+                          label: 'Pegar Portapapeles',
+                          variant: AppButtonVariant.outlined,
+                          onPressed: () async {
+                            final data =
+                                await Clipboard.getData(Clipboard.kTextPlain);
+                            if (data?.text != null) {
+                              jsonController.text = data!.text!;
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: AppButton(
+                          label: 'Restaurar Datos',
+                          icon: MingCuteIcons.mgc_upload_2_line,
+                          onPressed: () async {
+                            final jsonText = jsonController.text.trim();
+                            if (jsonText.isEmpty) {
+                              setModalState(
+                                () => sheetError =
+                                    'El contenido JSON está vacío.',
+                              );
+                              return;
+                            }
+                            final success = await ref
+                                .read(settingsVmProvider.notifier)
+                                .importBackupJson(jsonText);
+                            if (success && modalContext.mounted) {
+                              Navigator.of(modalContext).pop();
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
+    jsonController.dispose();
   }
 
   Future<void> _showFactoryResetConfirmation(BuildContext context) async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogCtx) {
-        return AlertDialog(
-          title: const Text('¿Restablecer de Fábrica?'),
-          content: const Text(
-            'Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local.\n\n¿Deseas continuar con el reinicio?',
+    await AppSheet.show<void>(
+      context,
+      title: '¿Restablecer de Fábrica?',
+      leadingIcon: MingCuteIcons.mgc_alert_line,
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local.\n\n¿Deseas continuar con el reinicio?',
+                style: AppTypography.bodyMd.copyWith(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppButton(
+                label: 'Cancelar',
+                variant: AppButtonVariant.outlined,
+                onPressed: () => Navigator.of(sheetContext).pop(),
+              ),
+              const SizedBox(height: 8),
+              AppButton(
+                label: 'Sí, borrar todo',
+                variant: AppButtonVariant.danger,
+                icon: MingCuteIcons.mgc_delete_2_line,
+                onPressed: () async {
+                  Navigator.of(sheetContext).pop();
+                  final success =
+                      await ref.read(settingsVmProvider.notifier).factoryReset();
+                  if (success && context.mounted) {
+                    context.go('/onboarding');
+                  }
+                },
+              ),
+            ],
           ),
-          actions: [
-            Button.ghost(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancelar'),
-            ),
-            Button.destructive(
-              onPressed: () async {
-                Navigator.pop(dialogCtx);
-                final success = await ref
-                    .read(settingsVmProvider.notifier)
-                    .factoryReset();
-                if (success && context.mounted) {
-                  context.go('/onboarding');
-                }
-              },
-              child: const Text('Sí, borrar todo'),
-            ),
-          ],
         );
       },
     );
   }
 }
 
-class _SettingsWavePainter extends CustomPainter {
-  final double wavePhase;
-  final Color waveColor1;
-  final Color waveColor2;
+// -----------------------------------------------------------------------------
+// Layout widgets
+// -----------------------------------------------------------------------------
 
-  _SettingsWavePainter({
-    required this.wavePhase,
-    required this.waveColor1,
-    required this.waveColor2,
-  });
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader({required this.onBack});
+
+  final VoidCallback onBack;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint1 = Paint()
-      ..color = waveColor1
-      ..style = PaintingStyle.fill;
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.standard.xl),
+        boxShadow: AppShadows.standard.dock,
+      ),
+      child: GlassSurface(
+        key: const ValueKey('settings_glass_header'),
+        borderRadius: AppRadii.standard.xl,
+        padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+        child: Row(
+          children: <Widget>[
+            _IconButton(
+              icon: MingCuteIcons.mgc_arrow_left_line,
+              semanticLabel: 'Volver a Inicio',
+              size: 40,
+              radius: 14,
+              background: AppColors.onSurface.withValues(alpha: 0.06),
+              borderColor: AppGlass.standard.border.withValues(
+                alpha: 0.85,
+              ),
+              iconColor: AppColors.onSurface,
+              onTap: onBack,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Ajustes',
+                      style: AppTypography.headlineSm.copyWith(
+                        fontSize: 18,
+                        height: 1.05,
+                        letterSpacing: -0.03 * 18,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Configuración y gestión de bitácora.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMd.copyWith(
+                      fontSize: 10.5,
+                      height: 12 / 10.5,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const _LocalPill(),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-    final paint2 = Paint()
-      ..color = waveColor2
-      ..style = PaintingStyle.fill;
+class _LocalPill extends StatelessWidget {
+  const _LocalPill();
 
-    final path1 = Path();
-    path1.moveTo(0, size.height);
-    for (double x = 0; x <= size.width; x += 1) {
-      final y = math.sin((x / size.width * 2 * math.pi) + wavePhase) * 6 +
-          (size.height * 0.5);
-      path1.lineTo(x, y);
-    }
-    path1.lineTo(size.width, size.height);
-    path1.close();
-    canvas.drawPath(path1, paint1);
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 26,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest.withValues(alpha: 0.66),
+        borderRadius: BorderRadius.circular(AppRadii.standard.full),
+        border: Border.all(
+          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: AppColors.tertiary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            'LOCAL',
+            style: AppTypography.microLabel.copyWith(
+              fontSize: 9.5,
+              height: 11 / 9.5,
+              letterSpacing: 0.08 * 9.5,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-    final path2 = Path();
-    path2.moveTo(0, size.height);
-    for (double x = 0; x <= size.width; x += 1) {
-      final y =
-          math.sin((x / size.width * 2 * math.pi) + wavePhase + math.pi / 2) *
-                  5 +
-              (size.height * 0.6);
-      path2.lineTo(x, y);
-    }
-    path2.lineTo(size.width, size.height);
-    path2.close();
-    canvas.drawPath(path2, paint2);
+class _ActionChip extends StatelessWidget {
+  const _ActionChip({
+    required this.icon,
+    required this.label,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.96,
+        child: AnimatedContainer(
+          duration: reduceMotion ? Duration.zero : AppMotion.standard.state,
+          curve: AppMotion.standard.stateCurve,
+          height: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AppRadii.standard.full),
+            border: Border.all(color: AppColors.outlineVariant),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 14, color: AppColors.onSurfaceVariant),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: AppTypography.labelSm.copyWith(
+                  fontSize: 10.5,
+                  height: 14 / 10.5,
+                  letterSpacing: 0,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CurrencyChip extends StatelessWidget {
+  const _CurrencyChip({
+    required this.symbol,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String symbol;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Semantics(
+      label: 'Símbolo $symbol',
+      button: true,
+      selected: selected,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.96,
+        child: AnimatedContainer(
+          duration: reduceMotion ? Duration.zero : AppMotion.standard.state,
+          curve: AppMotion.standard.stateCurve,
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AppRadii.standard.md),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.outlineVariant,
+            ),
+          ),
+          child: Text(
+            symbol,
+            style: AppTypography.labelSm.copyWith(
+              fontSize: 12.5,
+              height: 16 / 12.5,
+              letterSpacing: 0,
+              color: selected ? AppColors.onPrimary : AppColors.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: title,
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.985,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+            border: Border.all(
+              color: AppColors.onSurface.withValues(alpha: 0.05),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              _RowIcon(icon: icon, background: iconBackground, color: iconColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: AppTypography.labelSm.copyWith(
+                        fontSize: 12.5,
+                        height: 15 / 12.5,
+                        letterSpacing: 0,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: AppTypography.bodyMd.copyWith(
+                        fontSize: 10.5,
+                        height: 13 / 10.5,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                MingCuteIcons.mgc_arrow_right_line,
+                size: 16,
+                color: AppColors.outlineVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RowIcon extends StatelessWidget {
+  const _RowIcon({
+    required this.icon,
+    required this.background,
+    required this.color,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Center(child: Icon(icon, size: 17, color: color)),
+    );
+  }
+}
+
+class _IconButton extends StatelessWidget {
+  const _IconButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onTap,
+    required this.size,
+    required this.radius,
+    required this.background,
+    required this.borderColor,
+    required this.iconColor,
+  });
+
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback onTap;
+  final double size;
+  final double radius;
+  final Color background;
+  final Color borderColor;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.94,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: borderColor),
+          ),
+          child: Center(
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Decorative pastel washes reaching every edge behind the settings content.
+class _SettingsWashes extends StatelessWidget {
+  const _SettingsWashes();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            Align(
+              alignment: Alignment.topLeft,
+              child: FractionallySizedBox(
+                widthFactor: 0.62,
+                heightFactor: 0.25,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.85, -0.95),
+                      radius: 1.1,
+                      colors: <Color>[
+                        AppColors.primaryFixed.withValues(alpha: 0.95),
+                        AppColors.primaryFixed.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.topRight,
+              child: FractionallySizedBox(
+                widthFactor: 0.64,
+                heightFactor: 0.26,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.9, -0.95),
+                      radius: 1.1,
+                      colors: <Color>[
+                        AppColors.secondaryContainer.withValues(alpha: 0.90),
+                        AppColors.secondaryContainer.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: FractionallySizedBox(
+                widthFactor: 0.74,
+                heightFactor: 0.30,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.85, 0.9),
+                      radius: 1.05,
+                      colors: <Color>[
+                        AppColors.tertiaryFixed.withValues(alpha: 0.60),
+                        AppColors.tertiaryFixed.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomLeft,
+              child: FractionallySizedBox(
+                widthFactor: 0.70,
+                heightFactor: 0.29,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.85, 0.88),
+                      radius: 1.05,
+                      colors: <Color>[
+                        AppColors.primaryFixedDim.withValues(alpha: 0.55),
+                        AppColors.primaryFixedDim.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Motion helpers
+// -----------------------------------------------------------------------------
+
+class _SettingsFadeInUp extends StatefulWidget {
+  const _SettingsFadeInUp({
+    required this.index,
+    required this.child,
+  });
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_SettingsFadeInUp> createState() => _SettingsFadeInUpState();
+}
+
+class _SettingsFadeInUpState extends State<_SettingsFadeInUp>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _offset;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final motion = AppMotion.standard;
+    final delay = motion.stagger * widget.index;
+    final total = motion.page + delay;
+    _controller = AnimationController(vsync: this, duration: total);
+    final start = total.inMilliseconds == 0
+        ? 0.0
+        : delay.inMilliseconds / total.inMilliseconds;
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Interval(start.clamp(0.0, 0.99), 1.0, curve: motion.pageCurve),
+    );
+    _opacity = curved.drive(Tween<double>(begin: 0, end: 1));
+    _offset = curved.drive(
+      Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _SettingsWavePainter oldDelegate) {
-    return oldDelegate.wavePhase != wavePhase;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _controller.value = 1;
+    } else if (!_started) {
+      _started = true;
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      key: ValueKey<String>('settings_section_fade_${widget.index}'),
+      opacity: _opacity,
+      child: SlideTransition(position: _offset, child: widget.child),
+    );
+  }
+}
+
+class _ErrorShake extends StatefulWidget {
+  const _ErrorShake({required this.trigger, required this.child});
+
+  final int trigger;
+  final Widget child;
+
+  @override
+  State<_ErrorShake> createState() => _ErrorShakeState();
+}
+
+class _ErrorShakeState extends State<_ErrorShake>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _dx;
+
+  @override
+  void initState() {
+    super.initState();
+    final motion = AppMotion.standard;
+    _controller = AnimationController(vsync: this, duration: motion.shake);
+    _dx = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem(tween: Tween(begin: 0, end: -8), weight: 14),
+      TweenSequenceItem(tween: Tween(begin: -8, end: 7), weight: 16),
+      TweenSequenceItem(tween: Tween(begin: 7, end: -5), weight: 16),
+      TweenSequenceItem(tween: Tween(begin: -5, end: 3), weight: 16),
+      TweenSequenceItem(tween: Tween(begin: 3, end: -1), weight: 16),
+      TweenSequenceItem(tween: Tween(begin: -1, end: 0), weight: 22),
+    ]).animate(CurvedAnimation(parent: _controller, curve: motion.shakeCurve));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating && _controller.value == 0) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ErrorShake oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (widget.trigger != oldWidget.trigger && !reduceMotion) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _dx,
+      child: widget.child,
+      builder: (context, child) {
+        return Transform.translate(
+          key: const ValueKey('settings_budget_error_shake'),
+          offset: Offset(_dx.value, 0),
+          child: child,
+        );
+      },
+    );
   }
 }
