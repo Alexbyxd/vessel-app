@@ -19,6 +19,8 @@ class ArcGauge extends StatefulWidget {
     this.gradient,
     this.semanticsLabel,
     this.roundCaps = true,
+    this.duration,
+    this.curve,
   });
 
   static const Key painterKey = ValueKey<String>('ArcGauge.painter');
@@ -37,6 +39,12 @@ class ArcGauge extends StatefulWidget {
   final String? semanticsLabel;
   final bool roundCaps;
 
+  /// Defaults to `AppMotion.standard.gauge`; Faro callers pass `FaroMotion.ring`.
+  final Duration? duration;
+
+  /// Defaults to `AppMotion.standard.gaugeCurve`; Faro callers pass `FaroMotion.barsCurve`.
+  final Curve? curve;
+
   @override
   State<ArcGauge> createState() => _ArcGaugeState();
 }
@@ -54,7 +62,7 @@ class _ArcGaugeState extends State<ArcGauge>
     _target = widget.progress.clamp(0.0, 1.0);
     _controller = AnimationController(
       vsync: this,
-      duration: AppMotion.standard.gauge,
+      duration: widget.duration ?? AppMotion.standard.gauge,
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
           _hasCompleted = true;
@@ -118,7 +126,8 @@ class _ArcGaugeState extends State<ArcGauge>
           builder: (context, _) {
             final double curved = _reduceMotion
                 ? 1.0
-                : AppMotion.standard.gaugeCurve.transform(_controller.value);
+                : (widget.curve ?? AppMotion.standard.gaugeCurve)
+                    .transform(_controller.value);
             return CustomPaint(
               key: ArcGauge.painterKey,
               painter: ArcGaugePainter(
