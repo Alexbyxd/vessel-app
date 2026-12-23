@@ -1,10 +1,10 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:vessel_app/features/focus/viewmodel/focus_vm.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
-/// Nautical vignette for the Focus (Concentración) module, restyled with the
-/// Soft Tock tokens from `app/DESIGN.md`.
+/// Nautical vignette for the Focus (Concentración) module, painted with the
+/// Faro Pastel tokens from `design/system.md`.
 ///
 /// Renders an animated landscape with dynamic waves, clouds, dock/island
 /// scenery and a sailboat responding to pomodoro phases and sinking states.
@@ -71,7 +71,7 @@ class _VesselTravelWidgetState extends State<VesselTravelWidget>
       label: 'Ilustración de la travesía del velero',
       child: ExcludeSemantics(
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.standard.xl),
+          borderRadius: BorderRadius.circular(FaroRadii.squircle),
           child: AnimatedBuilder(
             animation: _tickerController,
             builder: (context, child) {
@@ -111,22 +111,22 @@ class VesselTravelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double waveBaseHeight = size.height * 0.72;
 
-    // 1. Sky gradient built from the token palette.
+    // 1. Sky gradient built from the Faro Pastel palette.
     final List<Color> gradientColors;
     if (isSinking) {
       gradientColors = <Color>[
-        AppColors.inverseSurface,
-        AppColors.onSurface,
+        FaroColors.purpleDeepest,
+        FaroColors.ink,
       ];
     } else if (phase == FocusPhase.rest) {
       gradientColors = <Color>[
-        AppColors.primaryFixed.withValues(alpha: 0.55),
-        AppColors.surface,
+        FaroColors.mint.withValues(alpha: 0.55),
+        FaroColors.surface,
       ];
     } else {
       gradientColors = <Color>[
-        AppColors.tertiaryFixed.withValues(alpha: 0.60),
-        AppColors.surface,
+        FaroColors.lavender.withValues(alpha: 0.60),
+        FaroColors.surface,
       ];
     }
 
@@ -141,8 +141,7 @@ class VesselTravelPainter extends CustomPainter {
 
     // 2. Parallax ambient clouds.
     final cloudPaint = Paint()
-      ..color = AppColors.surfaceContainerLowest
-          .withValues(alpha: isSinking ? 0.20 : 0.80);
+      ..color = FaroColors.paper.withValues(alpha: isSinking ? 0.20 : 0.80);
 
     final cx1 =
         (animationValue * size.width * 0.8) % (size.width + 140) - 70;
@@ -178,7 +177,10 @@ class VesselTravelPainter extends CustomPainter {
 
     // Background wave.
     final bgWavePaint = Paint()
-      ..color = AppColors.tertiary.withValues(alpha: 0.35)
+      ..color = (isSinking
+              ? FaroColors.purpleDeepest
+              : FaroColors.lavenderStream)
+          .withValues(alpha: isSinking ? 0.55 : 0.70)
       ..style = PaintingStyle.fill;
     final bgPath = Path();
     bgPath.moveTo(0, size.height);
@@ -193,8 +195,7 @@ class VesselTravelPainter extends CustomPainter {
 
     // Foam crest accent.
     final foamPaint = Paint()
-      ..color = AppColors.surfaceContainerLowest
-          .withValues(alpha: isSinking ? 0.2 : 0.45)
+      ..color = FaroColors.paper.withValues(alpha: isSinking ? 0.20 : 0.55)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final foamPath = Path();
@@ -206,7 +207,11 @@ class VesselTravelPainter extends CustomPainter {
 
     // Foreground deep wave.
     final fgWavePaint = Paint()
-      ..color = AppColors.tertiary
+      ..color = isSinking
+          ? FaroColors.ink
+          : (phase == FocusPhase.rest
+              ? FaroColors.purpleDeep
+              : FaroColors.purple)
       ..style = PaintingStyle.fill;
     final fgPath = Path();
     fgPath.moveTo(0, size.height);
@@ -250,18 +255,21 @@ class VesselTravelPainter extends CustomPainter {
 
     // Mast.
     final mastPaint = Paint()
-      ..color = AppColors.secondary
+      ..color = FaroColors.ink
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(const Offset(0, 1), const Offset(0, -36), mastPaint);
 
     // Sails.
     if (sailsRaised) {
-      final sailPaint = Paint()
-        ..color = AppColors.surfaceContainerLowest
+      final mainSailPaint = Paint()
+        ..color = FaroColors.butter
+        ..style = PaintingStyle.fill;
+      final jibSailPaint = Paint()
+        ..color = FaroColors.paper
         ..style = PaintingStyle.fill;
       final sailOutline = Paint()
-        ..color = AppColors.secondary.withValues(alpha: 0.5)
+        ..color = FaroColors.purpleDeep.withValues(alpha: 0.45)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0;
 
@@ -270,7 +278,7 @@ class VesselTravelPainter extends CustomPainter {
         ..lineTo(-18, -8)
         ..lineTo(0, -8)
         ..close();
-      canvas.drawPath(mainSail, sailPaint);
+      canvas.drawPath(mainSail, mainSailPaint);
       canvas.drawPath(mainSail, sailOutline);
 
       final jibSail = Path()
@@ -278,14 +286,14 @@ class VesselTravelPainter extends CustomPainter {
         ..lineTo(14, -10)
         ..lineTo(0, -10)
         ..close();
-      canvas.drawPath(jibSail, sailPaint);
+      canvas.drawPath(jibSail, jibSailPaint);
       canvas.drawPath(jibSail, sailOutline);
     } else {
       final foldedSailPaint = Paint()
-        ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.85)
+        ..color = FaroColors.paper.withValues(alpha: 0.85)
         ..style = PaintingStyle.fill;
       final foldedSailOutline = Paint()
-        ..color = AppColors.secondary.withValues(alpha: 0.5)
+        ..color = FaroColors.purpleDeep.withValues(alpha: 0.45)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0;
       final foldedSail = Path()
@@ -300,7 +308,7 @@ class VesselTravelPainter extends CustomPainter {
 
     // Flag / pennant.
     final flagPaint = Paint()
-      ..color = AppColors.primary
+      ..color = FaroColors.pink
       ..style = PaintingStyle.fill;
     final flagPath = Path()
       ..moveTo(0, -36)
@@ -311,10 +319,10 @@ class VesselTravelPainter extends CustomPainter {
 
     // Hull.
     final hullPaint = Paint()
-      ..color = AppColors.primary
+      ..color = FaroColors.orange
       ..style = PaintingStyle.fill;
     final hullOutline = Paint()
-      ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.8)
+      ..color = FaroColors.peach.withValues(alpha: 0.85)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final hullPath = Path()
@@ -328,7 +336,7 @@ class VesselTravelPainter extends CustomPainter {
 
     // Waterline accent.
     final waterlinePaint = Paint()
-      ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.6)
+      ..color = FaroColors.orangeDeep.withValues(alpha: 0.90)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     canvas.drawLine(const Offset(-18, 1), const Offset(18, 1), waterlinePaint);
@@ -338,7 +346,7 @@ class VesselTravelPainter extends CustomPainter {
     // 6. Storm rain and lightning in the sinking state.
     if (isSinking) {
       final rainPaint = Paint()
-        ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.35)
+        ..color = FaroColors.purpleTint.withValues(alpha: 0.42)
         ..strokeWidth = 1.2;
       final rand = Random(42);
       for (int i = 0; i < 35; i++) {
@@ -351,7 +359,7 @@ class VesselTravelPainter extends CustomPainter {
       final flash = sin(animationValue * 35 * pi);
       if (flash > 0.85) {
         final lightningPaint = Paint()
-          ..color = AppColors.primaryFixed
+          ..color = FaroColors.pink
           ..strokeWidth = 2.5
           ..strokeCap = StrokeCap.round
           ..style = PaintingStyle.stroke;
@@ -366,14 +374,14 @@ class VesselTravelPainter extends CustomPainter {
         canvas.drawPath(lPath, lightningPaint);
 
         final flashPaint = Paint()
-          ..color = AppColors.surfaceContainerLowest.withValues(alpha: 0.18);
+          ..color = FaroColors.paper.withValues(alpha: 0.18);
         canvas.drawRect(Offset.zero & size, flashPaint);
       }
     }
   }
 
   void _drawDock(Canvas canvas, Size size, double waveBaseHeight) {
-    final dockPaint = Paint()..color = AppColors.outline;
+    final dockPaint = Paint()..color = FaroColors.butter;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(10, waveBaseHeight - 24, 45, 6),
@@ -381,16 +389,17 @@ class VesselTravelPainter extends CustomPainter {
       ),
       dockPaint,
     );
+    final postPaint = Paint()..color = FaroColors.apricot;
     canvas.drawRect(
       Rect.fromLTWH(20, waveBaseHeight - 19, 5, 28),
-      dockPaint,
+      postPaint,
     );
     canvas.drawRect(
       Rect.fromLTWH(42, waveBaseHeight - 19, 5, 28),
-      dockPaint,
+      postPaint,
     );
 
-    final cleatPaint = Paint()..color = AppColors.secondary;
+    final cleatPaint = Paint()..color = FaroColors.orangeDeep;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(34, waveBaseHeight - 28, 8, 4),
@@ -401,9 +410,9 @@ class VesselTravelPainter extends CustomPainter {
   }
 
   void _drawIsland(Canvas canvas, Size size, double waveBaseHeight) {
-    final sandPaint = Paint()..color = AppColors.primaryFixed;
+    final sandPaint = Paint()..color = FaroColors.apricot;
     final sandBorder = Paint()
-      ..color = AppColors.outlineVariant
+      ..color = FaroColors.butter
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     final islandRect =
@@ -412,7 +421,7 @@ class VesselTravelPainter extends CustomPainter {
     canvas.drawOval(islandRect, sandBorder);
 
     final trunkPaint = Paint()
-      ..color = AppColors.outline
+      ..color = FaroColors.faceInk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
@@ -426,7 +435,7 @@ class VesselTravelPainter extends CustomPainter {
       );
     canvas.drawPath(trunkPath, trunkPaint);
 
-    final leafPaint = Paint()..color = AppColors.tertiary;
+    final leafPaint = Paint()..color = FaroColors.mintDeep;
     canvas.drawCircle(
       Offset(size.width - 54, waveBaseHeight - 38),
       8,
@@ -448,7 +457,7 @@ class VesselTravelPainter extends CustomPainter {
       leafPaint,
     );
 
-    final chestPaint = Paint()..color = AppColors.primary;
+    final chestPaint = Paint()..color = FaroColors.butter;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(size.width - 32, waveBaseHeight - 10, 15, 11),
@@ -456,7 +465,7 @@ class VesselTravelPainter extends CustomPainter {
       ),
       chestPaint,
     );
-    final lockPaint = Paint()..color = AppColors.surfaceContainerLowest;
+    final lockPaint = Paint()..color = FaroColors.paper;
     canvas.drawRect(
       Rect.fromLTWH(size.width - 26, waveBaseHeight - 7, 3, 4),
       lockPaint,
