@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1816, initial-scale=1">
+<title>Estados del bloque — Enfoque · Sam Faro Pastel</title>
+<!-- Enfoque Faro Pastel · artboard de estados del bloque (T2 · S1/S2/S4/S5/S6/S12).
+     Cuatro frames 430×932 lado a lado (Navegando, En pausa, En descanso, Tormenta).
+     Fuera de reposo la app oculta los sliders de configuración, así que cada frame muestra
+     solo masthead + chips + hero del bloque (timer, gauge, escena del velero y controles) + tiles.
+     Solo tokens de design/system.md; sin URLs externas; reduced-motion deja todo en estado final. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F2F1DA;
+    --press:140ms; --state:180ms; --page:420ms; --container-motion:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:1816px; height:964px; overflow:hidden;
+    background:var(--paper-pill); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .board{display:flex;gap:32px;padding:16px 0;width:1816px;height:964px}
+  .frame{
+    position:relative;width:430px;height:932px;flex:none;border-radius:26px;overflow:hidden;isolation:isolate;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 26%, rgba(249,214,224,.48), transparent 72%),
+      var(--cream);
+    box-shadow:0 18px 34px -28px rgba(43,44,49,.55);
+  }
+  /* Board fijo: 4 frames de 430 + 3 gaps de 32 = 1816 (misma matemática que 05-estados). */
+  .cap{
+    display:flex;align-items:center;gap:7px;height:32px;padding:0 14px;
+    background:rgba(43,44,49,.88);color:#FFFFFF;
+    font-size:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;
+    border-bottom:1px solid rgba(255,255,255,.10);
+  }
+  .cap i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--mint);box-shadow:0 0 0 3px rgba(205,233,223,.28)}
+  .frame[data-state="pause"] .cap i{background:var(--lav);box-shadow:0 0 0 3px rgba(217,215,251,.3)}
+  .frame[data-state="rest"] .cap i{background:var(--butter);box-shadow:0 0 0 3px rgba(253,227,184,.3)}
+  .frame[data-state="storm"] .cap i{background:var(--pink);box-shadow:0 0 0 3px rgba(236,106,133,.32)}
+  .screen{position:relative;padding:12px 16px 14px}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button{font-family:inherit;cursor:pointer}
+
+  /* ---------- motion (mismas recetas que design/system.md) ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:translateX(-70%) rotate(16deg)}
+    22%{opacity:.9}
+    100%{opacity:0;transform:translateX(70%) rotate(16deg)}
+  }
+  @keyframes ringFill{from{stroke-dashoffset:var(--c)}}
+  @keyframes numPop{0%{opacity:.4;scale:.94}58%{opacity:1;scale:1.05}100%{opacity:1;scale:1}}
+  @keyframes chipPop{0%{opacity:0;scale:.88}60%{opacity:1;scale:1.04}100%{opacity:1;scale:1}}
+  @keyframes livePulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes boatBob{from{transform:translateY(1.4px) rotate(-2.2deg)}to{transform:translateY(-1.8px) rotate(2.2deg)}}
+  @keyframes waveShift{from{transform:translateX(-8px)}to{transform:translateX(8px)}}
+  @keyframes sinkSway{from{transform:rotate(-23deg) translateY(0)}to{transform:rotate(-31deg) translateY(2px)}}
+  @keyframes rainFall{from{transform:translate(0,0)}to{transform:translate(-8px,16px)}}
+
+  /* ---------- masthead ---------- */
+  .head{
+    position:relative; overflow:hidden; display:flex; align-items:flex-start; gap:11px;
+    padding:12px 14px; min-height:100px; border-radius:28px;
+    background:linear-gradient(135deg, rgba(217,215,251,.78) 0%, rgba(205,233,223,.28) 58%, rgba(255,255,255,.42) 100%);
+    border:1px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 34px -24px rgba(128,127,213,.55);
+  }
+  .head-mark{position:absolute;right:-10px;bottom:-34px;width:150px;height:150px;opacity:.24;pointer-events:none}
+  .ava{
+    position:relative; z-index:1; width:48px; height:48px; flex:none; border-radius:18px;
+    display:grid; place-items:center; color:var(--purple-ink);
+    background:linear-gradient(140deg, var(--lav) 0%, var(--mint) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(255,255,255,.85), 0 10px 20px -14px rgba(128,127,213,.7);
+  }
+  .ava .ic{width:25px;height:25px;stroke-width:2.1}
+  .who{position:relative;z-index:1;flex:1;min-width:0}
+  .eyebrow{display:inline-flex;align-items:center;gap:5px;font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+  .who .eyebrow{color:var(--purple-ink)}
+  .who h1{margin:2px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .who .greet{margin:4px 0 0;font-size:11.5px;line-height:14px;font-weight:700;color:var(--muted)}
+  .who .sub{margin:1px 0 0;font-size:11.5px;line-height:15px;font-weight:650;color:rgba(43,44,49,.66)}
+  .settings{
+    position:relative;z-index:1;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.08);
+    display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease);
+  }
+  .settings .ic{width:19px;height:19px;stroke-width:2.2}
+  .settings:active{transform:scale(.96)}
+
+  /* ---------- chips ---------- */
+  .badges{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .badge{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;white-space:nowrap}
+  .badge-lav{
+    background:linear-gradient(180deg, rgba(217,215,251,.86), rgba(217,215,251,.62));
+    border:1px solid rgba(128,127,213,.24); color:var(--purple-ink);
+    font-size:11px;line-height:14px;font-weight:800;letter-spacing:-.005em;
+  }
+  .badge-lav .ic{width:14px;height:14px;stroke-width:2.3}
+  .badge-live{
+    padding:0 11px; color:var(--muted);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08); box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    font-size:10px;line-height:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  }
+  .live-dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--mint-deep);box-shadow:0 0 0 3px rgba(205,233,223,.55);animation:livePulse 1s ease-in-out infinite}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;margin-top:10px;padding:14px 18px 14px;border-radius:38px;color:#FFFFFF;
+    background:linear-gradient(160deg, var(--purple) 0%, var(--purple-deep) 62%, var(--purple-deepest) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 22px 34px -22px rgba(102,111,176,.9);
+  }
+  .hero::before{content:"";position:absolute;right:-58px;top:-72px;width:230px;height:230px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,255,255,.20), rgba(255,255,255,0) 72%)}
+  .hero::after{content:"";position:absolute;left:-48px;bottom:-70px;width:190px;height:190px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(249,214,224,.20), rgba(249,214,224,0) 72%)}
+  .hero .sheen{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(135deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.07) 24%, rgba(255,255,255,0) 46%)}
+  .hero .sheen-sweep{position:absolute;inset:-40% -60%;z-index:0;pointer-events:none;opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.22) 44%, rgba(255,255,255,.36) 50%, rgba(255,255,255,.22) 56%, rgba(255,255,255,0) 100%);
+    transform:translateX(-70%) rotate(16deg);animation:sheenSweep 1.5s var(--ease) .5s both}
+  .hero-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .hero .eyebrow{color:rgba(255,255,255,.9)}
+  .status-chip{
+    height:26px;display:inline-flex;align-items:center;gap:5px;padding:0 11px;border-radius:999px;white-space:nowrap;
+    background:rgba(255,255,255,.18);
+    -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.32); box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+    font-size:10.5px;line-height:13px;font-weight:800;color:#FFFFFF;
+    animation:chipPop var(--spring) var(--ease-spring) both;
+  }
+  .status-chip .ic{width:13px;height:13px;stroke-width:2.4}
+  .hero-mid{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:8px}
+  .timer-block{min-width:0;flex:1 1 auto}
+  .timer{font-size:70px;line-height:.96;font-weight:900;letter-spacing:-.05em;color:#FFFFFF;font-variant-numeric:tabular-nums;white-space:nowrap;
+    animation:numPop .42s cubic-bezier(.2,.9,.3,1.2) .18s both}
+  .timer-caption{margin:5px 0 0;font-size:10.5px;line-height:14px;font-weight:750;color:rgba(255,255,255,.9)}
+  .gauge-col{flex:none;display:grid;justify-items:end;gap:6px}
+  .gauge{position:relative;width:72px;height:72px;display:grid;place-items:center}
+  .gauge svg.ring{position:absolute;inset:0;width:100%;height:100%}
+  .gauge .track{stroke:rgba(255,255,255,.22)}
+  .gauge .arc{stroke:var(--spark);stroke-dasharray:188.5;stroke-dashoffset:var(--off);--c:188.5;transform:rotate(-90deg);transform-origin:center;
+    animation:ringFill var(--ring) var(--ease-bars) .34s both}
+  .gauge-ico{position:relative;width:22px;height:22px;stroke-width:2.2;color:#FFFFFF}
+  .break-chip{
+    padding:5px 10px 6px;border-radius:16px;text-align:right;
+    background:rgba(255,255,255,.18);
+    -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+    border:1px solid rgba(255,255,255,.32); box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .break-chip b{display:block;font-size:11px;line-height:14px;font-weight:800;color:#FFFFFF;white-space:nowrap}
+  .break-chip span{display:block;margin-top:1px;font-size:9px;line-height:11px;font-weight:800;letter-spacing:.02em;color:rgba(255,255,255,.82);white-space:nowrap}
+
+  /* escena del velero dentro del hero */
+  .scene{
+    position:relative;z-index:1;margin-top:10px;border-radius:20px;overflow:hidden;background:var(--paper);
+    border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 12px 22px -18px rgba(43,44,49,.6);
+  }
+  .scene svg{display:block;width:100%;height:132px}
+  .boat-bob{transform-box:fill-box;transform-origin:50% 72%;animation:boatBob 3.2s ease-in-out infinite alternate}
+  .wave-a{animation:waveShift 4.2s ease-in-out infinite alternate}
+  .wave-b{animation:waveShift 3.3s ease-in-out -1.2s infinite alternate-reverse}
+  .wave-c{animation:waveShift 5s ease-in-out -2s infinite alternate}
+  .rain{animation:rainFall 1.1s linear infinite}
+  .sink-boat{transform:rotate(-27deg);transform-box:fill-box;transform-origin:50% 72%;animation:sinkSway 4.4s ease-in-out infinite alternate}
+
+  /* controles */
+  .controls{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .btn{
+    height:48px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    font-size:12.5px;font-weight:900;letter-spacing:-.01em;
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .btn .ic{width:17px;height:17px;stroke-width:2.4}
+  .btn:active{transform:scale(.96)}
+  .btn.tonal{background:var(--lav);color:var(--purple-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+  .btn.outlined{background:transparent;color:#FFFFFF;border:1.5px solid rgba(255,255,255,.62)}
+  .btn.filled{background:var(--ink);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 12px 20px -14px rgba(43,44,49,.9)}
+  .btn:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px}
+  .btn:disabled{opacity:.42;cursor:not-allowed;pointer-events:none;filter:saturate(.55)}
+
+  /* En descanso: hero mint/tertiary del sistema, sin morado */
+  .frame[data-state="rest"] .hero{
+    background:linear-gradient(160deg, var(--mint) 0%, rgba(205,233,223,.92) 46%, var(--paper-warm) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 22px 34px -22px rgba(47,143,115,.75);
+  }
+  .frame[data-state="rest"] .hero::before{background:radial-gradient(closest-side, rgba(255,255,255,.62), rgba(255,255,255,0) 72%)}
+  .frame[data-state="rest"] .hero::after{background:radial-gradient(closest-side, rgba(221,224,255,.44), rgba(221,224,255,0) 72%)}
+  .frame[data-state="rest"] .hero .eyebrow{color:var(--mint-ink)}
+  .frame[data-state="rest"] .status-chip{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.92);color:var(--mint-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(31,107,80,.45)}
+  .frame[data-state="rest"] .timer{color:var(--mint-ink)}
+  .frame[data-state="rest"] .timer-caption{color:rgba(31,107,80,.86)}
+  .frame[data-state="rest"] .gauge .track{stroke:rgba(31,107,80,.16)}
+  .frame[data-state="rest"] .gauge .arc{stroke:var(--mint-deep)}
+  .frame[data-state="rest"] .gauge-ico{color:var(--mint-ink)}
+  .frame[data-state="rest"] .break-chip{background:rgba(255,255,255,.56);border-color:rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -14px rgba(31,107,80,.35)}
+  .frame[data-state="rest"] .break-chip b{color:var(--mint-ink)}
+  .frame[data-state="rest"] .break-chip span{color:rgba(31,107,80,.76)}
+  .frame[data-state="rest"] .scene{border-color:rgba(255,255,255,.8)}
+  .frame[data-state="rest"] .btn.tonal{background:rgba(255,255,255,.66);color:var(--mint-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(31,107,80,.35)}
+  .frame[data-state="rest"] .btn.outlined{color:var(--mint-ink);border-color:rgba(31,107,80,.38)}
+  .frame[data-state="rest"] .btn:focus-visible{outline-color:var(--ink)}
+
+  /* Tormenta: hero oscuro de tormenta */
+  .frame[data-state="storm"] .hero{
+    background:linear-gradient(160deg, var(--purple-deep) 0%, var(--purple-deepest) 48%, var(--ink) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 22px 34px -22px rgba(43,44,49,.9);
+  }
+  .frame[data-state="storm"] .status-chip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.30)}
+  .frame[data-state="storm"] .timer{color:#FFFFFF}
+
+  /* ---------- tiles ---------- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .tile{
+    height:86px;display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:28px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .tile-ico{width:34px;height:34px;flex:none;border-radius:13px;display:grid;place-items:center}
+  .tile-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .tile-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .tile-ico .ic{width:18px;height:18px;stroke-width:2.2}
+  .tile-txt{display:grid;gap:1px;min-width:0}
+  .tile-lbl{font-size:10.5px;line-height:13px;font-weight:750;color:rgba(43,44,49,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile-val{font-size:23px;line-height:25px;font-weight:900;letter-spacing:-.04em;color:var(--ink);white-space:nowrap}
+  .tile-cap{font-size:10px;line-height:13px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .settings,.badge-live{background:var(--paper)}
+    .status-chip,.break-chip{background:rgba(43,44,49,.42);border-color:rgba(255,255,255,.34)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .hero .sheen-sweep{opacity:0}
+    .status-chip,.timer{opacity:1;scale:1}
+    .gauge .arc{stroke-dashoffset:var(--off)}
+    .live-dot{opacity:1;transform:none}
+    .boat-bob,.wave-a,.wave-b,.wave-c,.rain{opacity:1;transform:none}
+    .sink-boat{transform:rotate(-27deg)}
+    .settings:active,.btn:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <!-- velero pixel-art con velas izadas -->
+    <g id="boat-raised">
+      <rect x="37" y="22" width="2" height="29" fill="#2B2C31"/>
+      <rect x="39" y="22" width="7" height="2" fill="#EC6A85"/>
+      <rect x="25" y="27" width="11" height="3" fill="#FFFFFF"/>
+      <rect x="22" y="30" width="14" height="3" fill="#FDE3B8"/>
+      <rect x="19" y="33" width="17" height="3" fill="#FFFFFF"/>
+      <rect x="16" y="36" width="20" height="3" fill="#FDE3B8"/>
+      <rect x="14" y="39" width="22" height="3" fill="#FFFFFF"/>
+      <rect x="41" y="27" width="8" height="3" fill="#F9D6E0"/>
+      <rect x="41" y="30" width="11" height="3" fill="#FFFFFF"/>
+      <rect x="41" y="33" width="14" height="3" fill="#F9D6E0"/>
+      <rect x="41" y="36" width="17" height="3" fill="#FFFFFF"/>
+      <rect x="41" y="39" width="20" height="3" fill="#F9D6E0"/>
+      <rect x="18" y="45" width="40" height="3" fill="#2B2C31"/>
+      <rect x="20" y="48" width="36" height="3" fill="#F8A65F"/>
+      <rect x="24" y="51" width="28" height="3" fill="#EE8D3F"/>
+      <rect x="29" y="54" width="18" height="2" fill="#2B2C31"/>
+      <rect x="31" y="41" width="4" height="4" fill="#FDE3B8"/>
+      <rect x="43" y="41" width="4" height="4" fill="#FDE3B8"/>
+    </g>
+    <!-- velero pixel-art con velas recogidas (pausa / muelle) -->
+    <g id="boat-folded">
+      <rect x="37" y="22" width="2" height="29" fill="#2B2C31"/>
+      <rect x="39" y="22" width="7" height="2" fill="#EC6A85"/>
+      <rect x="23" y="36" width="18" height="3" fill="#FFFFFF"/>
+      <rect x="26" y="39" width="15" height="3" fill="#FDE3B8"/>
+      <rect x="18" y="45" width="40" height="3" fill="#2B2C31"/>
+      <rect x="20" y="48" width="36" height="3" fill="#F8A65F"/>
+      <rect x="24" y="51" width="28" height="3" fill="#EE8D3F"/>
+      <rect x="29" y="54" width="18" height="2" fill="#2B2C31"/>
+      <rect x="31" y="41" width="4" height="4" fill="#FDE3B8"/>
+      <rect x="43" y="41" width="4" height="4" fill="#FDE3B8"/>
+    </g>
+  </defs>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z"/></symbol>
+  <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="2.1"/><path d="M12 7.3v12.5M5.2 12.6c0 4 3 6.4 6.8 6.4s6.8-2.4 6.8-6.4M8.2 10.2h7.6"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.8a1 1 0 0 0 .9 1.5h14.6a1 1 0 0 0 .9-1.5z"/><path d="M12 9.8v4.6"/><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7"/><path d="M12 10.2V14l2.4 1.5M9.6 3.6h4.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5.4" width="3.6" height="13.2" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.4" y="5.4" width="3.6" height="13.2" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.6v12.8L19 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+</svg>
+
+<div class="board">
+
+  <!-- ==================== 1 · NAVEGANDO ==================== -->
+  <section class="frame" data-state="navigating" aria-label="Estado del bloque: Navegando">
+    <div class="cap"><i aria-hidden="true"></i>Navegando</div>
+    <main class="screen">
+      <header class="head reveal" style="--i:0">
+        <svg class="head-mark" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <circle cx="84" cy="84" r="58" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".5"/>
+          <circle cx="84" cy="84" r="44" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".38"/>
+          <path d="M84 30 70 108h28z" fill="var(--lav-deep)" opacity=".24"/>
+          <path d="M72 76h24l-3 32H75z" fill="var(--lav-deep)" opacity=".26"/>
+          <rect x="73" y="56" width="22" height="20" rx="4" fill="var(--lav-deep)" opacity=".3"/>
+          <path d="M71 56 84 42l13 14z" fill="var(--lav-deep)" opacity=".38"/>
+          <path d="M84 48 20 24l8 28z" fill="var(--spark)" opacity=".8"/>
+          <path d="M84 48 148 24l-8 28z" fill="var(--spark)" opacity=".55"/>
+          <path d="M120 44c.9 6 2.9 8 8.9 8.9-6 .9-8 2.9-8.9 8.9-.9-6-2.9-8-8.9-8.9 6-.9 8-2.9 8.9-8.9z" fill="var(--spark)"/>
+        </svg>
+        <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE ENFOQUE</span>
+          <h1>Enfoque</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu faro de concentración.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button>
+      </header>
+
+      <div class="badges reveal" style="--i:1">
+        <span class="badge badge-lav"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="badge badge-live"><span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+      </div>
+
+      <section class="hero reveal" style="--i:2" aria-label="Bloque de enfoque navegando, 18 minutos 42 segundos restantes">
+        <span class="sheen" aria-hidden="true"></span>
+        <span class="sheen-sweep" aria-hidden="true"></span>
+        <div class="hero-top">
+          <span class="eyebrow">BLOQUE DE ENFOQUE</span>
+          <span class="status-chip" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Navegando</span>
+        </div>
+        <div class="hero-mid">
+          <div class="timer-block">
+            <div class="timer" role="timer" aria-label="18 minutos 42 segundos">18:42</div>
+            <p class="timer-caption">minutos de concentración profunda</p>
+          </div>
+          <div class="gauge-col">
+            <div class="gauge" style="--off:49" role="img" aria-label="Progreso del bloque: 74 por ciento">
+              <svg class="ring" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+                <circle class="track" cx="36" cy="36" r="30" fill="none" stroke-width="7"/>
+                <circle class="arc" cx="36" cy="36" r="30" fill="none" stroke-width="7" stroke-linecap="round"/>
+              </svg>
+              <svg class="ic gauge-ico" aria-hidden="true"><use href="#i-sail"/></svg>
+            </div>
+            <div class="break-chip"><b>Descanso 05:00</b><span>min en puerto</span></div>
+          </div>
+        </div>
+        <div class="scene" role="img" aria-label="Velero pixel-art navegando entre olas">
+          <svg viewBox="0 0 360 132" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="sky-nav" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#DDE0FF"/><stop offset=".58" stop-color="#CDE9DF"/><stop offset="1" stop-color="#FCFEE8"/>
+              </linearGradient>
+              <linearGradient id="sea-nav" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#8D95D6"/><stop offset="1" stop-color="#6E78BC"/>
+              </linearGradient>
+            </defs>
+            <rect width="360" height="132" fill="url(#sky-nav)"/>
+            <circle cx="300" cy="30" r="14" fill="#FFD58A" opacity=".9"/>
+            <path d="M40 32h38M48 42h22M248 42h38" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".74"/>
+            <path class="wave-b" d="M-20 94q22-12 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v48H-20z" fill="#8D95D6" opacity=".55"/>
+            <path class="wave-a" d="M-20 102q22-13 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v40H-20z" fill="url(#sea-nav)"/>
+            <g class="boat-bob"><use href="#boat-raised" transform="translate(116 12) scale(1.65)"/></g>
+            <path class="wave-c" d="M-20 112q22-10 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v30H-20z" fill="#7A83C3"/>
+            <path class="wave-a" d="M4 110q18-8 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".58"/>
+            <rect x="26" y="56" width="4" height="4" fill="#FFD58A"/>
+            <rect x="330" y="62" width="4" height="4" fill="#F9D6E0"/>
+          </svg>
+        </div>
+        <div class="controls">
+          <button class="btn tonal" type="button" aria-label="Pausar sesión de enfoque"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Pausar</button>
+          <button class="btn outlined" type="button" aria-label="Abandonar sesión de enfoque"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Abandonar</button>
+        </div>
+      </section>
+
+      <section class="tiles reveal" style="--i:3" aria-label="Estadísticas de hoy">
+        <article class="tile" aria-label="Tiempo Enfocado: 45 minutos hoy, 2 sesiones">
+          <span class="tile-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tiempo Enfocado</span><strong class="tile-val">45 min</strong><span class="tile-cap">Hoy · 2 sesiones</span></div>
+        </article>
+        <article class="tile" aria-label="Tasa de Éxito: 89 por ciento, 8 de 9 sesiones">
+          <span class="tile-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tasa de Éxito</span><strong class="tile-val">89%</strong><span class="tile-cap">8 de 9 sesiones</span></div>
+        </article>
+      </section>
+    </main>
+  </section>
+
+  <!-- ==================== 2 · EN PAUSA ==================== -->
+  <section class="frame" data-state="pause" aria-label="Estado del bloque: En pausa">
+    <div class="cap"><i aria-hidden="true"></i>En pausa</div>
+    <main class="screen">
+      <header class="head reveal" style="--i:0">
+        <svg class="head-mark" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <circle cx="84" cy="84" r="58" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".5"/>
+          <circle cx="84" cy="84" r="44" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".38"/>
+          <path d="M84 30 70 108h28z" fill="var(--lav-deep)" opacity=".24"/>
+          <path d="M72 76h24l-3 32H75z" fill="var(--lav-deep)" opacity=".26"/>
+          <rect x="73" y="56" width="22" height="20" rx="4" fill="var(--lav-deep)" opacity=".3"/>
+          <path d="M71 56 84 42l13 14z" fill="var(--lav-deep)" opacity=".38"/>
+          <path d="M84 48 20 24l8 28z" fill="var(--spark)" opacity=".8"/>
+          <path d="M84 48 148 24l-8 28z" fill="var(--spark)" opacity=".55"/>
+          <path d="M120 44c.9 6 2.9 8 8.9 8.9-6 .9-8 2.9-8.9 8.9-.9-6-2.9-8-8.9-8.9 6-.9 8-2.9 8.9-8.9z" fill="var(--spark)"/>
+        </svg>
+        <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE ENFOQUE</span>
+          <h1>Enfoque</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu faro de concentración.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button>
+      </header>
+
+      <div class="badges reveal" style="--i:1">
+        <span class="badge badge-lav"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="badge badge-live"><span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+      </div>
+
+      <section class="hero reveal" style="--i:2" aria-label="Bloque de enfoque en pausa, 18 minutos 42 segundos restantes">
+        <span class="sheen" aria-hidden="true"></span>
+        <span class="sheen-sweep" aria-hidden="true"></span>
+        <div class="hero-top">
+          <span class="eyebrow">BLOQUE DE ENFOQUE</span>
+          <span class="status-chip" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg>En pausa</span>
+        </div>
+        <div class="hero-mid">
+          <div class="timer-block">
+            <div class="timer" role="timer" aria-label="18 minutos 42 segundos, en pausa">18:42</div>
+            <p class="timer-caption">minutos de concentración profunda</p>
+          </div>
+          <div class="gauge-col">
+            <div class="gauge" style="--off:49" role="img" aria-label="Progreso del bloque: 74 por ciento, en pausa">
+              <svg class="ring" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+                <circle class="track" cx="36" cy="36" r="30" fill="none" stroke-width="7"/>
+                <circle class="arc" cx="36" cy="36" r="30" fill="none" stroke-width="7" stroke-linecap="round"/>
+              </svg>
+              <svg class="ic gauge-ico" aria-hidden="true"><use href="#i-anchor"/></svg>
+            </div>
+            <div class="break-chip"><b>Descanso 05:00</b><span>min en puerto</span></div>
+          </div>
+        </div>
+        <div class="scene" role="img" aria-label="Velero pixel-art detenido sobre olas quietas">
+          <svg viewBox="0 0 360 132" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="sky-pause" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#DDE0FF"/><stop offset=".58" stop-color="#CDE9DF"/><stop offset="1" stop-color="#FCFEE8"/>
+              </linearGradient>
+              <linearGradient id="sea-pause" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#BBB8F4"/><stop offset="1" stop-color="#8D95D6"/>
+              </linearGradient>
+            </defs>
+            <rect width="360" height="132" fill="url(#sky-pause)"/>
+            <circle cx="300" cy="30" r="14" fill="#FFD58A" opacity=".84"/>
+            <path d="M40 32h38M48 42h22M248 42h38" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".74"/>
+            <path d="M-20 102q22-5 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v40H-20z" fill="#BBB8F4" opacity=".55"/>
+            <path d="M-20 110h400v30H-20z" fill="url(#sea-pause)"/>
+            <path d="M0 114h360M0 120h360" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".38"/>
+            <use href="#boat-folded" transform="translate(116 14) scale(1.65)"/>
+            <path d="M-20 120h400v20H-20z" fill="#8D95D6" opacity=".85"/>
+            <path d="M8 118h48M282 118h54" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+            <circle cx="66" cy="66" r="4" fill="#F9D6E0"/>
+          </svg>
+        </div>
+        <div class="controls">
+          <button class="btn filled" type="button" aria-label="Reanudar sesión de enfoque"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Reanudar</button>
+          <button class="btn outlined" type="button" aria-label="Abandonar sesión de enfoque"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Abandonar</button>
+        </div>
+      </section>
+
+      <section class="tiles reveal" style="--i:3" aria-label="Estadísticas de hoy">
+        <article class="tile" aria-label="Tiempo Enfocado: 45 minutos hoy, 2 sesiones">
+          <span class="tile-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tiempo Enfocado</span><strong class="tile-val">45 min</strong><span class="tile-cap">Hoy · 2 sesiones</span></div>
+        </article>
+        <article class="tile" aria-label="Tasa de Éxito: 89 por ciento, 8 de 9 sesiones">
+          <span class="tile-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tasa de Éxito</span><strong class="tile-val">89%</strong><span class="tile-cap">8 de 9 sesiones</span></div>
+        </article>
+      </section>
+    </main>
+  </section>
+
+  <!-- ==================== 3 · EN DESCANSO ==================== -->
+  <section class="frame" data-state="rest" aria-label="Estado del bloque: En descanso">
+    <div class="cap"><i aria-hidden="true"></i>En descanso</div>
+    <main class="screen">
+      <header class="head reveal" style="--i:0">
+        <svg class="head-mark" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <circle cx="84" cy="84" r="58" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".5"/>
+          <circle cx="84" cy="84" r="44" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".38"/>
+          <path d="M84 30 70 108h28z" fill="var(--lav-deep)" opacity=".24"/>
+          <path d="M72 76h24l-3 32H75z" fill="var(--lav-deep)" opacity=".26"/>
+          <rect x="73" y="56" width="22" height="20" rx="4" fill="var(--lav-deep)" opacity=".3"/>
+          <path d="M71 56 84 42l13 14z" fill="var(--lav-deep)" opacity=".38"/>
+          <path d="M84 48 20 24l8 28z" fill="var(--spark)" opacity=".8"/>
+          <path d="M84 48 148 24l-8 28z" fill="var(--spark)" opacity=".55"/>
+          <path d="M120 44c.9 6 2.9 8 8.9 8.9-6 .9-8 2.9-8.9 8.9-.9-6-2.9-8-8.9-8.9 6-.9 8-2.9 8.9-8.9z" fill="var(--spark)"/>
+        </svg>
+        <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE ENFOQUE</span>
+          <h1>Enfoque</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu faro de concentración.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button>
+      </header>
+
+      <div class="badges reveal" style="--i:1">
+        <span class="badge badge-lav"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="badge badge-live"><span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+      </div>
+
+      <section class="hero reveal" style="--i:2" aria-label="Bloque de enfoque en descanso, 4 minutos 12 segundos restantes">
+        <span class="sheen" aria-hidden="true"></span>
+        <span class="sheen-sweep" aria-hidden="true"></span>
+        <div class="hero-top">
+          <span class="eyebrow">BLOQUE DE ENFOQUE</span>
+          <span class="status-chip" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-cup"/></svg>En descanso</span>
+        </div>
+        <div class="hero-mid">
+          <div class="timer-block">
+            <div class="timer" role="timer" aria-label="4 minutos 12 segundos">04:12</div>
+            <p class="timer-caption">minutos de descanso en puerto</p>
+          </div>
+          <div class="gauge-col">
+            <div class="gauge" style="--off:30.16" role="img" aria-label="Progreso del descanso: 84 por ciento">
+              <svg class="ring" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+                <circle class="track" cx="36" cy="36" r="30" fill="none" stroke-width="7"/>
+                <circle class="arc" cx="36" cy="36" r="30" fill="none" stroke-width="7" stroke-linecap="round"/>
+              </svg>
+              <svg class="ic gauge-ico" aria-hidden="true"><use href="#i-cup"/></svg>
+            </div>
+            <div class="break-chip"><b>Descanso 05:00</b><span>min en puerto</span></div>
+          </div>
+        </div>
+        <div class="scene" role="img" aria-label="Velero pixel-art amarrado al muelle en aguas calmas">
+          <svg viewBox="0 0 360 132" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="sky-rest" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#CDE9DF"/><stop offset=".62" stop-color="#FCFEE8"/><stop offset="1" stop-color="#FDE3B8"/>
+              </linearGradient>
+              <linearGradient id="sea-rest" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#8D95D6"/><stop offset="1" stop-color="#4B3F86"/>
+              </linearGradient>
+            </defs>
+            <rect width="360" height="132" fill="url(#sky-rest)"/>
+            <circle cx="54" cy="28" r="14" fill="#FFD58A" opacity=".92"/>
+            <path d="M92 30h38M100 40h22M236 34h34" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity=".78"/>
+            <path class="wave-b" d="M-20 98q22-7 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v40H-20z" fill="#BBB8F4" opacity=".5"/>
+            <path class="wave-a" d="M-20 106q22-9 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v32H-20z" fill="url(#sea-rest)"/>
+            <!-- muelle -->
+            <rect x="260" y="82" width="104" height="10" rx="3" fill="#FDE3B8" stroke="#7A5A2E" stroke-width="2"/>
+            <rect x="270" y="92" width="6" height="38" fill="#7A5A2E"/>
+            <rect x="330" y="92" width="6" height="38" fill="#7A5A2E"/>
+            <rect x="278" y="73" width="12" height="9" rx="2.5" fill="#F8A65F" stroke="#7A5A2E" stroke-width="1.6"/>
+            <path d="M166 97q48 10 116-18" fill="none" stroke="#7A5A2E" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- velero amarrado -->
+            <g class="boat-bob"><use href="#boat-folded" transform="translate(72 20) scale(1.55)"/></g>
+            <path class="wave-c" d="M-20 118q22-7 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0 44 0v20H-20z" fill="#4B3F86" opacity=".72"/>
+            <path class="wave-a" d="M4 112q18-6 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+            <rect x="24" y="56" width="4" height="4" fill="#FFFFFF" opacity=".8"/>
+          </svg>
+        </div>
+        <div class="controls">
+          <button class="btn tonal" type="button" aria-label="Pausar sesión de enfoque"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Pausar</button>
+          <button class="btn outlined" type="button" aria-label="Abandonar sesión de enfoque"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Abandonar</button>
+        </div>
+      </section>
+
+      <section class="tiles reveal" style="--i:3" aria-label="Estadísticas de hoy">
+        <article class="tile" aria-label="Tiempo Enfocado: 45 minutos hoy, 2 sesiones">
+          <span class="tile-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tiempo Enfocado</span><strong class="tile-val">45 min</strong><span class="tile-cap">Hoy · 2 sesiones</span></div>
+        </article>
+        <article class="tile" aria-label="Tasa de Éxito: 89 por ciento, 8 de 9 sesiones">
+          <span class="tile-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tasa de Éxito</span><strong class="tile-val">89%</strong><span class="tile-cap">8 de 9 sesiones</span></div>
+        </article>
+      </section>
+    </main>
+  </section>
+
+  <!-- ==================== 4 · TORMENTA ==================== -->
+  <section class="frame" data-state="storm" aria-label="Estado del bloque: Tormenta">
+    <div class="cap"><i aria-hidden="true"></i>Tormenta</div>
+    <main class="screen">
+      <header class="head reveal" style="--i:0">
+        <svg class="head-mark" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <circle cx="84" cy="84" r="58" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".5"/>
+          <circle cx="84" cy="84" r="44" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".38"/>
+          <path d="M84 30 70 108h28z" fill="var(--lav-deep)" opacity=".24"/>
+          <path d="M72 76h24l-3 32H75z" fill="var(--lav-deep)" opacity=".26"/>
+          <rect x="73" y="56" width="22" height="20" rx="4" fill="var(--lav-deep)" opacity=".3"/>
+          <path d="M71 56 84 42l13 14z" fill="var(--lav-deep)" opacity=".38"/>
+          <path d="M84 48 20 24l8 28z" fill="var(--spark)" opacity=".8"/>
+          <path d="M84 48 148 24l-8 28z" fill="var(--spark)" opacity=".55"/>
+          <path d="M120 44c.9 6 2.9 8 8.9 8.9-6 .9-8 2.9-8.9 8.9-.9-6-2.9-8-8.9-8.9 6-.9 8-2.9 8.9-8.9z" fill="var(--spark)"/>
+        </svg>
+        <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE ENFOQUE</span>
+          <h1>Enfoque</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu faro de concentración.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button>
+      </header>
+
+      <div class="badges reveal" style="--i:1">
+        <span class="badge badge-lav"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="badge badge-live"><span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+      </div>
+
+      <section class="hero reveal" style="--i:2" aria-label="Bloque de enfoque en tormenta, la travesía se está hundiendo">
+        <span class="sheen" aria-hidden="true"></span>
+        <span class="sheen-sweep" aria-hidden="true"></span>
+        <div class="hero-top">
+          <span class="eyebrow">BLOQUE DE ENFOQUE</span>
+          <span class="status-chip" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg>Tormenta</span>
+        </div>
+        <div class="hero-mid">
+          <div class="timer-block">
+            <div class="timer" role="timer" aria-label="18 minutos 42 segundos">18:42</div>
+            <p class="timer-caption">La travesía se está hundiendo...</p>
+          </div>
+          <div class="gauge-col">
+            <div class="gauge" style="--off:84.82" role="img" aria-label="Progreso del bloque: 55 por ciento">
+              <svg class="ring" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+                <circle class="track" cx="36" cy="36" r="30" fill="none" stroke-width="7"/>
+                <circle class="arc" cx="36" cy="36" r="30" fill="none" stroke-width="7" stroke-linecap="round"/>
+              </svg>
+              <svg class="ic gauge-ico" aria-hidden="true"><use href="#i-warn"/></svg>
+            </div>
+            <div class="break-chip"><b>Descanso 05:00</b><span>min en puerto</span></div>
+          </div>
+        </div>
+        <div class="scene" role="img" aria-label="Velero pixel-art inclinado hundiéndose entre olas altas bajo la tormenta">
+          <svg viewBox="0 0 360 132" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="sky-storm" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#4B3F86"/><stop offset=".62" stop-color="#666FB0"/><stop offset="1" stop-color="#2B2C31"/>
+              </linearGradient>
+              <linearGradient id="sea-storm" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#7A83C3"/><stop offset="1" stop-color="#2B2C31"/>
+              </linearGradient>
+            </defs>
+            <rect width="360" height="132" fill="url(#sky-storm)"/>
+            <path d="M300 24 286 54h18l-8 26 28-38h-18l8-18z" fill="#FFD58A" opacity=".9"/>
+            <g class="rain" opacity=".42" stroke="#DDE0FF" stroke-width="2" stroke-linecap="round">
+              <path d="M24 12 14 34M68 6 58 28M112 14 102 36M158 4 148 26M204 12 194 34M250 6 240 28M330 12 320 34M342 40 332 62M40 44 30 66M130 48 120 70M222 44 212 66M292 44 282 66"/>
+            </g>
+            <path class="wave-b" d="M-20 86q20-24 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v56H-20z" fill="#666FB0" opacity=".7"/>
+            <path class="wave-a" d="M-20 98q20-28 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v44H-20z" fill="url(#sea-storm)"/>
+            <g transform="translate(100 18) scale(1.55)">
+              <g class="sink-boat"><use href="#boat-raised"/></g>
+            </g>
+            <path class="wave-c" d="M-20 108q18-26 36 0t36 0 36 0 36 0 36 0 36 0 36 0 36 0 36 0 36 0v34H-20z" fill="#4B3F86"/>
+            <path class="wave-a" d="M-20 122q20-16 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v20H-20z" fill="#2B2C31"/>
+            <path d="M6 98q18-10 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+            <path d="M18 116q16-8 34 0t34 0 34 0 34 0 34 0 34 0 34 0 34 0" fill="none" stroke="#CDE9DF" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>
+          </svg>
+        </div>
+        <div class="controls">
+          <button class="btn tonal" type="button" disabled aria-disabled="true" aria-label="Pausar sesión de enfoque, no disponible durante la tormenta"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Pausar</button>
+          <button class="btn outlined" type="button" disabled aria-disabled="true" aria-label="Abandonar sesión de enfoque, no disponible durante la tormenta"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Abandonar</button>
+        </div>
+      </section>
+
+      <section class="tiles reveal" style="--i:3" aria-label="Estadísticas de hoy">
+        <article class="tile" aria-label="Tiempo Enfocado: 45 minutos hoy, 2 sesiones">
+          <span class="tile-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tiempo Enfocado</span><strong class="tile-val">45 min</strong><span class="tile-cap">Hoy · 2 sesiones</span></div>
+        </article>
+        <article class="tile" aria-label="Tasa de Éxito: 89 por ciento, 8 de 9 sesiones">
+          <span class="tile-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <div class="tile-txt"><span class="tile-lbl">Tasa de Éxito</span><strong class="tile-val">89%</strong><span class="tile-cap">8 de 9 sesiones</span></div>
+        </article>
+      </section>
+    </main>
+  </section>
+
+</div>
+</body>
+</html>
