@@ -28,6 +28,19 @@ siguiente y no arranca sin aprobación del mockup.
 
 - **S13 — Contrato de motion documentado.** `design/system.md` suma la tabla «Motion · Enfoque» con una fila por gesto (gesto, receta, estado final en reduced motion), y `design/sam-enfoque-faro/design.json` lista los 10 artboards.
 
+## Rodajas de entrega
+
+La rama `feat/faro-pastel-enfoque` lleva 6 commits (~11.7k líneas, casi todo HTML de artboards) con el mismo criterio que la cadena Faro Pastel de Finanzas: un commit por área, artboards separados del código, nunca un archivo de código Partido a la mitad. Las rodajas superan las ~400 líneas porque los artboards autocontenidos (de 519 a 1182 líneas cada uno) y la reescritura de una pantalla de 2.400 líneas no se pueden partir sin romper la compilación; el límite queda registrado acá.
+
+| Commit | Rodaja |
+| --- | --- |
+| `ca5f650` | `docs(odd)`: feature doc de Enfoque + avatar gamificación parked |
+| `bc6f094` | `docs(design)`: 10 artboards + `design.json` + `motion-audit.py` + tabla «Motion · Enfoque» en `design/system.md` |
+| `2803137` | `refactor(shared)`: `ArcGauge` con `duration`/`curve` opcionales (defaults idénticos) |
+| `c91300f` | `feat(focus)`: velero pixel-art sobre tokens Faro + su test |
+| `56394e5` | `feat(focus)`: pantalla de Enfoque + primitivas + tests |
+| (último) | `docs(odd)`: estas rodajas |
+
 ## Tasks
 
 - T1 — Inventariar el feature Enfoque actual (pantalla, 4 estados, 2 diálogos, 1 hoja, carga/error/vacío) y fijar specs S1–S13. — `hecho` (héroe: `focus_screen.dart`, `focus_vm.dart`, `vessel_travel_widget.dart`)
