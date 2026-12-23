@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>06 · Transiciones y superficies — Sam · Enfoque Faro Pastel</title>
+<!-- Enfoque Faro Pastel · lámina de motion 1/5 (T5 · S8–S12).
+     Transiciones y superficies del feature Enfoque con las recetas de design/system.md:
+       1 · Container transform del dock (container 480 ms · íconos state 180 ms)
+       2 · SharedAxis X Enfoque → Ajustes con push('/settings') y vuelta (page 420 ms)
+       3 · FadeThrough de fase del bloque (salida 90 ms + entrada 210 ms · state)
+       4 · Sheet modal Bitácora completa (sheet 420 ms cubic-bezier(.05,.7,.1,1) · cierre 260 ms · scrim 180 ms)
+       5 · Diálogo ¿Abandonar barco? (sheet scale .94 → 1 + fade · scrim 180 ms)
+       6 · Vidrio que reacciona al abrir la hoja (blur + saturación · state 180 ms)
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce,
+     tiene «Reproducir» y con prefers-reduced-motion: reduce queda en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --spark:#FFD58A;
+    --track:#F2F0E0; --pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --sheet-ease:cubic-bezier(.05,.7,.1,1);
+    --spring:cubic-bezier(.3,1.28,.52,1);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:12px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:6px 0 0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:10.5px;line-height:1.3;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:5px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;
+    border:0;cursor:pointer;font-size:9.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -2px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);color:#FFFFFF;
+    box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));
+    gap:7px;padding:8px 14px 12px}
+  .card{display:flex;flex-direction:column;min-height:0;padding:8px 10px 9px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:8px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--purple-ink)}
+  .card-title h2{margin:0;font-size:11.5px;line-height:1.15;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:5px;flex-wrap:nowrap;overflow:hidden;margin-top:5px;flex:none}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 7px;border-radius:999px;font-size:8.5px;font-weight:750;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10)}
+
+  /* ---------- 1 · dock: container transform del indicador ---------- */
+  .stage-dock{display:grid;place-items:center}
+  .dock{position:relative;width:calc(100% - 12px);height:42px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+    padding:0 6px;border-radius:999px;background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+    --col:calc((100% - 12px)/5);
+    --s2:calc(6px + var(--col)*1.5 - 16px);
+    --s3:calc(6px + var(--col)*2.5 - 16px)}
+  .dock-ind{position:absolute;top:5px;left:var(--s3);width:32px;height:32px;border-radius:50%;z-index:0;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9)}
+  .dock-i{position:relative;z-index:1;display:grid;place-items:center;height:38px;color:rgba(255,255,255,.62)}
+  .dock-i .ic{width:17px;height:17px}
+  .dock-i.on{color:#FFFFFF}
+  #dock.run .dock-ind{animation:dockInd 2400ms var(--ease) both}
+  #dock.run .i2{animation:dockI2 2400ms linear both}
+  #dock.run .i3{animation:dockI3 2400ms linear both}
+  @keyframes dockInd{
+    0%{left:var(--s2)}
+    20%{left:var(--s3)}
+    36%{left:var(--s3)}
+    56%{left:var(--s2)}
+    66%{left:var(--s2)}
+    86%{left:var(--s3)}
+    100%{left:var(--s3)}
+  }
+  @keyframes dockI2{
+    0%{color:#FFFFFF}
+    4%{color:#FFFFFF}
+    11.5%{color:rgba(255,255,255,.62)}
+    52%{color:rgba(255,255,255,.62)}
+    59.5%{color:#FFFFFF}
+    70%{color:#FFFFFF}
+    77.5%{color:rgba(255,255,255,.62)}
+    100%{color:rgba(255,255,255,.62)}
+  }
+  @keyframes dockI3{
+    0%{color:rgba(255,255,255,.62)}
+    12.5%{color:rgba(255,255,255,.62)}
+    20%{color:#FFFFFF}
+    36%{color:#FFFFFF}
+    43.5%{color:rgba(255,255,255,.62)}
+    78.5%{color:rgba(255,255,255,.62)}
+    86%{color:#FFFFFF}
+    100%{color:#FFFFFF}
+  }
+
+  /* ---------- 2 · SharedAxis X: Enfoque → Ajustes (/settings) ---------- */
+  .stage-sax{padding:2px 4px}
+  .sax-panel{position:absolute;inset:2px 4px;border-radius:12px;padding:3px 7px;background:var(--paper);overflow:hidden;
+    display:flex;flex-direction:column;gap:3px;box-shadow:0 8px 16px -14px rgba(43,44,49,.5)}
+  .sax-b{opacity:0}
+  #sax.run .sax-a{animation:saxA 1500ms var(--ease) both}
+  #sax.run .sax-b{animation:saxB 1500ms var(--ease) both}
+  @keyframes saxA{
+    0%{opacity:1;transform:none}
+    28%{opacity:0;transform:translateX(-22px)}
+    50%{opacity:0;transform:translateX(-22px)}
+    78%{opacity:1;transform:none}
+    100%{opacity:1;transform:none}
+  }
+  @keyframes saxB{
+    0%{opacity:0;transform:translateX(22px)}
+    28%{opacity:1;transform:none}
+    50%{opacity:1;transform:none}
+    78%{opacity:0;transform:translateX(22px)}
+    100%{opacity:0;transform:translateX(22px)}
+  }
+  .sx-head{display:flex;align-items:center;gap:5px;height:15px;flex:none}
+  .sx-head strong{font-size:10px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .sx-head small{font-size:7px;line-height:1;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sx-ico{width:14px;height:14px;flex:none;border-radius:5px;display:grid;place-items:center;color:var(--purple-ink);background:var(--lav)}
+  .sx-ico .ic{width:8px;height:8px;stroke-width:2.4}
+  .sx-back{width:14px;height:14px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .sx-back .ic{width:8px;height:8px;stroke-width:2.6}
+  .sx-sub{font-size:7px;line-height:1;font-weight:750;color:var(--muted);margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sx-hero{border-radius:9px;padding:3px 6px;color:#FFFFFF;display:flex;align-items:center;gap:5px;flex:none;
+    background:linear-gradient(160deg,var(--purple) 0%, var(--purple-deep) 55%, var(--purple-deepest) 100%);
+    box-shadow:0 10px 16px -14px rgba(102,111,176,.9)}
+  .sx-hero .lbl{font-size:6.5px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+  .sx-hero b{margin-left:auto;font-size:12px;line-height:1;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+  .sx-hero em{font-style:normal;flex:none;height:12px;display:inline-flex;align-items:center;padding:0 5px;border-radius:999px;
+    font-size:6px;font-weight:850;white-space:nowrap;color:var(--purple-ink);background:var(--paper)}
+  .sx-row{display:flex;align-items:center;gap:5px;height:11px;flex:none}
+  .sx-row .bar{height:9px;border-radius:5px;background:var(--track);flex:1}
+  .sx-row .bar.short{flex:none;width:34px}
+  .sx-row .bar.dot{flex:none;width:14px;height:9px;border-radius:999px;background:var(--lav)}
+  .sx-row .lbl{font-size:8px;line-height:1;font-weight:750;color:var(--ink-soft);white-space:nowrap;flex:none}
+  .sx-row b{margin-left:auto;font-size:7.5px;line-height:1;font-weight:800;white-space:nowrap;color:var(--muted)}
+
+  /* ---------- 3 · FadeThrough: fase del bloque ---------- */
+  .stage-ft{padding:3px 6px}
+  .ft-hero{position:relative;width:100%;height:100%;border-radius:11px;padding:2px 7px;color:#FFFFFF;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:center;gap:1px;
+    background:linear-gradient(155deg,var(--purple) 0%, var(--purple-deep) 52%, var(--purple-deepest) 100%);
+    box-shadow:0 12px 20px -16px rgba(102,111,176,.95), inset 0 1px 0 rgba(255,255,255,.30)}
+  .ft-top{display:flex;align-items:center;gap:6px;height:14px;flex:none}
+  .ft-eye{font-size:6.5px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+  .ft-chips{position:relative;margin-left:auto;display:grid;justify-items:end;flex:none}
+  .ft-chip{grid-area:1/1;display:inline-flex;align-items:center;gap:3px;height:13px;padding:0 6px;border-radius:999px;
+    font-size:6.5px;font-weight:850;white-space:nowrap;color:var(--purple-ink);background:var(--paper);
+    box-shadow:0 4px 8px -6px rgba(43,44,49,.5)}
+  .ft-chip .ic{width:7px;height:7px;stroke-width:2.6}
+  .ft-mid{display:flex;align-items:center;gap:8px;min-height:0}
+  .ft-time{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .ft-time b{font-size:17px;line-height:1;font-weight:900;letter-spacing:-.04em;white-space:nowrap;
+    font-variant-numeric:tabular-nums}
+  .ft-caps{position:relative;display:grid;flex:none}
+  .ft-cap{grid-area:1/1;font-size:6.8px;line-height:1.1;font-weight:750;color:rgba(255,255,255,.86);white-space:nowrap;transform-origin:left center}
+  .ft-gauge{position:relative;margin-left:auto;width:30px;height:30px;flex:none;display:grid;place-items:center}
+  .ft-gauge>svg{position:absolute;inset:0;width:100%;height:100%}
+  .ft-ico{position:relative;display:grid;place-items:center;color:#FFFFFF}
+  .ft-ico .ic{width:11px;height:11px;stroke-width:2.2}
+  .ft-layer{opacity:0}
+  .ft-layer.a{opacity:1}
+  #ft.run .ft-layer.a{animation:ftA 1800ms var(--ease) both}
+  #ft.run .ft-layer.b{animation:ftB 1800ms var(--ease) both}
+  #ft.run .ft-layer.c{animation:ftC 1800ms var(--ease) both}
+  @keyframes ftA{
+    0%{opacity:1;transform:scale(1)}
+    15%{opacity:1;transform:scale(1)}
+    20%{opacity:0;transform:scale(.94)}
+    78%{opacity:0;transform:scale(.94)}
+    90%{opacity:1;transform:scale(1)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes ftB{
+    0%{opacity:0;transform:scale(.94)}
+    20%{opacity:0;transform:scale(.94)}
+    32%{opacity:1;transform:scale(1)}
+    44%{opacity:1;transform:scale(1)}
+    49%{opacity:0;transform:scale(.94)}
+    100%{opacity:0;transform:scale(.94)}
+  }
+  @keyframes ftC{
+    0%{opacity:0;transform:scale(.94)}
+    49%{opacity:0;transform:scale(.94)}
+    61%{opacity:1;transform:scale(1)}
+    73%{opacity:1;transform:scale(1)}
+    78%{opacity:0;transform:scale(.94)}
+    100%{opacity:0;transform:scale(.94)}
+  }
+
+  /* ---------- 4 · sheet modal: Bitácora completa ---------- */
+  .sh-bg{position:absolute;inset:0;padding:2px 6px 0;display:grid;gap:2px;align-content:start;background:var(--cream)}
+  .sh-top{display:flex;align-items:center;gap:5px;height:11px}
+  .sh-top strong{font-size:9px;line-height:1;font-weight:900;letter-spacing:-.02em}
+  .sh-top span{font-size:6px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink)}
+  .sh-hero{border-radius:10px;padding:2px 7px 3px;color:#FFFFFF;display:flex;align-items:center;gap:6px;
+    background:linear-gradient(160deg,var(--purple) 0%, var(--purple-deep) 62%, var(--purple-deepest) 100%);
+    box-shadow:0 14px 22px -18px rgba(102,111,176,.9)}
+  .sh-eyebrow{display:inline-flex;align-items:center;gap:3px;font-size:6px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82)}
+  .sh-eyebrow .ic{width:7px;height:7px;stroke-width:2.6}
+  .sh-hero b{margin-left:auto;font-size:14px;font-weight:900;letter-spacing:-.04em;line-height:1}
+  .sh-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px)}
+  .sh-sheet{position:absolute;left:0;right:0;bottom:0;padding:3px 8px 4px;border-radius:14px 14px 0 0;
+    background:var(--paper);display:flex;flex-direction:column;gap:2px;
+    box-shadow:0 -10px 24px -18px rgba(43,44,49,.6), inset 0 1px 0 rgba(255,255,255,.95)}
+  .grab{width:22px;height:2px;border-radius:999px;background:rgba(43,44,49,.16);margin:0 auto;flex:none}
+  .sh-title{display:flex;align-items:center;gap:4px;height:12px;flex:none}
+  .sh-t-ico{width:12px;height:12px;flex:none;border-radius:4px;display:grid;place-items:center;color:var(--purple-ink);background:var(--lav)}
+  .sh-t-ico .ic{width:7px;height:7px;stroke-width:2.4}
+  .sh-title strong{font-size:8.5px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .sh-title span.count{margin-left:auto;height:12px;display:inline-flex;align-items:center;padding:0 5px;border-radius:999px;
+    font-size:6.5px;font-weight:850;color:var(--purple-ink);background:rgba(122,131,195,.12)}
+  .sh-row{display:flex;align-items:center;gap:5px;height:11px;flex:none}
+  .sh-tile{width:10px;height:10px;flex:none;border-radius:4px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .sh-tile .ic{width:6px;height:6px;stroke-width:2.6}
+  .sh-row span{font-size:8px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-row b{margin-left:auto;font-size:7.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap;color:var(--ink-soft)}
+  #sheet.run .sh-sheet{animation:sheetMove 1800ms var(--sheet-ease) both}
+  #sheet.run .sh-scrim{animation:scrimFade 1800ms var(--ease) both}
+  @keyframes sheetMove{
+    0%{transform:translateY(100%)}
+    23%{transform:translateY(0)}
+    46%{transform:translateY(0)}
+    60%{transform:translateY(100%)}
+    70%{transform:translateY(100%)}
+    93%{transform:translateY(0)}
+    100%{transform:translateY(0)}
+  }
+  @keyframes scrimFade{
+    0%{opacity:0}
+    10%{opacity:1}
+    46%{opacity:1}
+    56%{opacity:0}
+    70%{opacity:0}
+    80%{opacity:1}
+    100%{opacity:1}
+  }
+
+  /* ---------- 5 · diálogo: ¿Abandonar barco? ---------- */
+  .dlg-bg{position:absolute;inset:0;padding:3px 7px;display:flex;flex-direction:column;gap:2px;background:var(--cream);overflow:hidden}
+  .dlg-mini-top{display:flex;align-items:center;gap:4px;height:10px;flex:none}
+  .dlg-mini-top strong{font-size:8.5px;line-height:1;font-weight:900;letter-spacing:-.02em}
+  .dlg-mini-top span{font-size:5.8px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink)}
+  .dlg-mini-hero{border-radius:9px;padding:3px 6px;display:flex;align-items:center;gap:5px;color:#FFFFFF;flex:none;
+    background:linear-gradient(160deg,var(--purple) 0%, var(--purple-deep) 58%, var(--purple-deepest) 100%)}
+  .dlg-mini-hero span{font-size:5.8px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+  .dlg-mini-hero b{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .dlg-mini-btns{display:flex;gap:4px;flex:none}
+  .dlg-mini-btns i{font-style:normal;flex:1;height:10px;border-radius:999px;display:grid;place-items:center;
+    font-size:6px;font-weight:850;color:var(--ink);background:var(--pill)}
+  .dlg-mini-btns i.danger{color:var(--pink-ink);background:var(--pink-soft)}
+  .dlg-scrim{position:absolute;inset:0;background:rgba(43,44,49,.32);
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px)}
+  .dlg{position:absolute;left:10px;right:10px;top:3px;bottom:3px;border-radius:13px;padding:3px 8px;background:var(--paper);
+    display:flex;flex-direction:column;gap:2px;justify-content:center;
+    box-shadow:0 18px 32px -22px rgba(43,44,49,.8), inset 0 1px 0 rgba(255,255,255,.95);
+    border:1px solid rgba(255,255,255,.82)}
+  .dlg-top{display:flex;align-items:center;gap:4px;flex:none}
+  .dlg-ico{width:11px;height:11px;flex:none;border-radius:4px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-ink)}
+  .dlg-ico .ic{width:7px;height:7px;stroke-width:2.6}
+  .dlg-top strong{font-size:8px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .dlg-body{margin:0;font-size:6.4px;line-height:1.12;font-weight:700;color:var(--ink-soft)}
+  .dlg-btns{display:flex;gap:4px;flex:none}
+  .dlg-btns i{font-style:normal;flex:1;height:12px;border-radius:999px;display:grid;place-items:center;
+    font-size:6.4px;font-weight:850;white-space:nowrap;color:var(--ink);background:var(--pill);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .dlg-btns i.danger{color:var(--pink-ink);background:var(--pink-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+  #dlg.run .dlg{animation:dlgIn 1600ms var(--sheet-ease) both}
+  #dlg.run .dlg-scrim{animation:dlgScrim 1600ms var(--ease) both}
+  @keyframes dlgIn{
+    0%{opacity:0;transform:scale(.94)}
+    26%{opacity:1;transform:scale(1)}
+    48%{opacity:1;transform:scale(1)}
+    64%{opacity:0;transform:scale(.94)}
+    74%{opacity:0;transform:scale(.94)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes dlgScrim{
+    0%{opacity:0}
+    11%{opacity:1}
+    48%{opacity:1}
+    59%{opacity:0}
+    74%{opacity:0}
+    85%{opacity:1}
+    100%{opacity:1}
+  }
+
+  /* ---------- 6 · vidrio que reacciona al abrir la hoja ---------- */
+  .stage-glass{padding:4px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+  .gl-thumb{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .gl-lbl{font-size:6.5px;line-height:1;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap}
+  .gl-mini{position:relative;height:35px;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .gl-inner{position:absolute;inset:0;padding:2px 4px;display:flex;flex-direction:column;gap:2px;background:var(--cream)}
+  .gm-top{font-size:7px;line-height:1;font-weight:900;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+  .gm-hero{display:flex;align-items:center;gap:4px;border-radius:5px;padding:2px 4px;color:#FFFFFF;
+    background:linear-gradient(160deg,var(--purple) 0%, var(--purple-deep) 60%, var(--purple-deepest) 100%)}
+  .gm-hero i{font-style:normal;font-size:9px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .gm-hero em{font-style:normal;margin-left:auto;font-size:5.5px;font-weight:850;padding:0 4px;height:9px;border-radius:999px;
+    display:inline-flex;align-items:center;background:var(--paper);color:var(--purple-ink);white-space:nowrap}
+  .gm-row{height:8px;border-radius:4px;background:var(--paper);border:1px solid rgba(43,44,49,.06);flex:none}
+  .gm-scrim{position:absolute;inset:0;background:rgba(43,44,49,.30);
+    -webkit-backdrop-filter:blur(1px); backdrop-filter:blur(1px);opacity:0}
+  .gm-sheet{position:absolute;left:0;right:0;bottom:0;height:22px;border-radius:8px 8px 0 0;background:var(--paper);
+    padding:2px 5px;display:flex;flex-direction:column;gap:2px;
+    box-shadow:0 -6px 12px -10px rgba(43,44,49,.55), inset 0 1px 0 rgba(255,255,255,.95);transform:translateY(100%)}
+  .gm-sheet i{width:14px;height:2px;border-radius:999px;background:rgba(43,44,49,.16);display:block}
+  .gm-sheet b{font-size:6.5px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .after .gl-mini{box-shadow:0 8px 14px -12px rgba(43,44,49,.55)}
+  .after .gl-inner{filter:blur(1.2px) saturate(145%)}
+  .after .gm-scrim{opacity:1}
+  .after .gm-sheet{transform:translateY(0)}
+  #glass.run .after .gl-inner{animation:glassBlur 1500ms var(--ease) both}
+  #glass.run .after .gm-scrim{animation:glassScrim 1500ms var(--ease) both}
+  #glass.run .after .gm-sheet{animation:glassSheet 1500ms var(--ease) both}
+  @keyframes glassBlur{
+    0%{filter:blur(0) saturate(100%)}
+    12%{filter:blur(1.2px) saturate(145%)}
+    100%{filter:blur(1.2px) saturate(145%)}
+  }
+  @keyframes glassScrim{
+    0%{opacity:0}
+    12%{opacity:1}
+    100%{opacity:1}
+  }
+  @keyframes glassSheet{
+    0%{transform:translateY(100%)}
+    12%{transform:translateY(0)}
+    100%{transform:translateY(0)}
+  }
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .dock{background:var(--ink)}
+    .sh-scrim{background:rgba(43,44,49,.46)}
+    .dlg-scrim{background:rgba(43,44,49,.5)}
+    .gm-scrim{background:rgba(43,44,49,.44)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    #dock.run .dock-ind{left:var(--s3)}
+    #dock.run .i2{color:rgba(255,255,255,.62)}
+    #dock.run .i3{color:#FFFFFF}
+    #sax.run .sax-a{opacity:0;transform:none}
+    #sax.run .sax-b{opacity:1;transform:none}
+    #ft.run .ft-layer.a{opacity:1;transform:none}
+    #ft.run .ft-layer.b,#ft.run .ft-layer.c{opacity:0;transform:none}
+    #sheet.run .sh-sheet{transform:translateY(0)}
+    #sheet.run .sh-scrim{opacity:1}
+    #dlg.run .dlg{opacity:1;transform:none}
+    #dlg.run .dlg-scrim{opacity:1}
+    #glass.run .after .gl-inner{filter:blur(1.2px) saturate(145%)}
+    #glass.run .after .gm-scrim{opacity:1}
+    #glass.run .after .gm-sheet{transform:translateY(0)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.4v9.8"/><path d="M12 5.4 17.6 12.6H12z"/><path d="M12 8.2 8 12.6h4z"/><path d="M4.6 15h14.8l-2 4.2a1.8 1.8 0 0 1-1.6 1H8.2a1.8 1.8 0 0 1-1.6-1z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.4 6.6 8.4 12l6 5.4"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4.6 7.4h8.2M17.2 7.4h2.2M4.6 12h3.2M12.2 12h7.2M4.6 16.6h8.2M17.2 16.6h2.2"/><circle cx="15" cy="7.4" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="15" cy="16.6" r="2"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.4 12a7.6 7.6 0 1 0 2.3-5.4"/><path d="M4.4 4.8v3.4h3.4M12 8.4V12l2.6 1.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.4 20 18.6H4z"/><path d="M12 9.6v4.2"/><circle cx="12" cy="16.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-cafe" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">06 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las transiciones de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Transiciones y superficies</h1>
+    <p>Dock, SharedAxis X a Ajustes, fase del bloque, hoja, diálogo y vidrio que reacciona.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">container 480 ms</span>
+      <span class="cap">page 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">state 180 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · ContainerTransform del dock -->
+    <section class="card" aria-labelledby="t-dock">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ContainerTransform</span>
+          <h2 id="t-dock">Dock · el indicador viaja a Enfoque</h2>
+        </div>
+        <button class="replay" type="button" data-run="dock" aria-label="Reproducir el container transform del dock hacia Enfoque">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-dock" id="dock" role="img"
+        aria-label="Dock de vidrio oscuro con cinco destinos: Inicio, Finanzas, Enfoque, Diario y Agenda. El indicador circular lavanda viaja de Finanzas a Enfoque en 480 milisegundos con easing estándar y los íconos cambian en 180 milisegundos. Estado final: indicador en Enfoque con su ícono en blanco.">
+        <div class="dock" aria-hidden="true">
+          <span class="dock-ind"></span>
+          <span class="dock-i i1"><svg class="ic"><use href="#i-home"/></svg></span>
+          <span class="dock-i i2"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <span class="dock-i i3 on"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="dock-i i4"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="dock-i i5"><svg class="ic"><use href="#i-cal"/></svg></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">container 480 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">íconos · state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 2 · SharedAxis X -->
+    <section class="card" aria-labelledby="t-sax">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">SharedAxis · X</span>
+          <h2 id="t-sax">Enfoque → Ajustes (push /settings)</h2>
+        </div>
+        <button class="replay" type="button" data-run="sax" aria-label="Reproducir SharedAxis X entre Enfoque y Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-sax" id="sax" role="img"
+        aria-label="Transición SharedAxis X: Enfoque sale hacia la izquierda y Ajustes entra desde la derecha en 420 milisegundos con eased emphasized decelerate, y al volver la transición se invierte. Estado final: Enfoque visible.">
+        <div class="sax-panel sax-a" aria-hidden="true">
+          <div class="sx-head">
+            <span class="sx-ico"><svg class="ic"><use href="#i-explore"/></svg></span>
+            <strong>Enfoque</strong>
+            <small class="sx-sub">MAREA DE ENFOQUE</small>
+          </div>
+          <div class="sx-hero">
+            <span class="lbl">Bloque de enfoque</span>
+            <b>25:00</b>
+            <em>Listo para zarpar</em>
+          </div>
+        </div>
+        <div class="sax-panel sax-b" aria-hidden="true">
+          <div class="sx-head">
+            <span class="sx-back"><svg class="ic"><use href="#i-back"/></svg></span>
+            <strong>Ajustes</strong>
+            <small class="sx-sub">tonal · placeholder</small>
+          </div>
+          <div class="sx-row">
+            <span class="lbl">Apariencia</span>
+            <span class="bar"></span>
+            <span class="bar dot"></span>
+          </div>
+          <div class="sx-row">
+            <span class="lbl">Notificaciones</span>
+            <span class="bar short"></span>
+            <span class="bar dot"></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">ida y vuelta</span>
+      </div>
+    </section>
+
+    <!-- 3 · FadeThrough de fase del bloque -->
+    <section class="card" aria-labelledby="t-ft">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">FadeThrough</span>
+          <h2 id="t-ft">Fase del bloque: Listo → Navegando → Descanso</h2>
+        </div>
+        <button class="replay" type="button" data-run="ft" aria-label="Reproducir el FadeThrough de fase del bloque">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-ft" id="ft" role="img"
+        aria-label="FadeThrough de fase del bloque: el chip de estado, el subtítulo y el ícono del gauge salen en 90 milisegundos y entran en 210 milisegundos con state, pasando de Listo para zarpar a Navegando y a En descanso. Estado final: Listo para zarpar visible.">
+        <div class="ft-hero" aria-hidden="true">
+          <div class="ft-top">
+            <span class="ft-eye">Bloque de enfoque</span>
+            <div class="ft-chips">
+              <span class="ft-chip ft-layer a"><svg class="ic"><use href="#i-sail"/></svg>Listo para zarpar</span>
+              <span class="ft-chip ft-layer b"><svg class="ic"><use href="#i-sail"/></svg>Navegando</span>
+              <span class="ft-chip ft-layer c"><svg class="ic"><use href="#i-cafe"/></svg>En descanso</span>
+            </div>
+          </div>
+          <div class="ft-mid">
+            <div class="ft-time">
+              <b>25:00</b>
+              <div class="ft-caps">
+                <span class="ft-cap ft-layer a">minutos de concentración profunda</span>
+                <span class="ft-cap ft-layer b">minutos de concentración profunda</span>
+                <span class="ft-cap ft-layer c">minutos de descanso en puerto</span>
+              </div>
+            </div>
+            <span class="ft-gauge">
+              <svg viewBox="0 0 34 34" aria-hidden="true" focusable="false">
+                <circle cx="17" cy="17" r="13.4" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3.4"/>
+                <circle cx="17" cy="17" r="13.4" fill="none" stroke="#FFD58A" stroke-width="3.4" stroke-linecap="round"
+                  stroke-dasharray="84.2" stroke-dashoffset="33.7" transform="rotate(-90 17 17)"/>
+              </svg>
+              <span class="ft-ico ft-layer a"><svg class="ic"><use href="#i-sail"/></svg></span>
+              <span class="ft-ico ft-layer b"><svg class="ic"><use href="#i-sail"/></svg></span>
+              <span class="ft-ico ft-layer c"><svg class="ic"><use href="#i-cafe"/></svg></span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">salida 90 ms + entrada 210 ms · state</span>
+        <span class="spec">chip + subtítulo + ícono del gauge</span>
+      </div>
+    </section>
+
+    <!-- 4 · Sheet modal -->
+    <section class="card" aria-labelledby="t-sheet">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Sheet modal</span>
+          <h2 id="t-sheet">Bitácora completa desde abajo</h2>
+        </div>
+        <button class="replay" type="button" data-run="sheet" aria-label="Reproducir la hoja Bitácora completa">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="sheet" role="img"
+        aria-label="Hoja Bitácora completa: entra desde abajo con translateY de 100 por ciento a 0 en 420 milisegundos con eased emphasized decelerate, el scrim aparece en 180 milisegundos y el cierre inverso tarda 260 milisegundos. Estado final: hoja abierta con scrim aplicado.">
+        <div class="sh-bg" aria-hidden="true">
+          <div class="sh-top"><strong>Enfoque</strong><span>Marea de enfoque</span></div>
+          <div class="sh-hero">
+            <span class="sh-eyebrow"><svg class="ic"><use href="#i-sail"/></svg>Bloque de enfoque</span>
+            <b>25:00</b>
+          </div>
+        </div>
+        <div class="sh-scrim" aria-hidden="true"></div>
+        <div class="sh-sheet" aria-hidden="true">
+          <span class="grab"></span>
+          <div class="sh-title">
+            <span class="sh-t-ico"><svg class="ic"><use href="#i-history"/></svg></span>
+            <strong>Bitácora completa</strong>
+            <span class="count">2</span>
+          </div>
+          <div class="sh-row">
+            <span class="sh-tile"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span>Sesión completada</span>
+            <b>25/25 min · Descanso 5 min · 14:30</b>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · cubic-bezier(.05,.7,.1,1)</span>
+        <span class="spec">scrim 180 ms · cierre 260 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Diálogo -->
+    <section class="card" aria-labelledby="t-dlg">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Diálogo</span>
+          <h2 id="t-dlg">¿Abandonar barco?</h2>
+        </div>
+        <button class="replay" type="button" data-run="dlg" aria-label="Reproducir el diálogo ¿Abandonar barco?">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="dlg" role="img"
+        aria-label="Diálogo de confirmación ¿Abandonar barco?: escala de .94 a 1 con fade en 420 milisegundos con eased emphasized decelerate y scrim en 180 milisegundos; cierre inverso y reapertura. Estado final: diálogo visible y centrado.">
+        <div class="dlg-bg" aria-hidden="true">
+          <div class="dlg-mini-top"><strong>Enfoque</strong><span>Marea de enfoque</span></div>
+          <div class="dlg-mini-hero">
+            <span>Bloque de enfoque</span>
+            <b>25:00</b>
+          </div>
+          <div class="dlg-mini-btns"><i>Pausar</i><i class="danger">Abandonar</i></div>
+        </div>
+        <div class="dlg-scrim" aria-hidden="true"></div>
+        <div class="dlg" aria-hidden="true">
+          <div class="dlg-top">
+            <span class="dlg-ico"><svg class="ic"><use href="#i-warn"/></svg></span>
+            <strong>¿Abandonar barco?</strong>
+          </div>
+          <p class="dlg-body">¿Estás seguro de que deseas abandonar la travesía actual? Perderás el progreso y se registrará como un viaje interrumpido en tu bitácora.</p>
+          <div class="dlg-btns"><i>Seguir navegando</i><i class="danger">Abandonar barco</i></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · scale .94 → 1 + fade</span>
+        <span class="spec">scrim 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Vidrio que reacciona -->
+    <section class="card" aria-labelledby="t-glass">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Vidrio reactivo</span>
+          <h2 id="t-glass">Fondo al abrir la hoja · antes / después</h2>
+        </div>
+        <button class="replay" type="button" data-run="glass" aria-label="Reproducir el vidrio que reacciona al abrir la hoja">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-glass" id="glass" role="img"
+        aria-label="Comparación de dos miniaturas de Enfoque: antes de abrir la hoja el fondo está nítido; después el blur y la saturación del fondo profundizan con state 180 milisegundos mientras entra la hoja Bitácora completa. Estado final: fondo atenuado y difuso con la hoja abierta.">
+        <div class="gl-thumb before" aria-hidden="true">
+          <span class="gl-lbl">Antes · nítido</span>
+          <div class="gl-mini">
+            <div class="gl-inner">
+              <span class="gm-top">Enfoque</span>
+              <span class="gm-hero"><i>25:00</i><em>Listo para zarpar</em></span>
+              <span class="gm-row"></span>
+            </div>
+            <span class="gm-scrim"></span>
+            <span class="gm-sheet"><i></i><b>Bitácora completa</b></span>
+          </div>
+        </div>
+        <div class="gl-thumb after" id="glassAfter" aria-hidden="true">
+          <span class="gl-lbl">Después · hoja abierta</span>
+          <div class="gl-mini">
+            <div class="gl-inner">
+              <span class="gm-top">Enfoque</span>
+              <span class="gm-hero"><i>25:00</i><em>Listo para zarpar</em></span>
+              <span class="gm-row"></span>
+            </div>
+            <span class="gm-scrim"></span>
+            <span class="gm-sheet"><i></i><b>Bitácora completa</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">blur + saturación · state 180 ms</span>
+        <span class="spec">vidrio reactivo al abrir hoja</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['dock','sax','ft','sheet','dlg','glass'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  if(mq && mq.matches){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        demos.forEach(function(id){
+          var el = document.getElementById(id);
+          if(el) el.classList.add('run');
+        });
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

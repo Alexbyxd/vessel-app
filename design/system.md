@@ -136,3 +136,35 @@ Contrato de animación del feature Finanzas. Cada entrada nombra el gesto, el to
 | Swipe para cerrar sheet | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet` | Sheet cerrado |
 | Long-press en meta | Escala 1 → 1.04 en `state` + menú contextual `sheet` | Menú visible |
 | Swipe entre tabs | SharedAxis X `page`, umbral 25 % o 600 px/s | Tab destino activo |
+
+## Motion · Enfoque (capa de animación)
+
+Contrato de animación del feature Enfoque. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Entrada de secciones | `page` FadeInUp 8 px + `stagger` 60 ms por índice (masthead → chips → hero → tiles → avatar → sliders → sesiones) | Todo visible, sin desplazamiento |
+| Hero del bloque | `page` escala+opacidad, sheen diagonal 1.5 s, arco del gauge `ring`, pop del timer | Timer, arco y chip visibles |
+| Fase del bloque (reposo → navegando → descanso) | FadeThrough: salida 90 ms + entrada 210 ms con `state` en chip, subtítulo e icono del gauge | Chip y subtítulo de la fase activa |
+| Timer | Dígitos tabulares (`tabularFigures`), sin animación de ancho; `numPop` 1 → 1.06 → 1 al cambiar de fase | Timer de la fase activa |
+| Press | `press` 140 ms: `.96` botones Iniciar/Pausar/Reanudar/Abandonar, `.985` filas de sesión; especular que aparece | Sin escala |
+| Play / pausa | Morph de icono y etiqueta (`Iniciar` → `Pausar` → `Reanudar`) con `state` 180 ms | Etiqueta e icono del estado actual |
+| Chip de estado | `spring` 520 ms pop con anillo al cambiar de fase | Chip de la fase activa |
+| Slider de duración | Thumb crece y aparece el value indicator (`state` 180 ms); chip de valor con `numPop` al soltar | Thumb y chip en su valor |
+| Velero del avatar | Bobbing de olas: suave en reposo, más fuerte navegando, quieto con ancla en pausa, amarrado en el muelle en descanso | Velero quieto en su pose |
+| Tiles de stats | Count-up corto del valor y entrada del caption con `state` 180 ms | Valores y captions finales |
+| Filas de sesiones de hoy | `stagger` 60 ms por fila + press `.985` | Todas las filas visibles |
+| Check de sesión | `bounce` 420 ms 1 → 1.16 → 1 al entrar una `Sesión completada` | Check en su tamaño final |
+| Latido del faro | Haz del doodle (`beamSweep`) + dot `EN TIEMPO REAL` latiendo 1 s + estrellas `twinkle` | Faro y dot quietos, encendidos |
+| Link «Ver todo ›» | Chevron se desplaza 2 px y el texto cambia de tono con `state` | Link en reposo |
+| Sheet «Bitácora completa» | `sheet` translateY 100 % → 0; scrim 180 ms; cierre inverso 260 ms | Sheet abierto, scrim aplicado |
+| Diálogos (abandonar, detalle de sesión) | `sheet` scale .94 → 1 + fade; scrim 180 ms | Diálogo visible y centrado |
+| Vidrio al abrir hoja | Blur y saturación del fondo profundizan con `state` 180 ms | Fondo atenuado y difuso |
+| Push a Ajustes | SharedAxis X `page` 420 ms: Enfoque sale a la izquierda, Ajustes entra desde la derecha; al volver se invierte | Pantalla destino activa |
+| Hundimiento (Tormenta) | 2500 ms: las olas suben, el velero se inclina y se hunde; chip `Tormenta` y subtítulo `La travesía se está hundiendo...` | Estado de tormenta visible con el velero hundido |
+| Carga | Shimmer 1.4 s lineal en skeletons 2×86, 150×22 y 3×62 | Skeletons quietos |
+| Error | ErrorShake 420 ms (8 px → 0) + `Reintentar` con `press` | Tarjeta de error visible |
+| Swipe para cerrar hoja | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet` | Sheet cerrado |
+| Arrastre de slider | Drag con snap a divisiones (5–60 paso 5 / 1–20) y value indicator; alternativa con flechas | Valor elegido aplicado |
+| Dock | `container` 480 ms del indicador circular; íconos `state` | Indicador en el destino activo |
+| Scroll con dock flotante | Columna scrollea bajo el dock de vidrio (`extendBody`) con `state` | Contenido desplazado, dock fijo |

@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>08 · Motion — entrada de listas y contenido — Enfoque · Sam Faro Pastel</title>
+<!-- Enfoque Faro Pastel · lámina 08: entrada de listas y contenido (S8–S12, T6).
+     Demos autocontenidas, cada una se auto-reproduce al cargar y tiene botón «Reproducir»:
+       1. Entrada de secciones     → page 420 ms FadeInUp 8 px + stagger 60 ms (7 secciones)
+       2. Filas de sesiones de hoy → stagger 60 ms por fila + press .985 (140 ms)
+       3. Velero del avatar        → bobbing suave / mece fuerte / olas quietas + ancla / amarrado
+       4. Timer y arco del gauge   → ring 700 ms + dígitos tabulares sin salto de ancho
+       5. Tiles de stats           → count-up corto + caption con state 180 ms
+       6. Link «Ver todo ›»        → chevron +2 px y cambio de tono con state 180 ms
+     Tradeoff: la lámina mide 430×932 exacto (frame fijo) con el encabezado fijo y la columna de
+     demos con scroll interno; así las 6 demos caben completas y el frame no crece.
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones, todo en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hairline:#E7E5CB;
+    /* Motion · Enfoque (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+
+  /* ---------- encabezado de la lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:14px 16px 8px}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+    font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:7px 0 0;font-size:22px;line-height:1.1;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:4px 0 0;font-size:11.5px;line-height:1.35;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
+  .cap{display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:999px;
+    font-size:9px;font-weight:800;color:var(--meta);background:var(--paper);
+    border:1px solid rgba(43,44,49,.07);box-shadow:0 6px 12px -10px rgba(43,44,49,.4)}
+  .hint{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 9px;border-radius:999px;
+    font-size:9px;font-weight:800;color:var(--purple-ink);background:rgba(217,215,251,.62);
+    border:1px solid rgba(128,127,213,.28)}
+  .hint .dot{width:5px;height:5px;border-radius:50%;background:var(--lav-deep)}
+
+  /* ---------- columna de demos con scroll interno (frame 430×932 intacto) ---------- */
+  .demos{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 16px 16px;
+    display:grid;gap:11px;align-content:start}
+  .demos::-webkit-scrollbar{width:0;height:0}
+
+  .card{padding:12px 13px 13px;border-radius:28px;background:var(--paper);
+    border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-title{display:flex;align-items:center;gap:8px;min-width:0}
+  .chead-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .chead-ico .ic{width:14px;height:14px;stroke-width:2.4}
+  .chead-ico.peach{background:var(--peach);color:var(--ink)}
+  .chead-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .chead-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .chead-ico.butter{background:var(--butter);color:var(--ink)}
+  .card-title>div{display:grid;gap:1px;min-width:0}
+  .micro{font-size:8.5px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--meta);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:14px;font-weight:850;letter-spacing:-.018em}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;
+    border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:10.5px;font-weight:850;color:#FFFFFF;
+    background:var(--ink);box-shadow:0 10px 16px -12px rgba(43,44,49,.8);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-5px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .replay .ic{width:13px;height:13px;stroke-width:2.4;color:var(--spark)}
+  .spec-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .spec{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+    font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--meta);background:var(--paper-pill);
+    border:1px solid rgba(43,44,49,.06)}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+
+  .stage{margin-top:9px;padding:9px;border-radius:24px;background:var(--paper-pill);position:relative}
+
+  @keyframes fadeInUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes ringFill{from{stroke-dashoffset:150.8}to{stroke-dashoffset:48.3}}
+  @keyframes numPop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @keyframes bobSoft{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2.6px) rotate(1.6deg)}}
+  @keyframes bobStrong{0%,100%{transform:translateY(-1px) rotate(-4deg)}50%{transform:translateY(-4.2px) rotate(4deg)}}
+  @keyframes waveA{from{transform:translateX(0)}to{transform:translateX(-20px)}}
+  @keyframes waveB{from{transform:translateX(-20px)}to{transform:translateX(0)}}
+
+  /* ---------- demo 1 · entrada de secciones ---------- */
+  .secs{display:grid;gap:5px}
+  .sec{position:relative;display:flex;align-items:center;gap:7px;min-height:24px;padding:4px 7px;
+    border-radius:12px;background:var(--paper);border:1px solid rgba(43,44,49,.05);overflow:hidden}
+  .sec .idx{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lav-deep);border-radius:0 3px 3px 0}
+  .secs.run .sec{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .sec .sname{font-size:7px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:var(--meta);width:52px;flex:none}
+  .sec .sbody{flex:1;min-width:0;display:flex;align-items:center;gap:5px;overflow:hidden}
+
+  .mini-mast{gap:6px}
+  .doll{width:18px;height:18px;flex:none;border-radius:50%;background:var(--peach);border:1.5px solid var(--apricot);position:relative}
+  .doll::before,.doll::after{content:"";position:absolute;top:6px;width:2px;height:2px;border-radius:50%;background:var(--face-ink)}
+  .doll::before{left:4px}.doll::after{right:4px}
+  .mini-mast .mtxt{display:grid;gap:0;min-width:0}
+  .mini-mast .mtxt small{font-size:6px;font-weight:850;letter-spacing:.12em;color:var(--meta);line-height:1.1}
+  .mini-mast .mtxt strong{font-size:10.5px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+  .mini-mast .sb{margin-left:auto;width:18px;height:18px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--paper-pill);color:var(--ink)}
+  .mini-mast .sb .ic{width:10px;height:10px;stroke-width:2.4}
+  .mchip{display:inline-flex;align-items:center;gap:4px;height:17px;padding:0 6px;border-radius:999px;font-size:7px;font-weight:850;white-space:nowrap}
+  .mchip.lav{background:var(--lav);color:var(--purple-ink)}
+  .mchip.paper{background:var(--paper-pill);color:var(--meta)}
+  .mchip .dot{width:5px;height:5px;border-radius:50%;background:var(--mint-deep)}
+  .mini-hero{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:12px;color:#FFFFFF;
+    background:linear-gradient(135deg,var(--purple) 0%,var(--purple-deep) 55%,var(--purple-deepest) 100%)}
+  .mini-hero .mh-l{display:grid;gap:0;min-width:0}
+  .mini-hero .mh-l small{font-size:5.5px;font-weight:850;letter-spacing:.12em;opacity:.86}
+  .mini-hero .mh-l b{font-size:14px;font-weight:900;letter-spacing:-.04em;line-height:1}
+  .mini-hero .mh-l span{font-size:6px;font-weight:750;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-hero .mh-r{margin-left:auto;display:grid;justify-items:center;gap:1px}
+  .mini-hero .mh-r svg{width:20px;height:20px}
+  .mini-hero .mh-chip{display:inline-flex;align-items:center;height:12px;padding:0 4px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30);font-size:5.5px;font-weight:850;white-space:nowrap}
+  .mini-tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}
+  .mini-tile{display:grid;gap:0;padding:3px 6px;border-radius:10px;background:var(--paper-pill);min-width:0}
+  .mini-tile small{font-size:6px;font-weight:800;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-tile b{font-size:11px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+  .mini-tile span{font-size:5.5px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-avatar{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+  .mini-avatar .vthumb{width:24px;height:22px;flex:none;border-radius:7px;overflow:hidden;border:1px solid var(--hairline);background:var(--lav)}
+  .mini-avatar .atxt{display:grid;gap:0;min-width:0}
+  .mini-avatar .atxt small{font-size:5.5px;font-weight:850;letter-spacing:.1em;color:var(--meta)}
+  .mini-avatar .atxt strong{font-size:8px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-sliders{flex:1;display:grid;gap:3px;min-width:0}
+  .msrow{display:flex;align-items:center;gap:5px;font-size:6px;font-weight:800;color:var(--meta)}
+  .msrow .track{flex:1;height:3px;border-radius:999px;background:var(--track);overflow:hidden}
+  .msrow .track i{display:block;height:100%;border-radius:999px;background:var(--lav-deep)}
+  .msrow:last-child .track i{background:var(--orange-deep)}
+  .msrow b{font-size:6px;font-weight:900;color:var(--ink);white-space:nowrap}
+  .mini-sessions{flex:1;display:flex;align-items:center;gap:5px;min-width:0}
+  .mini-sessions strong{font-size:8.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .mini-sessions .mchip{margin-left:auto}
+
+  /* ---------- demo 2 · filas de sesiones de hoy ---------- */
+  .srows{display:grid;gap:7px}
+  .srow{position:relative;display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px;border-radius:18px;
+    border:1px solid rgba(43,44,49,.05);background:var(--paper);box-shadow:0 10px 18px -16px rgba(43,44,49,.5);
+    font-family:inherit;color:var(--ink);text-align:left;cursor:pointer;
+    transition:transform var(--press) var(--ease)}
+  .srow.pressing,.srow:active{transform:scale(.985)}
+  .srows.run .srow{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .srow .sico{width:30px;height:30px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .srow .sico.bad{background:var(--pink-soft);color:var(--pink-ink)}
+  .srow .sico .ic{width:15px;height:15px;stroke-width:2.5}
+  .srow .stxt{flex:1;min-width:0;display:grid;gap:3px}
+  .srow .stxt strong{font-size:11.5px;font-weight:850;letter-spacing:-.015em;white-space:nowrap}
+  .srow .schips{display:flex;flex-wrap:wrap;gap:3px}
+  .schip{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 5px;border-radius:6px;
+    background:var(--paper-pill);font-size:7.5px;font-weight:800;color:var(--meta);white-space:nowrap}
+  .schip .ic{width:8px;height:8px;stroke-width:2.5}
+  .srow .schev{width:14px;height:14px;flex:none;color:var(--hairline)}
+  .srow .schev .ic{width:14px;height:14px;stroke-width:2.2}
+
+  /* ---------- demo 3 · velero del avatar ---------- */
+  .vessel{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .vcell{padding:6px 6px 7px;border-radius:18px;background:var(--paper);border:1px solid rgba(43,44,49,.05);
+    display:grid;gap:4px;box-shadow:0 10px 18px -16px rgba(43,44,49,.45)}
+  .vscene{display:block;width:100%;height:74px;border-radius:12px;overflow:hidden;background:var(--lav)}
+  .vscene svg{display:block;width:100%;height:100%}
+  .vscene .boat{transform-box:fill-box;transform-origin:center bottom}
+  .vessel.run .sc-rest .boat{animation:bobSoft 2.2s ease-in-out infinite}
+  .vessel.run .sc-study .boat{animation:bobStrong .9s ease-in-out infinite}
+  .vessel.run .sc-rest .wa{animation:waveA 3.6s linear infinite}
+  .vessel.run .sc-rest .wb{animation:waveB 2.8s linear infinite}
+  .vessel.run .sc-study .wa{animation:waveA 1.5s linear infinite}
+  .vessel.run .sc-study .wb{animation:waveB 1.1s linear infinite}
+  .vlabel{display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:0 2px}
+  .vlabel b{font-size:9px;font-weight:850;letter-spacing:-.01em}
+  .vlabel span{font-size:7px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- demo 4 · timer y arco del gauge ---------- */
+  .gauge-hero{position:relative;overflow:hidden;border-radius:20px;padding:10px 12px;color:#FFFFFF;
+    background:
+      radial-gradient(120px 80px at 100% 0%, rgba(141,149,214,.45), rgba(141,149,214,0) 75%),
+      linear-gradient(135deg,var(--purple) 0%,var(--purple-deep) 52%,var(--purple-deepest) 100%);
+    box-shadow:0 14px 24px -18px rgba(102,111,176,.9)}
+  .gh-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .gh-top .geyebrow{font-size:7.5px;font-weight:850;letter-spacing:.15em;text-transform:uppercase;opacity:.9}
+  .gh-chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 7px;border-radius:999px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30);font-size:7.5px;font-weight:850;white-space:nowrap}
+  .gh-chip .ic{width:10px;height:10px;stroke-width:2.4}
+  .gh-main{display:flex;align-items:center;gap:10px;margin-top:5px}
+  .gh-l{flex:1;min-width:0}
+  .gh-timer{display:inline-block;font-size:38px;line-height:1;font-weight:900;letter-spacing:-.055em;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+  .gh-timer.pop{animation:numPop 180ms var(--ease)}
+  .gh-cap{margin-top:2px;font-size:8.5px;font-weight:750;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gh-gauge{position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center}
+  .gh-gauge svg.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .gh-gauge .gtrk{fill:none;stroke:rgba(43,44,49,.22);stroke-width:6}
+  .gh-gauge .garc{fill:none;stroke:var(--butter);stroke-width:6;stroke-linecap:round;
+    stroke-dasharray:150.8;stroke-dashoffset:48.3}
+  .gauge-hero.run .garc{animation:ringFill var(--ring) var(--ease-bars) both}
+  .gh-gauge .gico{position:relative;color:#FFFFFF}
+  .gh-gauge .gico .ic{width:18px;height:18px;stroke-width:2.3}
+  .width-proof{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:5px 8px;
+    border-radius:11px;background:rgba(43,44,49,.14);border:1px solid rgba(255,255,255,.16);font-size:7.5px;font-weight:800}
+  .width-proof span{display:inline-flex;align-items:center;gap:4px;opacity:.9}
+  .width-proof b{font-variant-numeric:tabular-nums;font-size:9px}
+
+  /* ---------- demo 5 · tiles de stats ---------- */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stile{padding:9px 10px 10px;border-radius:20px;background:var(--paper);border:1px solid rgba(43,44,49,.05);
+    box-shadow:0 10px 18px -16px rgba(43,44,49,.45);display:grid;gap:4px}
+  .stile .stop{display:flex;align-items:center;gap:6px}
+  .stile .stico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .stile .stico.mint{background:var(--mint);color:var(--mint-ink)}
+  .stile .stico .ic{width:13px;height:13px;stroke-width:2.4}
+  .stile .slabel{font-size:8px;font-weight:800;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stile .svalue{font-size:23px;line-height:1.05;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .stile .scap{font-size:8px;font-weight:750;color:var(--meta);transition:opacity var(--state) var(--ease),translate var(--state) var(--ease)}
+  .stats.pending .scap{opacity:0;translate:0 4px}
+
+  /* ---------- demo 6 · link Ver todo › ---------- */
+  .sesshead{display:flex;align-items:center;gap:7px}
+  .sesshead h3{margin:0;font-size:16px;font-weight:900;letter-spacing:-.03em}
+  .scount{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+    background:var(--lav);color:var(--purple-ink);font-size:8px;font-weight:850;letter-spacing:.1em}
+  .verlink{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 4px;
+    border:0;background:transparent;cursor:pointer;font-family:inherit;font-size:11px;font-weight:850;
+    color:var(--purple);transition:color var(--state) var(--ease),transform var(--press) var(--ease)}
+  .verlink .vchev{width:16px;height:16px;stroke-width:2.4;transition:transform var(--state) var(--ease)}
+  .verlink.pressing{color:var(--purple-ink);transform:scale(.985)}
+  .verlink.pressing .vchev{transform:translateX(2px)}
+  .link-note{margin:6px 0 0;font-size:8px;font-weight:750;color:var(--meta)}
+
+  /* ---------- pie de lámina ---------- */
+  .tip{display:flex;align-items:flex-start;gap:8px;padding:11px 13px;border-radius:24px;color:#FFFFFF;
+    background:var(--ink);box-shadow:0 16px 26px -20px rgba(43,44,49,.75)}
+  .tip .ti{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
+    background:rgba(255,255,255,.12);color:var(--spark)}
+  .tip .ti .ic{width:14px;height:14px;stroke-width:2.2}
+  .tip p{margin:0;font-size:10.5px;font-weight:700;line-height:1.4;color:rgba(255,255,255,.86)}
+  .tip b{color:#FFFFFF;font-weight:900}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .sec,.srow{opacity:1;translate:0 0}
+    .stats.pending .scap{opacity:1;translate:0 0}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M5.6 12h12.8M5.6 16.4h8.2"/></symbol>
+  <symbol id="i-sec" viewBox="0 0 24 24"><rect x="4.2" y="4.6" width="15.6" height="5.4" rx="2"/><rect x="4.2" y="12.4" width="15.6" height="7" rx="2.4"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.6v16.8M12 20.4h7.4l-2.2-3.4H12M12 6.2 5.4 15H12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.8v4.4l2.8 1.7"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><path d="M12 8v4.2l2.6 1.6M9.2 3.4h5.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.6 6.6 15.6 12l-6 5.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4.6 15.8 9.4 11l3 3 5.8-6.4"/><path d="M14.4 6.2h4.4v4.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">08 · Motion</span>
+      <span class="tag alt">Listas y contenido</span>
+    </div>
+    <h1>Entrada de contenido</h1>
+    <p>Las secciones, filas, velero, timer, tiles y link de Enfoque entran con las recetas del sistema.</p>
+    <div class="caps">
+      <span class="cap">page 420 ms</span>
+      <span class="cap">stagger 60 ms</span>
+      <span class="cap">ring 700 ms</span>
+      <span class="cap">press .985</span>
+      <span class="hint"><span class="dot" aria-hidden="true"></span>6 demos · deslizá la columna</span>
+    </div>
+  </header>
+
+  <main class="demos" aria-label="Demos de entrada de listas y contenido de Enfoque">
+
+    <!-- 1 · Entrada de secciones -->
+    <section class="card" aria-labelledby="t-secs">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-sec"/></svg></span>
+          <div>
+            <span class="micro">Pantalla · page 420 ms + stagger 60 ms</span>
+            <h2 id="t-secs">Entrada de secciones</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="secs" aria-label="Reproducir la entrada escalonada de las secciones de Enfoque">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">page 420 ms</span>
+        <span class="spec">stagger 60 ms · 7 secciones</span>
+        <span class="spec">FadeInUp 8 px</span>
+        <span class="spec">cubic-bezier(.2,0,0,1)</span>
+      </div>
+      <div class="stage">
+        <div class="secs" id="secs" role="list" aria-label="Secciones de Enfoque en orden de entrada">
+          <div class="sec" style="--i:0" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">01 Masthead</span>
+            <span class="sbody mini-mast">
+              <span class="doll" aria-hidden="true"></span>
+              <span class="mtxt"><small>MAREA DE ENFOQUE</small><strong>Enfoque</strong></span>
+              <span class="sb" aria-hidden="true"><svg class="ic"><use href="#i-sec"/></svg></span>
+            </span>
+          </div>
+          <div class="sec" style="--i:1" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">02 Chips</span>
+            <span class="sbody">
+              <span class="mchip lav">Faro de Paz Mental</span>
+              <span class="mchip paper"><span class="dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+            </span>
+          </div>
+          <div class="sec" style="--i:2" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">03 Hero</span>
+            <span class="sbody">
+              <span class="mini-hero">
+                <span class="mh-l">
+                  <small>BLOQUE DE ENFOQUE</small>
+                  <b>25:00</b>
+                  <span>minutos de concentración profunda</span>
+                </span>
+                <span class="mh-r">
+                  <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="4"/><circle cx="18" cy="18" r="14" fill="none" stroke="#FFD58A" stroke-width="4" stroke-linecap="round" stroke-dasharray="87.96" stroke-dashoffset="26.4" transform="rotate(-90 18 18)"/></svg>
+                  <span class="mh-chip">Listo para zarpar</span>
+                </span>
+              </span>
+            </span>
+          </div>
+          <div class="sec" style="--i:3" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">04 Tiles</span>
+            <span class="sbody mini-tiles">
+              <span class="mini-tile"><small>Tiempo Enfocado</small><b>50 min</b><span>Hoy · 2 sesiones</span></span>
+              <span class="mini-tile"><small>Tasa de Éxito</small><b>89%</b><span>8 de 9 sesiones</span></span>
+            </span>
+          </div>
+          <div class="sec" style="--i:4" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">05 Avatar</span>
+            <span class="sbody mini-avatar">
+              <svg class="vthumb" viewBox="0 0 48 44" aria-hidden="true">
+                <rect width="48" height="44" fill="#D9D7FB"/>
+                <rect x="0" y="30" width="48" height="14" fill="#807FD5"/>
+                <rect x="21" y="10" width="2" height="20" fill="#2B2C31"/>
+                <polygon points="21,11 21,28 10,28" fill="#FFFFFF"/>
+                <polygon points="25,14 34,28 25,28" fill="#FFFFFF"/>
+                <rect x="15" y="29" width="20" height="3" fill="#7A83C3"/>
+                <rect x="18" y="32" width="14" height="3" fill="#6E78BC"/>
+              </svg>
+              <span class="atxt"><small>AVATAR PIXEL-ART</small><strong>Tu capitán en la travesía</strong></span>
+            </span>
+          </div>
+          <div class="sec" style="--i:5" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">06 Sliders</span>
+            <span class="sbody mini-sliders">
+              <span class="msrow">Enfoque<span class="track"><i style="width:36%"></i></span><b>25 min</b></span>
+              <span class="msrow">Descanso<span class="track"><i style="width:21%"></i></span><b>5 min</b></span>
+            </span>
+          </div>
+          <div class="sec" style="--i:6" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="sname">07 Sesiones</span>
+            <span class="sbody mini-sessions">
+              <strong>Sesiones de hoy</strong>
+              <span class="mchip lav">2 SESIONES</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Filas de sesiones de hoy -->
+    <section class="card" aria-labelledby="t-rows">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+          <div>
+            <span class="micro">Sesiones de hoy · stagger 60 ms + press .985</span>
+            <h2 id="t-rows">Filas de sesiones</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="rows" aria-label="Reproducir la entrada escalonada de las filas de sesiones de hoy">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">stagger 60 ms</span>
+        <span class="spec">page 420 ms</span>
+        <span class="spec">press 140 ms · scale .985</span>
+      </div>
+      <div class="stage">
+        <div class="srows" id="srows" role="list" aria-label="Sesiones de hoy, domingo 20 de diciembre de 2026">
+          <button class="srow" type="button" style="--i:0" role="listitem" aria-label="Sesión completada, 25 de 25 minutos, 14:30">
+            <span class="sico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span class="stxt">
+              <strong>Sesión completada</strong>
+              <span class="schips">
+                <span class="schip"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>25/25 min</span>
+                <span class="schip">Descanso 5 min</span>
+                <span class="schip">14:30</span>
+              </span>
+            </span>
+            <span class="schev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+          </button>
+          <button class="srow" type="button" style="--i:1" role="listitem" aria-label="Sesión completada, 25 de 25 minutos, 10:15">
+            <span class="sico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <span class="stxt">
+              <strong>Sesión completada</strong>
+              <span class="schips">
+                <span class="schip"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>25/25 min</span>
+                <span class="schip">Descanso 5 min</span>
+                <span class="schip">10:15</span>
+              </span>
+            </span>
+            <span class="schev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+          </button>
+          <button class="srow" type="button" style="--i:2" role="listitem" aria-label="Sesión interrumpida, 15 de 25 minutos, 08:40">
+            <span class="sico bad" aria-hidden="true"><svg class="ic"><use href="#i-x"/></svg></span>
+            <span class="stxt">
+              <strong>Sesión interrumpida</strong>
+              <span class="schips">
+                <span class="schip"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>15/25 min</span>
+                <span class="schip">Descanso 5 min</span>
+                <span class="schip">08:40</span>
+              </span>
+            </span>
+            <span class="schev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Velero del avatar -->
+    <section class="card" aria-labelledby="t-vessel">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <div>
+            <span class="micro">Avatar pixel-art · bobbing por fase</span>
+            <h2 id="t-vessel">Velero del avatar</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="vessel" aria-label="Reproducir el velero del avatar en sus cuatro poses">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">reposo · bobbing suave</span>
+        <span class="spec">navegando · mece más fuerte</span>
+        <span class="spec">pausa · olas quietas + ancla</span>
+        <span class="spec">descanso · amarrado al muelle</span>
+      </div>
+      <div class="stage">
+        <div class="vessel" id="vessel" aria-label="El velero del avatar en reposo, navegando, en pausa y en descanso">
+
+          <!-- reposo -->
+          <div class="vcell sc-rest">
+            <span class="vscene">
+              <svg viewBox="0 0 100 76" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+                <rect width="100" height="76" fill="#D9D7FB"/>
+                <rect x="66" y="10" width="12" height="12" fill="#FDE3B8"/>
+                <rect x="8" y="9" width="20" height="4" fill="#FFFFFF" opacity=".85"/>
+                <rect x="14" y="5" width="10" height="4" fill="#FFFFFF" opacity=".85"/>
+                <rect x="4" y="42" width="26" height="5" fill="#F7C9A6"/>
+                <rect x="9" y="47" width="4" height="20" fill="#8A8A7F"/>
+                <rect x="21" y="47" width="4" height="20" fill="#8A8A7F"/>
+                <rect x="16" y="37" width="7" height="3" fill="#4B3F86"/>
+                <g class="wa"><path d="M-20 48 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#C9C6F6"/></g>
+                <g class="wb"><path d="M-20 56 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#807FD5"/></g>
+                <g class="boat">
+                  <rect x="49" y="22" width="2" height="22" fill="#2B2C31"/>
+                  <polygon points="50,20 60,23 50,26" fill="#EE8D3F"/>
+                  <rect x="40" y="36" width="16" height="4" fill="#FFFFFF"/>
+                  <rect x="42" y="40" width="14" height="3" fill="#FFFFFF"/>
+                  <rect x="33" y="43" width="34" height="4" fill="#7A83C3"/>
+                  <rect x="36" y="47" width="28" height="4" fill="#6E78BC"/>
+                  <rect x="40" y="51" width="20" height="4" fill="#666FB0"/>
+                </g>
+              </svg>
+            </span>
+            <span class="vlabel"><b>Reposo</b><span>bobbing suave</span></span>
+          </div>
+
+          <!-- navegando -->
+          <div class="vcell sc-study">
+            <span class="vscene">
+              <svg viewBox="0 0 100 76" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+                <rect width="100" height="76" fill="#BBB8F4"/>
+                <rect x="70" y="9" width="11" height="11" fill="#FDE3B8"/>
+                <rect x="10" y="12" width="18" height="4" fill="#FFFFFF" opacity=".8"/>
+                <rect x="16" y="8" width="9" height="4" fill="#FFFFFF" opacity=".8"/>
+                <g class="wa"><path d="M-20 48 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#C9C6F6"/></g>
+                <g class="wb"><path d="M-20 56 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#7A83C3"/></g>
+                <g class="boat">
+                  <rect x="49" y="16" width="2" height="28" fill="#2B2C31"/>
+                  <polygon points="50,14 61,18 50,22" fill="#EC6A85"/>
+                  <polygon points="48,20 48,42 31,42" fill="#FFFFFF"/>
+                  <polygon points="52,24 64,42 52,42" fill="#FFFFFF"/>
+                  <rect x="33" y="43" width="34" height="4" fill="#7A83C3"/>
+                  <rect x="36" y="47" width="28" height="4" fill="#6E78BC"/>
+                  <rect x="40" y="51" width="20" height="4" fill="#666FB0"/>
+                </g>
+              </svg>
+            </span>
+            <span class="vlabel"><b>Navegando</b><span>mece más fuerte</span></span>
+          </div>
+
+          <!-- en pausa -->
+          <div class="vcell sc-paused">
+            <span class="vscene">
+              <svg viewBox="0 0 100 76" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+                <rect width="100" height="76" fill="#E7E5CB"/>
+                <rect x="68" y="10" width="11" height="11" fill="#FDE3B8"/>
+                <rect x="10" y="10" width="18" height="4" fill="#FFFFFF" opacity=".7"/>
+                <g class="wa"><path d="M-20 48 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#CDE9DF"/></g>
+                <g class="wb"><path d="M-20 56 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#2F8F73"/></g>
+                <g class="boat">
+                  <rect x="49" y="22" width="2" height="22" fill="#2B2C31"/>
+                  <rect x="40" y="36" width="16" height="4" fill="#FFFFFF"/>
+                  <rect x="42" y="40" width="14" height="3" fill="#FFFFFF"/>
+                  <rect x="33" y="43" width="34" height="4" fill="#7A83C3"/>
+                  <rect x="36" y="47" width="28" height="4" fill="#6E78BC"/>
+                  <rect x="40" y="51" width="20" height="4" fill="#666FB0"/>
+                </g>
+                <g stroke="#4B3F86" stroke-width="2" fill="none" stroke-linecap="round">
+                  <circle cx="66" cy="27" r="3"/>
+                  <path d="M66 30v11M59 38q7 6 14 0M62 34h8"/>
+                </g>
+              </svg>
+            </span>
+            <span class="vlabel"><b>En pausa</b><span>olas quietas + ancla</span></span>
+          </div>
+
+          <!-- en descanso -->
+          <div class="vcell sc-dock">
+            <span class="vscene">
+              <svg viewBox="0 0 100 76" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+                <rect width="100" height="76" fill="#CDE9DF"/>
+                <rect x="12" y="9" width="10" height="10" fill="#FDE3B8"/>
+                <rect x="62" y="11" width="18" height="4" fill="#FFFFFF" opacity=".8"/>
+                <rect x="0" y="40" width="30" height="5" fill="#F7C9A6"/>
+                <rect x="6" y="45" width="4" height="22" fill="#8A8A7F"/>
+                <rect x="20" y="45" width="4" height="22" fill="#8A8A7F"/>
+                <ellipse cx="82" cy="49" rx="23" ry="9" fill="#FDE3B8"/>
+                <rect x="84" y="34" width="3" height="15" fill="#7A5A2E"/>
+                <rect x="78" y="29" width="14" height="5" fill="#2F8F73"/>
+                <rect x="74" y="33" width="8" height="4" fill="#2F8F73"/>
+                <rect x="88" y="33" width="8" height="4" fill="#2F8F73"/>
+                <g class="wa"><path d="M-20 58 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 t10 0 V76 H-20 Z" fill="#8D95D6"/></g>
+                <g class="boat">
+                  <rect x="49" y="18" width="2" height="26" fill="#2B2C31"/>
+                  <polygon points="50,16 60,20 50,24" fill="#EE8D3F"/>
+                  <polygon points="48,22 48,42 32,42" fill="#FFFFFF"/>
+                  <polygon points="52,26 63,42 52,42" fill="#FFFFFF"/>
+                  <rect x="33" y="43" width="34" height="4" fill="#7A83C3"/>
+                  <rect x="36" y="47" width="28" height="4" fill="#6E78BC"/>
+                  <path d="M22 39 Q30 36 36 42" fill="none" stroke="#7A5A2E" stroke-width="2"/>
+                  <rect x="19" y="36" width="7" height="3" fill="#4B3F86"/>
+                </g>
+              </svg>
+            </span>
+            <span class="vlabel"><b>En descanso</b><span>amarrado al muelle</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Timer y arco del gauge -->
+    <section class="card" aria-labelledby="t-gauge">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <div>
+            <span class="micro">Hero · ring 700 ms + dígitos tabulares</span>
+            <h2 id="t-gauge">Timer y arco del gauge</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="gauge" aria-label="Reproducir el llenado del arco y el descenso del timer">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">ring 700 ms</span>
+        <span class="spec">cubic-bezier(.2,.9,.3,1.15)</span>
+        <span class="spec">tabularFigures · sin salto de ancho</span>
+      </div>
+      <div class="stage">
+        <div class="gauge-hero" id="gaugeHero">
+          <div class="gh-top">
+            <span class="geyebrow">BLOQUE DE ENFOQUE</span>
+            <span class="gh-chip"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Navegando</span>
+          </div>
+          <div class="gh-main">
+            <div class="gh-l">
+              <span class="gh-timer" id="gaugeTimer" aria-live="off">25:00</span>
+              <div class="gh-cap">minutos de concentración profunda</div>
+            </div>
+            <div class="gh-gauge" role="img" aria-label="Progreso del bloque de enfoque">
+              <svg class="ring" viewBox="0 0 58 58" aria-hidden="true" focusable="false">
+                <circle class="gtrk" cx="29" cy="29" r="24"/>
+                <circle class="garc" cx="29" cy="29" r="24"/>
+              </svg>
+              <span class="gico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+            </div>
+          </div>
+          <div class="width-proof">
+            <span>Ancho de dígitos fijo (tabular)</span>
+            <b id="widthSample">25:00 · 11:11</b>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Tiles de stats -->
+    <section class="card" aria-labelledby="t-stats">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-trend"/></svg></span>
+          <div>
+            <span class="micro">Stats · count-up + state 180 ms</span>
+            <h2 id="t-stats">Tiles de stats</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="stats" aria-label="Reproducir el count-up de los tiles de stats">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">count-up 600 ms</span>
+        <span class="spec">caption state 180 ms</span>
+        <span class="spec">cubic-bezier(.2,0,0,1)</span>
+      </div>
+      <div class="stage">
+        <div class="stats" id="stats" role="list" aria-label="Tiles de estadísticas de hoy">
+          <article class="stile" role="listitem">
+            <div class="stop">
+              <span class="stico" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+              <span class="slabel">Tiempo Enfocado</span>
+            </div>
+            <span class="svalue"><span class="count" data-final="50" data-suffix=" min">50 min</span></span>
+            <span class="scap">Hoy · 2 sesiones</span>
+          </article>
+          <article class="stile" role="listitem">
+            <div class="stop">
+              <span class="stico mint" aria-hidden="true"><svg class="ic"><use href="#i-target"/></svg></span>
+              <span class="slabel">Tasa de Éxito</span>
+            </div>
+            <span class="svalue"><span class="count" data-final="89" data-suffix="%">89%</span></span>
+            <span class="scap">8 de 9 sesiones</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 · Link Ver todo › -->
+    <section class="card" aria-labelledby="t-link">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+          <div>
+            <span class="micro">Link · chevron +2 px + tono en state 180 ms</span>
+            <h2 id="t-link">Link «Ver todo ›»</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="link" aria-label="Reproducir el press del link Ver todo">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">state 180 ms</span>
+        <span class="spec">chevron +2 px</span>
+        <span class="spec">cambio de tono</span>
+        <span class="spec">press 140 ms</span>
+      </div>
+      <div class="stage">
+        <div class="sesshead">
+          <h3>Sesiones de hoy</h3>
+          <span class="scount">2 SESIONES</span>
+          <button class="verlink" id="verLink" type="button" aria-label="Ver bitácora completa">
+            <span class="vtxt">Ver todo</span>
+            <svg class="ic vchev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+        </div>
+        <p class="link-note">Mantené presionado (o Enter): el chevron se corre 2 px y el texto pasa a tono profundo.</p>
+      </div>
+    </section>
+
+    <aside class="tip" aria-label="Nota de reduced motion">
+      <span class="ti" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+      <p>Con <b>prefers-reduced-motion: reduce</b> no corre ninguna animación y todo queda en su estado final: secciones y filas visibles, velero en su pose, arco lleno, cifras finales y link en reposo.</p>
+    </aside>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function rerun(el){
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  var secs = document.getElementById('secs');
+  var srows = document.getElementById('srows');
+  var vessel = document.getElementById('vessel');
+  var gaugeHero = document.getElementById('gaugeHero');
+  var gaugeTimer = document.getElementById('gaugeTimer');
+  var stats = document.getElementById('stats');
+  var verLink = document.getElementById('verLink');
+  var counts = Array.prototype.slice.call(document.querySelectorAll('.count'));
+  var countRaf = 0;
+  var timerSeq = 0;
+
+  /* ---------- 1 · secciones ---------- */
+  function playSecs(){
+    if(reduce){ return; }
+    rerun(secs);
+  }
+
+  /* ---------- 2 · filas de sesiones ---------- */
+  function pressRow(row, ms){
+    if(!row) return;
+    row.classList.add('pressing');
+    window.setTimeout(function(){ row.classList.remove('pressing'); }, ms || 160);
+  }
+  function playRows(){
+    if(reduce){ return; }
+    clearKey('rows');
+    rerun(srows);
+    after('rows', 420, function(){ pressRow(srows.children[0], 180); });
+  }
+
+  /* ---------- 3 · velero ---------- */
+  function playVessel(){
+    if(reduce){ return; }
+    rerun(vessel);
+  }
+
+  /* ---------- 4 · timer + gauge ---------- */
+  function fmtTimer(secs){
+    var m = Math.floor(secs / 60), s = secs % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function playGauge(){
+    if(reduce){ return; }
+    clearKey('gauge');
+    timerSeq++;
+    var seq = timerSeq;
+    var secsLeft = 25 * 60;
+    gaugeTimer.textContent = fmtTimer(secsLeft);
+    gaugeTimer.classList.remove('pop');
+    rerun(gaugeHero);
+    var steps = 14;
+    for(var i = 1; i <= steps; i++){
+      (function(n){
+        after('gauge', n * 130, function(){
+          if(seq !== timerSeq) return;
+          secsLeft = 25 * 60 - n;
+          gaugeTimer.textContent = fmtTimer(secsLeft);
+        });
+      })(i);
+    }
+  }
+
+  /* ---------- 5 · tiles de stats ---------- */
+  function setCounts(finalValues){
+    counts.forEach(function(el, idx){
+      var finalV = parseInt(el.getAttribute('data-final'), 10);
+      var suffix = el.getAttribute('data-suffix') || '';
+      var v = finalValues ? finalV : 0;
+      el.textContent = v + suffix;
+    });
+  }
+  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+  function playStats(){
+    if(reduce){
+      setCounts(true);
+      stats.classList.remove('pending');
+      return;
+    }
+    clearKey('stats');
+    if(countRaf) window.cancelAnimationFrame(countRaf);
+    stats.classList.add('pending');
+    setCounts(false);
+    var t0 = null, duration = 600;
+    function step(now){
+      if(t0 === null) t0 = now;
+      var p = Math.min(1, (now - t0) / duration);
+      var e = easeOutCubic(p);
+      counts.forEach(function(el){
+        var finalV = parseInt(el.getAttribute('data-final'), 10);
+        var suffix = el.getAttribute('data-suffix') || '';
+        el.textContent = Math.round(finalV * e) + suffix;
+      });
+      if(p < 1){
+        countRaf = window.requestAnimationFrame(step);
+      } else {
+        setCounts(true);
+        countRaf = 0;
+      }
+    }
+    countRaf = window.requestAnimationFrame(step);
+    after('stats', 150, function(){ stats.classList.remove('pending'); });
+  }
+
+  /* ---------- 6 · link Ver todo ---------- */
+  function pressLink(){
+    if(reduce) return;
+    verLink.classList.remove('pressing');
+    void verLink.offsetWidth;
+    verLink.classList.add('pressing');
+    window.setTimeout(function(){ verLink.classList.remove('pressing'); }, 320);
+  }
+  verLink.addEventListener('pointerdown', function(){ verLink.classList.add('pressing'); });
+  verLink.addEventListener('pointerup', function(){ verLink.classList.remove('pressing'); });
+  verLink.addEventListener('pointerleave', function(){ verLink.classList.remove('pressing'); });
+  verLink.addEventListener('pointercancel', function(){ verLink.classList.remove('pressing'); });
+  verLink.addEventListener('click', function(){ pressLink(); });
+  verLink.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ verLink.classList.add('pressing'); }
+  });
+  verLink.addEventListener('keyup', function(){ verLink.classList.remove('pressing'); });
+
+  /* ---------- botones Reproducir ---------- */
+  var runners = {
+    secs: playSecs,
+    rows: playRows,
+    vessel: playVessel,
+    gauge: playGauge,
+    stats: playStats,
+    link: pressLink
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(!reduce){
+    after('auto', 350, playSecs);
+    after('auto', 1050, playRows);
+    after('auto', 1650, playVessel);
+    after('auto', 2150, playGauge);
+    after('auto', 2700, playStats);
+    after('auto', 3300, pressLink);
+  } else {
+    /* estado final visible y estático */
+    stats.classList.remove('pending');
+    setCounts(true);
+    gaugeTimer.textContent = '25:00';
+  }
+})();
+</script>
+</body>
+</html>

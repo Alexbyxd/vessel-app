@@ -1,0 +1,77 @@
+{
+  "title": "Sam · Enfoque Faro Pastel (pantalla + estados + modales + motion)",
+  "brief": "Mockup del rediseño de Enfoque de Sam dentro del sistema Faro Pastel (DESIGN.md + design/system.md), siguiendo la anatomía real de lib/features/focus/view/focus_screen.dart: masthead MAREA DE ENFOQUE con botón de Ajustes, chips Faro de Paz Mental / EN TIEMPO REAL, hero BLOQUE DE ENFOQUE con timer mm:ss, ArcGauge, chip de descanso y controles Iniciar/Pausar/Reanudar/Abandonar; tiles de Tiempo Enfocado y Tasa de Éxito; card AVATAR PIXEL-ART con el velero animado; card Configuración de la travesía con los dos sliders (5–60 paso 5 y 1–20); sección Sesiones de hoy; dock de vidrio con Enfoque activo. Incluye los cuatro estados del bloque (Navegando, En pausa, En descanso, Tormenta), los dos diálogos (¿Abandonar barco?, detalle de sesión completada e interrumpida), la hoja Bitácora completa con su vacío, los estados de carga/error/vacío y la capa de animación completa en cinco láminas de motion.",
+  "feature": "odd/tasks/faro-pastel-enfoque.md",
+  "artboards": [
+    {
+      "file": "01-enfoque-faro.html",
+      "title": "01 · Enfoque — pantalla principal (reposo)",
+      "tradeoff": "Pantalla completa desplegada a 430×1186 (sin scroll) para revisar todas las secciones de una; en la app real la columna scrollea y el dock queda flotante.",
+      "width": 430,
+      "height": 1186
+    },
+    {
+      "file": "02-estados-bloque.html",
+      "title": "02 · Estados del bloque: Navegando, En pausa, En descanso, Tormenta",
+      "tradeoff": "Cuatro frames 430×932 lado a lado (1816 = 4×430 + 3 gaps de 32); fuera de reposo la app oculta los sliders de configuración, así que esos frames muestran solo masthead, chips, hero y tiles.",
+      "width": 1816,
+      "height": 964
+    },
+    {
+      "file": "03-modales-abandono-detalle.html",
+      "title": "03 · Diálogos: ¿Abandonar barco? y detalle de sesión (completada / interrumpida)",
+      "tradeoff": "Tres frames 430×932 sobre la pantalla atenuada; el detalle de sesión se muestra como diálogo de solo lectura, tal como está implementado (sin edición).",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "04-bitacora-completa.html",
+      "title": "04 · Hoja Bitácora completa (con historial y vacía)",
+      "tradeoff": "Dos frames 430×932; la hoja se dibuja por encima del dock de vidrio, que es el defecto que la app real debe evitar.",
+      "width": 892,
+      "height": 964
+    },
+    {
+      "file": "05-estados-carga-vacio-error.html",
+      "title": "05 · Estados: carga (shimmer), error, vacío de sesiones y vacío de bitácora",
+      "tradeoff": "Cuatro frames 430×932; reúne los estados sin datos con el copy literal de la app, incluido el tile de Tasa de Éxito en `—` / `Aún sin sesiones`.",
+      "width": 1816,
+      "height": 964
+    },
+    {
+      "file": "06-motion-transiciones.html",
+      "title": "06 · Motion — transiciones y superficies (dock, SharedAxis X a Ajustes, FadeThrough de fase, sheet, diálogo, vidrio)",
+      "tradeoff": "Lámina 430×932 con demos compactas: se ve el gesto y la especificación, no la pantalla completa.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-microinteracciones.html",
+      "title": "07 · Motion — micro-interacciones (press, play/pausa, chip de estado, slider, gauge, check, latido del faro)",
+      "tradeoff": "Grilla de parejas a media columna para que las 7 demos entren en 932 px; los controles son interactivos de verdad.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-listas.html",
+      "title": "08 · Motion — entrada de listas y contenido (secciones escalonadas, filas, velero, timer/arco, tiles, Ver todo)",
+      "tradeoff": "Frame fijo 430×932 con columna de demos que scrollea internamente: las 6 demos no entran apiladas sin encogerlas.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-carga.html",
+      "title": "09 · Motion — carga, hundimiento y faro vivo (shimmer, error shake, Tormenta 2500 ms, fin del bloque, faro)",
+      "tradeoff": "Cinco demos apiladas; con reduced motion el hundimiento se ve en su estado final y el error espera a Reintentar.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-gestos.html",
+      "title": "10 · Motion — gestos y física (swipe de hoja, arrastre de slider, scrim/Escape, swipe del dock, scroll con dock flotante)",
+      "tradeoff": "Gestos reales con pointer events y alternativa de botón/teclado; la hoja reposa cerrada porque ese es su estado final con reduced motion.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

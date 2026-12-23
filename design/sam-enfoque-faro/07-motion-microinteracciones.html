@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>07 · Micro-interacciones — Sam · Enfoque Faro Pastel</title>
+<!-- Enfoque Faro Pastel · lámina de motion 2/5 (T5 · S8–S12).
+     Micro-interacciones del feature Enfoque con las recetas de design/system.md:
+       1 · Press (press 140 ms: .96 botones Iniciar/Pausar/Abandonar · .985 fila · especular)
+       2 · Play/Pausa (morph de icono y etiqueta Iniciar → Pausar → Reanudar · state 180 ms)
+       3 · Chip de estado (spring 520 ms cubic-bezier(.3,1.28,.52,1) con overshoot y anillo)
+       4 · Slider (thumb crece + value indicator 25 min state 180 ms · chip numPop · 5–60/1–20)
+       5 · Arco del gauge (ring 700 ms cubic-bezier(.2,.9,.3,1.15) al iniciar el bloque)
+       6 · Check de sesión (bounce 420 ms 1 → 1.16 → 1 al entrar Sesión completada)
+       7 · Latido del faro (dot mint de EN TIEMPO REAL 1 s · sheen diagonal del hero 1.5 s)
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce,
+     tiene «Reproducir» y con prefers-reduced-motion: reduce queda en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5;
+    --peach:#F7D7B0; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --spark:#FFD58A;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA;
+    --press:140ms; --state:180ms; --spring:520ms; --bounce:420ms; --ring:700ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --ease-ring:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- encabezado de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px;height:20px}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:999px;
+    font-size:8.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--purple-ink);background:var(--lav)}
+  .tag-alt{color:var(--mint-ink);background:var(--mint);letter-spacing:.06em}
+  .top h1{margin:4px 0 0;font-size:19px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:650;color:var(--ink-soft)}
+  .caps{display:flex;gap:4px;margin-top:5px;height:19px;flex-wrap:nowrap;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;flex:none;height:19px;padding:0 7px;border-radius:999px;
+    font-size:8px;font-weight:800;letter-spacing:.01em;white-space:nowrap;color:var(--ink-soft);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  /* ---------- grilla de parejas a media columna ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;
+    grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;padding:7px 14px 10px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 10px 9px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card.full{grid-column:1 / -1}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.5px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;
+    color:var(--purple-ink);white-space:nowrap}
+  .card-title h2{margin:0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .full .card-title h2{font-size:12px;line-height:14px}
+  .replay{position:relative;display:inline-flex;align-items:center;gap:3px;flex:none;
+    height:26px;padding:0 6px;border-radius:999px;border:0;cursor:pointer;
+    font-size:8px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:16px;overflow:hidden;
+    background:var(--pill);border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .spec-row{display:flex;align-items:center;gap:4px;height:16px;margin-top:4px;flex:none;flex-wrap:nowrap;overflow:hidden}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;
+    font-size:7px;font-weight:800;letter-spacing:.005em;white-space:nowrap;color:var(--ink-soft);
+    background:var(--paper-warm);border:1px solid rgba(43,44,49,.05)}
+  .full .spec{font-size:8px;padding:0 8px}
+  .sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+    background:linear-gradient(115deg, rgba(255,255,255,0) 24%, rgba(255,255,255,.95) 48%, rgba(255,255,255,0) 72%);
+    transition:opacity var(--press) var(--ease)}
+
+  /* ---------- 1 · press ---------- */
+  .stage-press{padding:8px 6px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .pbtns{display:flex;gap:4px;flex:none}
+  .pbtn{position:relative;flex:1;min-width:0;height:44px;padding:0 2px;border:0;border-radius:12px;cursor:pointer;overflow:hidden;
+    display:grid;place-items:center;font-size:7.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;
+    transition:transform var(--press) var(--ease)}
+  .pbtn.start{color:#FFFFFF;background:linear-gradient(160deg,var(--purple) 0%,var(--purple-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 12px -10px rgba(102,111,176,.95)}
+  .pbtn.pause{color:var(--purple-ink);background:var(--lav);box-shadow:inset 0 1px 0 rgba(255,255,255,.72)}
+  .pbtn.stop{color:var(--ink);background:var(--paper);border:1px solid rgba(43,44,49,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .pbtn:active{transform:scale(.96)}
+  .prow{position:relative;width:100%;height:44px;padding:0 6px 0 7px;border:1px solid rgba(43,44,49,.07);border-radius:14px;
+    cursor:pointer;overflow:hidden;flex:none;display:flex;align-items:center;gap:6px;text-align:left;color:var(--ink);
+    background:linear-gradient(160deg,var(--paper) 0%,var(--track) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease)}
+  .prow:active{transform:scale(.985)}
+  .prow:active .sheen,.pbtn:active .sheen{opacity:1}
+  .p-ico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .p-ico .ic{width:13px;height:13px;stroke-width:2.4}
+  .p-txt{flex:1;min-width:0;display:grid;gap:1px}
+  .p-txt strong{font-size:8.5px;line-height:1;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-txt small{font-size:6.5px;line-height:1;font-weight:700;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-chev{width:10px;height:10px;flex:none;color:var(--muted)}
+  .pbtn.is-pressing{animation:pressBtn 140ms var(--ease)}
+  .prow.is-pressing{animation:pressRow 140ms var(--ease)}
+  .is-pressing .sheen{animation:sheenFlash 140ms var(--ease)}
+  @keyframes pressBtn{0%{transform:scale(1)}45%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes pressRow{0%{transform:scale(1)}45%{transform:scale(.985)}100%{transform:scale(1)}}
+  @keyframes sheenFlash{0%{opacity:0}45%{opacity:1}100%{opacity:0}}
+
+  /* ---------- 2 · play / pausa ---------- */
+  .stage-pp{padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .pp-btn{position:relative;width:100%;height:48px;border-radius:15px;border:0;cursor:pointer;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:850;letter-spacing:-.01em;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .pp-btn:active{transform:scale(.96)}
+  .pp-btn[data-state="idle"]{color:#FFFFFF;background:linear-gradient(160deg,var(--purple) 0%,var(--purple-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 16px -12px rgba(102,111,176,.95)}
+  .pp-btn[data-state="study"]{color:var(--purple-ink);background:var(--lav);box-shadow:inset 0 1px 0 rgba(255,255,255,.72)}
+  .pp-btn[data-state="paused"]{color:var(--ink);background:var(--paper);border:1px solid rgba(43,44,49,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 10px -10px rgba(43,44,49,.4)}
+  .pp-ico{position:relative;width:20px;height:20px;flex:none;display:grid;place-items:center}
+  .pp-ico .ic{position:absolute;width:16px;height:16px;
+    transition:opacity var(--state) var(--ease),transform var(--state) var(--ease)}
+  .ico-play{opacity:1;transform:none}
+  .ico-pause{opacity:0;transform:rotate(90deg) scale(.6)}
+  .pp-btn[data-state="study"] .ico-play{opacity:0;transform:rotate(-90deg) scale(.6)}
+  .pp-btn[data-state="study"] .ico-pause{opacity:1;transform:none}
+  .pp-label{display:inline-block}
+  .pp-label.swap{animation:labelSwap 180ms var(--ease) both}
+  @keyframes labelSwap{0%{opacity:0;transform:translateY(2px)}100%{opacity:1;transform:none}}
+  .pp-hint{font-size:7px;line-height:1.25;font-weight:750;color:var(--ink-soft);text-align:center}
+
+  /* ---------- 3 · chip de estado ---------- */
+  .stage-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
+  .st-chip{position:relative;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 13px;border-radius:999px;
+    border:0;cursor:pointer;white-space:nowrap;font-size:10px;font-weight:850;letter-spacing:-.01em;
+    color:var(--purple-ink);background:var(--lav);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 8px 14px -10px rgba(128,127,213,.85);
+    transition:transform var(--press) var(--ease)}
+  .st-chip::before{content:"";position:absolute;inset:-5px;border-radius:999px}
+  .st-chip::after{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid var(--lav-deep);
+    opacity:0;pointer-events:none}
+  .st-chip .ic{width:14px;height:14px;stroke-width:2.3}
+  .st-chip:active{transform:scale(.96)}
+  .st-chip.pop{animation:chipPop 520ms var(--ease-spring) both}
+  .st-chip.pop::after{animation:ringPop 520ms var(--ease-spring) both}
+  @keyframes chipPop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+  @keyframes ringPop{0%{opacity:0;transform:scale(.86)}45%{opacity:1}100%{opacity:0;transform:scale(1.06)}}
+  .st-hint{font-size:7px;line-height:1.2;font-weight:750;color:var(--ink-soft);text-align:center}
+
+  /* ---------- 4 · slider ---------- */
+  .stage-slider{padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+  .sl-modes{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:none}
+  .sl-mode{height:28px;border-radius:999px;border:0;cursor:pointer;font-size:7.5px;font-weight:850;color:var(--ink-soft);
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 8px -8px rgba(43,44,49,.4);
+    transition:background var(--state) var(--ease),color var(--state) var(--ease)}
+  .sl-mode[aria-pressed="true"]{background:var(--ink);color:#FFFFFF}
+  .sl-head{display:flex;align-items:center;gap:4px;height:16px;flex:none}
+  .sl-head span{font-size:7px;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sl-chip{margin-left:auto;flex:none;display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;
+    font-size:7.5px;font-weight:850;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(122,131,195,.10);border:1px solid rgba(122,131,195,.20);transform-origin:center}
+  .sl-chip.pop{animation:numPop 180ms var(--ease) both}
+  @keyframes numPop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .range-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:flex-end}
+  .sl-range{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;
+    --p:36.36%}
+  .sl-range::-webkit-slider-runnable-track{height:5px;border-radius:999px;
+    background:linear-gradient(to right, var(--purple) 0%, var(--purple) var(--p), rgba(43,44,49,.12) var(--p), rgba(43,44,49,.12) 100%)}
+  .sl-range::-moz-range-track{height:5px;border-radius:999px;background:rgba(43,44,49,.12)}
+  .sl-range::-moz-range-progress{height:5px;border-radius:999px;background:var(--purple)}
+  .sl-range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;
+    background:var(--purple);border:2px solid var(--paper);box-shadow:0 4px 8px -4px rgba(102,111,176,.9);
+    transition:width var(--state) var(--ease),height var(--state) var(--ease),margin-top var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .sl-range::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--purple);border:2px solid var(--paper);
+    box-shadow:0 4px 8px -4px rgba(102,111,176,.9);
+    transition:width var(--state) var(--ease),height var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .range-wrap.active .sl-range::-webkit-slider-thumb{width:26px;height:26px;margin-top:-10.5px;
+    box-shadow:0 6px 12px -4px rgba(102,111,176,.95)}
+  .range-wrap.active .sl-range::-moz-range-thumb{width:26px;height:26px;box-shadow:0 6px 12px -4px rgba(102,111,176,.95)}
+  .val-bubble{position:absolute;bottom:38px;left:36%;transform:translateX(-50%) translateY(4px) scale(.9);
+    opacity:0;pointer-events:none;height:16px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;
+    font-size:7.5px;font-weight:850;white-space:nowrap;color:#FFFFFF;background:var(--purple);
+    box-shadow:0 6px 10px -6px rgba(102,111,176,.9);
+    transition:opacity var(--state) var(--ease),transform var(--state) var(--ease)}
+  .range-wrap.active .val-bubble{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+
+  /* ---------- 5 · arco del gauge ---------- */
+  .stage-gauge{padding:6px}
+  .gauge-hero{position:relative;width:100%;height:100%;border-radius:14px;border:0;cursor:pointer;overflow:hidden;
+    padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:#FFFFFF;
+    background:linear-gradient(155deg,var(--purple) 0%,var(--purple-deep) 52%,var(--purple-deepest) 100%);
+    box-shadow:0 12px 18px -14px rgba(102,111,176,.95),inset 0 1px 0 rgba(255,255,255,.30);
+    transition:transform var(--press) var(--ease)}
+  .gauge-hero:active{transform:scale(.985)}
+  .g-top{display:flex;align-items:center;gap:4px;flex:none}
+  .g-eye{font-size:6px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+  .g-chip{margin-left:auto;display:inline-flex;align-items:center;gap:2px;height:13px;padding:0 5px;border-radius:999px;
+    font-size:6px;font-weight:850;white-space:nowrap;color:var(--purple-ink);background:var(--paper)}
+  .g-chip .ic{width:6px;height:6px;stroke-width:2.6}
+  .g-mid{display:flex;align-items:center;gap:8px;flex:1;min-height:0}
+  .g-time{display:grid;gap:1px;min-width:0}
+  .g-time b{font-size:20px;line-height:1;font-weight:900;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .g-time small{font-size:6.5px;line-height:1.1;font-weight:750;color:rgba(255,255,255,.86);white-space:nowrap}
+  .g-gauge{position:relative;margin-left:auto;width:40px;height:40px;flex:none;display:grid;place-items:center}
+  .g-gauge svg{position:absolute;inset:0;width:100%;height:100%}
+  .g-gauge .ic{position:relative;width:13px;height:13px;stroke-width:2.3;color:#FFFFFF}
+  .g-arc{stroke-dasharray:113.1;stroke-dashoffset:43}
+  #gauge.run .g-arc{animation:arcFill 700ms var(--ease-ring) both}
+  @keyframes arcFill{0%{stroke-dashoffset:113.1}100%{stroke-dashoffset:43}}
+  .g-foot{font-size:6.5px;line-height:1;font-weight:750;color:rgba(255,255,255,.78);text-align:center;white-space:nowrap;flex:none}
+
+  /* ---------- 6 · check de sesión ---------- */
+  .stage-check{padding:6px 8px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .ck-head{display:flex;align-items:center;gap:4px;flex:none;height:12px}
+  .ck-head strong{font-size:8px;line-height:1;font-weight:850;letter-spacing:-.01em;white-space:nowrap}
+  .ck-head span{margin-left:auto;height:11px;display:inline-flex;align-items:center;padding:0 5px;border-radius:999px;
+    font-size:6px;font-weight:850;letter-spacing:.06em;white-space:nowrap;color:var(--purple-ink);background:rgba(122,131,195,.10)}
+  .sess-row{width:100%;display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:14px;
+    border:1px solid rgba(43,44,49,.07);cursor:pointer;flex:none;overflow:hidden;text-align:left;color:var(--ink);
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    opacity:0;transform:translateY(4px);transition:transform var(--press) var(--ease)}
+  .sess-row:active{transform:scale(.985)}
+  .sess-row.show{opacity:1;transform:none;animation:rowIn 180ms var(--ease) both}
+  .sess-row.show .ck-ico{animation:bounce 420ms var(--ease-bounce) both}
+  @keyframes rowIn{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:none}}
+  @keyframes bounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .ck-ico{width:28px;height:28px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .ck-ico .ic{width:15px;height:15px;stroke-width:2.6}
+  .ck-txt{flex:1;min-width:0;display:grid;gap:2px}
+  .ck-txt strong{font-size:8.5px;line-height:1;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ck-txt small{font-size:6.5px;line-height:1;font-weight:700;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ck-chev{width:10px;height:10px;flex:none;color:var(--muted)}
+  .ck-hint{font-size:6.5px;line-height:1.2;font-weight:750;color:var(--ink-soft);text-align:center;flex:none}
+
+  /* ---------- 7 · latido del faro ---------- */
+  .stage-faro{padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+  .far-badges{display:flex;align-items:center;gap:6px;flex:none;height:22px}
+  .badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;
+    font-size:7.5px;font-weight:800;white-space:nowrap}
+  .badge.faro{color:var(--purple-ink);background:rgba(122,131,195,.09);border:1px solid rgba(122,131,195,.20)}
+  .badge.faro .ic{width:11px;height:11px;stroke-width:2.3}
+  .badge.live{color:var(--ink-soft);background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    font-size:7px;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .live-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--mint-deep);
+    box-shadow:0 0 0 3px rgba(47,143,115,.16);opacity:1}
+  .far-times{margin-left:auto;font-size:7px;font-weight:800;letter-spacing:.02em;color:var(--ink-soft);white-space:nowrap}
+  .far-hero{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;padding:7px 10px;color:#FFFFFF;
+    display:flex;flex-direction:column;justify-content:space-between;
+    background:
+      radial-gradient(160px 90px at 12% -20%, rgba(255,255,255,.32), rgba(255,255,255,0) 70%),
+      linear-gradient(155deg,var(--purple) 0%,var(--purple-deep) 52%,var(--purple-deepest) 100%);
+    box-shadow:0 14px 24px -18px rgba(102,111,176,.95),inset 0 1px 0 rgba(255,255,255,.30)}
+  .fh-top{display:flex;align-items:center;gap:6px;flex:none}
+  .fh-eye{font-size:6.5px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+  .fh-chip{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:15px;padding:0 6px;border-radius:999px;
+    font-size:6.5px;font-weight:850;white-space:nowrap;color:var(--purple-ink);background:var(--paper)}
+  .fh-chip .ic{width:7px;height:7px;stroke-width:2.6}
+  .fh-mid{display:flex;align-items:center;gap:10px}
+  .fh-time{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .fh-time b{font-size:23px;line-height:1;font-weight:900;letter-spacing:-.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .fh-time small{font-size:7px;line-height:1.1;font-weight:750;color:rgba(255,255,255,.86);white-space:nowrap}
+  .fh-gauge{position:relative;margin-left:auto;width:44px;height:44px;flex:none;display:grid;place-items:center}
+  .fh-gauge svg{position:absolute;inset:0;width:100%;height:100%}
+  .fh-gauge .ic{position:relative;width:15px;height:15px;stroke-width:2.2;color:#FFFFFF}
+  .sheen-sweep{position:absolute;top:-20%;left:0;width:46%;height:140%;pointer-events:none;opacity:0;
+    background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.5) 48%, rgba(255,255,255,0) 100%);
+    transform:translateX(-160%) skewX(-14deg)}
+  #faro.live .live-dot{animation:dotPulse 1s ease-in-out infinite}
+  #faro.live .sheen-sweep{animation:sheenSweep 1.5s linear infinite}
+  @keyframes dotPulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+  @keyframes sheenSweep{
+    0%{transform:translateX(-160%) skewX(-14deg);opacity:0}
+    10%{opacity:1}
+    68%{transform:translateX(330%) skewX(-14deg);opacity:1}
+    74%{transform:translateX(330%) skewX(-14deg);opacity:0}
+    100%{transform:translateX(330%) skewX(-14deg);opacity:0}
+  }
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .badge.live{background:var(--paper)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .pbtn:active,.prow:active,.pp-btn:active,.st-chip:active,.gauge-hero:active,.replay:active,.sess-row:active,.sl-mode:active{transform:none}
+    .prow:active .sheen,.pbtn:active .sheen{opacity:0}
+    .st-chip::after{opacity:0}
+    .range-wrap.active .val-bubble{opacity:0!important;transform:translateX(-50%) translateY(4px) scale(.9)!important}
+    .range-wrap.active .sl-range::-webkit-slider-thumb{width:18px!important;height:18px!important;margin-top:-6.5px!important}
+    .range-wrap.active .sl-range::-moz-range-thumb{width:18px!important;height:18px!important}
+    .sess-row{opacity:1;transform:none}
+    .sess-row.show{opacity:1;transform:none}
+    #faro.live .live-dot{opacity:1;transform:none}
+    #faro.live .sheen-sweep{opacity:0;transform:translateX(330%) skewX(-14deg)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.6 5.4 18.6 12 8.6 18.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.8" y="5.4" width="3.8" height="13.2" rx="1.5" fill="currentColor" stroke="none"/><rect x="13.4" y="5.4" width="3.8" height="13.2" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.4v9.8"/><path d="M12 5.4 17.6 12.6H12z"/><path d="M12 8.2 8 12.6h4z"/><path d="M4.6 15h14.8l-2 4.2a1.8 1.8 0 0 1-1.6 1H8.2a1.8 1.8 0 0 1-1.6-1z"/></symbol>
+  <symbol id="i-cafe" viewBox="0 0 24 24"><path d="M5.6 8.4h11v4.4a4.4 4.4 0 0 1-4.4 4.4h-2.2a4.4 4.4 0 0 1-4.4-4.4z"/><path d="M16.6 9.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4M6.4 20h10.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 14.8 12l-5.4 5.4"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">07 · Motion</span>
+      <span class="tag tag-alt">Faro Pastel · Enfoque</span>
+    </div>
+    <h1>Micro-interacciones</h1>
+    <p>Respuesta al toque: press, play/pausa, chip, slider, gauge, check y latido del faro.</p>
+    <div class="caps" aria-label="Tokens de motion de esta lámina">
+      <span class="cap">press 140 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">spring 520 ms</span>
+      <span class="cap">ring 700 ms</span>
+      <span class="cap">bounce 420 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Press -->
+    <section class="card" aria-labelledby="t-press">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">press · 140 ms</span>
+          <h2 id="t-press">Press</h2>
+        </div>
+        <button class="replay" type="button" data-run="press" aria-label="Reproducir press de botones y fila de sesión">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-press" role="group" aria-label="Press de los botones Iniciar, Pausar y Abandonar, y de una fila de Sesión completada">
+        <div class="pbtns">
+          <button class="pbtn start" type="button" id="pressStart" aria-label="Iniciar bloque de enfoque">Iniciar<span class="sheen" aria-hidden="true"></span></button>
+          <button class="pbtn pause" type="button" id="pressPause" aria-label="Pausar sesión de enfoque">Pausar<span class="sheen" aria-hidden="true"></span></button>
+          <button class="pbtn stop" type="button" id="pressStop" aria-label="Abandonar sesión de enfoque">Abandonar<span class="sheen" aria-hidden="true"></span></button>
+        </div>
+        <button class="prow" type="button" id="pressRow" aria-label="Sesión completada, 25 de 25 minutos">
+          <span class="p-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span class="p-txt">
+            <strong>Sesión completada</strong>
+            <small>25/25 min · Descanso 5 min</small>
+          </span>
+          <svg class="ic p-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          <span class="sheen" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec">press 140 ms · cubic-bezier(.2,0,0,1)</span>
+      </div>
+    </section>
+
+    <!-- 2 · Play / Pausa -->
+    <section class="card" aria-labelledby="t-pp">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · 180 ms</span>
+          <h2 id="t-pp">Play / pausa</h2>
+        </div>
+        <button class="replay" type="button" data-run="pp" aria-label="Reproducir el morph de Play y Pausa">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-pp" role="group" aria-label="Botón de control del bloque que alterna Iniciar, Pausar y Reanudar">
+        <button class="pp-btn" type="button" id="ppBtn" data-state="idle" aria-pressed="false" aria-label="Iniciar bloque de enfoque">
+          <span class="pp-ico" aria-hidden="true">
+            <svg class="ic ico-play"><use href="#i-play"/></svg>
+            <svg class="ic ico-pause"><use href="#i-pause"/></svg>
+          </span>
+          <span class="pp-label" id="ppLabel">Iniciar</span>
+        </button>
+        <span class="pp-hint">Iniciar → Pausar → Reanudar<br>morph de ícono y etiqueta</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms · cubic-bezier(.2,0,0,1)</span>
+      </div>
+    </section>
+
+    <!-- 3 · Chip de estado -->
+    <section class="card" aria-labelledby="t-chip">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">spring · 520 ms</span>
+          <h2 id="t-chip">Chip de estado</h2>
+        </div>
+        <button class="replay" type="button" data-run="chip" aria-label="Reproducir el chip de estado con spring">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-chip" role="group" aria-label="Chip de fase del bloque que pasa de Listo para zarpar a Navegando">
+        <button class="st-chip" type="button" id="stChip" aria-label="Fase del bloque: Listo para zarpar. Cambiar a Navegando.">
+          <svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>
+          <span id="stLabel">Listo para zarpar</span>
+        </button>
+        <span class="st-hint">Listo para zarpar → Navegando<br>overshoot leve + anillo</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">spring 520 ms · cubic-bezier(.3,1.28,.52,1)</span>
+      </div>
+    </section>
+
+    <!-- 4 · Slider -->
+    <section class="card" aria-labelledby="t-slider">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · 180 ms</span>
+          <h2 id="t-slider">Slider de duración</h2>
+        </div>
+        <button class="replay" type="button" data-run="slider" aria-label="Reproducir el slider con value indicator y numPop">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-slider" role="group" aria-label="Slider de duración del bloque: enfoque de 5 a 60 en pasos de 5 y descanso de 1 a 20">
+        <div class="sl-modes" role="group" aria-label="Elegir duración de enfoque o descanso">
+          <button class="sl-mode" type="button" data-mode="0" aria-pressed="true">Enfoque</button>
+          <button class="sl-mode" type="button" data-mode="1" aria-pressed="false">Descanso</button>
+        </div>
+        <div class="sl-head">
+          <span id="slLabel">Tiempo de Enfoque</span>
+          <span class="sl-chip" id="slChip">25 min</span>
+        </div>
+        <div class="range-wrap" id="slWrap">
+          <span class="val-bubble" id="slBubble" aria-hidden="true">25 min</span>
+          <input class="sl-range" id="slRange" type="range" min="5" max="60" step="5" value="25"
+            aria-label="Tiempo de Enfoque" aria-valuetext="25 minutos">
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms · (.2,0,0,1) · numPop al soltar</span>
+      </div>
+    </section>
+
+    <!-- 5 · Arco del gauge -->
+    <section class="card" aria-labelledby="t-gauge">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ring · 700 ms</span>
+          <h2 id="t-gauge">Arco del gauge</h2>
+        </div>
+        <button class="replay" type="button" data-run="gauge" aria-label="Reproducir el llenado del arco del gauge">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-gauge">
+        <button class="gauge-hero" type="button" id="gauge" aria-label="Hero del bloque de enfoque: el arco del gauge se llena al iniciar el bloque">
+          <span class="g-top">
+            <span class="g-eye">Bloque de enfoque</span>
+            <span class="g-chip"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Navegando</span>
+          </span>
+          <span class="g-mid">
+            <span class="g-time">
+              <b>25:00</b>
+              <small>minutos de concentración profunda</small>
+            </span>
+            <span class="g-gauge">
+              <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                <circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/>
+                <circle class="g-arc" cx="20" cy="20" r="18" fill="none" stroke="#FFD58A" stroke-width="4" stroke-linecap="round" transform="rotate(-90 20 20)"/>
+              </svg>
+              <svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>
+            </span>
+          </span>
+          <span class="g-foot">Tocá para iniciar el bloque</span>
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec">ring 700 ms · cubic-bezier(.2,.9,.3,1.15)</span>
+      </div>
+    </section>
+
+    <!-- 6 · Check de sesión -->
+    <section class="card" aria-labelledby="t-check">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">bounce · 420 ms</span>
+          <h2 id="t-check">Check de sesión</h2>
+        </div>
+        <button class="replay" type="button" data-run="check" aria-label="Reproducir el check de sesión con bounce">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-check" role="group" aria-label="Fila de Sesión completada que entra con check en bounce">
+        <div class="ck-head">
+          <strong>Sesiones de hoy</strong>
+          <span>1 SESIÓN</span>
+        </div>
+        <button class="sess-row show" type="button" id="sessRow" aria-label="Sesión completada, 25 de 25 minutos">
+          <span class="ck-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span class="ck-txt">
+            <strong>Sesión completada</strong>
+            <small>25/25 min · Descanso 5 min</small>
+          </span>
+          <svg class="ic ck-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+        <span class="ck-hint">Entra como Sesión completada<br>Tocá para repetir</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">bounce 420 ms · 1 → 1.16 → 1</span>
+      </div>
+    </section>
+
+    <!-- 7 · Latido del faro -->
+    <section class="card full" aria-labelledby="t-faro">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">faro vivo · dot + sheen</span>
+          <h2 id="t-faro">Latido del faro</h2>
+        </div>
+        <button class="replay" type="button" data-run="faro" aria-label="Reproducir el latido del faro y el sheen del hero">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-faro live" id="faro" role="group" aria-label="Badges Faro de Paz Mental y EN TIEMPO REAL con dot mint latiendo cada segundo, más el hero del bloque con un sheen diagonal que barre cada 1.5 segundos">
+        <div class="far-badges">
+          <span class="badge faro">
+            <svg class="ic" aria-hidden="true"><use href="#i-explore"/></svg>Faro de Paz Mental
+          </span>
+          <span class="badge live">
+            <span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL
+          </span>
+          <span class="far-times" aria-hidden="true">dot 1 s · sheen 1.5 s</span>
+        </div>
+        <div class="far-hero">
+          <div class="fh-top">
+            <span class="fh-eye">Bloque de enfoque</span>
+            <span class="fh-chip"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Navegando</span>
+          </div>
+          <div class="fh-mid">
+            <span class="fh-time">
+              <b>25:00</b>
+              <small>minutos de concentración profunda</small>
+            </span>
+            <span class="fh-gauge" aria-hidden="true">
+              <svg viewBox="0 0 44 44" focusable="false">
+                <circle cx="22" cy="22" r="19.4" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4.2"/>
+                <circle cx="22" cy="22" r="19.4" fill="none" stroke="#FFD58A" stroke-width="4.2" stroke-linecap="round"
+                  stroke-dasharray="121.9" stroke-dashoffset="48.8" transform="rotate(-90 22 22)"/>
+              </svg>
+              <svg class="ic"><use href="#i-sail"/></svg>
+            </span>
+          </div>
+          <span class="sheen-sweep" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">dot mint · 1 s loop</span>
+        <span class="spec">sheen diagonal · 1.5 s loop</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
+  var reduce = !!mq.matches;
+  var autoTimers = [];
+
+  function pulse(el, cls, ms){
+    if(!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    window.setTimeout(function(){ el.classList.remove(cls); }, ms + 40);
+  }
+  function clearAuto(){
+    autoTimers.forEach(function(t){ window.clearTimeout(t); });
+    autoTimers = [];
+  }
+  function auto(fn, ms){ autoTimers.push(window.setTimeout(fn, ms)); }
+
+  /* ----- 1 · press ----- */
+  var pressBtns = Array.prototype.slice.call(document.querySelectorAll('.pbtn'));
+  var pressRow = document.getElementById('pressRow');
+  function pressOne(el){ pulse(el, 'is-pressing', 140); }
+  pressBtns.forEach(function(b){ b.addEventListener('click', function(){ pressOne(b); }); });
+  pressRow.addEventListener('click', function(){ pressOne(pressRow); });
+  function runPress(){
+    pressBtns.forEach(function(b, i){
+      window.setTimeout(function(){ pressOne(b); }, i * 90);
+    });
+    window.setTimeout(function(){ pressOne(pressRow); }, 190);
+  }
+
+  /* ----- 2 · play / pausa ----- */
+  var ppBtn = document.getElementById('ppBtn');
+  var ppLabel = document.getElementById('ppLabel');
+  var ppState = 0;
+  var ppLabels = ['Iniciar', 'Pausar', 'Reanudar'];
+  var ppAria = ['Iniciar bloque de enfoque', 'Pausar sesión de enfoque', 'Reanudar sesión de enfoque'];
+  function setPP(s, animate){
+    ppState = s;
+    ppBtn.setAttribute('data-state', s === 0 ? 'idle' : s === 1 ? 'study' : 'paused');
+    ppBtn.setAttribute('aria-pressed', s === 1 ? 'true' : 'false');
+    ppBtn.setAttribute('aria-label', ppAria[s]);
+    ppLabel.textContent = ppLabels[s];
+    if(animate) pulse(ppLabel, 'swap', 180);
+  }
+  ppBtn.addEventListener('click', function(){
+    var next = ppState === 0 ? 1 : ppState === 1 ? 2 : 1;
+    setPP(next, true);
+  });
+  function runPP(){
+    setPP(0, false);
+    auto(function(){ setPP(1, true); }, 60);
+    auto(function(){ setPP(2, true); }, 420);
+    auto(function(){ setPP(0, true); }, 780);
+  }
+
+  /* ----- 3 · chip de estado ----- */
+  var stChip = document.getElementById('stChip');
+  var stLabel = document.getElementById('stLabel');
+  var stIdx = 0;
+  var stLabels = ['Listo para zarpar', 'Navegando'];
+  function setChip(i, animate){
+    stIdx = i;
+    stLabel.textContent = stLabels[i];
+    stChip.setAttribute('aria-label', 'Fase del bloque: ' + stLabels[i] + '. Cambiar a ' + stLabels[1 - i] + '.');
+    if(animate) pulse(stChip, 'pop', 520);
+  }
+  stChip.addEventListener('click', function(){ setChip(1 - stIdx, true); });
+
+  /* ----- 4 · slider ----- */
+  var slWrap = document.getElementById('slWrap');
+  var slRange = document.getElementById('slRange');
+  var slChip = document.getElementById('slChip');
+  var slLabel = document.getElementById('slLabel');
+  var slBubble = document.getElementById('slBubble');
+  var slModes = Array.prototype.slice.call(document.querySelectorAll('.sl-mode'));
+  var modes = [
+    { min:5, max:60, step:5, value:25, label:'Tiempo de Enfoque' },
+    { min:1, max:20, step:1, value:5, label:'Tiempo de Descanso' }
+  ];
+  function updateSliderVisual(){
+    var v = parseInt(slRange.value, 10);
+    var min = parseFloat(slRange.min), max = parseFloat(slRange.max);
+    var pct = max > min ? (v - min) / (max - min) : 0;
+    slChip.textContent = v + ' min';
+    slBubble.textContent = v + ' min';
+    slRange.style.setProperty('--p', (pct * 100).toFixed(2) + '%');
+    var w = slRange.clientWidth || 160;
+    var thumb = 26;
+    var left = Math.min(Math.max(pct * (w - thumb) + thumb / 2, 22), w - 22);
+    slBubble.style.left = left + 'px';
+    slRange.setAttribute('aria-valuetext', v + ' minutos');
+  }
+  function setMode(idx){
+    var m = modes[idx];
+    slModes.forEach(function(b, i){ b.setAttribute('aria-pressed', i === idx ? 'true' : 'false'); });
+    slRange.min = m.min;
+    slRange.max = m.max;
+    slRange.step = m.step;
+    slRange.value = m.value;
+    slLabel.textContent = m.label;
+    slRange.setAttribute('aria-label', m.label);
+    updateSliderVisual();
+  }
+  function setSliderValue(v, animate){
+    slRange.value = v;
+    updateSliderVisual();
+    if(animate) pulse(slChip, 'pop', 180);
+  }
+  slRange.addEventListener('input', updateSliderVisual);
+  slRange.addEventListener('change', function(){ pulse(slChip, 'pop', 180); });
+  slRange.addEventListener('pointerdown', function(){ if(!reduce) slWrap.classList.add('active'); });
+  slRange.addEventListener('focus', function(){
+    if(!reduce && slRange.matches && slRange.matches(':focus-visible')) slWrap.classList.add('active');
+  });
+  slRange.addEventListener('blur', function(){ slWrap.classList.remove('active'); });
+  slRange.addEventListener('keydown', function(e){
+    var k = e.key || '';
+    if(!reduce && (k.indexOf('Arrow') === 0 || k === 'Home' || k === 'End')) slWrap.classList.add('active');
+  });
+  slRange.addEventListener('keyup', function(){ slWrap.classList.remove('active'); });
+  window.addEventListener('pointerup', function(){ slWrap.classList.remove('active'); });
+  window.addEventListener('pointercancel', function(){ slWrap.classList.remove('active'); });
+  slModes.forEach(function(b, i){
+    b.addEventListener('click', function(){ setMode(i); });
+  });
+  function runSlider(){
+    setMode(0);
+    setSliderValue(25, false);
+    if(reduce) return;
+    slWrap.classList.add('active');
+    auto(function(){ slWrap.classList.remove('active'); pulse(slChip, 'pop', 180); }, 420);
+    auto(function(){ setSliderValue(30, true); }, 560);
+    auto(function(){ setSliderValue(25, true); }, 920);
+  }
+
+  /* ----- 5 · arco del gauge ----- */
+  var gauge = document.getElementById('gauge');
+  function runGauge(){
+    if(!gauge) return;
+    gauge.classList.remove('run');
+    void gauge.offsetWidth;
+    if(!reduce) gauge.classList.add('run');
+  }
+  gauge.addEventListener('click', runGauge);
+
+  /* ----- 6 · check de sesión ----- */
+  var sessRow = document.getElementById('sessRow');
+  function runCheck(){
+    if(!sessRow) return;
+    sessRow.classList.remove('show');
+    void sessRow.offsetWidth;
+    sessRow.classList.add('show');
+  }
+  sessRow.addEventListener('click', runCheck);
+
+  /* ----- 7 · latido del faro ----- */
+  var faro = document.getElementById('faro');
+  function runFaro(){
+    if(!faro) return;
+    faro.classList.remove('live');
+    void faro.offsetWidth;
+    if(!reduce) faro.classList.add('live');
+  }
+
+  /* ----- botones Reproducir ----- */
+  var handlers = {
+    press: runPress,
+    pp: runPP,
+    chip: function(){ setChip(1 - stIdx, true); },
+    slider: runSlider,
+    gauge: runGauge,
+    check: runCheck,
+    faro: runFaro
+  };
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var fn = handlers[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ----- estado inicial + auto-reproducción ----- */
+  setMode(0);
+  setPP(0, false);
+  window.addEventListener('resize', updateSliderVisual);
+  if(reduce){
+    faro.classList.remove('live');
+    setChip(1, false);
+    setSliderValue(25, false);
+    clearAuto();
+  } else {
+    setChip(0, false);
+    runFaro();
+    auto(runPress, 500);
+    auto(runPP, 950);
+    auto(function(){ setChip(1, true); }, 1300);
+    auto(runSlider, 1600);
+    auto(runGauge, 1950);
+    auto(runCheck, 2300);
+  }
+
+  if(mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      reduce = !!e.matches;
+      if(reduce){
+        clearAuto();
+        faro.classList.remove('live');
+        slWrap.classList.remove('active');
+        gauge.classList.remove('run');
+        setPP(0, false);
+        setChip(1, false);
+        setMode(0);
+        runCheck();
+      } else {
+        setPP(0, false);
+        setChip(0, false);
+        runFaro();
+        auto(runPress, 500);
+        auto(runPP, 950);
+        auto(function(){ setChip(1, true); }, 1300);
+        auto(runSlider, 1600);
+        auto(runGauge, 1950);
+        auto(runCheck, 2300);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
