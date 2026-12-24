@@ -94,6 +94,7 @@ Vidrio solo en capas flotantes y brillos de cards de color; nunca detrás de tex
 | `bars`/`ring` | 700 ms `cubic-bezier(.2,.9,.3,1.15)` | barras y anillo |
 | `bounce` | 420 ms | LikeBounce (1 → 1.16 → 1) |
 | `sheet` | 420 ms `cubic-bezier(.05,.7,.1,1)` | Modal bottom sheet y diálogo (emphasized decelerate); scrim 180 ms |
+| `sheet-close` | 260 ms | Cierre inverso de sheet y diálogo (salida más corta que la entrada) |
 | `spring` | 520 ms `cubic-bezier(.3,1.28,.52,1)` | Confirmaciones y celebración (overshoot leve); anillo/barras usan `bars`/`ring` |
 
 
