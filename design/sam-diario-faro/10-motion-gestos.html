@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>10 · Motion — gestos y física — Diario · Sam Faro Pastel</title>
+<!-- Diario Faro Pastel · lámina 10: gestos reales con pointer events + alternativa de botón/teclado (S8, S10–S13, T6).
+     Cinco demos apiladas, autocontenidas, cada una con botón «Reproducir»:
+       1. Swipe entre vistas        → arrastre horizontal, umbral 25 % o 600 px/s, SharedAxis X page 420 ms
+       2. Calendario                → swipe de mes + botones/flechas; tap en día con state 180 ms y bounce del emoji
+       3. Scrim / Escape            → cierra editor, detalle y confirmación con sheet inverso 260 ms
+       4. Scroll con dock flotante  → la columna scrollea bajo el dock de vidrio (extendBody) que se oculta/reaparece con state 180 ms
+       5. Chips de ánimo y filtro   → press .96 con especular, selección única y aria-pressed reflejado
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; swipe de vistas reposa en Resumen, todo en estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Diario / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input{font-family:inherit}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:8px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:19px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);background:rgba(217,215,251,.72)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:3px 0 0;font-size:19px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:9.5px;line-height:1.25;font-weight:650;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.02em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;padding:6px 12px 6px;display:grid;gap:5px;align-content:start;overflow-y:auto;scrollbar-width:none}
+  main::-webkit-scrollbar{width:0;height:0}
+  .card{padding:5px 8px 6px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;margin-bottom:3px}
+  .card-title{display:grid;gap:0;min-width:0}
+  .micro{font-size:7.5px;line-height:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:11px;line-height:13px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:26px;padding:0 8px;border-radius:999px;border:0;cursor:pointer;font-size:9px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);box-shadow:0 8px 16px -12px rgba(43,44,49,.9);transition:transform var(--press) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-9px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:11px;height:11px;stroke-width:2.2;color:var(--spark)}
+  .spec-row{display:flex;flex-wrap:nowrap;gap:4px;margin-top:3px;height:16px;overflow:hidden;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:7.5px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{position:relative;border-radius:17px;overflow:hidden;background:var(--track);border:1px solid rgba(43,44,49,.08)}
+
+  /* ---------- 1 · swipe entre vistas ---------- */
+  #swipeStage{height:80px;padding:3px 6px 4px;background:var(--track);touch-action:none}
+  .vtabs{position:relative;display:flex;align-items:center;gap:2px;height:22px;padding:0 2px}
+  .vtab{position:relative;z-index:1;height:22px;border:0;background:transparent;padding:0 8px;border-radius:999px;cursor:pointer;font-size:8px;font-weight:800;color:var(--meta);white-space:nowrap;transition:color var(--state) var(--ease)}
+  .vtab::after{content:"";position:absolute;inset:-6px -2px}
+  .vtab.on{color:var(--ink);font-weight:900}
+  .vtab:focus-visible{outline-offset:-2px}
+  .vtab-ind{position:absolute;left:0;bottom:0;width:34px;height:3px;border-radius:999px;background:var(--lav-deep);transition:transform var(--container) var(--ease)}
+  .vpanes{position:relative;height:47px;margin-top:1px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .vpanes:focus-visible{outline-offset:-2px}
+  .vpanes.dragging{cursor:grabbing}
+  .vpanes-track{display:flex;width:300%;height:100%;will-change:transform;transition:transform var(--page) var(--ease)}
+  .vpanes.dragging .vpanes-track{transition:none}
+  .vpane{width:33.3333%;height:100%;flex:none;padding:0 1px;display:flex;transition:opacity var(--state) var(--ease)}
+  .vpanes.dragging .vpane{transition:none}
+  .vmini{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:0 7px;border-radius:12px;background:var(--paper);box-shadow:0 8px 14px -12px rgba(43,44,49,.5)}
+  .vmini .vtile{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .vmini .vtile.mint{background:var(--mint);color:var(--mint-ink)}
+  .vmini .vtile.butter{background:var(--butter);color:var(--face-ink)}
+  .vmini .vtile .ic{width:13px;height:13px;stroke-width:2.3}
+  .vmini .vtxt{flex:1;min-width:0;display:grid;gap:1px}
+  .vmini strong{font-size:9px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vmini span{font-size:7px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vmini b{flex:none;font-size:8px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+
+  /* ---------- 2 · calendario con swipe de mes ---------- */
+  #calStage{height:124px;padding:3px 6px 4px;background:var(--paper-pill)}
+  .calhead{display:flex;align-items:center;justify-content:space-between;gap:6px;height:21px}
+  .calhead strong{font-size:9.5px;font-weight:900;letter-spacing:-.015em;white-space:nowrap}
+  .arrow{position:relative;width:22px;height:22px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--paper);color:var(--ink);box-shadow:0 6px 10px -9px rgba(43,44,49,.5);transition:transform var(--press) var(--ease),opacity var(--state) var(--ease)}
+  .arrow::after{content:"";position:absolute;inset:-11px}
+  .arrow:active{transform:scale(.94)}
+  .arrow[disabled]{opacity:.35;cursor:default}
+  .arrow .ic{width:11px;height:11px;stroke-width:2.4}
+  .calview{position:relative;height:94px;margin-top:1px;overflow:hidden;border-radius:10px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .calview:focus-visible{outline-offset:-2px}
+  .calview.dragging{cursor:grabbing}
+  .caltrack{display:flex;width:300%;height:100%;will-change:transform;transition:transform var(--page) var(--ease)}
+  .calview.dragging .caltrack{transition:none}
+  .calpanel{width:33.3333%;height:100%;flex:none;padding:0 1px;display:grid;grid-template-rows:9px 1fr;gap:1px}
+  .caldow{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .caldow span{text-align:center;font-size:5.2px;font-weight:850;letter-spacing:.04em;color:var(--meta)}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);gap:1.5px}
+  .calcell{position:relative;border-radius:5px;border:1px solid rgba(43,44,49,.07);background:var(--paper);padding:0;display:flex;align-items:center;justify-content:center;gap:1.5px;font-family:inherit;font-size:6px;font-weight:800;color:var(--ink);cursor:pointer;transition:background var(--state) var(--ease),border-color var(--state) var(--ease),color var(--state) var(--ease)}
+  .calcell.empty{background:transparent;border-color:transparent;cursor:default;pointer-events:none}
+  .calcell .dnum{font-variant-numeric:tabular-nums;line-height:1}
+  .calcell .calc-emoji{font-size:7.5px;line-height:1;display:block}
+  .calcell.has-entry{border-color:rgba(128,127,213,.30);background:var(--paper)}
+  .calcell.m-neutral{background:var(--track);border-color:var(--muted)}
+  .calcell.m-calm{background:var(--mint);border-color:var(--mint-deep)}
+  .calcell.m-happy{background:var(--butter);border-color:var(--orange-deep)}
+  .calcell.m-stressed{background:var(--pink-soft);border-color:var(--pink)}
+  .calcell.today{box-shadow:inset 0 0 0 1.5px var(--ink)}
+  .calcell.sel{background:var(--ink);border-color:var(--ink);color:#FFFFFF;box-shadow:0 6px 10px -8px rgba(43,44,49,.85)}
+  .calc-emoji.bounce{animation:bounceIn var(--bounce) var(--ease)}
+  @keyframes bounceIn{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ---------- 3 · scrim / Escape ---------- */
+  #scrimStage{height:100px;background:var(--cream);outline:none}
+  #scrimStage:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .mini-bg{position:absolute;inset:0;padding:6px 9px;display:grid;gap:4px;align-content:start;
+    background:
+      radial-gradient(120px 90px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(120px 90px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .mini-bg .mb-mast{display:flex;align-items:center;gap:5px;height:16px}
+  .mini-bg .mb-doll{width:14px;height:14px;border-radius:50%;background:var(--peach);border:1.5px solid var(--apricot);flex:none}
+  .mini-bg .mb-mast small{display:block;font-size:5px;line-height:6px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .mini-bg .mb-mast b{display:block;font-size:8px;line-height:9px;font-weight:900;letter-spacing:-.03em}
+  .mini-bg .mb-hero{height:26px;border-radius:10px;background:linear-gradient(135deg,var(--lav) 0%,var(--purple-tint) 100%);border:1px solid rgba(128,127,213,.22)}
+  .mini-bg .mb-row{height:16px;border-radius:8px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .openers{position:absolute;left:0;right:0;bottom:6px;z-index:2;display:flex;justify-content:center;gap:5px;transition:opacity var(--state) var(--ease)}
+  #scrimStage.is-open .openers{opacity:0;pointer-events:none}
+  .opener{position:relative;height:26px;padding:0 8px;border:0;border-radius:999px;cursor:pointer;font-size:7.5px;font-weight:850;color:var(--ink);background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5);transition:transform var(--press) var(--ease)}
+  .opener::after{content:"";position:absolute;inset:-9px -2px}
+  .opener:active{transform:scale(.96)}
+  .opener.primary{background:var(--ink);color:#FFFFFF}
+  .scrim{position:absolute;inset:0;z-index:3;border:0;padding:0;background:rgba(43,44,49,.42);opacity:0;pointer-events:none;cursor:pointer;transition:opacity var(--state) var(--ease)}
+  #scrimStage.is-open .scrim{opacity:1;pointer-events:auto}
+  .ov-card{position:absolute;left:50%;top:50%;z-index:5;width:282px;max-height:calc(100% - 10px);overflow:hidden;padding:6px 9px;border-radius:16px;background:var(--paper);
+    box-shadow:0 16px 30px -18px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95);
+    transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;
+    transition:transform var(--sheet-close) var(--ease-sheet),opacity var(--state) var(--ease),visibility 0s linear var(--sheet-close)}
+  .ov-card.show{transform:translate(-50%,-50%) scale(1);opacity:1;visibility:visible;pointer-events:auto;
+    transition:transform var(--sheet) var(--ease-sheet),opacity var(--state) var(--ease),visibility 0s}
+  .ov-head{display:flex;align-items:center;gap:5px}
+  .ovico{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .ovico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .ovico.mint{background:var(--mint);color:var(--mint-ink)}
+  .ovico .ic{width:12px;height:12px;stroke-width:2.2}
+  .ov-head strong{flex:1;min-width:0;font-size:10px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ov-x{position:relative;width:22px;height:22px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--paper-pill);color:var(--ink)}
+  .ov-x::after{content:"";position:absolute;inset:-11px}
+  .ov-x .ic{width:11px;height:11px;stroke-width:2.4}
+  .ov-body{margin:4px 0 0;font-size:7.4px;line-height:1.25;font-weight:700;color:var(--meta)}
+  .ov-meta{margin-top:3px;display:flex;flex-wrap:wrap;gap:3px}
+  .ov-chip{display:inline-flex;align-items:center;height:15px;padding:0 5px;border-radius:999px;background:var(--paper-pill);font-size:6.5px;font-weight:800;color:var(--meta);white-space:nowrap}
+  .ov-actions{display:flex;gap:4px;margin-top:5px}
+  .ov-actions button{flex:1;min-height:23px;border:0;border-radius:999px;cursor:pointer;font-size:7px;font-weight:850;padding:0 5px;transition:transform var(--press) var(--ease)}
+  .ov-actions button:active{transform:scale(.96)}
+  .ov-actions .ghost{background:var(--paper-pill);color:var(--ink)}
+  .ov-actions .primary{background:var(--ink);color:#FFFFFF}
+  .ov-actions .danger{background:var(--pink-soft);color:var(--pink-ink)}
+
+  /* ---------- 4 · scroll con dock flotante ---------- */
+  #scrollStage{height:88px;background:var(--cream)}
+  .vport{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;touch-action:pan-y;outline:none;
+    background:
+      radial-gradient(130px 100px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(130px 100px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .vport::-webkit-scrollbar{width:0;height:0}
+  .vport:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .vcontent{padding:5px 8px 42px;display:grid;gap:4px}
+  .v-mast{display:flex;align-items:center;gap:5px;height:18px}
+  .v-mast .vdoll{width:14px;height:14px;border-radius:50%;background:var(--peach);border:1.5px solid var(--apricot);flex:none}
+  .v-mast .vtitle{display:grid;gap:0;min-width:0}
+  .v-mast small{display:block;font-size:5px;line-height:6px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .v-mast b{display:block;font-size:9px;line-height:10px;font-weight:900;letter-spacing:-.03em}
+  .v-mast .vsettings{margin-left:auto;width:14px;height:14px;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--ink)}
+  .v-mast .vsettings .ic{width:8px;height:8px;stroke-width:2.4}
+  .v-chips{display:flex;gap:3px;height:13px}
+  .v-chip{display:inline-flex;align-items:center;gap:3px;height:13px;padding:0 5px;border-radius:999px;font-size:5.5px;font-weight:850}
+  .v-chip.lav{background:var(--lav);color:var(--purple-ink)}
+  .v-chip.paper{background:var(--paper);color:var(--meta)}
+  .v-chip .dot{width:4px;height:4px;border-radius:50%;background:var(--mint-deep)}
+  .v-today{position:relative;padding:5px 7px;border-radius:13px;background:linear-gradient(135deg,var(--lav) 0%,var(--purple-tint) 100%);border:1px solid rgba(128,127,213,.22)}
+  .v-today small{display:block;font-size:5px;font-weight:850;letter-spacing:.12em;color:var(--purple-ink)}
+  .v-today b{display:block;font-size:8.5px;line-height:11px;font-weight:900;letter-spacing:-.02em}
+  .v-today span{display:block;font-size:6px;font-weight:750;color:var(--meta)}
+  .v-tabs{display:flex;gap:3px;height:15px}
+  .v-tab{display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;font-size:6px;font-weight:800;color:var(--meta);background:var(--paper-pill)}
+  .v-tab.on{background:var(--ink);color:#FFFFFF}
+  .v-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .v-tile{padding:4px 6px;border-radius:10px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .v-tile small{display:block;font-size:5.5px;font-weight:800;color:var(--meta)}
+  .v-tile b{font-size:10px;font-weight:900;letter-spacing:-.03em}
+  .v-row{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:10px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .v-row .vico{width:18px;height:18px;flex:none;border-radius:6px;display:grid;place-items:center;background:var(--butter);color:var(--face-ink)}
+  .v-row .vico.mint{background:var(--mint);color:var(--mint-ink)}
+  .v-row .vico .ic{width:10px;height:10px;stroke-width:2.4}
+  .v-row .vtxt{min-width:0;display:grid;gap:0}
+  .v-row strong{font-size:7.5px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .v-row span{font-size:5.5px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .v-row b{margin-left:auto;font-size:6.5px;font-weight:900;white-space:nowrap}
+  .vdock{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:196px;height:26px;border-radius:999px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:rgba(43,44,49,.86);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 20px -14px rgba(43,44,49,.8),inset 0 1px 0 rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%);z-index:4;transition:transform var(--state) var(--ease),opacity var(--state) var(--ease)}
+  .vdock.hidden{transform:translateX(-50%) translateY(42px);opacity:0}
+  @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    .vdock{background:var(--ink)}
+  }
+  .vdock .vdi{width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+  .vdock .vdi .ic{width:11px;height:11px;stroke-width:2.1}
+  .vdock .vdi.on{background:var(--lav-deep);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+  /* ---------- 5 · chips de ánimo y filtro ---------- */
+  #chipStage{height:94px;padding:4px 7px;background:var(--paper-pill)}
+  .chips-wrap{display:grid;gap:4px;align-content:center;height:100%}
+  .chiplabel{font-size:6.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--meta)}
+  .chiprow{display:flex;align-items:center;gap:3px;min-width:0}
+  .chiprow.moods{flex-wrap:nowrap}
+  .chip{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;padding:0 5px;border-radius:999px;
+    border:1px solid rgba(43,44,49,.12);background:var(--paper);color:var(--meta);font-family:inherit;font-size:7px;font-weight:800;white-space:nowrap;cursor:pointer;overflow:hidden;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),border-color var(--state) var(--ease),color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .chip .ic{width:9px;height:9px;stroke-width:2.4;flex:none}
+  .chip::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,0) 55%);opacity:0;transition:opacity var(--state) var(--ease)}
+  .chip.pressing,.chip:active{transform:scale(.96)}
+  .chip.pressing::after{opacity:1}
+  .chip[aria-pressed="true"]{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 14px -12px rgba(43,44,49,.7)}
+  .chiprow.filters .chip[aria-pressed="true"]{background:var(--purple-ink);border-color:var(--purple-ink);color:#FFFFFF}
+  .chiprow.moods .chip[aria-pressed="true"][data-mood="happy"]{background:var(--butter);border-color:var(--orange);color:var(--face-ink)}
+  .chiprow.moods .chip[aria-pressed="true"][data-mood="sad"]{background:var(--lav);border-color:var(--purple);color:var(--purple-ink)}
+  .chiprow.moods .chip[aria-pressed="true"][data-mood="neutral"]{background:var(--track);border-color:var(--muted);color:var(--ink)}
+  .chiprow.moods .chip[aria-pressed="true"][data-mood="stressed"]{background:var(--pink-soft);border-color:var(--pink);color:var(--pink-ink)}
+  .chiprow.moods .chip[aria-pressed="true"][data-mood="anxious"]{background:var(--peach);border-color:var(--apricot-deep);color:var(--face-ink)}
+  .chiprow.moods .chip[aria-pressed="true"][data-mood="calm"]{background:var(--mint);border-color:var(--mint-deep);color:var(--mint-ink)}
+  .chipnote{margin:0;font-size:7px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .art.no-trans *,.art.no-trans *::before,.art.no-trans *::after{transition:none!important}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .vdock.hidden{transform:translateX(-50%);opacity:1}
+    .chip.pressing{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5.4 5.2h9.2a3 3 0 0 1 3 3v11H8.4a3 3 0 0 1-3-3z"/><path d="M5.4 5.2v11a3 3 0 0 1 3-3h9.2M9.4 8.6h4.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M5.6 12h12.8M5.6 16.4h8.2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.4 6.6 8.4 12l6 5.4"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.6 6.6 15.6 12l-6 5.4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5.4 18.6l1-4.2L16.8 4a2.2 2.2 0 0 1 3.2 3.2L9.6 17.6z"/><path d="M14.8 6l3.4 3.4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.4 14.6a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.4 3.2 3.2 0 0 1 .2 6.6z"/><path d="M8.8 17.4l-.8 2.2M12.4 17.4l-.8 2.2M16 17.4l-.8 2.2"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7.6 17.4a4.4 4.4 0 0 1-.6-8.6 5.6 5.6 0 0 1 10.8 1.2 3.8 3.8 0 0 1 .4 7.4z"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.6 12.4q2.4-2.6 4.8 0t4.8 0 4.8 0 2.4 0M3.6 17q2.4-2.6 4.8 0t4.8 0 4.8 0 2.4 0"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M4.6 8.4h14.8M4.6 12h11.2M8 15.6h11.4M4.6 18.8h8.2"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.6v16.8M12 20.4h7.4l-2.2-3.4H12M12 6.2 5.4 15H12"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.6 11.4 12 4.8l7.4 6.6M6.4 10.6v8.2h11.2v-8.2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-journal" viewBox="0 0 24 24"><rect x="5" y="4.4" width="14" height="15.2" rx="3.4"/><path d="M8.8 9h6.4M8.8 12.6h6.4M8.8 16.2h3.8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.4v2.4M12 18.2v2.4M3.4 12h2.4M18.2 12h2.4M6 6l1.7 1.7M16.3 16.3 18 18M18 6l-1.7 1.7M7.7 16.3 6 18"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">10 · Motion</span>
+      <span class="tag alt">Pointer · Touch</span>
+    </div>
+    <h1>Gestos y física</h1>
+    <p>Arrastrá, deslizá o usá el teclado en cada gesto de Diario.</p>
+    <div class="caps" aria-label="Gestos de esta lámina">
+      <span class="cap">Swipe vistas</span>
+      <span class="cap">Calendario</span>
+      <span class="cap">Scrim + Esc</span>
+      <span class="cap">Scroll + dock</span>
+      <span class="cap">Chips + filtro</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ 1 · Swipe entre vistas ============ -->
+    <section class="card" aria-labelledby="t-swipe">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Swipe vistas · SharedAxis X page 420 ms</span>
+          <h2 id="t-swipe">Pasá de Resumen a Línea de Tiempo y Calendario</h2>
+        </div>
+        <button class="replay" type="button" data-run="swipe" aria-label="Reproducir el swipe entre las vistas de Diario">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="swipeStage">
+        <div class="vtabs" role="tablist" aria-label="Vistas de Diario">
+          <button class="vtab on" type="button" role="tab" aria-selected="true" data-view="0">Resumen</button>
+          <button class="vtab" type="button" role="tab" aria-selected="false" data-view="1">Línea de Tiempo</button>
+          <button class="vtab" type="button" role="tab" aria-selected="false" data-view="2">Calendario</button>
+          <span class="vtab-ind" id="vtabInd" aria-hidden="true"></span>
+        </div>
+        <div class="vpanes" id="swipePanes" role="group" tabindex="0"
+             aria-label="Contenido de la vista activa: deslizá al costado o usá las flechas izquierda y derecha.">
+          <div class="vpanes-track" id="swipeTrack">
+            <div class="vpane" role="tabpanel" aria-label="Resumen">
+              <span class="vmini">
+                <span class="vtile" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+                <span class="vtxt"><strong>Resumen</strong><span>Entrada de hoy · 3 recientes</span></span>
+                <b>4</b>
+              </span>
+            </div>
+            <div class="vpane" role="tabpanel" aria-label="Línea de Tiempo" aria-hidden="true">
+              <span class="vmini">
+                <span class="vtile mint" aria-hidden="true"><svg class="ic"><use href="#i-list"/></svg></span>
+                <span class="vtxt"><strong>Línea de Tiempo</strong><span>Hoy · Ayer · 18 dic</span></span>
+                <b>Hoy</b>
+              </span>
+            </div>
+            <div class="vpane" role="tabpanel" aria-label="Calendario" aria-hidden="true">
+              <span class="vmini">
+                <span class="vtile butter" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+                <span class="vtxt"><strong>Calendario</strong><span>Diciembre 2026 · 3 entradas</span></span>
+                <b>20</b>
+              </span>
+            </div>
+          </div>
+        </div>
+        <span class="sr-only" id="swipeStatus" aria-live="polite">Vista Resumen</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Umbral 25 % · 600 px/s</span>
+        <span class="spec">SharedAxis X page 420 ms</span>
+        <span class="spec">Indicador container 480 ms</span>
+      </div>
+    </section>
+
+    <!-- ============ 2 · Calendario ============ -->
+    <section class="card" aria-labelledby="t-cal">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Swipe de mes · tap de día con state 180 ms</span>
+          <h2 id="t-cal">Calendario: mes y selección de día</h2>
+        </div>
+        <button class="replay" type="button" data-run="cal" aria-label="Reproducir el swipe de mes y la selección de un día del calendario">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="calStage">
+        <div class="calhead">
+          <button class="arrow" id="calPrev" type="button" aria-label="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+          <strong id="calMonth" aria-live="polite">Diciembre 2026</strong>
+          <button class="arrow" id="calNext" type="button" aria-label="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+        </div>
+        <div class="calview" id="calView" role="group" tabindex="0"
+             aria-label="Calendario de Diciembre 2026: deslizá al costado o usá las flechas para cambiar de mes; tocá un día para seleccionarlo.">
+          <div class="caltrack" id="calTrack"></div>
+        </div>
+        <span class="sr-only" id="calStatus" aria-live="polite">Diciembre 2026, día 20 seleccionado</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Swipe mes · 25 % · 600 px/s</span>
+        <span class="spec">Flechas ← → · teclado</span>
+        <span class="spec">Tap día state 180 ms + bounce 420 ms</span>
+      </div>
+    </section>
+
+    <!-- ============ 3 · Scrim / Escape ============ -->
+    <section class="card" aria-labelledby="t-scrim">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Scrim tap + Escape · sheet inverso 260 ms</span>
+          <h2 id="t-scrim">Cerrá editor, detalle y confirmación</h2>
+        </div>
+        <button class="replay" type="button" data-run="scrim" aria-label="Reproducir el cierre de editor, detalle y confirmación con scrim y Escape">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="scrimStage" tabindex="0"
+           aria-label="Superficies de Diario: tocá el fondo para cerrar o presioná Escape.">
+        <div class="mini-bg" aria-hidden="true">
+          <div class="mb-mast"><span class="mb-doll"></span><span><small>MAREA DE DIARIO</small><b>Diario</b></span></div>
+          <span class="mb-hero"></span>
+          <span class="mb-row"></span>
+          <span class="mb-row"></span>
+        </div>
+        <div class="openers">
+          <button class="opener primary" type="button" data-open="editor" aria-label="Abrir diálogo editor Nueva bitácora">Editor</button>
+          <button class="opener" type="button" data-open="detail" aria-label="Abrir hoja de detalle de entrada">Detalle</button>
+          <button class="opener" type="button" data-open="confirm" aria-label="Abrir diálogo ¿Eliminar bitácora?">Eliminar</button>
+        </div>
+        <button class="scrim" id="scrim" type="button" aria-label="Cerrar superficie (scrim)"></button>
+
+        <div class="ov-card" id="ovEditor" role="dialog" aria-modal="true" aria-labelledby="ovEditorTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico" aria-hidden="true"><svg class="ic"><use href="#i-pencil"/></svg></span>
+            <strong id="ovEditorTitle">Nueva bitácora</strong>
+            <button class="ov-x" type="button" data-close aria-label="Cerrar editor"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <p class="ov-body">Registrá tu navegación interior</p>
+          <div class="ov-meta"><span class="ov-chip">Título</span><span class="ov-chip">Contenido</span><span class="ov-chip">Clima Emocional</span></div>
+          <div class="ov-actions">
+            <button class="ghost" type="button" data-close>Cancelar</button>
+            <button class="primary" type="button" data-close>Guardar</button>
+          </div>
+        </div>
+
+        <div class="ov-card" id="ovDetail" role="dialog" aria-modal="true" aria-labelledby="ovDetailTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico mint" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+            <strong id="ovDetailTitle">Mañana de sol en la bahía</strong>
+            <button class="ov-x" type="button" data-close aria-label="Cerrar detalle"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="ov-meta"><span class="ov-chip">20 de diciembre de 2026</span><span class="ov-chip">09:20</span><span class="ov-chip">Feliz</span></div>
+          <p class="ov-body">Me desperté con el sonido de las olas y un sol tibio que entraba por la ventana…</p>
+          <div class="ov-actions">
+            <button class="ghost" type="button" data-close>Editar bitácora</button>
+            <button class="danger" type="button" data-close>Eliminar registro</button>
+          </div>
+        </div>
+
+        <div class="ov-card" id="ovConfirm" role="dialog" aria-modal="true" aria-labelledby="ovConfirmTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico pink" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <strong id="ovConfirmTitle">¿Eliminar bitácora?</strong>
+            <button class="ov-x" type="button" data-close aria-label="Cerrar confirmación"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <p class="ov-body">¿Estás seguro de que quieres eliminar esta entrada de la bitácora?</p>
+          <div class="ov-actions">
+            <button class="ghost" type="button" data-close>Cancelar</button>
+            <button class="danger" type="button" data-close>Eliminar</button>
+          </div>
+        </div>
+        <span class="sr-only" id="scrimStatus" aria-live="polite">Confirmación ¿Eliminar bitácora? abierta</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Diálogo sheet 420 ms</span>
+        <span class="spec">Cierre inverso 260 ms</span>
+        <span class="spec">Scrim 180 ms</span>
+        <span class="spec">Escape cierra</span>
+      </div>
+    </section>
+
+    <!-- ============ 4 · Scroll con dock flotante ============ -->
+    <section class="card" aria-labelledby="t-scroll">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Scroll + extendBody · dock se oculta y reaparece</span>
+          <h2 id="t-scroll">Scrolleá con el dock de vidrio</h2>
+        </div>
+        <button class="replay" type="button" data-run="scroll" aria-label="Reproducir el scroll de Diario con el dock que se oculta y reaparece">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="scrollStage">
+        <div class="vport" id="vport" tabindex="0" role="region"
+             aria-label="Pantalla de Diario con scroll: la columna se desplaza bajo el dock de vidrio flotante. Usá la rueda, el arrastre o las flechas.">
+          <div class="vcontent">
+            <div class="v-mast">
+              <span class="vdoll" aria-hidden="true"></span>
+              <span class="vtitle"><small>MAREA DE DIARIO</small><b>Diario</b></span>
+              <span class="vsettings" aria-hidden="true"><svg class="ic"><use href="#i-settings"/></svg></span>
+            </div>
+            <div class="v-chips">
+              <span class="v-chip lav">Faro de Paz Mental</span>
+              <span class="v-chip paper"><span class="dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+            </div>
+            <div class="v-tabs"><span class="v-tab on">Resumen</span><span class="v-tab">Línea de Tiempo</span><span class="v-tab">Calendario</span></div>
+            <div class="v-today">
+              <small>ENTRADA DE HOY</small>
+              <b>Mañana de sol en la bahía</b>
+              <span>20 de diciembre de 2026 · 09:20</span>
+            </div>
+            <div class="v-stats">
+              <div class="v-tile"><small>Entradas del Mes</small><b>4</b></div>
+              <div class="v-tile"><small>Ánimo Actual</small><b>Feliz</b></div>
+            </div>
+            <div class="v-row">
+              <span class="vico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+              <span class="vtxt"><strong>Mañana de sol en la bahía</strong><span>Hoy · 09:20</span></span>
+              <b>Feliz</b>
+            </div>
+            <div class="v-row">
+              <span class="vico mint" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+              <span class="vtxt"><strong>Cierre de semana con la marea baja</strong><span>Ayer · 21:05</span></span>
+              <b>Calmado</b>
+            </div>
+            <div class="v-row">
+              <span class="vico" aria-hidden="true"><svg class="ic"><use href="#i-clouds"/></svg></span>
+              <span class="vtxt"><strong>Trámites y una caminata larga</strong><span>18 dic · 08:10</span></span>
+              <b>Neutral</b>
+            </div>
+          </div>
+        </div>
+        <div class="vdock" id="vdock" aria-hidden="true">
+          <span class="vdi"><svg class="ic"><use href="#i-home"/></svg></span>
+          <span class="vdi"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <span class="vdi"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="vdi on"><svg class="ic"><use href="#i-journal"/></svg></span>
+          <span class="vdi"><svg class="ic"><use href="#i-cal"/></svg></span>
+        </div>
+        <span class="sr-only" id="dockStatus" aria-live="polite">Dock visible</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">extendBody · dock flotante</span>
+        <span class="spec">Ocultar/reaparecer state 180 ms</span>
+        <span class="spec">Scroll nativo + flechas</span>
+      </div>
+    </section>
+
+    <!-- ============ 5 · Chips de ánimo y filtro ============ -->
+    <section class="card" aria-labelledby="t-chips">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Chips · press .96 + especular · selección única</span>
+          <h2 id="t-chips">Chips de ánimo y filtro de clima</h2>
+        </div>
+        <button class="replay" type="button" data-run="chips" aria-label="Reproducir el press y la selección de los chips de ánimo y filtro">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="chipStage">
+        <div class="chips-wrap">
+          <span class="chiplabel" id="lblFilter">Filtro de clima</span>
+          <div class="chiprow filters" id="filterRow" role="group" aria-labelledby="lblFilter">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Todos</button>
+            <button class="chip" type="button" data-filter="happy" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz</button>
+            <button class="chip" type="button" data-filter="sad" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste</button>
+            <button class="chip" type="button" data-filter="neutral" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-clouds"/></svg>Neutral</button>
+            <button class="chip" type="button" data-filter="stressed" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado</button>
+            <button class="chip" type="button" data-filter="anxious" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-fog"/></svg>Ansioso</button>
+            <button class="chip" type="button" data-filter="calm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado</button>
+          </div>
+          <span class="chiplabel" id="lblMood">¿Cómo te sentís hoy?</span>
+          <div class="chiprow moods" id="moodRow" role="group" aria-labelledby="lblMood">
+            <button class="chip" type="button" data-mood="happy" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz</button>
+            <button class="chip" type="button" data-mood="sad" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste</button>
+            <button class="chip" type="button" data-mood="neutral" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-clouds"/></svg>Neutral</button>
+            <button class="chip" type="button" data-mood="stressed" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado</button>
+            <button class="chip" type="button" data-mood="anxious" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-fog"/></svg>Ansioso</button>
+            <button class="chip" type="button" data-mood="calm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado</button>
+          </div>
+          <p class="chipnote" id="chipNote" aria-live="polite">Filtro: Todos · Ánimo: Feliz</p>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">press 140 ms · scale .96</span>
+        <span class="spec">Especular state 180 ms</span>
+        <span class="spec">Selección única · aria-pressed</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  var runners = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function tween(dur, fn, done){
+    var steps = Math.max(1, Math.round(dur / 16));
+    var n = 0, stopped = false, id = 0;
+    function step(){
+      if(stopped) return;
+      n++;
+      var t = Math.min(1, n / steps);
+      fn(t);
+      if(t < 1) id = window.setTimeout(step, 16);
+      else if(done) done();
+    }
+    id = window.setTimeout(step, 16);
+    return function(){ stopped = true; window.clearTimeout(id); };
+  }
+  function settleTransitions(){
+    var art = document.querySelector('.art');
+    if(!art) return;
+    art.classList.add('no-trans');
+    void art.offsetWidth;
+    art.classList.remove('no-trans');
+  }
+  function outQuad(t){ return 1 - (1 - t) * (1 - t); }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function isMainButton(e){ return e.button === undefined || e.button === 0; }
+  function capture(el, id){ try { el.setPointerCapture(id); } catch(err){} }
+
+  /* ===================== 1 · Swipe entre vistas ===================== */
+  (function(){
+    var stage = document.getElementById('swipeStage');
+    var panes = document.getElementById('swipePanes');
+    var track = document.getElementById('swipeTrack');
+    var ind = document.getElementById('vtabInd');
+    var statusEl = document.getElementById('swipeStatus');
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('#swipeStage .vtab'));
+    var paneEls = Array.prototype.slice.call(track.querySelectorAll('.vpane'));
+    var names = ['Resumen', 'Línea de Tiempo', 'Calendario'];
+    var index = 0;
+    var p = 0;
+    var dragging = false, startX = 0, baseP = 0, lastX = 0, lastT = 0, vel = 0;
+    var cancelTween = null;
+
+    function placeIndicator(){
+      var btn = tabs[index];
+      if(!btn) return;
+      var w = ind.offsetWidth || 34;
+      var x = btn.offsetLeft + Math.max(0, (btn.offsetWidth - w) / 2);
+      ind.style.transform = 'translateX(' + x.toFixed(2) + 'px)';
+    }
+    function paint(){
+      var q = clamp(p, 0, 2);
+      track.style.transform = 'translateX(' + (-q * 33.3333).toFixed(4) + '%)';
+      paneEls.forEach(function(el, i){
+        el.style.opacity = String(Math.max(0, 1 - Math.abs(q - i)));
+      });
+    }
+    function syncA11y(){
+      tabs.forEach(function(btn, i){
+        var on = i === index;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      paneEls.forEach(function(el, i){
+        el.setAttribute('aria-hidden', i === index ? 'false' : 'true');
+      });
+      statusEl.textContent = 'Vista ' + names[index];
+      placeIndicator();
+    }
+    function goTo(idx, animate){
+      idx = clamp(idx, 0, 2);
+      clearKey('swipe');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      var doAnim = animate && !reduce;
+      dragging = false;
+      panes.classList.remove('dragging');
+      if(!doAnim){
+        track.style.transition = 'none';
+        paneEls.forEach(function(el){ el.style.transition = 'none'; });
+      } else {
+        track.style.transition = '';
+        paneEls.forEach(function(el){ el.style.transition = ''; });
+      }
+      index = idx;
+      p = idx;
+      paint();
+      syncA11y();
+      if(!doAnim){
+        void track.offsetWidth;
+        track.style.transition = '';
+        paneEls.forEach(function(el){ el.style.transition = ''; });
+      }
+    }
+    panes.addEventListener('pointerdown', function(e){
+      if(reduce || !isMainButton(e)) return;
+      clearKey('swipe');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startX = e.clientX; baseP = index; p = index;
+      lastX = e.clientX; lastT = performance.now(); vel = 0;
+      panes.classList.add('dragging');
+      capture(panes, e.pointerId);
+    });
+    panes.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      var dx = e.clientX - startX;
+      var w = panes.clientWidth || 380;
+      p = clamp(baseP + dx / w, 0, 2);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientX - lastX) / dt) * 1000;
+      lastX = e.clientX; lastT = now;
+      paint();
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      panes.classList.remove('dragging');
+      var target = index;
+      if(vel <= -600) target = index + 1;
+      else if(vel >= 600) target = index - 1;
+      else if(Math.abs(p - index) >= 0.25) target = p > index ? index + 1 : index - 1;
+      vel = 0;
+      goTo(target, true);
+    }
+    panes.addEventListener('pointerup', endDrag);
+    panes.addEventListener('pointercancel', endDrag);
+    panes.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowRight'){ e.preventDefault(); goTo(index + 1, true); }
+      else if(e.key === 'ArrowLeft'){ e.preventDefault(); goTo(index - 1, true); }
+      else if(e.key === 'Home'){ e.preventDefault(); goTo(0, true); }
+      else if(e.key === 'End'){ e.preventDefault(); goTo(2, true); }
+    });
+    tabs.forEach(function(btn, i){
+      btn.addEventListener('click', function(){ goTo(i, true); });
+    });
+    function playSwipe(){
+      clearKey('swipe');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      if(reduce){ goTo(0, false); return; }
+      goTo(0, false);
+      after('swipe', 260, function(){
+        panes.classList.add('dragging');
+        cancelTween = tween(420, function(t){
+          p = 0.72 * outQuad(t);
+          paint();
+        }, function(){
+          cancelTween = null;
+          panes.classList.remove('dragging');
+          vel = 0;
+          goTo(1, true);
+          after('swipe', 820, function(){ goTo(2, true); });
+        });
+      });
+    }
+    placeIndicator();
+    syncA11y();
+    goTo(reduce ? 0 : 0, false);
+    runners = runners || {};
+    runners.swipe = playSwipe;
+  })();
+
+  /* ===================== 2 · Calendario ===================== */
+  (function(){
+    var stage = document.getElementById('calStage');
+    var view = document.getElementById('calView');
+    var track = document.getElementById('calTrack');
+    var monthEl = document.getElementById('calMonth');
+    var statusEl = document.getElementById('calStatus');
+    var prevBtn = document.getElementById('calPrev');
+    var nextBtn = document.getElementById('calNext');
+
+    var months = [
+      {name: 'Noviembre 2026', short: 'noviembre', offset: 0, days: 30},
+      {name: 'Diciembre 2026', short: 'diciembre', offset: 2, days: 31},
+      {name: 'Enero 2027', short: 'enero', offset: 5, days: 31}
+    ];
+    var entries = {
+      '0-29': {emoji: '🌊', cls: 'm-stressed', mood: 'Estresado, Ajustando Velas'},
+      '1-18': {emoji: '☁️', cls: 'm-neutral', mood: 'Neutral, Brisa Ligera'},
+      '1-19': {emoji: '⛵', cls: 'm-calm', mood: 'Calmado, Viento en Popa'},
+      '1-20': {emoji: '☀️', cls: 'm-happy', mood: 'Feliz, Mar Calmo y Soleado'}
+    };
+    var selected = {'1': 20};
+    var monthIndex = 1;
+    var p = 1;
+    var dragging = false, startX = 0, baseP = 1, lastX = 0, lastT = 0, vel = 0;
+    var suppressClick = false;
+    var cancelTween = null;
+
+    (function build(){
+      months.forEach(function(month, mi){
+        var panel = document.createElement('div');
+        panel.className = 'calpanel';
+        panel.setAttribute('role', 'group');
+        panel.setAttribute('aria-label', month.name);
+        var dow = document.createElement('div');
+        dow.className = 'caldow';
+        dow.setAttribute('aria-hidden', 'true');
+        ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'].forEach(function(d){
+          var s = document.createElement('span'); s.textContent = d; dow.appendChild(s);
+        });
+        var grid = document.createElement('div');
+        grid.className = 'calgrid';
+        grid.setAttribute('role', 'grid');
+        for(var index = 0; index < 42; index++){
+          var day = index - month.offset + 1;
+          var hasDay = day >= 1 && day <= month.days;
+          var cell = document.createElement(hasDay ? 'button' : 'span');
+          cell.className = 'calcell';
+          if(!hasDay){
+            cell.classList.add('empty');
+            cell.setAttribute('aria-hidden', 'true');
+          } else {
+            cell.type = 'button';
+            cell.setAttribute('role', 'gridcell');
+            cell.setAttribute('data-day', String(day));
+            cell.setAttribute('data-month', String(mi));
+            var info = entries[mi + '-' + day];
+            if(info){
+              cell.classList.add('has-entry', info.cls);
+              var em = document.createElement('span');
+              em.className = 'calc-emoji';
+              em.setAttribute('aria-hidden', 'true');
+              em.textContent = info.emoji;
+              cell.appendChild(em);
+            }
+            var num = document.createElement('span');
+            num.className = 'dnum';
+            num.textContent = String(day);
+            cell.insertBefore(num, cell.firstChild);
+            if(mi === 1 && day === 20) cell.classList.add('today');
+            var isSel = selected[mi] === day;
+            cell.classList.toggle('sel', isSel);
+            cell.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+            cell.setAttribute('aria-label', day + ' de ' + month.short + ' de ' + month.name.split(' ')[1] + (info ? ', ' + info.mood : ', sin registro'));
+          }
+          grid.appendChild(cell);
+        }
+        panel.appendChild(dow);
+        panel.appendChild(grid);
+        track.appendChild(panel);
+      });
+    })();
+
+    function paint(){
+      var q = clamp(p, 0, 2);
+      track.style.transform = 'translateX(' + (-q * 33.3333).toFixed(4) + '%)';
+    }
+    function syncMonth(){
+      monthEl.textContent = months[monthIndex].name;
+      prevBtn.disabled = monthIndex === 0;
+      nextBtn.disabled = monthIndex === 2;
+      view.setAttribute('aria-label', 'Calendario de ' + months[monthIndex].name + ': deslizá al costado o usá las flechas para cambiar de mes; tocá un día para seleccionarlo.');
+      statusEl.textContent = months[monthIndex].name + (selected[monthIndex] ? ', día ' + selected[monthIndex] + ' seleccionado' : '');
+    }
+    function goMonth(idx, animate){
+      idx = clamp(idx, 0, 2);
+      clearKey('cal');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      var doAnim = animate && !reduce;
+      dragging = false;
+      view.classList.remove('dragging');
+      if(!doAnim) track.style.transition = 'none';
+      else track.style.transition = '';
+      monthIndex = idx;
+      p = idx;
+      paint();
+      syncMonth();
+      if(!doAnim){
+        void track.offsetWidth;
+        track.style.transition = '';
+      }
+    }
+    function selectDay(cell){
+      var mi = parseInt(cell.getAttribute('data-month'), 10);
+      var day = parseInt(cell.getAttribute('data-day'), 10);
+      var grid = cell.parentNode;
+      Array.prototype.forEach.call(grid.querySelectorAll('.calcell'), function(el){
+        var on = el === cell;
+        el.classList.toggle('sel', on);
+        if(el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      selected[mi] = day;
+      var emoji = cell.querySelector('.calc-emoji');
+      if(emoji && !reduce){
+        emoji.classList.remove('bounce');
+        void emoji.offsetWidth;
+        emoji.classList.add('bounce');
+        window.setTimeout(function(){ emoji.classList.remove('bounce'); }, 480);
+      }
+      var info = entries[mi + '-' + day];
+      statusEl.textContent = day + ' de ' + months[mi].short + ' de ' + months[mi].name.split(' ')[1] + ' seleccionado' + (info ? ', ' + info.mood : ', sin registro');
+    }
+    view.addEventListener('pointerdown', function(e){
+      if(!isMainButton(e)) return;
+      clearKey('cal');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startX = e.clientX; baseP = monthIndex; p = monthIndex;
+      lastX = e.clientX; lastT = performance.now(); vel = 0;
+      suppressClick = false;
+      view.classList.add('dragging');
+      capture(view, e.pointerId);
+    });
+    view.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      var dx = e.clientX - startX;
+      if(Math.abs(dx) > 6) suppressClick = true;
+      if(!suppressClick) return;
+      var w = view.clientWidth || 380;
+      p = clamp(baseP + dx / w, 0, 2);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientX - lastX) / dt) * 1000;
+      lastX = e.clientX; lastT = now;
+      paint();
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      view.classList.remove('dragging');
+      if(!suppressClick){
+        p = monthIndex;
+        paint();
+        return;
+      }
+      var target = monthIndex;
+      if(vel <= -600) target = monthIndex + 1;
+      else if(vel >= 600) target = monthIndex - 1;
+      else if(Math.abs(p - monthIndex) >= 0.25) target = p > monthIndex ? monthIndex + 1 : monthIndex - 1;
+      vel = 0;
+      goMonth(target, true);
+      window.setTimeout(function(){ suppressClick = false; }, 30);
+    }
+    view.addEventListener('pointerup', endDrag);
+    view.addEventListener('pointercancel', endDrag);
+    view.addEventListener('click', function(e){
+      if(suppressClick){ e.preventDefault(); e.stopPropagation(); return; }
+      var cell = e.target && e.target.closest ? e.target.closest('.calcell[data-day]') : null;
+      if(cell) selectDay(cell);
+    }, true);
+    prevBtn.addEventListener('click', function(){ goMonth(monthIndex - 1, true); });
+    nextBtn.addEventListener('click', function(){ goMonth(monthIndex + 1, true); });
+    view.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowLeft'){ e.preventDefault(); goMonth(monthIndex - 1, true); }
+      else if(e.key === 'ArrowRight'){ e.preventDefault(); goMonth(monthIndex + 1, true); }
+      else if(e.key === 'Home'){ e.preventDefault(); goMonth(0, true); }
+      else if(e.key === 'End'){ e.preventDefault(); goMonth(2, true); }
+    });
+    function playCal(){
+      clearKey('cal');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      if(reduce){ goMonth(1, false); return; }
+      goMonth(1, false);
+      after('cal', 280, function(){
+        view.classList.add('dragging');
+        cancelTween = tween(400, function(t){
+          p = 1 + 0.72 * outQuad(t);
+          paint();
+        }, function(){
+          cancelTween = null;
+          view.classList.remove('dragging');
+          vel = 0;
+          goMonth(2, true);
+          after('cal', 760, function(){
+            goMonth(1, true);
+            after('cal', 620, function(){
+              var decCells = track.children[1];
+              var d19 = decCells.querySelector('[data-day="19"]');
+              if(d19) selectDay(d19);
+              after('cal', 520, function(){
+                var d20 = track.children[1].querySelector('[data-day="20"]');
+                if(d20) selectDay(d20);
+              });
+            });
+          });
+        });
+      });
+    }
+    goMonth(1, false);
+    runners = runners || {};
+    runners.cal = playCal;
+  })();
+
+  /* ===================== 3 · Scrim / Escape ===================== */
+  (function(){
+    var stage = document.getElementById('scrimStage');
+    var scrim = document.getElementById('scrim');
+    var statusEl = document.getElementById('scrimStatus');
+    var cards = {
+      editor: document.getElementById('ovEditor'),
+      detail: document.getElementById('ovDetail'),
+      confirm: document.getElementById('ovConfirm')
+    };
+    var names = {
+      editor: 'Editor Nueva bitácora abierto',
+      detail: 'Detalle de entrada abierto',
+      confirm: 'Confirmación ¿Eliminar bitácora? abierta'
+    };
+    var current = null;
+    function openSurface(mode){
+      current = mode;
+      stage.classList.add('is-open');
+      Object.keys(cards).forEach(function(key){
+        var on = key === mode;
+        cards[key].classList.toggle('show', on);
+        cards[key].setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      statusEl.textContent = names[mode];
+    }
+    function closeSurface(){
+      current = null;
+      stage.classList.remove('is-open');
+      Object.keys(cards).forEach(function(key){
+        cards[key].classList.remove('show');
+        cards[key].setAttribute('aria-hidden', 'true');
+      });
+      statusEl.textContent = 'Superficie cerrada';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('#scrimStage [data-open]'), function(btn){
+      btn.addEventListener('click', function(){ openSurface(btn.getAttribute('data-open')); });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-close]'), function(btn){
+      btn.addEventListener('click', function(){ closeSurface(); });
+    });
+    scrim.addEventListener('click', function(){ closeSurface(); });
+    stage.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && current){ e.preventDefault(); closeSurface(); }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && current){
+        if(stage.contains(document.activeElement) || document.activeElement === document.body){
+          e.preventDefault();
+          closeSurface();
+        }
+      }
+    });
+    function playScrim(){
+      clearKey('scrim');
+      if(reduce){ closeSurface(); return; }
+      openSurface('editor');
+      after('scrim', 520, closeSurface);
+      after('scrim', 820, function(){ openSurface('detail'); });
+      after('scrim', 1420, closeSurface);
+      after('scrim', 1720, function(){ openSurface('confirm'); });
+    }
+    if(reduce) closeSurface(); else openSurface('editor');
+    runners = runners || {};
+    runners.scrim = playScrim;
+  })();
+
+  /* ===================== 4 · Scroll con dock ===================== */
+  (function(){
+    var stage = document.getElementById('scrollStage');
+    var vport = document.getElementById('vport');
+    var dock = document.getElementById('vdock');
+    var statusEl = document.getElementById('dockStatus');
+    var lastTop = 0;
+    var cancelTween = null;
+    var hidden = false;
+
+    function setDock(hide){
+      if(hide === hidden) return;
+      hidden = hide;
+      dock.classList.toggle('hidden', hide);
+      statusEl.textContent = hide ? 'Dock oculto' : 'Dock visible';
+    }
+    function onScroll(){
+      var top = vport.scrollTop;
+      if(reduce){ setDock(false); lastTop = top; return; }
+      if(top > 10 && top > lastTop + 0.5) setDock(true);
+      else if(top < lastTop - 0.5 || top <= 2) setDock(false);
+      lastTop = top;
+    }
+    vport.addEventListener('scroll', onScroll, {passive: true});
+    vport.addEventListener('keydown', function(e){
+      var moved = false;
+      if(e.key === 'ArrowDown'){ vport.scrollTop += 16; moved = true; }
+      else if(e.key === 'ArrowUp'){ vport.scrollTop -= 16; moved = true; }
+      else if(e.key === 'PageDown'){ vport.scrollTop += 52; moved = true; }
+      else if(e.key === 'PageUp'){ vport.scrollTop -= 52; moved = true; }
+      else if(e.key === 'Home'){ vport.scrollTop = 0; moved = true; }
+      else if(e.key === 'End'){ vport.scrollTop = vport.scrollHeight; moved = true; }
+      if(moved) e.preventDefault();
+    });
+    function playScroll(){
+      clearKey('scroll');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      if(reduce){
+        vport.scrollTop = 0;
+        setDock(false);
+        lastTop = 0;
+        return;
+      }
+      vport.scrollTop = 0;
+      setDock(false);
+      lastTop = 0;
+      after('scroll', 260, function(){
+        cancelTween = tween(520, function(t){
+          vport.scrollTop = 78 * outQuad(t);
+          onScroll();
+        }, function(){
+          cancelTween = null;
+          onScroll();
+          after('scroll', 380, function(){
+            cancelTween = tween(480, function(t){
+              vport.scrollTop = 78 * (1 - outQuad(t));
+              onScroll();
+            }, function(){ cancelTween = null; onScroll(); });
+          });
+        });
+      });
+    }
+    runners = runners || {};
+    runners.scroll = playScroll;
+  })();
+
+  /* ===================== 5 · Chips de ánimo y filtro ===================== */
+  (function(){
+    var filterRow = document.getElementById('filterRow');
+    var moodRow = document.getElementById('moodRow');
+    var note = document.getElementById('chipNote');
+    var filterNames = {all: 'Todos', happy: 'Feliz', sad: 'Triste', neutral: 'Neutral', stressed: 'Estresado', anxious: 'Ansioso', calm: 'Calmado'};
+    var moodNames = {happy: 'Feliz', sad: 'Triste', neutral: 'Neutral', stressed: 'Estresado', anxious: 'Ansioso', calm: 'Calmado'};
+    var state = {filter: 'all', mood: 'happy'};
+
+    function updateNote(){
+      note.textContent = 'Filtro: ' + filterNames[state.filter] + ' · Ánimo: ' + moodNames[state.mood];
+    }
+    function selectInGroup(group, attr, value){
+      var chips = Array.prototype.slice.call(group.querySelectorAll('.chip'));
+      chips.forEach(function(chip){
+        var on = chip.getAttribute(attr) === value;
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    function pressChip(chip){
+      if(reduce) return;
+      chip.classList.remove('pressing');
+      void chip.offsetWidth;
+      chip.classList.add('pressing');
+      window.setTimeout(function(){ chip.classList.remove('pressing'); }, 180);
+    }
+    Array.prototype.forEach.call(filterRow.querySelectorAll('.chip'), function(chip){
+      chip.addEventListener('click', function(){
+        state.filter = chip.getAttribute('data-filter');
+        selectInGroup(filterRow, 'data-filter', state.filter);
+        updateNote();
+        pressChip(chip);
+      });
+      chip.addEventListener('pointerdown', function(e){ if(isMainButton(e) && !reduce) chip.classList.add('pressing'); });
+      chip.addEventListener('pointerup', function(){ window.setTimeout(function(){ chip.classList.remove('pressing'); }, 100); });
+      chip.addEventListener('pointerleave', function(){ chip.classList.remove('pressing'); });
+      chip.addEventListener('pointercancel', function(){ chip.classList.remove('pressing'); });
+      chip.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ chip.classList.add('pressing'); } });
+      chip.addEventListener('keyup', function(){ chip.classList.remove('pressing'); });
+    });
+    Array.prototype.forEach.call(moodRow.querySelectorAll('.chip'), function(chip){
+      chip.addEventListener('click', function(){
+        state.mood = chip.getAttribute('data-mood');
+        selectInGroup(moodRow, 'data-mood', state.mood);
+        updateNote();
+        pressChip(chip);
+      });
+      chip.addEventListener('pointerdown', function(e){ if(isMainButton(e) && !reduce) chip.classList.add('pressing'); });
+      chip.addEventListener('pointerup', function(){ window.setTimeout(function(){ chip.classList.remove('pressing'); }, 100); });
+      chip.addEventListener('pointerleave', function(){ chip.classList.remove('pressing'); });
+      chip.addEventListener('pointercancel', function(){ chip.classList.remove('pressing'); });
+      chip.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ chip.classList.add('pressing'); } });
+      chip.addEventListener('keyup', function(){ chip.classList.remove('pressing'); });
+    });
+
+    function playChips(){
+      clearKey('chips');
+      if(reduce){
+        state.filter = 'all'; state.mood = 'happy';
+        selectInGroup(filterRow, 'data-filter', state.filter);
+        selectInGroup(moodRow, 'data-mood', state.mood);
+        updateNote();
+        return;
+      }
+      state.filter = 'all'; state.mood = 'happy';
+      selectInGroup(filterRow, 'data-filter', state.filter);
+      selectInGroup(moodRow, 'data-mood', state.mood);
+      updateNote();
+      after('chips', 320, function(){
+        var f = filterRow.querySelector('[data-filter="calm"]');
+        if(f){ state.filter = 'calm'; selectInGroup(filterRow, 'data-filter', 'calm'); updateNote(); pressChip(f); }
+      });
+      after('chips', 680, function(){
+        var m = moodRow.querySelector('[data-mood="calm"]');
+        if(m){ state.mood = 'calm'; selectInGroup(moodRow, 'data-mood', 'calm'); updateNote(); pressChip(m); }
+      });
+    }
+    updateNote();
+    runners = runners || {};
+    runners.chips = playChips;
+  })();
+
+  /* ---------- botones Reproducir ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    /* estado final visible y estático: swipe reposa en Resumen, Calendario en Diciembre */
+    runners.swipe();
+    runners.cal();
+    runners.scrim();
+    runners.scroll();
+    runners.chips();
+  } else {
+    runners.swipe();
+    after('auto', 450, runners.cal);
+    after('auto', 1400, runners.scrim);
+    after('auto', 1900, runners.scroll);
+    after('auto', 2600, runners.chips);
+    after('auto', 3650, settleTransitions);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "title": "Sam · Diario Faro Pastel (3 vistas + editor + detalle + motion)",
+  "brief": "Mockup del rediseño de Diario de Sam dentro del sistema Faro Pastel (DESIGN.md + design/system.md), siguiendo la anatomía real de lib/features/diary/**: masthead MAREA DE DIARIO con avatar de pluma, chips Faro de Paz Mental / EN TIEMPO REAL, barra de tabs Resumen / Línea de Tiempo / Calendario, tarjeta Entrada de hoy, selector ¿Cómo te sentís hoy? con los seis ánimos (cada uno con su color Faro, su icono MingCute y su emoji), tiles Entradas del Mes / Ánimo Actual, Entradas Recientes, barra de bitácora rápida con filtro de clima, línea de tiempo agrupada, calendario con estadísticas del mes y grilla de ánimos, diálogo editor (Nueva/Editar bitácora), diálogo detalle, confirmación de borrado, carga/error/vacíos y la capa de animación completa en cinco láminas de motion.",
+  "feature": "odd/tasks/faro-pastel-diario.md",
+  "artboards": [
+    {
+      "file": "01-diario-resumen.html",
+      "title": "01 · Diario — vista Resumen",
+      "tradeoff": "Pantalla completa desplegada a 430×1584 (sin scroll) para revisar todas las secciones de una; en la app real la columna scrollea y el dock queda flotante.",
+      "width": 430,
+      "height": 1584
+    },
+    {
+      "file": "02-diario-linea-tiempo.html",
+      "title": "02 · Diario — vista Línea de Tiempo (bitácora rápida, filtro de clima y timeline)",
+      "tradeoff": "Desplegada a 430×1240; muestra el filtro y el timeline con la fecha de trabajo domingo 20 de diciembre de 2026.",
+      "width": 430,
+      "height": 1340
+    },
+    {
+      "file": "03-diario-calendario.html",
+      "title": "03 · Diario — vista Calendario (estadísticas del mes, grilla de ánimos y preview del día)",
+      "tradeoff": "Desplegada a 430×1540; el día 20 es hoy y el 18 conserva una entrada para mostrar el estado con y sin registro.",
+      "width": 430,
+      "height": 1930
+    },
+    {
+      "file": "04-diario-editor.html",
+      "title": "04 · Editor: Nueva bitácora, Editar bitácora y validación",
+      "tradeoff": "Tres frames 430×932 sobre la vista atenuada; el diálogo usa header con el gradiente del ánimo seleccionado y conserva todos los campos reales.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "05-diario-detalle-borrado-estados.html",
+      "title": "05 · Detalle de entrada, ¿Eliminar bitácora? y estados (carga, error, vacíos, snacks)",
+      "tradeoff": "Tres frames 430×932; el frame de estados concentra shimmer, error con Reintentar, vacíos y los snacks de guardado.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "06-motion-transiciones.html",
+      "title": "06 · Motion — transiciones y superficies (tabs, dock, SharedAxis a Ajustes, editor, detalle, vidrio)",
+      "tradeoff": "Lámina 430×932 con demos compactas: se ve el gesto y la especificación, no la pantalla completa.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-animos-iconos.html",
+      "title": "07 · Motion — ánimos, iconos y color (spring del chip, TweenSequence, morph de gradiente, emoji, faro)",
+      "tradeoff": "Grilla de parejas a media columna; los seis ánimos caben juntos en una tarjeta comparativa con su par de color Faro.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-listas.html",
+      "title": "08 · Motion — entrada de listas (secciones, filas, timeline, grilla del calendario, chips, micro-barras)",
+      "tradeoff": "Frame fijo 430×932 con columna de demos que scrollea internamente: las 6 demos no entran apiladas.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-carga-guardado.html",
+      "title": "09 · Motion — carga, error y guardado (shimmer, ErrorShake, snacks, validación, quick-post)",
+      "tradeoff": "Cinco demos apiladas; con reduced motion el error espera a Reintentar y el snack queda visible.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-gestos.html",
+      "title": "10 · Motion — gestos y física (swipe de vistas, calendario, scrim/Escape, scroll con dock, chips)",
+      "tradeoff": "Gestos reales con pointer events y alternativa de teclado/botón.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

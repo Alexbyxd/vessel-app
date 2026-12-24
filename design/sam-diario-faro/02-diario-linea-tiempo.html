@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Diario · Línea de Tiempo — Sam · Faro Pastel</title>
+<!-- Mockup Diario / vista Línea de Tiempo dentro de Faro Pastel (design/system.md).
+     Anatomía real de lib/features/diary/view/diary_screen.dart +
+     views/diary_timeline_view.dart: masthead MAREA DE DIARIO con avatar de
+     pluma, Ajustes, chips Faro de Paz Mental + EN TIEMPO REAL y tab bar con
+     Línea de Tiempo activa; quick-post de vidrio con los 6 chips de ánimo
+     rápido en una línea, avatar, campo y botón de envío; filtro de clima
+     horizontal en una sola fila con scroll-snap (Todos + 6 ánimos, selección
+     única, chip activo con mgc_down_line); timeline agrupada por Hoy / Ayer
+     con separador, contador de entradas, rail de ánimo, squircle, extracto,
+     meta chips con icono y chevron 44; estado vacío de filtro como card con
+     ilustración; dock de vidrio con Diario activo.
+     Artboard 430×1340 desplegada, sin scroll interno.
+     Solo tokens de design/system.md; sin URLs externas; motion con reduced-motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container-motion:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:1340px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:1340px; overflow:hidden; isolation:isolate;
+    padding:14px 16px;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 26%, rgba(249,214,224,.48), transparent 72%),
+      radial-gradient(200px 180px at 100% 46%, rgba(249,214,224,.34), transparent 74%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button,a,input{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ---------- motion (recetas de design/system.md) ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:translateX(-70%) rotate(16deg)}
+    22%{opacity:.9}
+    100%{opacity:0;transform:translateX(70%) rotate(16deg)}
+  }
+  @keyframes livePulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes chipPop{0%{transform:scale(.94)}48%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ---------- masthead ---------- */
+  .head{
+    position:relative; overflow:hidden; display:flex; align-items:flex-start; gap:11px;
+    padding:16px 14px 15px; min-height:118px; border-radius:28px;
+    background:linear-gradient(135deg, rgba(217,215,251,.78) 0%, rgba(205,233,223,.28) 58%, rgba(255,255,255,.42) 100%);
+    border:1px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 34px -24px rgba(128,127,213,.55);
+  }
+  .head-mark{position:absolute;right:-10px;bottom:-30px;width:154px;height:132px;opacity:.34;pointer-events:none}
+  .head .sheen-sweep{
+    position:absolute;inset:-40% -60%;z-index:0;pointer-events:none;opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 44%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.26) 56%, rgba(255,255,255,0) 100%);
+    transform:translateX(-70%) rotate(16deg);
+    animation:sheenSweep 1.5s var(--ease) .45s both;
+  }
+  .ava{
+    position:relative; z-index:1; width:48px; height:48px; flex:none; border-radius:18px;
+    display:grid; place-items:center; color:var(--purple-ink);
+    background:linear-gradient(140deg, var(--lav) 0%, var(--mint) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(255,255,255,.85), 0 10px 20px -14px rgba(128,127,213,.7);
+  }
+  .ava .ic{width:25px;height:25px;stroke-width:2.1}
+  .who{position:relative;z-index:1;flex:1;min-width:0}
+  .eyebrow{display:inline-flex;align-items:center;gap:5px;font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+  .who .eyebrow{color:var(--purple-ink)}
+  .who h1{margin:3px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .who .greet{margin:5px 0 0;font-size:11.5px;line-height:14px;font-weight:700;color:var(--muted)}
+  .who .sub{margin:1px 0 0;font-size:11.5px;line-height:15px;font-weight:650;color:rgba(43,44,49,.66)}
+  .settings{
+    position:relative;z-index:1;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.08);
+    display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease);
+  }
+  .settings .ic{width:19px;height:19px;stroke-width:2.2}
+  .settings:active{transform:scale(.96)}
+
+  /* ---------- chips ---------- */
+  .badges{display:flex;align-items:center;gap:8px;margin-top:9px}
+  .badge{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;white-space:nowrap}
+  .badge-lav{
+    background:linear-gradient(180deg, rgba(217,215,251,.86), rgba(217,215,251,.62));
+    border:1px solid rgba(128,127,213,.24); color:var(--purple-ink);
+    font-size:11px;line-height:14px;font-weight:800;letter-spacing:-.005em;
+  }
+  .badge-lav .ic{width:14px;height:14px;stroke-width:2.3}
+  .badge-live{
+    padding:0 11px; color:var(--muted);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08); box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    font-size:10px;line-height:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  }
+  .live-dot{
+    width:6px;height:6px;flex:none;border-radius:50%;background:var(--mint-deep);
+    box-shadow:0 0 0 3px rgba(205,233,223,.55);
+    animation:livePulse 1s ease-in-out infinite;
+  }
+
+  /* ---------- tab bar ---------- */
+  .tabs{
+    display:flex; align-items:center; gap:3px; margin-top:9px; padding:4px; height:52px; border-radius:999px;
+    background:var(--paper); border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .tab{
+    flex:1; min-width:0; height:44px; border:0; border-radius:999px; padding:0 6px;
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    background:transparent; color:var(--muted);
+    font-size:10.5px; font-weight:800; letter-spacing:-.005em; white-space:nowrap;
+    transition:background var(--state) var(--ease), color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .tab .ic{width:14px;height:14px;stroke-width:2.2}
+  .tab.on{
+    background:var(--ink); color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 8px 16px -12px rgba(43,44,49,.85);
+  }
+  .tab:active{transform:scale(.96)}
+
+  main{display:flex;flex-direction:column}
+
+  /* ---------- mood tokens (S5) ---------- */
+  .m-happy{--m:var(--orange); --m-soft:var(--butter); --m-strong:var(--orange-deep); --m-accent:var(--spark)}
+  .m-sad{--m:var(--purple); --m-soft:var(--lav); --m-strong:var(--purple-ink); --m-accent:var(--purple-tint)}
+  .m-neutral{--m:var(--container-high); --m-soft:var(--paper-pill); --m-strong:var(--muted); --m-accent:var(--muted)}
+  .m-stressed{--m:var(--pink); --m-soft:var(--pink-soft); --m-strong:var(--pink-ink); --m-accent:var(--pink-ink)}
+  .m-anxious{--m:var(--apricot); --m-soft:var(--peach); --m-strong:var(--face-ink); --m-accent:var(--apricot-deep)}
+  .m-calm{--m:var(--mint-deep); --m-soft:var(--mint); --m-strong:var(--mint-ink); --m-accent:var(--mint-ink)}
+
+  /* ---------- quick-post de vidrio ---------- */
+  .quick-post{
+    position:relative; overflow:hidden; margin-top:13px; padding:12px 12px 12px; border-radius:28px;
+    background:
+      linear-gradient(135deg, rgba(217,215,251,.20) 0%, rgba(205,233,223,.16) 52%, rgba(255,255,255,.10) 100%),
+      rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 28px -22px rgba(43,44,49,.55);
+  }
+  .quick-post::before{
+    content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+    background:linear-gradient(135deg, rgba(255,255,255,.36) 0%, rgba(255,255,255,.10) 30%, rgba(255,255,255,0) 56%);
+  }
+  .quick-post > *{position:relative; z-index:1}
+  .quick-moods{
+    display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:2px;
+    overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; padding:1px 0 2px;
+  }
+  .quick-moods::-webkit-scrollbar{display:none}
+  .qchip{
+    position:relative; height:31px; border-radius:999px; padding:0 5px; flex:none;
+    display:inline-flex; align-items:center; justify-content:center; gap:2.5px;
+    background:linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.24)), var(--m-soft);
+    color:var(--ink);
+    border:1px solid rgba(43,44,49,.10);
+    font-size:9.5px; font-weight:800; letter-spacing:-.015em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 5px 10px -10px rgba(43,44,49,.45);
+    transition:background var(--state) var(--ease), border-color var(--state) var(--ease),
+               transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .qchip .ic{width:11.5px; height:11.5px; stroke-width:2.4; color:var(--m-strong)}
+  .qchip::before{content:""; position:absolute; inset:-7px 0; border-radius:999px}
+  .qchip:active{transform:scale(.985)}
+  .qchip[aria-pressed="true"]{
+    background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.08)), var(--m);
+    border-color:var(--m-strong); border-width:1.5px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35), 0 7px 12px -9px rgba(43,44,49,.6);
+    animation:chipPop var(--spring) var(--spring-ease);
+  }
+  .qchip[aria-pressed="true"] .ic{color:var(--ink); animation:iconBounce var(--bounce) var(--spring-ease)}
+  .qchip.m-neutral[aria-pressed="true"]{background:linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.24)), var(--container-highest)}
+  .quick-row{display:flex; align-items:center; gap:8px; margin-top:10px}
+  .quick-ava{
+    width:38px; height:38px; flex:none; border-radius:14px; display:grid; place-items:center; color:var(--purple-ink);
+    background:linear-gradient(140deg, var(--lav) 0%, var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 6px 12px -10px rgba(128,127,213,.8);
+  }
+  .quick-ava .ic{width:19px; height:19px; stroke-width:2.2}
+  .quick-input{
+    flex:1; min-width:0; height:44px; border-radius:16px; padding:0 13px;
+    border:1px solid rgba(43,44,49,.10); background:rgba(255,255,255,.76);
+    color:var(--ink); font-size:12px; font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    transition:border-color var(--state) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .quick-input::placeholder{color:rgba(43,44,49,.5); font-weight:650}
+  .quick-input:focus-visible{outline:2px solid var(--ink); outline-offset:2px; border-color:rgba(43,44,49,.25)}
+  .send{
+    width:44px; height:44px; flex:none; border-radius:50%; padding:0;
+    display:grid; place-items:center; color:var(--ink);
+    background:linear-gradient(150deg, var(--butter) 0%, var(--orange) 58%, var(--orange-deep) 100%);
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 10px 18px -12px rgba(238,141,63,.9);
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .send .ic{width:18px; height:18px; stroke-width:2.4}
+  .send:active{transform:scale(.96)}
+  .send:active .ic{animation:iconBounce var(--bounce) var(--spring-ease)}
+
+  /* ---------- filtro de clima (una sola fila con scroll horizontal) ---------- */
+  .filter{position:relative; margin-top:12px}
+  .filter-scroll{
+    display:flex; flex-wrap:nowrap; align-items:center; gap:7px;
+    overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity;
+    /* scroll-padding: sin esto el snap alinea el primer chip al borde y se come el padding */
+    scroll-padding-inline:16px;
+    margin:0 -16px; padding:2px 16px 4px;
+    scrollbar-width:none; -ms-overflow-style:none;
+  }
+  .filter-scroll::-webkit-scrollbar{display:none}
+  .fchip{
+    position:relative; height:40px; flex:none; scroll-snap-align:start; border-radius:999px; padding:0 11px 0 4px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    background:linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.18)), var(--m-soft);
+    color:var(--ink);
+    border:1px solid rgba(43,44,49,.10);
+    font-size:11px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72), 0 10px 18px -18px rgba(43,44,49,.5);
+    transition:background var(--state) var(--ease), border-color var(--state) var(--ease),
+               color var(--state) var(--ease), transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .fchip.all{--m:var(--lav-deep); --m-strong:var(--ink); --m-soft:var(--container); background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.25)), var(--container);}
+  .fchip .chip-ico{
+    width:30px; height:30px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:rgba(255,255,255,.58); box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .fchip .ic{width:15px; height:15px; stroke-width:2.3; color:var(--m-strong)}
+  .fchip.all .ic{color:var(--ink)}
+  .fchip.m-neutral .ic{color:var(--face-ink)}
+  .fchip .down{display:none; width:12px; height:12px; stroke-width:2.6; color:var(--m)}
+  .fchip[aria-pressed="true"]{
+    background:var(--ink); color:#FFFFFF; border-color:var(--ink);
+    box-shadow:inset 0 0 0 2px var(--m), 0 8px 16px -12px rgba(43,44,49,.85);
+    animation:chipPop var(--spring) var(--spring-ease);
+  }
+  .fchip[aria-pressed="true"] .chip-ico{background:rgba(255,255,255,.16)}
+  .fchip[aria-pressed="true"] .ic{color:#FFFFFF}
+  .fchip[aria-pressed="true"] .down{display:inline-block; color:#FFFFFF; animation:iconBounce var(--bounce) var(--spring-ease)}
+  .fchip::before{content:""; position:absolute; inset:-2px 0; border-radius:999px}
+  .fchip:active{transform:scale(.985)}
+  .fchip:focus-visible{outline-color:var(--ink); outline-offset:2px}
+
+  /* ---------- timeline ---------- */
+  .timeline{margin-top:12px}
+  .day-group{
+    position:relative; margin:0 -8px 9px; padding:8px 8px 9px; border-radius:32px;
+    background:linear-gradient(180deg, rgba(244,240,220,.72) 0%, rgba(252,254,232,.26) 100%);
+    border:1px solid rgba(231,229,203,.72);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .day-group:last-child{margin-bottom:0}
+  .day-head{display:flex; align-items:center; gap:7px; margin:0 4px 8px; min-width:0}
+  .day-head .day-ico{
+    width:30px; height:30px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(150deg, rgba(255,255,255,.55), rgba(255,255,255,.08)), var(--mint);
+    color:var(--mint-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+  }
+  .day-head.ayer .day-ico{
+    background:linear-gradient(150deg, rgba(255,255,255,.5), rgba(255,255,255,.08)), var(--lav);
+    color:var(--purple-ink);
+  }
+  .day-head .day-ico .ic{width:15px; height:15px; stroke-width:2.3}
+  .day-head h2{margin:0; font-size:15.5px; line-height:20px; font-weight:900; letter-spacing:-.02em; color:var(--ink)}
+  .day-count{
+    height:22px; flex:none; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 5px; border-radius:999px;
+    background:rgba(255,255,255,.72); border:1px solid rgba(231,229,203,.9);
+    font-size:9.5px; line-height:12px; font-weight:800; color:var(--ink); white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .day-count .ic{width:12px; height:12px; stroke-width:2.4; color:var(--mint-deep)}
+  .day-head.ayer .day-count .ic{color:var(--lav-deep)}
+  .day-rule{flex:1; min-width:8px; height:1px; background:linear-gradient(90deg, rgba(43,44,49,.16), rgba(43,44,49,.02))}
+  .day-head .day-date{font-size:10px; line-height:13px; font-weight:750; color:var(--muted); white-space:nowrap}
+  .t-list{display:grid; gap:8px}
+  .t-row{
+    position:relative; overflow:hidden; border-radius:28px; background:var(--paper);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .t-row::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(118deg, var(--m-soft) 0%, rgba(255,255,255,0) 62%); opacity:.42;
+  }
+  .t-row.m-neutral::before{background:linear-gradient(118deg, var(--container-high) 0%, rgba(255,255,255,0) 62%); opacity:.7}
+  .t-row:active{transform:scale(.985)}
+  .t-row .rail{position:absolute; z-index:2; left:0; top:0; bottom:0; width:5px; border-radius:0 5px 5px 0; background:var(--m)}
+  .t-row.m-neutral .rail{background:var(--muted)}
+  .t-btn{
+    position:relative; z-index:1; width:100%; display:flex; align-items:flex-start; gap:10px; padding:13px 10px 13px 15px;
+    border:0; border-radius:27px; background:transparent; color:var(--ink); text-align:left;
+  }
+  .t-btn:focus-visible{outline-offset:-4px}
+  .t-ico{
+    width:46px; height:46px; flex:none; border-radius:16px; display:grid; place-items:center;
+    background:linear-gradient(155deg, rgba(255,255,255,.62), rgba(255,255,255,.06)), var(--m-soft);
+    color:var(--m-strong); border:1px solid rgba(255,255,255,.8);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 10px 16px -14px rgba(43,44,49,.55);
+  }
+  .t-ico .ic{width:23px; height:23px; stroke-width:2.2}
+  .t-txt{flex:1; min-width:0; display:grid; gap:4px}
+  .t-title{font-size:15.5px; line-height:20px; font-weight:850; letter-spacing:-.02em; color:var(--ink);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .t-excerpt{font-size:11.5px; line-height:1.55; font-weight:600; color:rgba(43,44,49,.76);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .t-meta{display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:2px}
+  .mood-pill{
+    height:22px; flex:none; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 6px; border-radius:999px;
+    background:var(--m-soft); color:var(--m-strong); font-size:9.5px; line-height:12px; font-weight:800; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .mood-pill .ic{width:11px; height:11px; stroke-width:2.5}
+  .meta-chip{
+    height:22px; flex:none; display:inline-flex; align-items:center; gap:4px; padding:0 7px 0 5px; border-radius:8px;
+    background:var(--container); border:1px solid rgba(231,229,203,.9);
+    font-size:9.5px; line-height:12px; font-weight:800; color:var(--muted); white-space:nowrap;
+  }
+  .meta-chip .ic{width:11px; height:11px; stroke-width:2.5; color:var(--ink)}
+  .t-go{
+    width:44px; height:44px; flex:none; margin-top:1px; border-radius:50%; display:grid; place-items:center;
+    background:rgba(244,240,220,.72); border:1px solid rgba(231,229,203,.85);
+    color:rgba(43,44,49,.62);
+    transition:background var(--state) var(--ease), color var(--state) var(--ease), transform var(--state) var(--ease);
+  }
+  .t-go .ic{width:18px; height:18px; stroke-width:2.5; transition:transform var(--state) var(--ease)}
+  .t-btn:hover .t-go,.t-btn:focus-visible .t-go{background:var(--m-soft); color:var(--m-strong)}
+  .t-btn:hover .t-go .ic,.t-btn:focus-visible .t-go .ic{transform:translateX(2px)}
+
+  /* ---------- estado vacío de un filtro ---------- */
+  .empty-filter{
+    position:relative; overflow:hidden; display:flex; align-items:center; gap:13px; margin-top:12px; padding:15px 16px; border-radius:30px;
+    background:
+      radial-gradient(140px 110px at 100% 0%, rgba(217,215,251,.62), rgba(217,215,251,0) 72%),
+      linear-gradient(135deg, rgba(255,255,255,.86) 0%, rgba(244,240,220,.62) 100%);
+    border:1.5px dashed rgba(43,44,49,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.42);
+  }
+  .empty-mark{position:absolute; right:-6px; bottom:-12px; width:132px; height:86px; opacity:.5; pointer-events:none}
+  .empty-ico{
+    position:relative; z-index:1; width:56px; height:56px; flex:none; border-radius:19px; display:grid; place-items:center;
+    background:linear-gradient(150deg, rgba(255,255,255,.55), rgba(255,255,255,.06)), var(--lav);
+    color:var(--purple-ink); border:1px solid rgba(255,255,255,.75);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 12px 20px -14px rgba(128,127,213,.75);
+  }
+  .empty-ico .ic{width:27px; height:27px; stroke-width:2.1}
+  .empty-txt{position:relative; z-index:1; min-width:0; display:grid; gap:4px}
+  .empty-eyebrow{font-size:10px; line-height:13px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--muted)}
+  .empty-txt p{margin:0; font-size:12.5px; line-height:1.42; font-weight:700; color:var(--ink)}
+
+  /* ---------- dock de vidrio oscuro ---------- */
+  .nav{
+    position:relative; z-index:10; flex:none; margin-top:auto; display:grid; grid-template-columns:repeat(5,1fr); align-items:center; gap:2px;
+    height:64px; padding:0 8px; border-radius:999px; background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+  }
+  .nav-ind{
+    --dock-i:3;
+    position:absolute; left:calc(8px + (100% - 16px) / 5 * var(--dock-i) + ((100% - 16px) / 5 - 42px) / 2); top:11px;
+    width:42px; height:42px; border-radius:50%; z-index:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transition:left var(--container-motion) var(--ease); will-change:left;
+  }
+  .nav a{
+    position:relative; z-index:1; display:grid; place-items:center; height:48px; border-radius:999px; text-decoration:none;
+    color:rgba(255,255,255,.62);
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .nav a .ic{width:21px; height:21px; stroke-width:2}
+  .nav a.on{color:#FFFFFF}
+  .nav a:active{transform:scale(.96)}
+  .nav a:focus-visible{outline:2px solid #FFFFFF; outline-offset:-2px}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .nav{background:var(--ink)}
+    .settings, .badge-live, .quick-post{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .head .sheen-sweep{opacity:0}
+    .live-dot{opacity:1;transform:none}
+    .settings:active,.tab:active,.qchip:active,.send:active,.fchip:active,.t-row:active,.nav a:active{transform:none}
+    .t-btn:hover .t-go .ic,.t-btn:focus-visible .t-go .ic{transform:none}
+    .qchip[aria-pressed="true"],.fchip[aria-pressed="true"],.qchip[aria-pressed="true"] .ic,.fchip[aria-pressed="true"] .down,.send:active .ic{animation:none}
+    .qchip[aria-pressed="true"] .ic,.fchip[aria-pressed="true"] .down,.send .ic,.t-go .ic{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.6 4.4c-4.7-.6-9.3 1.8-11.7 6.3-.9 1.8-1.4 3.9-1.3 6L4.4 20l3.4-2.2c2.2.2 4.4-.3 6.3-1.4 4.4-2.4 6.8-7.2 6.2-11.9z"/><path d="M6.4 15.8c3-2.4 6.5-4.4 9.8-5.6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.4v2.1M12 18.5v2.1M3.4 12h2.1M18.5 12h2.1M6 6l1.5 1.5M16.5 16.5 18 18M18 6l-1.5 1.5M7.5 16.5 6 18"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.6 14.2a3.8 3.8 0 0 1 .4-7.6 4.9 4.9 0 0 1 9.3 1.2 3.2 3.2 0 0 1-.4 6.4z"/><path d="M9.2 16.8 8.4 19.6M13 16.8l-.8 2.8M16.8 16.8l-.8 2.8"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7 16.8a3.3 3.3 0 0 1-.3-6.6 4.4 4.4 0 0 1 8.5-1 3.2 3.2 0 0 1 2.3 5.8 3 3 0 0 1-.8 1.8z"/><path d="M9.2 20h6.4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.8 8.8c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 4.5 0 1.6 1 2.9 1M3.8 12.6c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 4.5 0 1.6 1 2.9 1M5.2 16.6c1.3-1.2 2.6-1.2 3.9 0s2.6 1.2 3.9 0 2.6-1.2 3.9 0"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M5 7.2h10.8M8.4 10.8h10.2M4.6 14.4h11.6M8.6 18h9.2"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.4 6.2c2.6-.9 5.1-.9 7.6.4 2.5-1.3 5-1.3 7.6-.4v11.2c-2.6-.9-5.1-.9-7.6.4-2.5-1.3-5-1.3-7.6-.4z"/><path d="M12 6.6v11.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-listcheck" viewBox="0 0 24 24"><path d="M9.2 7h10.2M9.2 12h10.2M9.2 17h10.2M4.4 7l1.3 1.3L8 5.8M4.4 12l1.3 1.3L8 10.8M4.4 17l1.3 1.3L8 15.8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4.6 4.4 10.8l6.2 2.6 2.6 6.2z"/><path d="M20 4.6 10.6 13.4"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6.6 9.4 12 14.8l5.4-5.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 15.4 12l-6 5.4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+</svg>
+
+<div class="stage">
+  <!-- ============ masthead ============ -->
+  <header class="head reveal" style="--i:0">
+    <span class="sheen-sweep" aria-hidden="true"></span>
+    <svg class="head-mark" viewBox="0 0 160 130" aria-hidden="true" focusable="false">
+      <path d="M98 18c-34-7-62 10-68 42-5 24 9 46 34 50 30 5 56-16 62-46 3-16-1-34-16-44" fill="none" stroke="var(--lav-deep)" stroke-width="2.6" opacity=".5"/>
+      <path d="M38 118c22-28 46-50 78-70-16 28-36 50-60 68z" fill="var(--lav-deep)" opacity=".22"/>
+      <path d="M64 100c14-9 29-15 44-20" stroke="var(--lav-deep)" stroke-width="2" opacity=".36" fill="none"/>
+      <circle cx="121" cy="92" r="5" fill="var(--pink)" opacity=".38"/>
+      <circle cx="30" cy="56" r="7" fill="var(--mint-deep)" opacity=".24"/>
+      <path d="M118 30c.8 5.2 2.6 7 7.8 7.8-5.2.8-7 2.6-7.8 7.8-.8-5.2-2.6-7-7.8-7.8 5.2-.8 7-2.6 7.8-7.8z" fill="var(--spark)" opacity=".85"/>
+    </svg>
+    <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+    <div class="who">
+      <span class="eyebrow">MAREA DE DIARIO</span>
+      <h1>Diario</h1>
+      <p class="greet">Buen día, Capitán</p>
+      <p class="sub">Tu bitácora de viaje interior.</p>
+    </div>
+    <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button>
+  </header>
+
+  <!-- ============ chips ============ -->
+  <div class="badges reveal" style="--i:1">
+    <span class="badge badge-lav"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+    <span class="badge badge-live"><span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+  </div>
+
+  <!-- ============ tab bar ============ -->
+  <div class="tabs reveal" style="--i:2" role="tablist" aria-label="Vistas de Diario">
+    <button class="tab" id="tab-resumen" type="button" role="tab" aria-selected="false" aria-controls="panel-resumen" tabindex="-1">
+      <svg class="ic" aria-hidden="true"><use href="#i-listcheck"/></svg>Resumen
+    </button>
+    <button class="tab on" id="tab-timeline" type="button" role="tab" aria-selected="true" aria-controls="panel-timeline" tabindex="0">
+      <svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Línea de Tiempo
+    </button>
+    <button class="tab" id="tab-calendar" type="button" role="tab" aria-selected="false" aria-controls="panel-calendar" tabindex="-1">
+      <svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendario
+    </button>
+  </div>
+
+  <main id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline">
+    <!-- ============ quick-post de vidrio ============ -->
+    <section class="quick-post reveal" style="--i:3" aria-label="Bitácora rápida">
+      <div class="quick-moods" role="group" aria-label="Ánimo para la bitácora rápida">
+        <button class="qchip m-happy" type="button" aria-pressed="true" aria-label="Elegir ánimo Feliz">
+          <svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz
+        </button>
+        <button class="qchip m-sad" type="button" aria-pressed="false" aria-label="Elegir ánimo Triste">
+          <svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste
+        </button>
+        <button class="qchip m-neutral" type="button" aria-pressed="false" aria-label="Elegir ánimo Neutral">
+          <svg class="ic" aria-hidden="true"><use href="#i-clouds"/></svg>Neutral
+        </button>
+        <button class="qchip m-stressed" type="button" aria-pressed="false" aria-label="Elegir ánimo Estresado">
+          <svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado
+        </button>
+        <button class="qchip m-anxious" type="button" aria-pressed="false" aria-label="Elegir ánimo Ansioso">
+          <svg class="ic" aria-hidden="true"><use href="#i-fog"/></svg>Ansioso
+        </button>
+        <button class="qchip m-calm" type="button" aria-pressed="false" aria-label="Elegir ánimo Calmado">
+          <svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado
+        </button>
+      </div>
+      <div class="quick-row">
+        <span class="quick-ava" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <input class="quick-input" type="text" placeholder="Añadir bitácora rápida..." aria-label="Bitácora rápida">
+        <button class="send" type="button" aria-label="Enviar bitácora rápida"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+      </div>
+    </section>
+
+    <!-- ============ filtro de clima ============ -->
+    <section class="filter reveal" style="--i:4" aria-label="Filtro de clima">
+      <div class="filter-scroll" role="group" aria-label="Filtrar bitácoras por clima emocional">
+        <button class="fchip all" type="button" aria-pressed="true" aria-label="Filtrar por Todos">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-listcheck"/></svg></span>Todos<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <button class="fchip m-happy" type="button" aria-pressed="false" aria-label="Filtrar por Feliz">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>Feliz<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <button class="fchip m-sad" type="button" aria-pressed="false" aria-label="Filtrar por Triste">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-rain"/></svg></span>Triste<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <button class="fchip m-neutral" type="button" aria-pressed="false" aria-label="Filtrar por Neutral">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-clouds"/></svg></span>Neutral<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <button class="fchip m-stressed" type="button" aria-pressed="false" aria-label="Filtrar por Estresado">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-wave"/></svg></span>Estresado<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <button class="fchip m-anxious" type="button" aria-pressed="false" aria-label="Filtrar por Ansioso">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-fog"/></svg></span>Ansioso<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <button class="fchip m-calm" type="button" aria-pressed="false" aria-label="Filtrar por Calmado">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>Calmado<svg class="ic down" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ timeline ============ -->
+    <section class="timeline" aria-label="Bitácoras agrupadas por fecha">
+      <div class="day-group reveal" style="--i:5">
+        <div class="day-head">
+          <span class="day-ico" aria-hidden="true"><svg class="ic"><use href="#i-listcheck"/></svg></span>
+          <h2>Hoy</h2>
+          <span class="day-count"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>2 entradas</span>
+          <span class="day-rule" aria-hidden="true"></span>
+          <span class="day-date">domingo 20 de diciembre</span>
+        </div>
+        <div class="t-list" role="list">
+          <article class="t-row m-calm reveal" style="--i:6" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <button class="t-btn" type="button" aria-label="Abrir entrada: El puerto después de la tormenta">
+              <span class="t-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+              <span class="t-txt">
+                <strong class="t-title">El puerto después de la tormenta</strong>
+                <span class="t-excerpt">Me desperté con el mar en calma y la mente despejada. Decidí soltar lo que no puedo controlar y respirar hondo antes de empezar el día.</span>
+                <span class="t-meta">
+                  <span class="mood-pill"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>08:30</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>142 palabras</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Lectura de 1 min</span>
+                </span>
+              </span>
+              <span class="t-go" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+            </button>
+          </article>
+          <article class="t-row m-happy reveal" style="--i:7" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <button class="t-btn" type="button" aria-label="Abrir entrada: Sol de mediodía en la cubierta">
+              <span class="t-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+              <span class="t-txt">
+                <strong class="t-title">Sol de mediodía en la cubierta</strong>
+                <span class="t-excerpt">La luz entró por la ventana y decidí cocinar despacio, sin apuro. Después salí a caminar por la costanera y agradecí el sol en la cara.</span>
+                <span class="t-meta">
+                  <span class="mood-pill"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>14:10</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>156 palabras</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Lectura de 1 min</span>
+                </span>
+              </span>
+              <span class="t-go" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+            </button>
+          </article>
+        </div>
+      </div>
+
+      <div class="day-group reveal" style="--i:8">
+        <div class="day-head ayer">
+          <span class="day-ico" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+          <h2>Ayer</h2>
+          <span class="day-count"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>2 entradas</span>
+          <span class="day-rule" aria-hidden="true"></span>
+          <span class="day-date">sábado 19 de diciembre</span>
+        </div>
+        <div class="t-list" role="list">
+          <article class="t-row m-sad reveal" style="--i:9" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <button class="t-btn" type="button" aria-label="Abrir entrada: Lluvia sobre las velas">
+              <span class="t-ico" aria-hidden="true"><svg class="ic"><use href="#i-rain"/></svg></span>
+              <span class="t-txt">
+                <strong class="t-title">Lluvia sobre las velas</strong>
+                <span class="t-excerpt">Hoy extrañé el puerto viejo y dejé que la lluvia hiciera su trabajo. Escribir me ayudó a nombrar la tristeza sin pelear con ella.</span>
+                <span class="t-meta">
+                  <span class="mood-pill"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>21:15</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>138 palabras</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Lectura de 1 min</span>
+                </span>
+              </span>
+              <span class="t-go" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+            </button>
+          </article>
+          <article class="t-row m-stressed reveal" style="--i:10" role="listitem">
+            <span class="rail" aria-hidden="true"></span>
+            <button class="t-btn" type="button" aria-label="Abrir entrada: Ajustando velas antes del mediodía">
+              <span class="t-ico" aria-hidden="true"><svg class="ic"><use href="#i-wave"/></svg></span>
+              <span class="t-txt">
+                <strong class="t-title">Ajustando velas antes del mediodía</strong>
+                <span class="t-excerpt">La mañana vino con mil pendientes y el pecho apretado. Bajé el ritmo, armé una lista corta y solté lo que podía esperar.</span>
+                <span class="t-meta">
+                  <span class="mood-pill"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>09:20</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>171 palabras</span>
+                  <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Lectura de 1 min</span>
+                </span>
+              </span>
+              <span class="t-go" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ estado vacío de un filtro ============ -->
+    <section class="empty-filter reveal" style="--i:11" aria-label="Estado vacío del filtro de clima">
+      <svg class="empty-mark" viewBox="0 0 140 90" aria-hidden="true" focusable="false">
+        <path d="M8 62c14-10 28-10 42 0s28 10 42 0 28-10 42 0" fill="none" stroke="var(--purple-ink)" stroke-width="2.4" opacity=".45"/>
+        <path d="M18 76c12-8 24-8 36 0s24 8 36 0 24-8 36 0" fill="none" stroke="var(--mint-deep)" stroke-width="2.2" opacity=".42"/>
+        <path d="M104 18c.7 4.6 2.3 6.2 6.9 6.9-4.6.7-6.2 2.3-6.9 6.9-.7-4.6-2.3-6.2-6.9-6.9 4.6-.7 6.2-2.3 6.9-6.9z" fill="var(--spark)" opacity=".85"/>
+        <circle cx="92" cy="52" r="4" fill="var(--pink)" opacity=".38"/>
+        <circle cx="124" cy="40" r="6" fill="var(--mint)" opacity=".5"/>
+      </svg>
+      <span class="empty-ico" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+      <div class="empty-txt">
+        <span class="empty-eyebrow">Filtro sin resultados</span>
+        <p>No hay bitácoras registradas para este clima.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ dock de vidrio ============ -->
+  <nav class="nav" aria-label="Navegación principal">
+    <span class="nav-ind" aria-hidden="true"></span>
+    <a href="#inicio" aria-label="Inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <a href="#finanzas" aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+    <a href="#enfoque" aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></a>
+    <a href="#diario" class="on" aria-current="page" aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></a>
+    <a href="#agenda" aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+  </nav>
+</div>
+<script>
+  (function(){
+    function pickSingle(selector){
+      var nodes = document.querySelectorAll(selector);
+      nodes.forEach(function(node){
+        node.addEventListener('click', function(){
+          nodes.forEach(function(other){
+            other.setAttribute('aria-pressed', other === node ? 'true' : 'false');
+          });
+        });
+      });
+    }
+    pickSingle('.qchip');
+    pickSingle('.fchip');
+  })();
+</script>
+</body>
+</html>

@@ -109,6 +109,7 @@ Vidrio solo en capas flotantes y brillos de cards de color; nunca detrás de tex
 - **Card agenda**: blanca radio 28; anillo 52 (`orange-deep`) con `50%` y `2 de 4`; `2 de 4 completadas`; 2 filas con pill de hora squircle, icono pastel y check/tilde; «Ver agenda →».
 - **FAB**: 56 squircle 20, vidrio lavanda, «+» blanco, `aria-label="Nuevo gasto"`.
 - **Dock**: píldora 64, 16 de márgenes, vidrio oscuro; 5 destinos solo icono (Inicio, Finanzas, Enfoque, Diario, Agenda); inactivos blanco 62 %; activo círculo 42 `lavender-deep` con blanco.
+- **Título de modal y diálogo**: `on-surface` `#2B2C31`, igual que el cuerpo. El usuario descartó el `purple-ink` que se probó primero: «mejor mantenelo color negro en todos».
 
 ## Motion · Finanzas (capa de animación)
 
@@ -136,6 +137,37 @@ Contrato de animación del feature Finanzas. Cada entrada nombra el gesto, el to
 | Swipe para cerrar sheet | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet` | Sheet cerrado |
 | Long-press en meta | Escala 1 → 1.04 en `state` + menú contextual `sheet` | Menú visible |
 | Swipe entre tabs | SharedAxis X `page`, umbral 25 % o 600 px/s | Tab destino activo |
+
+## Motion · Diario (capa de animación)
+
+Contrato de animación del feature Diario. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Cambio entre vistas (Resumen · Línea de Tiempo · Calendario) | FadeThrough: salida 90 ms + entrada 210 ms con `state`; el indicador del tab viaja con `container` 480 ms | Vista destino visible con su tab activo |
+| Dock | `container` 480 ms del indicador circular al destino `Diario`; íconos `state` | Indicador en Diario |
+| Push a Ajustes | SharedAxis X `page` 420 ms: Diario sale a la izquierda, Ajustes entra desde la derecha | Pantalla destino activa |
+| Entrada escalonada del Resumen | `page` FadeInUp 8 px + `stagger` 60 ms por sección (masthead → chips → tabs → tarjeta de hoy → ánimos → stats → recientes) | Todo visible sin desplazamiento |
+| Filas de Entradas Recientes y timeline | `stagger` 60 ms por fila + press `.985` + chevron 2 px | Filas visibles y en reposo |
+| Grilla del calendario | `stagger` 60 ms por celda; emojis de ánimo con `bounce` 420 ms al entrar; selección con anillo `state` y emoji `bounce` | Grilla completa, día seleccionado con su emoji |
+| Selección de ánimo | Chip seleccionado con `spring` 520 ms (overshoot + anillo); icono con `bounce` 420 ms 1 → 1.16 → 1; gradiente del header del editor morph con `state` 180 ms | Chip seleccionado con su color y gradiente |
+| `_MoodChip` del dashboard | `TweenSequence` 1.0 → 1.16 → 0.95 → 1.0 en 420 ms con el anillo del ánimo | Chip en escala 1 con el anillo |
+| Icono en squircle tonal | Icono con `state` 180 ms y squircle con `press` `.96` | Icono y squircle visibles |
+| Tabs y filtros | `AnimatedContainer` con `state` 180 ms; activo con `mgc_down_line` | Filtro activo aplicado |
+| Barra de stats del mes | `bars` 700 ms con `stagger` 70 ms (`scaleX` desde la izquierda) | Barras al 100 % de su valor |
+| Editor y detalle | `sheet` 420 ms `cubic-bezier(.05,.7,.1,1)` scale .94 → 1 + fade; scrim 180 ms; cierre inverso 260 ms | Diálogo visible y centrado |
+| Confirmación `¿Eliminar bitácora?` | `sheet` + `spring` 520 ms en el botón de peligro | Diálogo visible |
+| Vidrio al abrir el editor | Blur y saturación del fondo profundizan con `state` 180 ms | Fondo atenuado y difuso |
+| Snacks de guardado | `sheet` 420 ms de la pill de vidrio + check con `bounce`; `aria-live` | Snack visible |
+| Validación | `ErrorShake` 420 ms (8 px → 0) en el campo y `aria-invalid` | Campo con su error visible |
+| Quick-post | `press` + `bounce` del icono de envío, colapso de la barra con `sheet`, `numPop` del contador con `state` 180 ms | Barra en reposo y snack visible |
+| Carga | Shimmer 1.4 s lineal en tarjeta de hoy, fila de chips y filas de entrada | Skeletons quietos |
+| Error de carga | `ErrorShake` 420 ms + `Reintentar` con `press` | Tarjeta de error visible |
+| Latido del faro | Dot `EN TIEMPO REAL` latiendo 1 s + sheen diagonal del masthead 1.5 s | Faro y dot encendidos, quietos |
+| Swipe entre vistas | SharedAxis X `page` 420 ms, umbral 25 % o 600 px/s | Vista inicial activa |
+| Swipe de mes en el calendario | `state` 180 ms del bloque de grilla; flechas y teclado como alternativa | Mes elegido visible |
+| Scrim / Escape | Cierre `sheet` inverso 260 ms | Diálogo cerrado |
+| Scroll con dock | Dock se oculta/reaparece con `state` 180 ms (`extendBody`) | Contenido desplazado, dock visible |
 
 ## Motion · Enfoque (capa de animación)
 

@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Diario · Resumen — Sam · Faro Pastel</title>
+<!-- Mockup Diario / vista Resumen dentro de Faro Pastel (design/system.md).
+     Anatomía real de lib/features/diary/view/diary_screen.dart +
+     views/diary_dashboard_view.dart: masthead MAREA DE DIARIO con avatar de
+     pluma, eyebrow, saludo, subtítulo y Ajustes; chips Faro de Paz Mental +
+     EN TIEMPO REAL; tab bar Resumen / Línea de Tiempo / Calendario; tarjeta
+     Entrada de hoy (con entrada y variante vacía); selector ¿Cómo te sentís
+     hoy? con los 6 ánimos Faro; tiles Entradas del Mes y Ánimo Actual;
+     Entradas Recientes (3 DE 3); dock de vidrio oscuro con Diario activo.
+     Artboard 430×1584 desplegada, sin scroll interno.
+     Solo tokens de design/system.md; sin URLs externas; motion con reduced-motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container-motion:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:1584px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:1584px; overflow:hidden; isolation:isolate;
+    padding:14px 16px;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 26%, rgba(249,214,224,.48), transparent 72%),
+      radial-gradient(200px 180px at 100% 46%, rgba(249,214,224,.34), transparent 74%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button,a,input{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ---------- motion (recetas de design/system.md) ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:translateX(-70%) rotate(16deg)}
+    22%{opacity:.9}
+    100%{opacity:0;transform:translateX(70%) rotate(16deg)}
+  }
+  @keyframes livePulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes barGrow{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
+  @keyframes barRise{from{transform:scaleY(.08)}to{transform:scaleY(1)}}
+  @keyframes chipRingIn{
+    0%{opacity:0;transform:scale(.86)}
+    58%{opacity:1;transform:scale(1.045)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  .sheen-sweep{
+    position:absolute; inset:-40% -60%; z-index:0; pointer-events:none; opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 44%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.26) 56%, rgba(255,255,255,0) 100%);
+    transform:translateX(-70%) rotate(16deg);
+    animation:sheenSweep 1.5s var(--ease) var(--sheen-delay,.45s) both;
+  }
+
+  /* ---------- masthead ---------- */
+  .head{
+    position:relative; overflow:hidden; display:flex; align-items:flex-start; gap:12px;
+    padding:16px 14px 16px 15px; min-height:132px; border-radius:32px;
+    background:
+      radial-gradient(170px 120px at 88% 12%, rgba(255,213,138,.55), rgba(255,213,138,0) 72%),
+      linear-gradient(138deg, var(--lav) 0%, rgba(217,215,251,.64) 36%, var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 20px 34px -22px rgba(102,111,176,.78);
+  }
+  .head-mark{position:absolute; right:-12px; bottom:-24px; width:156px; height:132px; opacity:.86; pointer-events:none}
+  .ava{
+    position:relative; z-index:1; width:52px; height:52px; flex:none; border-radius:50%;
+    display:grid; place-items:center; color:var(--purple-ink);
+    background:linear-gradient(150deg, var(--paper) 0%, var(--lav) 58%, var(--mint) 100%);
+    border:2px solid rgba(255,255,255,.94);
+    box-shadow:0 0 0 3px rgba(243,201,169,.9), inset 0 1px 0 rgba(255,255,255,.95), 0 12px 20px -14px rgba(128,127,213,.9);
+  }
+  .ava .ic{width:26px;height:26px;stroke-width:2.1}
+  .ava::after{
+    content:""; position:absolute; right:1px; top:1px; width:11px; height:11px; border-radius:50%;
+    background:var(--spark); border:2px solid var(--paper); box-shadow:0 3px 6px -4px rgba(238,141,63,.75);
+  }
+  .who{position:relative; z-index:1; flex:1; min-width:0; padding-top:1px}
+  .eyebrow{display:inline-flex; align-items:center; gap:6px; font-size:10px; line-height:13px; font-weight:800; letter-spacing:.18em; text-transform:uppercase}
+  .mini-sq{
+    width:26px; height:26px; flex:none; border-radius:9px; display:grid; place-items:center;
+    background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.92); color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 10px -8px rgba(102,111,176,.75);
+  }
+  .mini-sq .ic{width:13px;height:13px;stroke-width:2.4}
+  .who .eyebrow{color:var(--purple-ink)}
+  .who h1{margin:4px 0 0; font-size:30px; line-height:1; font-weight:900; letter-spacing:-.04em; color:var(--ink)}
+  .who .greet{margin:6px 0 0; font-size:12.5px; line-height:15px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .who .sub{margin:2px 0 0; font-size:11.5px; line-height:15px; font-weight:700; color:rgba(43,44,49,.68)}
+  .settings{
+    position:relative; z-index:1; width:44px; height:44px; flex:none; border-radius:50%; border:1px solid rgba(43,44,49,.08);
+    display:grid; place-items:center; color:var(--ink);
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .settings .ic{width:19px;height:19px;stroke-width:2.2}
+  .settings:hover{background:rgba(255,255,255,.76)}
+  .settings:active{transform:scale(.96)}
+
+  /* ---------- chips ---------- */
+  .badges{display:flex; align-items:center; gap:8px; margin-top:9px}
+  .badge{height:30px; display:inline-flex; align-items:center; gap:6px; padding:0 11px 0 6px; border-radius:999px; white-space:nowrap}
+  .badge-lav{
+    background:linear-gradient(180deg, var(--paper), rgba(217,215,251,.88));
+    border:1px solid rgba(128,127,213,.28); color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(128,127,213,.85);
+    font-size:11px; line-height:14px; font-weight:800; letter-spacing:-.005em;
+  }
+  .badge-lav .chip-ico-sm{
+    width:20px; height:20px; flex:none; border-radius:7px; display:grid; place-items:center;
+    background:var(--paper); color:var(--purple-ink); border:1px solid rgba(128,127,213,.2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .badge-lav .chip-ico-sm .ic{width:12px;height:12px;stroke-width:2.4}
+  .badge-live{
+    padding:0 11px 0 6px; color:var(--muted);
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08); box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    font-size:10px; line-height:13px; font-weight:800; letter-spacing:.04em; text-transform:uppercase;
+  }
+  .live-ico{
+    width:18px; height:18px; flex:none; border-radius:6px; display:grid; place-items:center;
+    background:var(--mint); box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .live-dot{
+    width:6px; height:6px; flex:none; border-radius:50%; background:var(--mint-deep);
+    box-shadow:0 0 0 2px rgba(47,143,115,.18);
+    animation:livePulse 1s ease-in-out infinite;
+  }
+
+  /* ---------- tab bar ---------- */
+  .tabs{
+    display:flex; align-items:center; gap:3px; margin-top:9px; padding:4px; height:52px; border-radius:999px;
+    background:var(--paper); border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .tab{
+    flex:1; min-width:0; height:44px; border:0; border-radius:999px; padding:0 6px;
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    background:transparent; color:var(--muted);
+    font-size:10.5px; font-weight:800; letter-spacing:-.005em; white-space:nowrap;
+    transition:background var(--state) var(--ease), color var(--state) var(--ease), transform var(--press) var(--ease),
+               box-shadow var(--state) var(--ease);
+  }
+  .tab .ic{width:14px;height:14px;stroke-width:2.2}
+  .tab.on{
+    background:var(--ink); color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 8px 16px -12px rgba(43,44,49,.85), 0 0 0 3px rgba(217,215,251,.6);
+  }
+  .tab:active{transform:scale(.96)}
+  .tab.on:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+  main{display:flex;flex-direction:column}
+
+  /* ---------- tarjeta entrada de hoy ---------- */
+  .today-card{
+    position:relative; overflow:hidden; margin-top:13px; padding:17px 17px 17px; border-radius:34px;
+    background:
+      radial-gradient(150px 120px at 92% 6%, rgba(255,255,255,.74), rgba(255,255,255,0) 72%),
+      linear-gradient(140deg, var(--mint) 0%, rgba(205,233,223,.86) 32%, rgba(217,215,251,.9) 76%, rgba(255,255,255,.76) 100%);
+    border:1px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 22px 34px -24px rgba(47,143,115,.62);
+  }
+  .today-card .sheen-sweep{--sheen-delay:.7s}
+  .today-doodle{position:absolute; right:-10px; bottom:56px; width:116px; height:98px; opacity:.5; pointer-events:none; z-index:0}
+  .today-card > *:not(.today-doodle):not(.sheen-sweep){position:relative; z-index:1}
+  .card-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .card-eyebrow{
+    display:inline-flex; align-items:center; gap:7px;
+    font-size:10px; line-height:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--purple-ink);
+  }
+  .card-eyebrow .mini-sq{
+    width:28px; height:28px; border-radius:10px; color:var(--mint-ink);
+    background:rgba(255,255,255,.66);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(47,143,115,.7);
+  }
+  .card-eyebrow .mini-sq .ic{width:14px;height:14px;stroke-width:2.4}
+  .mood-badge{
+    height:30px; display:inline-flex; align-items:center; gap:6px; padding:0 11px 0 5px; border-radius:999px; white-space:nowrap;
+    font-size:10.5px; font-weight:800; color:var(--mint-ink);
+    background:rgba(255,255,255,.76); border:1px solid rgba(47,143,115,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(47,143,115,.65);
+  }
+  .mood-badge .badge-ico{
+    width:20px; height:20px; flex:none; border-radius:50%; display:grid; place-items:center;
+    background:var(--mint); color:var(--mint-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .mood-badge .ic{width:12px;height:12px;stroke-width:2.4}
+  .today-title{margin:10px 0 0; font-size:23px; line-height:1.14; font-weight:900; letter-spacing:-.03em; color:var(--ink)}
+  .meta-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 0}
+  .today-meta{display:inline-flex; align-items:center; gap:5px; margin:0; font-size:11px; line-height:15px; font-weight:750; color:rgba(43,44,49,.68)}
+  .today-meta .ic{width:13px;height:13px;stroke-width:2.4;color:var(--mint-ink)}
+  .word-chip{
+    height:22px; flex:none; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 5px; border-radius:999px;
+    background:rgba(255,255,255,.66); border:1px solid rgba(255,255,255,.9); color:var(--purple-ink);
+    font-size:9.5px; line-height:12px; font-weight:800; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .word-chip .chip-ico-sm{
+    width:15px; height:15px; flex:none; border-radius:5px; display:grid; place-items:center;
+    background:var(--lav); color:var(--purple-ink);
+  }
+  .word-chip .ic{width:9px;height:9px;stroke-width:2.8}
+  .today-body{margin:9px 0 0; font-size:12.5px; line-height:1.5; font-weight:650; color:var(--ink);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .detail-strip{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:11px; padding:8px 9px;
+    border-radius:16px; background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.78);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .strip-label{
+    display:inline-flex; align-items:center; gap:5px; min-width:0;
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); white-space:nowrap;
+  }
+  .strip-ico{width:18px; height:18px; flex:none; border-radius:6px; display:grid; place-items:center; background:rgba(217,215,251,.8); color:var(--purple-ink)}
+  .strip-ico .ic{width:10px;height:10px;stroke-width:2.6}
+  .day-strip{display:flex; align-items:center; gap:5px}
+  .day{
+    position:relative; width:22px; height:22px; border-radius:8px; display:grid; place-items:center;
+    font-size:9.5px; line-height:10px; font-weight:800; color:var(--ink);
+    background:var(--d-bg,var(--paper)); border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 4px 8px -7px rgba(43,44,49,.5);
+  }
+  .day.today{background:var(--mint); color:var(--mint-ink); box-shadow:0 0 0 2px var(--mint-deep), inset 0 1px 0 rgba(255,255,255,.85)}
+  .cta{
+    width:100%; height:48px; margin-top:12px; border:0; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--ink); color:#FFFFFF; font-size:13px; font-weight:900; letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 12px 20px -14px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .cta .cta-ico{
+    width:28px; height:28px; flex:none; border-radius:10px; display:grid; place-items:center;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.22);
+  }
+  .cta .cta-ico .ic{width:16px;height:16px;stroke-width:2.5}
+  .cta:hover{filter:brightness(1.06)}
+  .cta:active{transform:scale(.96)}
+
+  .today-empty{
+    position:relative; overflow:hidden; margin-top:11px; padding:15px 16px 16px; border-radius:30px;
+    background:
+      radial-gradient(140px 110px at 92% 10%, rgba(255,213,138,.55), rgba(255,213,138,0) 70%),
+      linear-gradient(142deg, var(--lav) 0%, rgba(217,215,251,.74) 42%, rgba(255,255,255,.8) 100%);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -24px rgba(102,111,176,.68);
+  }
+  .today-empty .empty-doodle{position:absolute; right:-12px; bottom:-22px; width:128px; height:110px; opacity:.42; pointer-events:none; z-index:0}
+  .today-empty > *:not(.empty-doodle){position:relative; z-index:1}
+  .today-empty .card-eyebrow{color:var(--purple-ink)}
+  .today-empty .card-eyebrow .mini-sq{color:var(--purple-ink); background:rgba(255,255,255,.66)}
+  .state-tag{
+    height:26px; display:inline-flex; align-items:center; gap:4px; padding:0 9px 0 5px; border-radius:999px;
+    background:rgba(255,255,255,.68); color:var(--purple-ink); border:1px solid rgba(128,127,213,.24);
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .state-tag .tag-ico{width:16px; height:16px; flex:none; border-radius:6px; display:grid; place-items:center; background:var(--lav); color:var(--purple-ink)}
+  .state-tag .tag-ico .ic{width:10px;height:10px;stroke-width:2.6}
+  .empty-main{display:flex; align-items:center; gap:12px; margin-top:10px}
+  .empty-art{
+    width:66px; height:66px; flex:none; border-radius:22px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--paper) 0%, var(--lav) 68%, var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(255,255,255,.45), 0 12px 20px -14px rgba(102,111,176,.85);
+  }
+  .empty-art svg{width:48px;height:48px;display:block}
+  .empty-copy{min-width:0;flex:1}
+  .today-empty .today-title{margin-top:0; font-size:20px; line-height:1.16}
+  .today-empty .today-body{margin-top:6px; color:rgba(43,44,49,.78); font-size:12px; line-height:1.45}
+  .today-empty .cta{
+    background:linear-gradient(180deg, rgba(255,255,255,.82), rgba(217,215,251,.92));
+    color:var(--purple-ink); border:1px solid rgba(255,255,255,.92);
+    -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 12px 20px -14px rgba(128,127,213,.8);
+  }
+  .today-empty .cta .cta-ico{background:rgba(128,127,213,.18); border-color:rgba(128,127,213,.24); color:var(--purple-ink)}
+  .today-empty .cta:focus-visible{outline-color:var(--ink)}
+
+  /* ---------- selector de ánimo ---------- */
+  .mood-section{margin-top:19px}
+  .section-head{display:flex; align-items:center; gap:9px; margin:0 2px 10px}
+  .section-ico{
+    width:32px; height:32px; flex:none; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--lav), var(--mint)); color:var(--purple-ink);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(102,111,176,.85);
+  }
+  .section-ico .ic{width:16px;height:16px;stroke-width:2.3}
+  .section-title{margin:0; font-size:18px; line-height:22px; font-weight:900; letter-spacing:-.025em; color:var(--ink)}
+  .mood-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .mood-chip{
+    position:relative; height:58px; border-radius:18px; padding:0 8px 0 9px;
+    display:inline-flex; align-items:center; gap:7px;
+    background:linear-gradient(148deg, var(--m-wash) 0%, var(--m-soft) 56%, rgba(255,255,255,.88) 100%);
+    border:1.5px solid rgba(255,255,255,.92);
+    color:var(--ink); font-size:11.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.88), 0 10px 16px -16px var(--m-shadow, rgba(43,44,49,.45));
+    transition:border-color var(--state) var(--ease), background var(--state) var(--ease),
+               transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .mood-chip .chip-ico{
+    width:30px; height:30px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:rgba(255,255,255,.74); color:var(--m-strong);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 5px 10px -8px var(--m-shadow, rgba(43,44,49,.45));
+    transition:box-shadow var(--state) var(--ease), transform var(--state) var(--ease);
+  }
+  .mood-chip .chip-ico .ic{width:16px;height:16px;stroke-width:2.3}
+  .mood-chip:active{transform:scale(.96)}
+  .mood-chip[aria-pressed="true"]{
+    border-color:var(--m); border-width:2px;
+    background:linear-gradient(148deg, var(--m-wash-strong) 0%, var(--m-soft) 54%, rgba(255,255,255,.95) 100%);
+    box-shadow:0 0 0 3px var(--m-ring, rgba(47,143,115,.22)), inset 0 1px 0 rgba(255,255,255,.92),
+               0 12px 20px -14px var(--m-shadow, rgba(43,44,49,.55));
+  }
+  .mood-chip[aria-pressed="true"] .chip-ico{
+    box-shadow:0 0 0 2px var(--m), inset 0 1px 0 rgba(255,255,255,.95), 0 6px 10px -8px var(--m-shadow, rgba(43,44,49,.5));
+  }
+  .mood-chip[aria-pressed="true"]::after{
+    content:""; position:absolute; inset:-4px; border-radius:22px; pointer-events:none;
+    border:2px solid var(--m); opacity:1; transform:scale(1);
+    animation:chipRingIn var(--spring) var(--spring-ease) calc(var(--ring-delay,.95s)) both;
+  }
+  .mood-chip[aria-pressed="true"] .chip-ico .ic{animation:iconBounce var(--bounce) var(--ease) .95s both}
+  .m-happy{
+    --m:var(--orange-deep); --m-soft:var(--butter); --m-strong:var(--orange-deep);
+    --m-wash:rgba(248,166,95,.36); --m-wash-strong:rgba(248,166,95,.54);
+    --m-ring:rgba(248,166,95,.32); --m-shadow:rgba(238,141,63,.55);
+    --m-row:rgba(253,227,184,.56); --m-rail:var(--orange);
+  }
+  .m-sad{
+    --m:var(--purple); --m-soft:var(--lav); --m-strong:var(--purple-ink);
+    --m-wash:rgba(122,131,195,.32); --m-wash-strong:rgba(122,131,195,.48);
+    --m-ring:rgba(122,131,195,.28); --m-shadow:rgba(122,131,195,.55);
+    --m-row:rgba(217,215,251,.56); --m-rail:var(--purple);
+  }
+  .m-neutral{
+    --m:var(--muted); --m-soft:var(--paper-pill); --m-strong:var(--ink);
+    --m-wash:rgba(231,229,203,.86); --m-wash-strong:rgba(231,229,203,.96);
+    --m-ring:rgba(138,138,127,.24); --m-shadow:rgba(43,44,49,.3);
+    --m-row:rgba(231,229,203,.5); --m-rail:var(--muted);
+  }
+  .m-stressed{
+    --m:var(--pink); --m-soft:var(--pink-soft); --m-strong:var(--pink-ink);
+    --m-wash:rgba(236,106,133,.3); --m-wash-strong:rgba(236,106,133,.46);
+    --m-ring:rgba(236,106,133,.26); --m-shadow:rgba(232,97,127,.5);
+    --m-row:rgba(249,214,224,.62); --m-rail:var(--pink);
+  }
+  .m-anxious{
+    --m:var(--face-ink); --m-soft:var(--peach); --m-strong:var(--face-ink);
+    --m-wash:rgba(247,201,166,.62); --m-wash-strong:rgba(247,201,166,.8);
+    --m-ring:rgba(122,90,46,.22); --m-shadow:rgba(122,90,46,.32);
+    --m-row:rgba(247,215,176,.55); --m-rail:var(--apricot-deep);
+  }
+  .m-calm{
+    --m:var(--mint-deep); --m-soft:var(--mint); --m-strong:var(--mint-ink);
+    --m-wash:rgba(47,143,115,.28); --m-wash-strong:rgba(47,143,115,.42);
+    --m-ring:rgba(47,143,115,.24); --m-shadow:rgba(47,143,115,.5);
+    --m-row:rgba(205,233,223,.6); --m-rail:var(--mint-deep);
+  }
+
+  /* ---------- tiles ---------- */
+  .tiles{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:21px}
+  .tile{
+    position:relative; min-height:188px; display:flex; flex-direction:column;
+    padding:14px 13px 12px; border-radius:30px; overflow:hidden;
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -24px rgba(43,44,49,.55);
+  }
+  .tile-month{
+    background:
+      radial-gradient(110px 90px at 96% 4%, rgba(255,213,138,.45), rgba(255,213,138,0) 72%),
+      linear-gradient(155deg, var(--paper) 0%, rgba(247,215,176,.42) 54%, rgba(217,215,251,.58) 100%);
+  }
+  .tile-mood{
+    background:
+      radial-gradient(110px 90px at 88% 8%, rgba(255,213,138,.58), rgba(255,213,138,0) 72%),
+      linear-gradient(152deg, var(--mint) 0%, rgba(205,233,223,.76) 48%, rgba(255,255,255,.9) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -22px rgba(47,143,115,.62);
+  }
+  .tile-top{display:flex; align-items:center; gap:7px; position:relative; z-index:1}
+  .tile-ico{width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.9); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 10px -9px rgba(43,44,49,.45)}
+  .tile-ico.lav{background:var(--lav); color:var(--purple-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(217,215,251,.35)}
+  .tile-ico.mint{background:var(--mint); color:var(--mint-ink); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(205,233,223,.45)}
+  .tile-ico .ic{width:17px;height:17px;stroke-width:2.2}
+  .tile-lbl{font-size:10px; line-height:13px; font-weight:750; color:rgba(43,44,49,.68); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tile-main{display:flex; align-items:flex-end; justify-content:space-between; gap:5px; margin-top:7px; position:relative; z-index:1}
+  .tile-val{font-size:26px; line-height:26px; font-weight:900; letter-spacing:-.045em; color:var(--ink); white-space:nowrap}
+  .delta-chip{
+    height:20px; display:inline-flex; align-items:center; gap:3px; padding:0 7px 0 4px; border-radius:999px; margin-bottom:1px;
+    background:rgba(205,233,223,.85); border:1px solid rgba(47,143,115,.2); color:var(--mint-ink);
+    font-size:9.5px; line-height:12px; font-weight:800; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .delta-chip .chip-ico-sm{width:13px; height:13px; border-radius:4px; display:grid; place-items:center; background:rgba(255,255,255,.72); color:var(--mint-ink)}
+  .delta-chip .ic{width:8px;height:8px;stroke-width:3}
+  .month-chart{margin-top:6px; flex:1; display:flex; flex-direction:column; justify-content:flex-end; position:relative; z-index:1}
+  .chart-cols{
+    display:grid; grid-template-columns:repeat(4,1fr); align-items:end; gap:5px; height:58px;
+    padding:0 2px; border-bottom:1px solid rgba(43,44,49,.16);
+  }
+  .col{height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0}
+  .col-val{font-size:9.5px; line-height:10px; font-weight:800; color:var(--ink)}
+  .col-bar{
+    width:100%; max-width:20px; height:var(--h,18px); border-radius:7px 7px 4px 4px;
+    background:linear-gradient(180deg, var(--orange) 0%, var(--lav-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 4px 8px -6px rgba(128,127,213,.85);
+    transform-origin:bottom center; animation:barRise var(--bars) var(--ease-bars) both;
+    animation-delay:calc(.85s + var(--d,0)*70ms);
+  }
+  .col.active .col-bar{box-shadow:0 0 0 2px rgba(43,44,49,.18), inset 0 1px 0 rgba(255,255,255,.6), 0 5px 9px -5px rgba(43,44,49,.45)}
+  .chart-axis{display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:4px 2px 0}
+  .axis-lbl{font-size:9.5px; line-height:12px; font-weight:800; color:var(--muted); text-align:center; white-space:nowrap}
+  .axis-lbl.active{color:#FFFFFF; background:var(--ink); border-radius:999px; box-shadow:0 4px 8px -6px rgba(43,44,49,.85)}
+  .tile-foot{display:flex; align-items:center; justify-content:space-between; gap:5px; margin-top:5px; position:relative; z-index:1}
+  .tile-cap{font-size:9.5px; line-height:12px; font-weight:750; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tile-cap-strong{color:var(--mint-ink); font-weight:800}
+
+  .tile-mood .tile-spark{position:absolute; right:10px; top:10px; width:20px; height:20px; opacity:.8; pointer-events:none}
+  .mood-hero{display:flex; align-items:center; gap:8px; margin-top:8px; position:relative; z-index:1}
+  .mood-orb{
+    position:relative; width:56px; height:56px; flex:none; border-radius:50%; display:grid; place-items:center;
+    background:radial-gradient(circle at 32% 26%, var(--paper) 0%, var(--paper) 28%, var(--mint) 88%);
+    border:2px solid rgba(255,255,255,.95); color:var(--mint-ink);
+    box-shadow:0 0 0 4px rgba(47,143,115,.16), inset 0 1px 0 rgba(255,255,255,.95), 0 12px 20px -14px rgba(47,143,115,.8);
+  }
+  .mood-orb .ic{width:30px;height:30px;stroke-width:2}
+  .mood-orb::after{
+    content:""; position:absolute; right:-2px; top:-3px; width:14px; height:14px; border-radius:50%;
+    background:var(--spark); border:2px solid var(--paper); box-shadow:0 3px 6px -4px rgba(238,141,63,.75);
+  }
+  .mood-type{min-width:0; display:grid; gap:5px; justify-items:start}
+  .mood-val{font-size:21px; line-height:23px; font-weight:900; letter-spacing:-.035em; color:var(--ink); white-space:nowrap}
+  .climate-chip{
+    height:23px; display:inline-flex; align-items:center; gap:3px; padding:0 6px 0 3px; border-radius:999px; white-space:nowrap;
+    background:rgba(255,255,255,.76); border:1px solid rgba(47,143,115,.22); color:var(--mint-ink);
+    font-size:9.5px; line-height:12px; font-weight:800;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .climate-chip .chip-ico-sm{width:15px; height:15px; flex:none; border-radius:6px; display:grid; place-items:center; background:var(--mint); color:var(--mint-ink)}
+  .climate-chip .ic{width:10px;height:10px;stroke-width:2.6}
+  .streak{
+    display:flex; align-items:center; justify-content:space-between; gap:3px; margin-top:auto; padding:6px 5px;
+    border-radius:15px; background:rgba(255,255,255,.58); border:1px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95); position:relative; z-index:1;
+  }
+  .streak-lbl{font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.02em; color:var(--muted); white-space:nowrap}
+  .streak-days{display:flex; align-items:center; gap:2px}
+  .sday{
+    width:16px; height:16px; border-radius:5px; display:grid; place-items:center;
+    font-size:9.5px; line-height:10px; font-weight:800; color:rgba(43,44,49,.72);
+    background:var(--s-bg, var(--paper)); border:1px solid rgba(255,255,255,.85);
+  }
+  .sday.today{background:var(--paper); color:var(--mint-ink); box-shadow:0 0 0 2px var(--mint-deep)}
+
+  /* ---------- entradas recientes ---------- */
+  .recent{margin-top:19px}
+  .recent-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px}
+  .recent-title-wrap{display:flex; align-items:center; gap:9px; min-width:0}
+  .recent-head h2{margin:0; font-size:18px; line-height:22px; font-weight:900; letter-spacing:-.025em; color:var(--ink); white-space:nowrap}
+  .count-chip{
+    height:26px; display:inline-flex; align-items:center; gap:4px; padding:0 9px 0 5px; border-radius:999px;
+    background:linear-gradient(180deg, var(--paper), rgba(217,215,251,.82));
+    border:1px solid rgba(128,127,213,.22); color:var(--purple-ink);
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.08em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -11px rgba(128,127,213,.85);
+  }
+  .count-chip .tag-ico{width:17px; height:17px; flex:none; border-radius:6px; display:grid; place-items:center; background:var(--lav); color:var(--purple-ink)}
+  .count-chip .tag-ico .ic{width:10px;height:10px;stroke-width:2.6}
+  .entry-list{display:grid; gap:9px; margin-top:10px}
+  .entry-row{
+    position:relative; overflow:hidden; border-radius:22px;
+    background:linear-gradient(102deg, var(--m-row, rgba(217,215,251,.24)) 0%, rgba(255,255,255,0) 46%), var(--paper);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 28px -24px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .entry-row:hover{
+    border-color:var(--m-ring, rgba(128,127,213,.3));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -22px var(--m-shadow, rgba(43,44,49,.55));
+  }
+  .entry-row:active{transform:scale(.985)}
+  .entry-row .rail{
+    position:absolute; left:0; top:0; bottom:0; width:5px; border-radius:0 5px 5px 0;
+    background:linear-gradient(180deg, var(--m-rail, var(--m)), var(--m-soft));
+    box-shadow:2px 0 8px -4px var(--m-rail, var(--m));
+  }
+  .entry-btn{
+    width:100%; display:flex; align-items:center; gap:10px; padding:13px 11px 13px 15px;
+    border:0; background:transparent; color:var(--ink); text-align:left;
+  }
+  .entry-ico{
+    width:44px; height:44px; flex:none; border-radius:15px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--m-soft), rgba(255,255,255,.9)); color:var(--m-strong);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px var(--m-ring, rgba(43,44,49,.08)),
+               0 8px 14px -12px var(--m-shadow, rgba(43,44,49,.45));
+  }
+  .entry-ico .ic{width:21px;height:21px;stroke-width:2.2}
+  .entry-txt{flex:1; min-width:0; display:grid; gap:4px}
+  .entry-txt strong{
+    font-size:14px; line-height:18px; font-weight:800; letter-spacing:-.015em; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .entry-sub{display:flex; align-items:center; gap:6px; min-width:0}
+  .mood-pill{
+    height:21px; flex:none; display:inline-flex; align-items:center; gap:3px; padding:0 7px 0 4px; border-radius:999px;
+    background:var(--m-soft); color:var(--m-strong); border:1px solid rgba(255,255,255,.86);
+    font-size:9.5px; font-weight:800; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .mood-pill .pill-ico{width:14px; height:14px; flex:none; border-radius:5px; display:grid; place-items:center; background:rgba(255,255,255,.76)}
+  .mood-pill .ic{width:10px;height:10px;stroke-width:2.6}
+  .entry-excerpt{font-size:11px; line-height:15px; font-weight:650; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .entry-meta{display:flex; align-items:center; justify-content:space-between; gap:6px}
+  .entry-date{display:inline-flex; align-items:center; gap:3px; font-size:9.5px; line-height:12px; font-weight:750; color:var(--muted); white-space:nowrap}
+  .entry-date .ic{width:10px;height:10px;stroke-width:2.5;color:var(--m-strong)}
+  .entry-chev{
+    width:28px; height:28px; flex:none; border-radius:50%; padding:6px; margin-left:1px;
+    background:rgba(43,44,49,.05); color:rgba(43,44,49,.55);
+    transition:transform var(--state) var(--ease), background var(--state) var(--ease), color var(--state) var(--ease);
+  }
+  .entry-btn:hover .entry-chev,.entry-btn:focus-visible .entry-chev{transform:translateX(2px); background:var(--m-soft); color:var(--m-strong)}
+
+  /* ---------- dock de vidrio oscuro ---------- */
+  .nav{
+    position:relative; z-index:10; flex:none; margin-top:auto; display:grid; grid-template-columns:repeat(5,1fr); align-items:center; gap:2px;
+    height:64px; padding:0 8px; border-radius:999px; background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+  }
+  .nav-ind{
+    --dock-i:3;
+    position:absolute; left:calc(8px + (100% - 16px) / 5 * var(--dock-i) + ((100% - 16px) / 5 - 42px) / 2); top:11px;
+    width:42px; height:42px; border-radius:50%; z-index:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transition:left var(--container-motion) var(--ease); will-change:left;
+  }
+  .nav a{
+    position:relative; z-index:1; display:grid; place-items:center; height:48px; border-radius:999px; text-decoration:none;
+    color:rgba(255,255,255,.62);
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .nav a .ic{width:21px;height:21px;stroke-width:2}
+  .nav a.on{color:#FFFFFF}
+  .nav a:active{transform:scale(.96)}
+  .nav a:focus-visible{outline:2px solid #FFFFFF;outline-offset:-2px}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .nav{background:var(--ink)}
+    .settings, .badge-live{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .sheen-sweep{opacity:0}
+    .live-dot{opacity:1;transform:none}
+    .col-bar{transform:none}
+    .mood-chip[aria-pressed="true"]::after{opacity:1;transform:scale(1)}
+    .mood-chip[aria-pressed="true"] .chip-ico .ic{transform:none}
+    .entry-btn:hover .entry-chev,.entry-btn:focus-visible .entry-chev{transform:none}
+    .settings:active,.cta:active,.tab:active,.mood-chip:active,.entry-row:active,.nav a:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.6 4.4c-4.7-.6-9.3 1.8-11.7 6.3-.9 1.8-1.4 3.9-1.3 6L4.4 20l3.4-2.2c2.2.2 4.4-.3 6.3-1.4 4.4-2.4 6.8-7.2 6.2-11.9z"/><path d="M6.4 15.8c3-2.4 6.5-4.4 9.8-5.6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.4v2.1M12 18.5v2.1M3.4 12h2.1M18.5 12h2.1M6 6l1.5 1.5M16.5 16.5 18 18M18 6l-1.5 1.5M7.5 16.5 6 18"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.6 14.2a3.8 3.8 0 0 1 .4-7.6 4.9 4.9 0 0 1 9.3 1.2 3.2 3.2 0 0 1-.4 6.4z"/><path d="M9.2 16.8 8.4 19.6M13 16.8l-.8 2.8M16.8 16.8l-.8 2.8"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7 16.8a3.3 3.3 0 0 1-.3-6.6 4.4 4.4 0 0 1 8.5-1 3.2 3.2 0 0 1 2.3 5.8 3 3 0 0 1-.8 1.8z"/><path d="M9.2 20h6.4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.8 8.8c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 4.5 0 1.6 1 2.9 1M3.8 12.6c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 4.5 0 1.6 1 2.9 1M5.2 16.6c1.3-1.2 2.6-1.2 3.9 0s2.6 1.2 3.9 0 2.6-1.2 3.9 0"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M5 7.2h10.8M8.4 10.8h10.2M4.6 14.4h11.6M8.6 18h9.2"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.4 6.2c2.6-.9 5.1-.9 7.6.4 2.5-1.3 5-1.3 7.6-.4v11.2c-2.6-.9-5.1-.9-7.6.4-2.5-1.3-5-1.3-7.6-.4z"/><path d="M12 6.6v11.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-listcheck" viewBox="0 0 24 24"><path d="M9.2 7h10.2M9.2 12h10.2M9.2 17h10.2M4.4 7l1.3 1.3L8 5.8M4.4 12l1.3 1.3L8 10.8M4.4 17l1.3 1.3L8 15.8"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 15.4 12l-6 5.4"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.4 9.2 11l3.4 3.4L20 6.8"/><path d="M15 6.8h5v5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+</svg>
+
+<div class="stage">
+  <!-- ============ masthead ============ -->
+  <header class="head reveal" style="--i:0">
+    <span class="sheen-sweep" aria-hidden="true"></span>
+    <svg class="head-mark" viewBox="0 0 170 140" aria-hidden="true" focusable="false">
+      <path d="M96 40 38 18v44z" fill="var(--spark)" opacity=".42"/>
+      <path d="M96 40l58-18v40z" fill="var(--spark)" opacity=".34"/>
+      <path d="M88 48h16l11 68H77z" fill="var(--paper)" opacity=".82"/>
+      <path d="M84 64h25l2 10H81zM80 82h33l2 10H77z" fill="var(--orange)" opacity=".62"/>
+      <path d="M86 44h20v8H86z" fill="var(--purple-deep)"/>
+      <path d="M90 32h12l4 12H86z" fill="var(--orange-deep)" opacity=".86"/>
+      <circle cx="96" cy="39" r="5.5" fill="var(--spark)"/>
+      <path d="M14 122c14-8 28-8 42 0s28 8 42 0 28-8 42 0 16 5 24 3" fill="none" stroke="var(--mint-deep)" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+      <path d="M8 132c16-7 32-7 48 0s32 7 48 0 32-7 48 0" fill="none" stroke="var(--lav-deep)" stroke-width="3" stroke-linecap="round" opacity=".42"/>
+      <path d="M140 50c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9z" fill="var(--spark)" opacity=".95"/>
+      <circle cx="32" cy="56" r="4" fill="var(--pink)" opacity=".5"/>
+    </svg>
+    <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+    <div class="who">
+      <span class="eyebrow"><span class="mini-sq" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>MAREA DE DIARIO</span>
+      <h1>Diario</h1>
+      <p class="greet">Buen día, Capitán</p>
+      <p class="sub">Tu bitácora de viaje interior.</p>
+    </div>
+    <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-tune"/></svg></button>
+  </header>
+
+  <!-- ============ chips ============ -->
+  <div class="badges reveal" style="--i:1">
+    <span class="badge badge-lav"><span class="chip-ico-sm" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>Faro de Paz Mental</span>
+    <span class="badge badge-live"><span class="live-ico" aria-hidden="true"><span class="live-dot"></span></span>EN TIEMPO REAL</span>
+  </div>
+
+  <!-- ============ tab bar ============ -->
+  <div class="tabs reveal" style="--i:2" role="tablist" aria-label="Vistas de Diario">
+    <button class="tab on" id="tab-resumen" type="button" role="tab" aria-selected="true" aria-controls="panel-resumen" tabindex="0">
+      <svg class="ic" aria-hidden="true"><use href="#i-listcheck"/></svg>Resumen
+    </button>
+    <button class="tab" id="tab-timeline" type="button" role="tab" aria-selected="false" aria-controls="panel-timeline" tabindex="-1">
+      <svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Línea de Tiempo
+    </button>
+    <button class="tab" id="tab-calendar" type="button" role="tab" aria-selected="false" aria-controls="panel-calendar" tabindex="-1">
+      <svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Calendario
+    </button>
+  </div>
+
+  <main id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen">
+    <!-- ============ entrada de hoy: con entrada ============ -->
+    <section class="today-card reveal" style="--i:3" aria-label="Entrada de hoy">
+      <span class="sheen-sweep" aria-hidden="true"></span>
+      <svg class="today-doodle" viewBox="0 0 130 110" aria-hidden="true" focusable="false">
+        <path d="M12 86c16-8 32-8 48 0s32 8 48 0 16-5 22-3" fill="none" stroke="var(--mint-deep)" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+        <path d="M68 16v48" stroke="var(--mint-ink)" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+        <path d="M68 18 38 60h30z" fill="var(--paper)" opacity=".7"/>
+        <path d="M72 26l26 34H72z" fill="var(--orange)" opacity=".45"/>
+        <path d="M30 66h68l-9 14H39z" fill="var(--purple-deep)" opacity=".35"/>
+        <path d="M104 30c.8 5 2.5 6.7 7.5 7.5-5 .8-6.7 2.5-7.5 7.5-.8-5-2.5-6.7-7.5-7.5 5-.8 6.7-2.5 7.5-7.5z" fill="var(--spark)" opacity=".9"/>
+      </svg>
+      <div class="card-top">
+        <span class="card-eyebrow"><span class="mini-sq" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>Entrada de hoy</span>
+        <span class="mood-badge"><span class="badge-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>Calmado</span>
+      </div>
+      <h2 class="today-title">El puerto después de la tormenta</h2>
+      <div class="meta-row">
+        <p class="today-meta"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>20 de diciembre de 2026 · 08:30</p>
+        <span class="word-chip"><span class="chip-ico-sm" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>142 palabras</span>
+      </div>
+      <p class="today-body">Me desperté con el mar en calma y la mente despejada. Decidí soltar lo que no puedo controlar y respirar hondo antes de empezar el día.</p>
+      <div class="detail-strip" aria-label="Ritmo de ánimo de los últimos 7 días">
+        <span class="strip-label"><span class="strip-ico" aria-hidden="true"><svg class="ic"><use href="#i-time"/></svg></span>Ritmo 7 días</span>
+        <span class="day-strip" aria-hidden="true">
+          <span class="day" style="--d-bg:var(--pink-soft)">L</span>
+          <span class="day" style="--d-bg:var(--paper-pill)">M</span>
+          <span class="day" style="--d-bg:var(--butter)">M</span>
+          <span class="day" style="--d-bg:var(--lav)">J</span>
+          <span class="day" style="--d-bg:var(--mint)">V</span>
+          <span class="day" style="--d-bg:var(--peach)">S</span>
+          <span class="day today">D</span>
+        </span>
+      </div>
+      <button class="cta" type="button" aria-label="Escribir entrada de hoy"><span class="cta-ico" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>Escribir</button>
+    </section>
+
+    <!-- ============ entrada de hoy: variante vacía ============ -->
+    <section class="today-empty reveal" style="--i:4" aria-label="Entrada de hoy, aún no registraste tu día">
+      <svg class="empty-doodle" viewBox="0 0 130 110" aria-hidden="true" focusable="false">
+        <path d="M18 86c14-7 28-7 42 0s28 7 42 0" fill="none" stroke="var(--lav-deep)" stroke-width="4" stroke-linecap="round" opacity=".4"/>
+        <path d="M78 18v50" stroke="var(--purple-ink)" stroke-width="3" stroke-linecap="round" opacity=".38"/>
+        <path d="M78 20 50 60h28z" fill="var(--paper)" opacity=".7"/>
+        <path d="M82 28l22 32H82z" fill="var(--mint-deep)" opacity=".32"/>
+        <path d="M26 68h72l-9 14H35z" fill="var(--purple-deep)" opacity=".3"/>
+      </svg>
+      <div class="card-top">
+        <span class="card-eyebrow"><span class="mini-sq" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>Entrada de hoy</span>
+        <span class="state-tag"><span class="tag-ico" aria-hidden="true"><svg class="ic"><use href="#i-clouds"/></svg></span>Sin registro</span>
+      </div>
+      <div class="empty-main">
+        <span class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <path d="M8 37c6-3 12-3 18 0s10 3 14 2" fill="none" stroke="var(--mint-deep)" stroke-width="2.4" stroke-linecap="round" opacity=".65"/>
+            <path d="M24 8 14 20h10z" fill="var(--lav-deep)" opacity=".8"/>
+            <path d="M26 12l10 9H26z" fill="var(--orange)" opacity=".85"/>
+            <path d="M17 22h14l3 14H14z" fill="var(--paper)"/>
+            <path d="M15 28h18l1 4H14z" fill="var(--purple-deep)" opacity=".55"/>
+            <path d="M37 10c.7 4 2 5.3 6 6-4 .7-5.3 2-6 6-.7-4-2-5.3-6-6 4-.7 5.3-2 6-6z" fill="var(--spark)"/>
+          </svg>
+        </span>
+        <div class="empty-copy">
+          <h2 class="today-title">Aún no registraste tu día</h2>
+          <p class="today-body">Escribir en el diario aclara tus ideas y relaja la mente.</p>
+        </div>
+      </div>
+      <button class="cta" type="button" aria-label="Escribir en el diario"><span class="cta-ico" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>Escribir</button>
+    </section>
+
+    <!-- ============ selector de ánimo ============ -->
+    <section class="mood-section reveal" style="--i:5" aria-labelledby="mood-title">
+      <div class="section-head">
+        <span class="section-ico" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <h2 class="section-title" id="mood-title">¿Cómo te sentís hoy?</h2>
+      </div>
+      <div class="mood-grid" role="group" aria-label="Elegí tu ánimo de hoy">
+        <button class="mood-chip m-happy" type="button" aria-pressed="false" aria-label="Elegir ánimo Feliz">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>Feliz
+        </button>
+        <button class="mood-chip m-sad" type="button" aria-pressed="false" aria-label="Elegir ánimo Triste">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-rain"/></svg></span>Triste
+        </button>
+        <button class="mood-chip m-neutral" type="button" aria-pressed="false" aria-label="Elegir ánimo Neutral">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-clouds"/></svg></span>Neutral
+        </button>
+        <button class="mood-chip m-stressed" type="button" aria-pressed="false" aria-label="Elegir ánimo Estresado">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-wave"/></svg></span>Estresado
+        </button>
+        <button class="mood-chip m-anxious" type="button" aria-pressed="false" aria-label="Elegir ánimo Ansioso">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-fog"/></svg></span>Ansioso
+        </button>
+        <button class="mood-chip m-calm" type="button" aria-pressed="true" aria-label="Elegir ánimo Calmado">
+          <span class="chip-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>Calmado
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ tiles ============ -->
+    <section class="tiles reveal" style="--i:6" aria-label="Resumen del mes y ánimo actual">
+      <article class="tile tile-month" aria-label="Entradas del Mes: 5 entradas en Diciembre 2026">
+        <div class="tile-top">
+          <span class="tile-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="tile-lbl">Entradas del Mes</span>
+        </div>
+        <div class="tile-main">
+          <strong class="tile-val">5</strong>
+          <span class="delta-chip"><span class="chip-ico-sm" aria-hidden="true"><svg class="ic"><use href="#i-trend"/></svg></span>+1 vs. nov</span>
+        </div>
+        <div class="month-chart" aria-label="Entradas por semana en diciembre: 1, 2, 1 y 1; semana 3 activa">
+          <div class="chart-cols" aria-hidden="true">
+            <div class="col" style="--h:18px;--d:0"><span class="col-val">1</span><span class="col-bar"></span></div>
+            <div class="col" style="--h:36px;--d:1"><span class="col-val">2</span><span class="col-bar"></span></div>
+            <div class="col active" style="--h:18px;--d:2"><span class="col-val">1</span><span class="col-bar"></span></div>
+            <div class="col" style="--h:18px;--d:3"><span class="col-val">1</span><span class="col-bar"></span></div>
+          </div>
+          <div class="chart-axis" aria-hidden="true">
+            <span class="axis-lbl">S1</span>
+            <span class="axis-lbl">S2</span>
+            <span class="axis-lbl active">S3</span>
+            <span class="axis-lbl">S4</span>
+          </div>
+        </div>
+        <div class="tile-foot">
+          <span class="tile-cap">Diciembre 2026</span>
+          <span class="tile-cap tile-cap-strong">S3 activa</span>
+        </div>
+      </article>
+      <article class="tile tile-mood" aria-label="Ánimo Actual: Calmado, Viento en Popa">
+        <svg class="tile-spark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 2c1 5.4 2.6 7 8 8-5.4 1-7 2.6-8 8-1-5.4-2.6-7-8-8 5.4-1 7-2.6 8-8z" fill="var(--spark)"/>
+        </svg>
+        <div class="tile-top">
+          <span class="tile-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="tile-lbl">Ánimo Actual</span>
+        </div>
+        <div class="mood-hero">
+          <span class="mood-orb" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="mood-type">
+            <strong class="mood-val">Calmado</strong>
+            <span class="climate-chip"><span class="chip-ico-sm" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>Viento en Popa</span>
+          </span>
+        </div>
+        <div class="streak" aria-label="Racha de 7 días con hoy anillado">
+          <span class="streak-lbl" aria-hidden="true">Racha</span>
+          <span class="streak-days" aria-hidden="true">
+            <span class="sday" style="--s-bg:var(--pink-soft)">L</span>
+            <span class="sday" style="--s-bg:var(--paper-pill)">M</span>
+            <span class="sday" style="--s-bg:var(--butter)">M</span>
+            <span class="sday" style="--s-bg:var(--lav)">J</span>
+            <span class="sday" style="--s-bg:var(--mint)">V</span>
+            <span class="sday" style="--s-bg:var(--peach)">S</span>
+            <span class="sday today">D</span>
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ============ entradas recientes ============ -->
+    <section class="recent reveal" style="--i:7" aria-labelledby="recent-title">
+      <div class="recent-head">
+        <div class="recent-title-wrap">
+          <span class="section-ico" aria-hidden="true"><svg class="ic"><use href="#i-listcheck"/></svg></span>
+          <h2 id="recent-title">Entradas Recientes</h2>
+        </div>
+        <span class="count-chip"><span class="tag-ico" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>3 DE 3</span>
+      </div>
+      <div class="entry-list" role="list">
+        <article class="entry-row m-happy reveal" style="--i:8" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="entry-btn" type="button" aria-label="Abrir entrada: Sol de mediodía en la cubierta">
+            <span class="entry-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+            <span class="entry-txt">
+              <strong>Sol de mediodía en la cubierta</strong>
+              <span class="entry-sub">
+                <span class="mood-pill"><span class="pill-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>Feliz</span>
+                <span class="entry-excerpt">La luz entró por la ventana y decidí cocinar despacio, sin apuro.</span>
+              </span>
+              <span class="entry-meta">
+                <span class="entry-date"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Hoy · 14:10</span>
+              </span>
+            </span>
+            <svg class="ic entry-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+        </article>
+        <article class="entry-row m-sad reveal" style="--i:9" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="entry-btn" type="button" aria-label="Abrir entrada: Lluvia sobre las velas">
+            <span class="entry-ico" aria-hidden="true"><svg class="ic"><use href="#i-rain"/></svg></span>
+            <span class="entry-txt">
+              <strong>Lluvia sobre las velas</strong>
+              <span class="entry-sub">
+                <span class="mood-pill"><span class="pill-ico" aria-hidden="true"><svg class="ic"><use href="#i-rain"/></svg></span>Triste</span>
+                <span class="entry-excerpt">Hoy extrañé el puerto viejo y dejé que la lluvia hiciera su trabajo.</span>
+              </span>
+              <span class="entry-meta">
+                <span class="entry-date"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Ayer · 21:15</span>
+              </span>
+            </span>
+            <svg class="ic entry-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+        </article>
+        <article class="entry-row m-anxious reveal" style="--i:10" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="entry-btn" type="button" aria-label="Abrir entrada: Niebla espesa en el horizonte">
+            <span class="entry-ico" aria-hidden="true"><svg class="ic"><use href="#i-fog"/></svg></span>
+            <span class="entry-txt">
+              <strong>Niebla espesa en el horizonte</strong>
+              <span class="entry-sub">
+                <span class="mood-pill"><span class="pill-ico" aria-hidden="true"><svg class="ic"><use href="#i-fog"/></svg></span>Ansioso</span>
+                <span class="entry-excerpt">Respiré cuatro veces antes de abrir la agenda y elegir una sola tarea.</span>
+              </span>
+              <span class="entry-meta">
+                <span class="entry-date"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>18 de diciembre de 2026</span>
+              </span>
+            </span>
+            <svg class="ic entry-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+        </article>
+      </div>
+      <time class="sr-only" datetime="2026-12-20">Domingo, 20 de diciembre de 2026</time>
+    </section>
+  </main>
+
+  <!-- ============ dock de vidrio ============ -->
+  <nav class="nav" aria-label="Navegación principal">
+    <span class="nav-ind" aria-hidden="true"></span>
+    <a href="#inicio" aria-label="Inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <a href="#finanzas" aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+    <a href="#enfoque" aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></a>
+    <a href="#diario" class="on" aria-current="page" aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></a>
+    <a href="#agenda" aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+  </nav>
+</div>
+<script>
+  (function(){
+    var chips = document.querySelectorAll('.mood-chip');
+    chips.forEach(function(chip){
+      chip.addEventListener('click', function(){
+        chips.forEach(function(other){
+          other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

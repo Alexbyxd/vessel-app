@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Editor de bitácora · Diario — Sam · Faro Pastel</title>
+<!-- Diario Faro Pastel · artboard 04 (T4 · S2/S4/S5/S6/S8/S10/S12/S13).
+     A · Nueva bitácora (ánimo Feliz, gradiente orange→butter→spark)
+     B · Editar bitácora (datos cargados, 18 de diciembre de 2026, ánimo Calmado)
+     C · Validación (título vacío, error inline, aria-invalid y ErrorShake 420 ms)
+     Tres frames 430×932 sobre la vista Resumen atenuada; solo tokens de design/system.md. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0;
+    --lav:#D9D7FB; --lav-stream:#C9C6F6; --lav-deep:#807FD5; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --spark:#FFD58A; --apricot:#F7C9A6; --apex:#F3C9A9; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --line:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- fondo: vista Resumen atenuada ------- */
+  .bg{position:absolute;inset:0;padding:14px 16px 96px;overflow:hidden;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      var(--cream)}
+  /* el vidrio del scrim profundiza el fondo con --state 180 ms */
+  .mast{display:flex;align-items:flex-start;gap:11px;padding:2px 2px 0}
+  .ava{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--butter),var(--apricot));
+    box-shadow:0 0 0 2.5px var(--paper),0 0 0 4px var(--peach),0 8px 16px -10px rgba(43,44,49,.45)}
+  .ava .ic{width:23px;height:23px;color:var(--face-ink);stroke-width:2.1}
+  .who{flex:1;min-width:0}
+  .who .eyebrow{display:block;font-size:10px;line-height:12.5px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--purple-ink)}
+  .who h1{margin:2px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.035em}
+  .who .greet{margin:4px 0 0;font-size:11.5px;line-height:1.2;font-weight:700;color:var(--muted)}
+  .who .sub{margin:1px 0 0;font-size:11.5px;line-height:1.3;font-weight:650;color:var(--muted)}
+  .settings{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;
+    color:var(--ink);background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 16px -12px rgba(43,44,49,.4)}
+  .settings .ic{width:19px;height:19px;stroke-width:2.2}
+  .badges{display:flex;gap:8px;margin-top:8px}
+  .bchip{height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;font-weight:800;color:var(--purple-ink);
+    background:rgba(128,127,213,.09);border:1px solid rgba(128,127,213,.20)}
+  .bchip .ic{width:14px;height:14px;stroke-width:2.2;color:var(--lav-deep)}
+  .bchip.live{padding:0 11px;font-size:10px;letter-spacing:.04em;color:var(--muted);
+    background:rgba(255,255,255,.72);border-color:rgba(255,255,255,.92)}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--pink);
+    box-shadow:0 0 0 3px rgba(236,106,133,.18);flex:none}
+  .tabs{display:flex;align-items:center;gap:4px;margin-top:10px;padding:4px;border-radius:999px;
+    background:var(--pill);border:1px solid rgba(231,229,203,.9)}
+  .tab{flex:1;height:34px;border-radius:999px;display:grid;place-items:center;font-size:11px;
+    font-weight:800;color:var(--muted)}
+  .tab.on{background:var(--paper);color:var(--ink);box-shadow:0 8px 14px -12px rgba(43,44,49,.5)}
+  .view{margin-top:12px}
+  .today-card{padding:13px 14px;border-radius:28px;
+    background:linear-gradient(140deg,rgba(248,166,95,.30),rgba(255,213,138,.42) 52%,rgba(205,233,223,.42));
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .today-top{display:flex;align-items:center;justify-content:space-between}
+  .today-top .eyebrow{font-size:10px;font-weight:850;letter-spacing:.15em;text-transform:uppercase;color:var(--face-ink)}
+  .mood-pill{height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;
+    font-size:10.5px;font-weight:850;background:var(--orange);color:var(--paper)}
+  .mood-pill .ic{width:13px;height:13px;stroke-width:2.3}
+  .today-card b{display:block;margin-top:9px;font-size:17px;line-height:1.15;font-weight:900;letter-spacing:-.025em}
+  .today-card p{margin:5px 0 0;font-size:11px;line-height:1.35;font-weight:650;color:rgba(43,44,49,.62)}
+  .ask{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:0 4px}
+  .ask span{font-size:11.5px;font-weight:850}
+  .ask-dots{display:flex;gap:5px}
+  .ask-dots i{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;background:var(--paper);
+    border:1px solid var(--line);color:var(--muted)}
+  .ask-dots .ic{width:12px;height:12px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+  .tile{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:24px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .tile-ico{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .tile-ico .ic{width:16px;height:16px;stroke-width:2.2}
+  .tile-ico.lav{background:var(--lav);color:var(--lav-deep)}
+  .tile-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .tile small{display:block;font-size:11px;font-weight:750;color:var(--muted)}
+  .tile b{display:block;margin-top:1px;font-size:16px;font-weight:900;letter-spacing:-.02em}
+  .recent-head{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:0 2px}
+  .recent-head b{font-size:14px;font-weight:900;letter-spacing:-.02em}
+  .recent-head span{font-size:10.5px;font-weight:850;letter-spacing:.08em;color:var(--muted);
+    background:var(--pill);padding:4px 8px;border-radius:999px}
+  .entry-row{display:flex;align-items:center;gap:9px;margin-top:8px;padding:9px 10px;border-radius:20px;
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.5)}
+  .entry-row .entry-ico{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .entry-row .entry-ico .ic{width:16px;height:16px;stroke-width:2.2}
+  .entry-ico.calm{background:var(--mint);color:var(--mint-ink)}
+  .entry-ico.happy{background:var(--butter);color:var(--face-ink)}
+  .entry-ico.sad{background:var(--lav);color:var(--purple-ink)}
+  .entry-mid{flex:1;min-width:0}
+  .entry-mid b{display:block;font-size:11.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry-mid small{display:block;margin-top:2px;font-size:11px;font-weight:700;color:var(--muted)}
+  .entry-row>.ic{width:15px;height:15px;color:var(--line);stroke-width:2.4}
+  .dock{position:absolute;left:16px;right:16px;bottom:16px;height:64px;border-radius:999px;
+    display:flex;align-items:center;justify-content:space-around;padding:0 10px;z-index:2;
+    background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 18px 28px -18px rgba(43,44,49,.75)}
+  .dock .dico{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+  .dock .dico .ic{width:21px;height:21px;stroke-width:2.1}
+  .dock .dico.on{width:42px;height:42px;background:var(--lav-deep);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+  /* ------- scrim y diálogo ------- */
+  .scrim{position:absolute;inset:0;z-index:10;background:rgba(43,44,49,.32);
+    -webkit-backdrop-filter:blur(3.5px) saturate(1.05);backdrop-filter:blur(3.5px) saturate(1.05);
+    opacity:0;pointer-events:none}
+  .frame.is-open .scrim{opacity:1;pointer-events:auto;animation:scrim-in var(--state) var(--ease) both}
+  @keyframes scrim-in{from{opacity:0}to{opacity:1}}
+  .dialog{position:absolute;z-index:20;left:24px;right:24px;top:50%;max-height:calc(100% - 44px);
+    display:flex;flex-direction:column;border-radius:32px;background:var(--paper);overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),0 30px 60px -30px rgba(43,44,49,.45);
+    opacity:0;transform:translateY(-50%) scale(.94)}
+  .frame.is-open .dialog{opacity:1;transform:translateY(-50%) scale(1);
+    animation:dialog-in var(--sheet) var(--ease-sheet) both}
+  @keyframes dialog-in{from{opacity:0;transform:translateY(-50%) scale(.94)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+
+  /* header con el gradiente del ánimo seleccionado */
+  .dlg-header{position:relative;display:flex;align-items:center;gap:10px;padding:15px 14px 15px 16px;
+    color:var(--ink);overflow:hidden;border-bottom:1px solid rgba(43,44,49,.10);
+    background:linear-gradient(135deg,var(--orange) 0%,var(--butter) 58%,var(--spark) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .dlg-header[data-mood="sad"]{background:linear-gradient(135deg,var(--lav) 0%,var(--purple-tint) 100%)}
+  .dlg-header[data-mood="neutral"]{background:linear-gradient(135deg,var(--pill) 0%,var(--line) 100%)}
+  .dlg-header[data-mood="stressed"]{background:linear-gradient(135deg,var(--pink-soft) 0%,rgba(236,106,133,.38) 100%)}
+  .dlg-header[data-mood="anxious"]{background:linear-gradient(135deg,var(--peach) 0%,rgba(247,201,166,.88) 100%)}
+  .dlg-header[data-mood="calm"]{background:linear-gradient(135deg,var(--mint) 0%,rgba(47,143,115,.48) 100%)}
+  .dlg-header::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 62%);
+    background-size:240% 100%;animation:sheen 1500ms var(--ease) 320ms both}
+  @keyframes sheen{0%{background-position:180% 0}100%{background-position:-80% 0}}
+  .dlg-header::after{content:"";position:absolute;right:-42px;top:-64px;width:156px;height:156px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.52),rgba(255,255,255,0) 72%);pointer-events:none}
+  .h-ico{position:relative;z-index:1;width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    color:var(--ink);background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.55);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .h-ico .ic{width:23px;height:23px;stroke-width:2.2}
+  .h-txt{position:relative;z-index:1;flex:1;min-width:0}
+  .h-txt h2{margin:0;font-size:21px;line-height:1.08;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .h-txt p{display:inline-flex;align-items:center;margin:5px 0 0;padding:3px 8px;border-radius:999px;
+    font-size:11.5px;line-height:1.2;font-weight:700;color:var(--ink);white-space:nowrap;
+    background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.86);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .xbtn{position:relative;z-index:1;min-width:44px;height:44px;flex:none;border:1px solid rgba(43,44,49,.14);
+    border-radius:999px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    font-family:inherit;font-size:11.5px;font-weight:850;color:var(--ink);cursor:pointer;
+    background:rgba(255,255,255,.78);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .xbtn .ic{width:14px;height:14px;stroke-width:2.6}
+  .xbtn:hover{background:var(--paper)}
+  .xbtn:active{transform:scale(.96)}
+
+  .ed-body{--tint1:rgba(248,166,95,.13);--tint2:rgba(253,227,184,.18);
+    padding:14px 18px 10px;display:flex;flex-direction:column;gap:11px}
+  .dlg-header[data-mood="calm"] + .ed-body{--tint1:rgba(205,233,223,.34);--tint2:rgba(47,143,115,.10)}
+  .dlg-header[data-mood="sad"] + .ed-body{--tint1:rgba(217,215,251,.34);--tint2:rgba(221,224,255,.28)}
+  .dlg-header[data-mood="neutral"] + .ed-body{--tint1:rgba(231,229,203,.36);--tint2:rgba(244,240,220,.30)}
+  .dlg-header[data-mood="stressed"] + .ed-body{--tint1:rgba(249,214,224,.36);--tint2:rgba(236,106,133,.10)}
+  .dlg-header[data-mood="anxious"] + .ed-body{--tint1:rgba(247,215,176,.34);--tint2:rgba(247,201,166,.16)}
+  .frame.is-open .ed-body > *{animation:revealUp var(--page) var(--ease-sheet) both}
+  .frame.is-open .ed-body > *:nth-child(1){animation-delay:0ms}
+  .frame.is-open .ed-body > *:nth-child(2){animation-delay:calc(var(--stagger) * 1)}
+  .frame.is-open .ed-body > *:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+  .frame.is-open .ed-body > *:nth-child(4){animation-delay:calc(var(--stagger) * 3)}
+  .frame.is-open .ed-body > *:nth-child(5){animation-delay:calc(var(--stagger) * 4)}
+  @keyframes revealUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .field{display:flex;flex-direction:column;padding:11px 12px 12px;border-radius:28px;
+    background:linear-gradient(155deg,var(--tint1),var(--tint2) 55%,var(--paper) 100%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5)}
+  .field:focus-within{border-color:rgba(128,127,213,.34)}
+  .flabel-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .flabel{display:inline-flex;align-items:center;gap:6px;margin-bottom:7px;font-size:11.5px;line-height:15px;
+    font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(43,44,49,.86)}
+  .flabel .ic{width:14px;height:14px;stroke-width:2.3;color:var(--accent,var(--orange-deep))}
+  .flabel-row .flabel{margin-bottom:7px}
+  .wordcount{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:14px;font-weight:800;
+    color:var(--ink);background:rgba(255,255,255,.86);padding:3px 9px;border-radius:999px;
+    border:1px solid rgba(43,44,49,.10);white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .wordcount .ic{width:12px;height:12px;stroke-width:2.4;color:var(--orange-deep)}
+  .inputwrap{position:relative;display:flex;align-items:center}
+  .field-ico{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+    padding:7px;border-radius:12px;display:block;
+    color:var(--accent,var(--orange-deep));stroke-width:2.1;pointer-events:none;
+    background:rgba(255,255,255,.82);border:1px solid rgba(43,44,49,.06);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -10px rgba(43,44,49,.45)}
+  .field-ico.top{top:10px;transform:none}
+  input[type="text"],textarea{width:100%;font-family:inherit;font-size:13.5px;line-height:1.45;font-weight:700;
+    color:var(--ink);background:var(--paper);border:1.5px solid rgba(43,44,49,.12);border-radius:20px;
+    padding:0 14px 0 52px;outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 16px -16px rgba(43,44,49,.4);
+    transition:border-color var(--state) var(--ease),background var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  input[type="text"]{height:52px}
+  textarea{display:block;min-height:94px;padding:12px 14px 12px 52px;resize:none;line-height:1.5}
+  input[type="text"]::placeholder,textarea::placeholder{color:rgba(43,44,49,.62);font-weight:650;opacity:1}
+  input[type="text"]:focus-visible,textarea:focus-visible{border-color:var(--lav-deep);background:var(--paper);
+    outline:3px solid rgba(128,127,213,.28);outline-offset:1px}
+  .field.has-error{border-color:rgba(184,70,95,.35);
+    background:linear-gradient(155deg,rgba(249,214,224,.40),var(--paper) 90%)}
+  .field.has-error input[type="text"]{border-color:var(--pink-ink);background:rgba(249,214,224,.32);padding-right:44px}
+  .err-mark{position:absolute;right:13px;top:50%;transform:translateY(-50%);width:24px;height:24px;display:none;
+    place-items:center;border-radius:50%;background:var(--pink-soft);color:var(--pink-ink)}
+  .err-mark .ic{width:13px;height:13px;stroke-width:2.6}
+  .field.has-error .err-mark{display:grid}
+  .ferr{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;font-size:11.5px;line-height:15px;font-weight:800;color:var(--pink-ink)}
+  .ferr .ic{width:14px;height:14px;stroke-width:2.4}
+  .field-title.is-shaking{animation:error-shake 420ms var(--ease) both}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)} 20%{transform:translateX(7px)} 40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)} 80%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+  }
+  .datefield{display:flex;align-items:center;gap:11px;width:100%;min-height:60px;padding:9px 14px 9px 10px;
+    border-radius:28px;border:1.5px solid rgba(43,44,49,.10);cursor:pointer;
+    background:linear-gradient(155deg,var(--tint1),var(--tint2) 55%,var(--paper) 100%);
+    font-family:inherit;text-align:left;color:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),border-color var(--state) var(--ease)}
+  .datefield:active{transform:scale(.985)}
+  .datefield .date-ico{width:34px;height:34px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:var(--paper);color:var(--accent,var(--orange-deep));
+    border:1px solid rgba(43,44,49,.06);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -10px rgba(43,44,49,.5)}
+  .datefield .date-ico .ic{width:17px;height:17px;stroke-width:2.2}
+  .date-txt{flex:1;min-width:0}
+  .date-txt small{display:block;font-size:11.5px;line-height:14px;font-weight:800;letter-spacing:.14em;
+    text-transform:uppercase;color:rgba(43,44,49,.78)}
+  .date-txt b{display:block;margin-top:2px;font-size:14px;line-height:18px;font-weight:850}
+  .datefield .date-chev{width:16px;height:16px;color:rgba(43,44,49,.62);stroke-width:2.3}
+  .mood-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .moodchip{min-height:50px;padding:0 6px;border-radius:14px;border:1.5px solid var(--chip-bd-soft);
+    background:var(--chip-soft);color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .moodchip .ic{width:30px;height:30px;padding:6px;border-radius:10px;flex:none;
+    stroke-width:2.1;color:var(--chip-ico);background:rgba(255,255,255,.78);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);transition:background var(--state) var(--ease)}
+  .moodchip:active{transform:scale(.96)}
+  .moodchip[aria-pressed="true"]{font-weight:850;background:var(--chip-bg);border-color:var(--chip-bd);
+    color:var(--chip-ink);box-shadow:0 0 0 2px var(--chip-ring),0 8px 16px -14px rgba(43,44,49,.5)}
+  .moodchip[aria-pressed="true"] .ic{background:rgba(255,255,255,.86);animation:icon-bounce 420ms var(--ease-spring) both}
+  @keyframes icon-bounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .mood-happy{--chip-bg:var(--butter);--chip-bd:var(--orange-deep);--chip-ink:var(--ink);
+    --chip-ico:var(--orange-deep);--chip-ring:rgba(238,141,63,.20);
+    --chip-soft:rgba(253,227,184,.40);--chip-bd-soft:rgba(238,141,63,.30)}
+  .mood-sad{--chip-bg:var(--lav);--chip-bd:var(--purple-deep);--chip-ink:var(--purple-ink);
+    --chip-ico:var(--purple-deep);--chip-ring:rgba(110,120,188,.20);
+    --chip-soft:rgba(217,215,251,.42);--chip-bd-soft:rgba(110,120,188,.28)}
+  .mood-neutral{--chip-bg:var(--line);--chip-bd:var(--muted);--chip-ink:var(--ink);
+    --chip-ico:var(--ink);--chip-ring:rgba(138,138,127,.18);
+    --chip-soft:rgba(231,229,203,.50);--chip-bd-soft:rgba(138,138,127,.24)}
+  .mood-stressed{--chip-bg:var(--pink-soft);--chip-bd:var(--pink);--chip-ink:var(--pink-ink);
+    --chip-ico:var(--pink-ink);--chip-ring:rgba(236,106,133,.18);
+    --chip-soft:rgba(249,214,224,.55);--chip-bd-soft:rgba(236,106,133,.30)}
+  .mood-anxious{--chip-bg:var(--peach);--chip-bd:var(--apricot);--chip-ink:var(--face-ink);
+    --chip-ico:var(--face-ink);--chip-ring:rgba(247,201,166,.30);
+    --chip-soft:rgba(247,215,176,.55);--chip-bd-soft:rgba(122,90,46,.22)}
+  .mood-calm{--chip-bg:var(--mint);--chip-bd:var(--mint-deep);--chip-ink:var(--mint-ink);
+    --chip-ico:var(--mint-ink);--chip-ring:rgba(47,143,115,.18);
+    --chip-soft:rgba(205,233,223,.55);--chip-bd-soft:rgba(47,143,115,.26)}
+  .tip{position:relative;display:flex;align-items:flex-start;gap:11px;padding:13px 14px 13px 13px;border-radius:28px;
+    overflow:hidden;
+    background:linear-gradient(150deg,rgba(253,227,184,.42),rgba(255,213,138,.24) 58%,var(--paper) 100%);
+    border:1px solid rgba(238,141,63,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5)}
+  .tip::after{content:"";position:absolute;right:-18px;bottom:-22px;width:78px;height:78px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,213,138,.55),rgba(255,213,138,0) 72%);pointer-events:none}
+  .tip-quote{position:absolute;right:14px;top:6px;font-size:34px;line-height:1;font-weight:900;
+    color:rgba(238,141,63,.32);pointer-events:none}
+  .tip-ico{position:relative;z-index:1;width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;
+    background:var(--paper);color:var(--face-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5)}
+  .tip-ico .ic{width:18px;height:18px;stroke-width:2.2}
+  .tip > div{position:relative;z-index:1;min-width:0}
+  .tip b{display:block;font-size:12.5px;line-height:16px;font-weight:850;letter-spacing:-.01em;color:var(--ink)}
+  .tip p{margin:4px 0 0;font-size:12px;line-height:1.5;font-weight:650;color:var(--ink)}
+  .ed-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 18px 16px}
+  .btn{min-height:50px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:13px;
+    font-weight:900;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:0 10px;transition:transform var(--press) var(--ease),filter var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .btn .ic{width:17px;height:17px;stroke-width:2.4}
+  .btn:active{transform:scale(.96)}
+  .btn.tonal{background:var(--pill);color:var(--ink);border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .btn.primary{background:var(--ink);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 22px -14px rgba(43,44,49,.9)}
+  .btn.danger{background:var(--pink-soft);color:var(--pink-ink)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .scrim{opacity:1}
+    .dlg-header::before{display:none}
+    .frame .ed-body > *{opacity:1;transform:none}
+    .dialog{opacity:1;transform:translateY(-50%) scale(1)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.6 4.4c-6.4.5-10.5 3-12.4 7.2-1 2.2-1 4.4-.4 6.2l3.2-3.2"/><path d="M6.8 14.6c2.4-3.4 5.8-5.8 10.4-7.2"/><path d="m4.8 19.6 2-2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
+  <symbol id="i-compass2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/><path d="M12 3.8v1.4M12 18.8v1.4M3.8 12h1.4M18.8 12h1.4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.8v2M12 18.2v2M3.8 12h2M18.2 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.4 14.8a4 4 0 0 1 .6-7.9 5 5 0 0 1 9.5 1.7 3.2 3.2 0 0 1-.4 6.2z"/><path d="M8.4 17.6 7.6 20M12.4 17.6l-.8 2.4M16.4 17.6l-.8 2.4"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7 16.6a3.8 3.8 0 0 1 .6-7.5 4.8 4.8 0 0 1 9.1 1.6 3 3 0 0 1-.3 5.9z"/><path d="M5.4 19.6h9.8"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.6 9.4c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0 3.6-1.8 5.4 0"/><path d="M3.6 14c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0 3.6-1.8 5.4 0"/><path d="M5 18.6c1.4-1.2 2.8-1.2 4.2 0s2.8 1.2 4.2 0 2.8-1.2 4.2 0"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M7.4 12.8a3.8 3.8 0 0 1 .6-7.5 4.8 4.8 0 0 1 9.1 1.6 3 3 0 0 1-.3 5.9z"/><path d="M5.2 16h13.6M7.4 19.2h10.4"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4v13M12 5.5c3.6 1.8 5.4 4.8 5.4 8.8H12M12 9c-2 1.4-3.2 3.2-3.6 5.3H12M5 18.4h14l-1.6 1.8H6.6z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6.4 9.6 5.6 5.6 5.6-5.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17.1l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.4 11 12 4.6 19.6 11M6.6 10v9.4h10.8V10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.4 19.4h15.2M7.4 16V9.6M12 16V5.4M16.6 16v-6.8"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.4 5.6 6.4 6.4-6.4 6.4"/></symbol>
+</svg>
+
+<div class="board" role="group" aria-label="Editor de bitácora · tres estados">
+
+  <!-- ============ A · Nueva bitácora ============ -->
+  <div class="frame">
+    <span class="cap">A · Nueva bitácora</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE DIARIO</span>
+          <h1>Diario</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu bitácora de viaje interior.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes" tabindex="-1"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </header>
+      <div class="badges">
+        <span class="bchip"><svg class="ic"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="bchip live"><i class="live-dot"></i>EN TIEMPO REAL</span>
+      </div>
+      <nav class="tabs" aria-label="Vistas de Diario">
+        <span class="tab on">Resumen</span>
+        <span class="tab">Línea de Tiempo</span>
+        <span class="tab">Calendario</span>
+      </nav>
+      <main class="view">
+        <div class="today-card">
+          <div class="today-top">
+            <span class="eyebrow">Entrada de hoy</span>
+            <span class="mood-pill"><svg class="ic"><use href="#i-sun"/></svg>Feliz</span>
+          </div>
+          <b>Viento en popa en el puerto</b>
+          <p>Hoy solté amarras temprano y el mar estaba como un espejo. Respiré hondo en la cubierta antes de abrir la bitácora.</p>
+        </div>
+        <div class="ask">
+          <span>¿Cómo te sentís hoy?</span>
+          <span class="ask-dots" aria-hidden="true">
+            <i><svg class="ic"><use href="#i-sun"/></svg></i>
+            <i><svg class="ic"><use href="#i-rain"/></svg></i>
+            <i><svg class="ic"><use href="#i-clouds"/></svg></i>
+            <i><svg class="ic"><use href="#i-wave"/></svg></i>
+            <i><svg class="ic"><use href="#i-fog"/></svg></i>
+            <i><svg class="ic"><use href="#i-sail"/></svg></i>
+          </span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-ico lav"><svg class="ic"><use href="#i-book"/></svg></span><div><small>Entradas del Mes</small><b>5</b></div></div>
+          <div class="tile"><span class="tile-ico butter"><svg class="ic"><use href="#i-sun"/></svg></span><div><small>Ánimo Actual</small><b>Feliz</b></div></div>
+        </div>
+        <div class="recent-head"><b>Entradas Recientes</b><span>3 DE 5</span></div>
+        <div class="entry-row">
+          <span class="entry-ico calm"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="entry-mid"><b>Viento en popa en el puerto</b><small>18 dic · Calmado</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico happy"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="entry-mid"><b>Sol en la cubierta</b><small>17 dic · Feliz</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico sad"><svg class="ic"><use href="#i-rain"/></svg></span>
+          <span class="entry-mid"><b>Brisa ligera antes de dormir</b><small>16 dic · Triste</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+      </main>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog editor" role="dialog" aria-modal="true" aria-labelledby="ed-new-title" aria-describedby="ed-new-sub" data-tip-date="2026-12-20">
+      <header class="dlg-header" data-mood="happy">
+        <span class="h-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+        <div class="h-txt">
+          <h2 id="ed-new-title">Nueva bitácora</h2>
+          <p id="ed-new-sub">Registrá tu navegación interior</p>
+        </div>
+        <button class="xbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cerrar</button>
+      </header>
+      <div class="ed-body">
+        <div class="field">
+          <label class="flabel" for="new-title"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>Título</label>
+          <div class="inputwrap">
+            <svg class="ic field-ico" aria-hidden="true"><use href="#i-quill"/></svg>
+            <input id="new-title" name="title" type="text" placeholder="Título del registro" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <div class="flabel-row">
+            <label class="flabel" for="new-content"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Contenido</label>
+            <span class="wordcount" data-wordcount aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg><span data-wc-text>0 palabras</span></span>
+          </div>
+          <div class="inputwrap">
+            <svg class="ic field-ico top" aria-hidden="true"><use href="#i-book"/></svg>
+            <textarea id="new-content" rows="3" placeholder="¿Cómo sopló el viento hoy? Escribe tus reflexiones..." data-count></textarea>
+          </div>
+        </div>
+        <button class="datefield" type="button" aria-label="Fecha: 20 de diciembre de 2026">
+          <span class="date-ico" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+          <span class="date-txt"><small>Fecha</small><b>20 de diciembre de 2026</b></span>
+          <svg class="ic date-chev" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <section aria-labelledby="new-moods-label">
+          <div class="flabel-row">
+            <span class="flabel" id="new-moods-label"><svg class="ic" aria-hidden="true"><use href="#i-compass2"/></svg>Clima Emocional</span>
+          </div>
+          <div class="mood-grid" role="group">
+            <button class="moodchip mood-happy" type="button" data-mood="happy" aria-pressed="true" aria-label="Elegir ánimo Feliz"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz</button>
+            <button class="moodchip mood-sad" type="button" data-mood="sad" aria-pressed="false" aria-label="Elegir ánimo Triste"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste</button>
+            <button class="moodchip mood-neutral" type="button" data-mood="neutral" aria-pressed="false" aria-label="Elegir ánimo Neutral"><svg class="ic" aria-hidden="true"><use href="#i-clouds"/></svg>Neutral</button>
+            <button class="moodchip mood-stressed" type="button" data-mood="stressed" aria-pressed="false" aria-label="Elegir ánimo Estresado"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado</button>
+            <button class="moodchip mood-anxious" type="button" data-mood="anxious" aria-pressed="false" aria-label="Elegir ánimo Ansioso"><svg class="ic" aria-hidden="true"><use href="#i-fog"/></svg>Ansioso</button>
+            <button class="moodchip mood-calm" type="button" data-mood="calm" aria-pressed="false" aria-label="Elegir ánimo Calmado"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado</button>
+          </div>
+        </section>
+        <aside class="tip" aria-label="Consejo del Capitán">
+          <span class="tip-quote" aria-hidden="true">“</span>
+          <span class="tip-ico" aria-hidden="true"><svg class="ic"><use href="#i-star"/></svg></span>
+          <div>
+            <b>Consejo del Capitán</b>
+            <p data-tip>Que la felicidad de este día quede grabada en tu madera. Sos el capitán de tu propio gozo.</p>
+          </div>
+        </aside>
+      </div>
+      <footer class="ed-actions">
+        <button class="btn tonal" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Guardar</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============ B · Editar bitácora ============ -->
+  <div class="frame">
+    <span class="cap">B · Editar bitácora</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE DIARIO</span>
+          <h1>Diario</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu bitácora de viaje interior.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes" tabindex="-1"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </header>
+      <div class="badges">
+        <span class="bchip"><svg class="ic"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="bchip live"><i class="live-dot"></i>EN TIEMPO REAL</span>
+      </div>
+      <nav class="tabs" aria-label="Vistas de Diario">
+        <span class="tab on">Resumen</span>
+        <span class="tab">Línea de Tiempo</span>
+        <span class="tab">Calendario</span>
+      </nav>
+      <main class="view">
+        <div class="today-card">
+          <div class="today-top">
+            <span class="eyebrow">Entrada de hoy</span>
+            <span class="mood-pill"><svg class="ic"><use href="#i-sun"/></svg>Feliz</span>
+          </div>
+          <b>Viento en popa en el puerto</b>
+          <p>Hoy solté amarras temprano y el mar estaba como un espejo. Respiré hondo en la cubierta antes de abrir la bitácora.</p>
+        </div>
+        <div class="ask">
+          <span>¿Cómo te sentís hoy?</span>
+          <span class="ask-dots" aria-hidden="true">
+            <i><svg class="ic"><use href="#i-sun"/></svg></i>
+            <i><svg class="ic"><use href="#i-rain"/></svg></i>
+            <i><svg class="ic"><use href="#i-clouds"/></svg></i>
+            <i><svg class="ic"><use href="#i-wave"/></svg></i>
+            <i><svg class="ic"><use href="#i-fog"/></svg></i>
+            <i><svg class="ic"><use href="#i-sail"/></svg></i>
+          </span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-ico lav"><svg class="ic"><use href="#i-book"/></svg></span><div><small>Entradas del Mes</small><b>5</b></div></div>
+          <div class="tile"><span class="tile-ico butter"><svg class="ic"><use href="#i-sun"/></svg></span><div><small>Ánimo Actual</small><b>Feliz</b></div></div>
+        </div>
+        <div class="recent-head"><b>Entradas Recientes</b><span>3 DE 5</span></div>
+        <div class="entry-row">
+          <span class="entry-ico calm"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="entry-mid"><b>Viento en popa en el puerto</b><small>18 dic · Calmado</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico happy"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="entry-mid"><b>Sol en la cubierta</b><small>17 dic · Feliz</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico sad"><svg class="ic"><use href="#i-rain"/></svg></span>
+          <span class="entry-mid"><b>Brisa ligera antes de dormir</b><small>16 dic · Triste</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+      </main>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog editor" role="dialog" aria-modal="true" aria-labelledby="ed-edit-title" aria-describedby="ed-edit-sub" data-tip-date="2026-12-18">
+      <header class="dlg-header" data-mood="calm">
+        <span class="h-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+        <div class="h-txt">
+          <h2 id="ed-edit-title">Editar bitácora</h2>
+          <p id="ed-edit-sub">Modificá tu apunte de viaje</p>
+        </div>
+        <button class="xbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cerrar</button>
+      </header>
+      <div class="ed-body">
+        <div class="field">
+          <label class="flabel" for="edit-title"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>Título</label>
+          <div class="inputwrap">
+            <svg class="ic field-ico" aria-hidden="true"><use href="#i-quill"/></svg>
+            <input id="edit-title" name="title" type="text" value="Viento en popa en el puerto" placeholder="Título del registro" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <div class="flabel-row">
+            <label class="flabel" for="edit-content"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Contenido</label>
+            <span class="wordcount" data-wordcount aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg><span data-wc-text>23 palabras</span></span>
+          </div>
+          <div class="inputwrap">
+            <svg class="ic field-ico top" aria-hidden="true"><use href="#i-book"/></svg>
+            <textarea id="edit-content" rows="3" placeholder="¿Cómo sopló el viento hoy? Escribe tus reflexiones..." data-count>Hoy solté amarras temprano: ordené mis finanzas y completé dos bloques de enfoque. Sentí que el día fluyó con el viento en popa.</textarea>
+          </div>
+        </div>
+        <button class="datefield" type="button" aria-label="Fecha: 18 de diciembre de 2026">
+          <span class="date-ico" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+          <span class="date-txt"><small>Fecha</small><b>18 de diciembre de 2026</b></span>
+          <svg class="ic date-chev" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <section aria-labelledby="edit-moods-label">
+          <div class="flabel-row">
+            <span class="flabel" id="edit-moods-label"><svg class="ic" aria-hidden="true"><use href="#i-compass2"/></svg>Clima Emocional</span>
+          </div>
+          <div class="mood-grid" role="group">
+            <button class="moodchip mood-happy" type="button" data-mood="happy" aria-pressed="false" aria-label="Elegir ánimo Feliz"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz</button>
+            <button class="moodchip mood-sad" type="button" data-mood="sad" aria-pressed="false" aria-label="Elegir ánimo Triste"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste</button>
+            <button class="moodchip mood-neutral" type="button" data-mood="neutral" aria-pressed="false" aria-label="Elegir ánimo Neutral"><svg class="ic" aria-hidden="true"><use href="#i-clouds"/></svg>Neutral</button>
+            <button class="moodchip mood-stressed" type="button" data-mood="stressed" aria-pressed="false" aria-label="Elegir ánimo Estresado"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado</button>
+            <button class="moodchip mood-anxious" type="button" data-mood="anxious" aria-pressed="false" aria-label="Elegir ánimo Ansioso"><svg class="ic" aria-hidden="true"><use href="#i-fog"/></svg>Ansioso</button>
+            <button class="moodchip mood-calm" type="button" data-mood="calm" aria-pressed="true" aria-label="Elegir ánimo Calmado"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado</button>
+          </div>
+        </section>
+        <aside class="tip" aria-label="Consejo del Capitán">
+          <span class="tip-quote" aria-hidden="true">“</span>
+          <span class="tip-ico" aria-hidden="true"><svg class="ic"><use href="#i-star"/></svg></span>
+          <div>
+            <b>Consejo del Capitán</b>
+            <p data-tip>El viento en popa te regala el descanso que tanto merecías. Disfrutá de la recompensa.</p>
+          </div>
+        </aside>
+      </div>
+      <footer class="ed-actions">
+        <button class="btn tonal" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Guardar</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============ C · Validación ============ -->
+  <div class="frame">
+    <span class="cap">C · Validación · ErrorShake 420 ms</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE DIARIO</span>
+          <h1>Diario</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu bitácora de viaje interior.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes" tabindex="-1"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </header>
+      <div class="badges">
+        <span class="bchip"><svg class="ic"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="bchip live"><i class="live-dot"></i>EN TIEMPO REAL</span>
+      </div>
+      <nav class="tabs" aria-label="Vistas de Diario">
+        <span class="tab on">Resumen</span>
+        <span class="tab">Línea de Tiempo</span>
+        <span class="tab">Calendario</span>
+      </nav>
+      <main class="view">
+        <div class="today-card">
+          <div class="today-top">
+            <span class="eyebrow">Entrada de hoy</span>
+            <span class="mood-pill"><svg class="ic"><use href="#i-sun"/></svg>Feliz</span>
+          </div>
+          <b>Viento en popa en el puerto</b>
+          <p>Hoy solté amarras temprano y el mar estaba como un espejo. Respiré hondo en la cubierta antes de abrir la bitácora.</p>
+        </div>
+        <div class="ask">
+          <span>¿Cómo te sentís hoy?</span>
+          <span class="ask-dots" aria-hidden="true">
+            <i><svg class="ic"><use href="#i-sun"/></svg></i>
+            <i><svg class="ic"><use href="#i-rain"/></svg></i>
+            <i><svg class="ic"><use href="#i-clouds"/></svg></i>
+            <i><svg class="ic"><use href="#i-wave"/></svg></i>
+            <i><svg class="ic"><use href="#i-fog"/></svg></i>
+            <i><svg class="ic"><use href="#i-sail"/></svg></i>
+          </span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-ico lav"><svg class="ic"><use href="#i-book"/></svg></span><div><small>Entradas del Mes</small><b>5</b></div></div>
+          <div class="tile"><span class="tile-ico butter"><svg class="ic"><use href="#i-sun"/></svg></span><div><small>Ánimo Actual</small><b>Feliz</b></div></div>
+        </div>
+        <div class="recent-head"><b>Entradas Recientes</b><span>3 DE 5</span></div>
+        <div class="entry-row">
+          <span class="entry-ico calm"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="entry-mid"><b>Viento en popa en el puerto</b><small>18 dic · Calmado</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico happy"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="entry-mid"><b>Sol en la cubierta</b><small>17 dic · Feliz</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico sad"><svg class="ic"><use href="#i-rain"/></svg></span>
+          <span class="entry-mid"><b>Brisa ligera antes de dormir</b><small>16 dic · Triste</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+      </main>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog editor" role="dialog" aria-modal="true" aria-labelledby="ed-val-title-h" aria-describedby="ed-val-sub" data-tip-date="2026-12-20">
+      <header class="dlg-header" data-mood="happy">
+        <span class="h-ico" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+        <div class="h-txt">
+          <h2 id="ed-val-title-h">Nueva bitácora</h2>
+          <p id="ed-val-sub">Registrá tu navegación interior</p>
+        </div>
+        <button class="xbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cerrar</button>
+      </header>
+      <div class="ed-body">
+        <div class="field field-title has-error">
+          <label class="flabel" for="val-title"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>Título</label>
+          <div class="inputwrap">
+            <svg class="ic field-ico" aria-hidden="true"><use href="#i-quill"/></svg>
+            <input id="val-title" name="title" type="text" placeholder="Título del registro" autocomplete="off" aria-invalid="true" aria-describedby="val-title-error">
+            <span class="err-mark" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>
+          </div>
+          <p class="ferr" id="val-title-error"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>El título es obligatorio</p>
+        </div>
+        <div class="field">
+          <div class="flabel-row">
+            <label class="flabel" for="val-content"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Contenido</label>
+            <span class="wordcount" data-wordcount aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg><span data-wc-text>0 palabras</span></span>
+          </div>
+          <div class="inputwrap">
+            <svg class="ic field-ico top" aria-hidden="true"><use href="#i-book"/></svg>
+            <textarea id="val-content" rows="3" placeholder="¿Cómo sopló el viento hoy? Escribe tus reflexiones..." data-count></textarea>
+          </div>
+        </div>
+        <button class="datefield" type="button" aria-label="Fecha: 20 de diciembre de 2026">
+          <span class="date-ico" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+          <span class="date-txt"><small>Fecha</small><b>20 de diciembre de 2026</b></span>
+          <svg class="ic date-chev" aria-hidden="true"><use href="#i-down"/></svg>
+        </button>
+        <section aria-labelledby="val-moods-label">
+          <div class="flabel-row">
+            <span class="flabel" id="val-moods-label"><svg class="ic" aria-hidden="true"><use href="#i-compass2"/></svg>Clima Emocional</span>
+          </div>
+          <div class="mood-grid" role="group">
+            <button class="moodchip mood-happy" type="button" data-mood="happy" aria-pressed="true" aria-label="Elegir ánimo Feliz"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Feliz</button>
+            <button class="moodchip mood-sad" type="button" data-mood="sad" aria-pressed="false" aria-label="Elegir ánimo Triste"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg>Triste</button>
+            <button class="moodchip mood-neutral" type="button" data-mood="neutral" aria-pressed="false" aria-label="Elegir ánimo Neutral"><svg class="ic" aria-hidden="true"><use href="#i-clouds"/></svg>Neutral</button>
+            <button class="moodchip mood-stressed" type="button" data-mood="stressed" aria-pressed="false" aria-label="Elegir ánimo Estresado"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg>Estresado</button>
+            <button class="moodchip mood-anxious" type="button" data-mood="anxious" aria-pressed="false" aria-label="Elegir ánimo Ansioso"><svg class="ic" aria-hidden="true"><use href="#i-fog"/></svg>Ansioso</button>
+            <button class="moodchip mood-calm" type="button" data-mood="calm" aria-pressed="false" aria-label="Elegir ánimo Calmado"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg>Calmado</button>
+          </div>
+        </section>
+        <aside class="tip" aria-label="Consejo del Capitán">
+          <span class="tip-quote" aria-hidden="true">“</span>
+          <span class="tip-ico" aria-hidden="true"><svg class="ic"><use href="#i-star"/></svg></span>
+          <div>
+            <b>Consejo del Capitán</b>
+            <p data-tip>Que la felicidad de este día quede grabada en tu madera. Sos el capitán de tu propio gozo.</p>
+          </div>
+        </aside>
+      </div>
+      <footer class="ed-actions">
+        <button class="btn tonal" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn primary" type="button" data-save><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Guardar</button>
+      </footer>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  // Entrada Faro: scrim 180 ms + diálogo --sheet 420 ms (scale .94→1 + fade).
+  document.querySelectorAll('.frame').forEach(function(frame){
+    requestAnimationFrame(function(){ void frame.offsetWidth; frame.classList.add('is-open'); });
+  });
+
+  // Contador de palabras vivo en el campo Contenido.
+  document.querySelectorAll('[data-count]').forEach(function(ta){
+    var field = ta.closest('.field');
+    var out = field.querySelector('[data-wordcount]');
+    function update(){
+      var words = ta.value.trim().split(/\s+/).filter(Boolean);
+      var outTxt = out.querySelector('[data-wc-text]') || out;
+      outTxt.textContent = words.length + (words.length === 1 ? ' palabra' : ' palabras');
+    }
+    ta.addEventListener('input', update);
+    update();
+  });
+
+  // Consejos reales de captains_tips.dart para 20 y 18 de diciembre de 2026.
+  var tips20 = {
+    happy: 'Que la felicidad de este día quede grabada en tu madera. Sos el capitán de tu propio gozo.',
+    sad: 'En la quietud del puerto lluvioso se encuentran las respuestas más sinceras del corazón.',
+    neutral: 'La brisa constante te lleva sin prisa pero sin pausa. Confiá en el fluir del agua.',
+    stressed: 'Hoy el mar te pone a prueba, pero también te enseña lo fuerte que es tu madera.',
+    anxious: 'La quietud de la niebla te invita a descansar del ruido exterior. Escuchate con ternura.',
+    calm: 'La quietud de hoy es la base para tu fuerza de mañana. Disfrutá del ocio reparador.'
+  };
+  var tips18 = {
+    happy: 'Con el viento a favor, cada milla recorrida es un festejo. Disfrutá el fluir del agua.',
+    sad: 'Tu barco es fuerte y resistirá esta marea gris. Dejá que el dolor fluya y se vaya con la corriente.',
+    neutral: 'La calma del océano te permite escuchar tus propios pensamientos con claridad.',
+    stressed: 'Respirá entre ola y ola. El espacio entre las dificultades es donde recuperás tu centro.',
+    anxious: 'Un suspiro profundo es como soplar la niebla. Hacelo a tu ritmo, sin presiones.',
+    calm: 'El viento en popa te regala el descanso que tanto merecías. Disfrutá de la recompensa.'
+  };
+  document.querySelectorAll('.editor').forEach(function(dlg){
+    var tips = dlg.dataset.tipDate === '2026-12-18' ? tips18 : tips20;
+    var header = dlg.querySelector('.dlg-header');
+    var tipText = dlg.querySelector('[data-tip]');
+    dlg.querySelectorAll('.moodchip').forEach(function(chip){
+      chip.addEventListener('click', function(){
+        dlg.querySelectorAll('.moodchip').forEach(function(c){ c.setAttribute('aria-pressed','false'); });
+        chip.setAttribute('aria-pressed','true');
+        var mood = chip.dataset.mood;
+        header.setAttribute('data-mood', mood);
+        var moodIcons = {happy:'#i-sun', sad:'#i-rain', neutral:'#i-clouds', stressed:'#i-wave', anxious:'#i-fog', calm:'#i-sail'};
+        var iconUse = header.querySelector('.h-ico use');
+        if (iconUse && moodIcons[mood]) iconUse.setAttribute('href', moodIcons[mood]);
+        if (tipText && tips[mood]) tipText.textContent = tips[mood];
+      });
+    });
+  });
+
+  // Validación: ErrorShake 420 ms al intentar guardar (sin sacudir con reduced motion).
+  document.querySelectorAll('.frame').forEach(function(frame){
+    var field = frame.querySelector('.field-title');
+    var save = frame.querySelector('[data-save]');
+    if (!field || !save) return;
+    function shake(){
+      field.classList.remove('is-shaking');
+      void field.offsetWidth;
+      field.classList.add('is-shaking');
+    }
+    save.addEventListener('click', function(){
+      var input = field.querySelector('input');
+      input.setAttribute('aria-invalid','true');
+      field.classList.add('has-error');
+      shake();
+    });
+    field.addEventListener('animationend', function(){ field.classList.remove('is-shaking'); });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>06 · Transiciones y superficies — Sam · Diario Faro Pastel</title>
+<!-- Diario Faro Pastel · lámina de motion 1/2 (T5 · S1–S14, S10–S13).
+     Transiciones y superficies del feature Diario con las recetas de design/system.md:
+       1 · Tabs de vista Resumen → Línea de Tiempo → Calendario (FadeThrough 90 + 210 ms · indicador container 480 ms · FadeInUp 8 px)
+       2 · Dock: el indicador lavanda viaja al destino Diario (container 480 ms · íconos state 180 ms)
+       3 · Push a Ajustes: SharedAxis X (page 420 ms, ida y vuelta)
+       4 · Editor Nueva bitácora: diálogo sheet 420 ms scale .94 → 1 + fade, scrim 180 ms, cierre 260 ms
+       5 · Detalle de entrada: mismo sheet con container transform del header de gradiente del ánimo
+       6 · Vidrio que reacciona al abrir el editor (blur + saturación · state 180 ms)
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce,
+     tiene «Reproducir» y con prefers-reduced-motion: reduce queda en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --sheet:420ms; --close:260ms; --bounce:420ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --sheet-ease:cubic-bezier(.05,.7,.1,1);
+    --spring:cubic-bezier(.3,1.28,.52,1);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:12px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+  .tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .tag-alt{color:var(--mint-ink);background:rgba(205,233,223,.75);letter-spacing:.06em}
+  .top h1{margin:6px 0 0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:10.5px;line-height:1.3;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:5px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;
+    border:0;cursor:pointer;font-size:9.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -2px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);color:#FFFFFF;
+    box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));
+    gap:7px;padding:8px 14px 12px}
+  .card{display:flex;flex-direction:column;min-height:0;padding:8px 10px 9px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:8px;line-height:9.5px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap}
+  .card-title h2{margin:0;font-size:11.5px;line-height:13.5px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:5px;flex-wrap:nowrap;overflow:hidden;margin-top:5px;flex:none;height:16px}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 7px;border-radius:999px;font-size:8.5px;font-weight:750;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10)}
+
+  /* ---------- 1 · tabs de vista: FadeThrough + indicator container ---------- */
+  .tb-wrap{position:absolute;inset:3px 5px;display:flex;flex-direction:column;gap:3px}
+  .tb-bar{position:relative;flex:none;height:19px;border-radius:999px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.08);box-shadow:0 4px 8px -8px rgba(43,44,49,.45);
+    display:grid;grid-template-columns:repeat(3,1fr);align-items:center}
+  .tb-ind{position:absolute;top:2px;left:2px;width:calc((100% - 4px)/3);height:13px;border-radius:999px;z-index:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 60%),var(--lav-deep);
+    box-shadow:0 4px 8px -6px rgba(128,127,213,.9),inset 0 1px 0 rgba(255,255,255,.45)}
+  .tb-tab{position:relative;z-index:1;display:grid;place-items:center;font-size:6.4px;font-weight:850;white-space:nowrap;
+    color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis}
+  .tb-body{position:relative;flex:1;min-height:0;border-radius:9px;background:var(--cream);overflow:hidden;
+    border:1px solid rgba(43,44,49,.06)}
+  .tb-view{position:absolute;inset:0;padding:3px 6px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .tb-view.b,.tb-view.c{opacity:0;transform:translateY(8px)}
+  .tv-top{display:flex;align-items:center;gap:4px;height:11px;flex:none}
+  .tv-top strong{font-size:7px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .tv-top span{margin-left:auto;font-size:5.8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap}
+  .tv-card{border-radius:7px;padding:2px 5px;display:flex;align-items:center;gap:5px;min-height:18px;flex:none}
+  .tv-card.hot{background:linear-gradient(150deg,var(--orange),var(--butter));color:var(--ink)}
+  .tv-card.lav{background:linear-gradient(150deg,var(--lav),var(--purple-tint));color:var(--purple-ink)}
+  .tv-card.mint{background:linear-gradient(150deg,var(--mint),var(--mint-deep));color:var(--mint-ink)}
+  .tv-card b{font-size:7px;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .tv-card small{font-size:5.6px;line-height:1.05;font-weight:700;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tv-card .pill{margin-left:auto;flex:none;height:11px;padding:0 4px;border-radius:999px;display:inline-flex;align-items:center;
+    font-size:5.4px;font-weight:850;white-space:nowrap;background:var(--paper);color:var(--ink)}
+  .tv-row{display:flex;align-items:center;gap:4px;height:11px;flex:none}
+  .tv-row i{font-style:normal;width:9px;height:9px;flex:none;border-radius:3px;display:grid;place-items:center;
+    font-size:6px;background:var(--lav);color:var(--purple-ink)}
+  .tv-row span{font-size:6px;line-height:1;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tv-row b{margin-left:auto;font-size:5.8px;font-weight:800;white-space:nowrap;color:var(--muted)}
+  .tv-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;flex:none}
+  .tv-day{height:19px;border-radius:5px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    font-size:5.4px;font-weight:800;color:var(--muted);border:1px solid rgba(43,44,49,.05)}
+  .tv-day.on{border-color:var(--lav-deep);background:rgba(217,215,251,.5);color:var(--purple-ink)}
+  .tv-day em{font-style:normal;font-size:7px;line-height:1}
+  #tabs.run .tb-ind{animation:tbInd 2400ms var(--ease) both}
+  #tabs.run .tb-tab.t1{animation:tbTab1 2400ms linear both}
+  #tabs.run .tb-tab.t2{animation:tbTab2 2400ms linear both}
+  #tabs.run .tb-tab.t3{animation:tbTab3 2400ms linear both}
+  #tabs.run .tb-view.a{animation:tbA 2400ms var(--ease) both}
+  #tabs.run .tb-view.b{animation:tbB 2400ms var(--ease) both}
+  #tabs.run .tb-view.c{animation:tbC 2400ms var(--ease) both}
+  @keyframes tbInd{
+    0%,14%{transform:translateX(0)}
+    34%{transform:translateX(100%)}
+    56%{transform:translateX(100%)}
+    76%{transform:translateX(200%)}
+    100%{transform:translateX(200%)}
+  }
+  @keyframes tbTab1{
+    0%,14%{color:#FFFFFF}
+    18%,100%{color:var(--ink-soft)}
+  }
+  @keyframes tbTab2{
+    0%,17%{color:var(--ink-soft)}
+    22%,56%{color:#FFFFFF}
+    60%,100%{color:var(--ink-soft)}
+  }
+  @keyframes tbTab3{
+    0%,59%{color:var(--ink-soft)}
+    64%,100%{color:#FFFFFF}
+  }
+  @keyframes tbA{
+    0%,14%{opacity:1;transform:none}
+    17.75%{opacity:0;transform:scale(.98)}
+    100%{opacity:0;transform:scale(.98)}
+  }
+  @keyframes tbB{
+    0%,17.75%{opacity:0;transform:translateY(8px)}
+    26.5%{opacity:1;transform:none}
+    56%{opacity:1;transform:none}
+    59.75%{opacity:0;transform:scale(.98)}
+    100%{opacity:0;transform:scale(.98)}
+  }
+  @keyframes tbC{
+    0%,59.75%{opacity:0;transform:translateY(8px)}
+    68.5%{opacity:1;transform:none}
+    100%{opacity:1;transform:none}
+  }
+
+  /* ---------- 2 · dock: container transform del indicador a Diario ---------- */
+  .stage-dock{display:grid;place-items:center}
+  .dock{position:relative;width:calc(100% - 12px);height:42px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+    padding:0 6px;border-radius:999px;background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+    --col:calc((100% - 12px)/5);
+    --e:calc(6px + var(--col)*2.5 - 16px);
+    --d:calc(6px + var(--col)*3.5 - 16px)}
+  .dock-ind{position:absolute;top:5px;left:var(--e);width:32px;height:32px;border-radius:50%;z-index:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 55%),var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9)}
+  .dock-i{position:relative;z-index:1;display:grid;place-items:center;height:38px;color:rgba(255,255,255,.62)}
+  .dock-i .ic{width:17px;height:17px}
+  .dock-i.on{color:#FFFFFF}
+  #dock.run .dock-ind{animation:dockInd 1600ms var(--ease) both}
+  #dock.run .i3{animation:dockI3 1600ms linear both}
+  #dock.run .i4{animation:dockI4 1600ms linear both}
+  @keyframes dockInd{
+    0%,25%{left:var(--e)}
+    55%{left:var(--d)}
+    100%{left:var(--d)}
+  }
+  @keyframes dockI3{
+    0%,25%{color:#FFFFFF}
+    36.25%,100%{color:rgba(255,255,255,.62)}
+  }
+  @keyframes dockI4{
+    0%,25%{color:rgba(255,255,255,.62)}
+    36.25%,100%{color:#FFFFFF}
+  }
+
+  /* ---------- 3 · SharedAxis X: Diario → Ajustes (/settings) ---------- */
+  .stage-sax{padding:2px 4px}
+  .sax-panel{position:absolute;inset:2px 4px;border-radius:12px;padding:3px 7px;background:var(--paper);overflow:hidden;
+    display:flex;flex-direction:column;gap:3px;box-shadow:0 8px 16px -14px rgba(43,44,49,.5)}
+  .sax-b{opacity:0}
+  #sax.run .sax-a{animation:saxA 1800ms var(--ease) both}
+  #sax.run .sax-b{animation:saxB 1800ms var(--ease) both}
+  @keyframes saxA{
+    0%,10%{opacity:1;transform:none}
+    33.33%{opacity:0;transform:translateX(-22px)}
+    55%{opacity:0;transform:translateX(-22px)}
+    78.33%{opacity:1;transform:none}
+    100%{opacity:1;transform:none}
+  }
+  @keyframes saxB{
+    0%,10%{opacity:0;transform:translateX(22px)}
+    33.33%{opacity:1;transform:none}
+    55%{opacity:1;transform:none}
+    78.33%{opacity:0;transform:translateX(22px)}
+    100%{opacity:0;transform:translateX(22px)}
+  }
+  .sx-head{display:flex;align-items:center;gap:5px;height:15px;flex:none}
+  .sx-head strong{font-size:10px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .sx-head small{font-size:7px;line-height:1;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sx-ico{width:14px;height:14px;flex:none;border-radius:5px;display:grid;place-items:center;color:var(--purple-ink);background:var(--lav)}
+  .sx-ico .ic{width:8px;height:8px;stroke-width:2.4}
+  .sx-back{width:14px;height:14px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .sx-back .ic{width:8px;height:8px;stroke-width:2.6}
+  .sx-sub{font-size:7px;line-height:1;font-weight:750;color:var(--muted);margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sx-hero{border-radius:9px;padding:3px 6px;color:var(--ink);display:flex;align-items:center;gap:5px;flex:none;
+    background:linear-gradient(160deg,var(--orange) 0%,var(--butter) 100%);
+    box-shadow:0 10px 16px -14px rgba(238,141,63,.9)}
+  .sx-hero .lbl{font-size:6.5px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:rgba(43,44,49,.72);white-space:nowrap}
+  .sx-hero b{margin-left:auto;font-size:12px;line-height:1;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+  .sx-hero em{font-style:normal;flex:none;height:12px;display:inline-flex;align-items:center;padding:0 5px;border-radius:999px;
+    font-size:6px;font-weight:850;white-space:nowrap;color:var(--purple-ink);background:var(--paper)}
+  .sx-row{display:flex;align-items:center;gap:5px;height:11px;flex:none}
+  .sx-row .bar{height:9px;border-radius:5px;background:var(--track);flex:1}
+  .sx-row .bar.short{flex:none;width:34px}
+  .sx-row .bar.dot{flex:none;width:14px;height:9px;border-radius:999px;background:var(--lav)}
+  .sx-row .lbl{font-size:8px;line-height:1;font-weight:750;color:var(--ink-soft);white-space:nowrap;flex:none}
+  .sx-row b{margin-left:auto;font-size:7.5px;line-height:1;font-weight:800;white-space:nowrap;color:var(--muted)}
+
+  /* ---------- 4 · editor Nueva bitácora: sheet + scrim ---------- */
+  .ed-bg,.dt-bg{position:absolute;inset:0;padding:2px 6px 0;display:grid;gap:2px;align-content:start;background:var(--cream)}
+  .sh-top{display:flex;align-items:center;gap:5px;height:11px}
+  .sh-top strong{font-size:9px;line-height:1;font-weight:900;letter-spacing:-.02em}
+  .sh-top span{font-size:6px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink)}
+  .sh-hero{border-radius:10px;padding:2px 7px 3px;color:var(--ink);display:flex;align-items:center;gap:6px;
+    background:linear-gradient(160deg,var(--orange) 0%,var(--butter) 100%);
+    box-shadow:0 14px 22px -18px rgba(238,141,63,.9)}
+  .sh-eyebrow{display:inline-flex;align-items:center;gap:3px;font-size:6px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:rgba(43,44,49,.74)}
+  .sh-eyebrow .ic{width:7px;height:7px;stroke-width:2.6}
+  .sh-hero b{margin-left:auto;font-size:11px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .ed-scrim,.dt-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px)}
+  .ed-dlg{position:absolute;left:8px;right:8px;top:3px;bottom:3px;border-radius:13px;overflow:hidden;background:var(--paper);
+    display:flex;flex-direction:column;
+    box-shadow:0 18px 32px -22px rgba(43,44,49,.8), inset 0 1px 0 rgba(255,255,255,.95);
+    border:1px solid rgba(255,255,255,.82)}
+  .ed-head{position:relative;flex:none;display:flex;align-items:center;gap:5px;padding:3px 7px;color:var(--ink);
+    background:linear-gradient(160deg,var(--orange) 0%,var(--butter) 100%)}
+  .ed-head .h-ico{width:15px;height:15px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--face-ink);background:rgba(255,255,255,.45)}
+  .ed-head .h-ico .ic{width:8px;height:8px;stroke-width:2.4}
+  .ed-head strong{font-size:8px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .ed-head small{font-size:5.8px;line-height:1;font-weight:700;color:rgba(43,44,49,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ed-close{margin-left:auto;flex:none;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.45)}
+  .ed-close .ic{width:7px;height:7px;stroke-width:2.6}
+  .ed-body{flex:1;min-height:0;padding:4px 7px 3px;display:flex;flex-direction:column;gap:3px;justify-content:center}
+  .ed-field{display:flex;align-items:center;gap:4px;height:12px;border-radius:5px;background:var(--cream);border:1px solid rgba(43,44,49,.08);padding:0 5px;flex:none}
+  .ed-field .ic{width:7px;height:7px;color:var(--purple-ink)}
+  .ed-field span{font-size:6px;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ed-pills{display:flex;align-items:center;gap:3px;height:12px;flex:none}
+  .ed-pill{height:12px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;gap:2px;font-size:5.8px;font-weight:800;white-space:nowrap;
+    background:var(--paper-warm);color:var(--ink-soft);border:1px solid rgba(43,44,49,.06)}
+  .ed-pill.on{background:var(--butter);color:var(--face-ink);border-color:var(--orange-deep)}
+  .ed-pill .ic{width:6px;height:6px;stroke-width:2.4}
+  .ed-foot{display:flex;gap:4px;padding:0 7px 4px;flex:none}
+  .ed-foot i{font-style:normal;flex:1;height:12px;border-radius:999px;display:grid;place-items:center;font-size:6px;font-weight:850;white-space:nowrap;
+    color:var(--ink);background:var(--pill)}
+  .ed-foot i.primary{color:#FFFFFF;background:var(--lav-deep)}
+  #editor.run .ed-dlg{animation:sheetDlg 1800ms var(--sheet-ease) both}
+  #editor.run .ed-scrim{animation:sheetScrim 1800ms var(--ease) both}
+  @keyframes sheetDlg{
+    0%,6%{opacity:0;transform:scale(.94)}
+    29.33%{opacity:1;transform:scale(1)}
+    55%{opacity:1;transform:scale(1)}
+    69.44%{opacity:0;transform:scale(.94)}
+    76.67%{opacity:0;transform:scale(.94)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes sheetScrim{
+    0%{opacity:0}
+    10%{opacity:1}
+    55%{opacity:1}
+    64%{opacity:0}
+    76.67%{opacity:0}
+    86.67%{opacity:1}
+    100%{opacity:1}
+  }
+
+  /* ---------- 5 · detalle de entrada: sheet + container transform del badge de ánimo ---------- */
+  .dt-badge{position:absolute;top:8px;right:12px;width:18px;height:18px;border-radius:7px;display:grid;place-items:center;
+    color:var(--face-ink);background:linear-gradient(150deg,var(--orange),var(--butter));
+    box-shadow:0 4px 8px -6px rgba(238,141,63,.9), inset 0 1px 0 rgba(255,255,255,.6);z-index:1}
+  .dt-badge .ic{width:10px;height:10px;stroke-width:2.3}
+  .dt-sheet{position:absolute;left:8px;right:8px;top:3px;bottom:3px;border-radius:13px;overflow:hidden;background:var(--paper);
+    display:flex;flex-direction:column;
+    box-shadow:0 18px 32px -22px rgba(43,44,49,.8), inset 0 1px 0 rgba(255,255,255,.95);
+    border:1px solid rgba(255,255,255,.82)}
+  .dt-head{position:relative;flex:none;padding:3px 7px;display:flex;flex-direction:column;gap:1px;overflow:hidden;color:var(--ink)}
+  .dt-head-bg{position:absolute;inset:0;z-index:0;transform-origin:right center;
+    background:linear-gradient(150deg,var(--orange) 0%,var(--butter) 100%)}
+  .dt-head>*{position:relative;z-index:1}
+  .dt-title{display:flex;align-items:center;gap:4px;height:12px}
+  .dt-title .ic{width:8px;height:8px;stroke-width:2.5}
+  .dt-title strong{font-size:8px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dt-title em{font-style:normal;margin-left:auto;flex:none;height:11px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;
+    font-size:5.6px;font-weight:850;white-space:nowrap;background:var(--paper);color:var(--purple-ink)}
+  .dt-meta{font-size:5.6px;line-height:1;font-weight:750;color:rgba(43,44,49,.7);white-space:nowrap}
+  .dt-body{flex:1;min-height:0;padding:4px 7px;display:flex;flex-direction:column;gap:3px;justify-content:center}
+  .dt-copy{font-size:6px;line-height:1.15;font-weight:700;color:var(--ink-soft)}
+  .dt-btns{display:flex;gap:4px;flex:none}
+  .dt-btns i{font-style:normal;flex:1;height:12px;border-radius:999px;display:grid;place-items:center;font-size:5.8px;font-weight:850;white-space:nowrap;
+    color:var(--ink);background:var(--pill)}
+  .dt-btns i.danger{color:var(--pink-ink);background:var(--pink-soft)}
+  .dt-foot{font-size:5.6px;font-weight:800;color:var(--muted);white-space:nowrap;text-align:center}
+  #detail.run .dt-sheet{animation:sheetDlg 1800ms var(--sheet-ease) both}
+  #detail.run .dt-scrim{animation:sheetScrim 1800ms var(--ease) both}
+  #detail.run .dt-head-bg{animation:dtExpand 1800ms var(--sheet-ease) both}
+  #detail.run .dt-badge{animation:dtBadge 1800ms var(--ease) both}
+  @keyframes dtExpand{
+    0%,6%{transform:scale(.16);opacity:.35}
+    29.33%{transform:scale(1);opacity:1}
+    55%{transform:scale(1);opacity:1}
+    69.44%{transform:scale(.16);opacity:.35}
+    76.67%{transform:scale(.16);opacity:.35}
+    100%{transform:scale(1);opacity:1}
+  }
+  @keyframes dtBadge{
+    0%,6%{opacity:1;transform:scale(1)}
+    22%{opacity:0;transform:scale(1.15)}
+    55%{opacity:0}
+    69.44%{opacity:1;transform:scale(1)}
+    76.67%{opacity:1;transform:scale(1)}
+    96%{opacity:0;transform:scale(1.15)}
+    100%{opacity:0;transform:scale(1.15)}
+  }
+
+  /* ---------- 6 · vidrio que reacciona al abrir el editor ---------- */
+  .stage-glass{padding:4px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+  .gl-thumb{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .gl-lbl{font-size:6.5px;line-height:1;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap}
+  .gl-mini{position:relative;height:35px;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .gl-inner{position:absolute;inset:0;padding:2px 4px;display:flex;flex-direction:column;gap:2px;background:var(--cream)}
+  .gm-top{font-size:7px;line-height:1;font-weight:900;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+  .gm-hero{display:flex;align-items:center;gap:4px;border-radius:5px;padding:2px 4px;color:var(--ink);
+    background:linear-gradient(150deg,var(--orange) 0%,var(--butter) 100%)}
+  .gm-hero i{font-style:normal;font-size:8px;font-weight:900;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+  .gm-hero em{font-style:normal;margin-left:auto;font-size:5.5px;font-weight:850;padding:0 4px;height:9px;border-radius:999px;
+    display:inline-flex;align-items:center;background:var(--paper);color:var(--purple-ink);white-space:nowrap}
+  .gm-row{height:8px;border-radius:4px;background:var(--paper);border:1px solid rgba(43,44,49,.06);flex:none}
+  .gm-scrim{position:absolute;inset:0;background:rgba(43,44,49,.30);
+    -webkit-backdrop-filter:blur(1px); backdrop-filter:blur(1px);opacity:0}
+  .gm-sheet{position:absolute;left:8px;right:8px;top:5px;bottom:5px;border-radius:8px;background:var(--paper);
+    padding:2px 5px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.55), inset 0 1px 0 rgba(255,255,255,.95);
+    transform:scale(.94);opacity:0}
+  .gm-sheet i{width:14px;height:2px;border-radius:999px;background:rgba(43,44,49,.16);display:block;flex:none}
+  .gm-sheet b{font-size:6.5px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .gm-sheet small{font-size:5.5px;line-height:1;font-weight:700;color:var(--muted);white-space:nowrap}
+  .after .gl-mini{box-shadow:0 8px 14px -12px rgba(43,44,49,.55)}
+  .after .gl-inner{filter:blur(1.2px) saturate(145%)}
+  .after .gm-scrim{opacity:1}
+  .after .gm-sheet{transform:scale(1);opacity:1}
+  #glass.run .after .gl-inner{animation:glassBlur 1800ms var(--ease) both}
+  #glass.run .after .gm-scrim{animation:glassScrim 1800ms var(--ease) both}
+  #glass.run .after .gm-sheet{animation:glassSheet 1800ms var(--sheet-ease) both}
+  @keyframes glassBlur{
+    0%{filter:blur(0) saturate(100%)}
+    10%{filter:blur(1.2px) saturate(145%)}
+    100%{filter:blur(1.2px) saturate(145%)}
+  }
+  @keyframes glassScrim{
+    0%{opacity:0}
+    10%{opacity:1}
+    100%{opacity:1}
+  }
+  @keyframes glassSheet{
+    0%{transform:scale(.94);opacity:0}
+    23.33%{transform:scale(1);opacity:1}
+    100%{transform:scale(1);opacity:1}
+  }
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .dock{background:var(--ink)}
+    .ed-scrim{background:rgba(43,44,49,.46)}
+    .dt-scrim{background:rgba(43,44,49,.46)}
+    .gm-scrim{background:rgba(43,44,49,.44)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    #tabs.run .tb-ind{transform:translateX(200%)}
+    #tabs.run .tb-tab.t1,#tabs.run .tb-tab.t2{color:var(--ink-soft)}
+    #tabs.run .tb-tab.t3{color:#FFFFFF}
+    #tabs.run .tb-view.a,#tabs.run .tb-view.b{opacity:0;transform:none}
+    #tabs.run .tb-view.c{opacity:1;transform:none}
+    #dock.run .dock-ind{left:var(--d)}
+    #dock.run .i3{color:rgba(255,255,255,.62)}
+    #dock.run .i4{color:#FFFFFF}
+    #sax.run .sax-a{opacity:0;transform:none}
+    #sax.run .sax-b{opacity:1;transform:none}
+    #editor.run .ed-dlg{opacity:1;transform:none}
+    #editor.run .ed-scrim{opacity:1}
+    #detail.run .dt-sheet{opacity:1;transform:none}
+    #detail.run .dt-scrim{opacity:1}
+    #detail.run .dt-head-bg{transform:scale(1);opacity:1}
+    #detail.run .dt-badge{opacity:0;transform:none}
+    #glass.run .after .gl-inner{filter:blur(1.2px) saturate(145%)}
+    #glass.run .after .gm-scrim{opacity:1}
+    #glass.run .after .gm-sheet{transform:scale(1);opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.4v9.8"/><path d="M12 5.4 17.6 12.6H12z"/><path d="M12 8.2 8 12.6h4z"/><path d="M4.6 15h14.8l-2 4.2a1.8 1.8 0 0 1-1.6 1H8.2a1.8 1.8 0 0 1-1.6-1z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.4 6.6 8.4 12l6 5.4"/></symbol>
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M18.8 5.2C13.4 5.6 9.2 8.4 7.4 12.8c-.8 2-.8 4-.4 5.6 1.6.4 3.6.4 5.6-.4 4.4-1.8 7.2-6 7.6-11.4z"/><path d="M5.2 19.2c3-5.2 6.4-8.4 10.8-10.6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.4 6.6 14.8 12l-5.4 5.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.2 14.6h9.6a3.4 3.4 0 0 0 .3-6.8 4.8 4.8 0 0 0-9.2-1.2 3.8 3.8 0 0 0-.7 8z"/><path d="m9 17.6-.8 2.2M12.6 17.6l-.8 2.2M16.2 17.6l-.8 2.2"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7.6 12.4h8.2a3 3 0 0 0 .2-6 4.2 4.2 0 0 0-8-.8 3.4 3.4 0 0 0-.4 6.8z"/><path d="M9.4 16.4h7.8a2.6 2.6 0 0 0 .2-5.2 3.6 3.6 0 0 0-6.8-.6"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 9.4c2.2-2 4.4-2 6.6 0s4.4 2 6.6 0 2.8-1.4 2.8-1.4"/><path d="M4 14c2.2-2 4.4-2 6.6 0s4.4 2 6.6 0 2.8-1.4 2.8-1.4"/><path d="M4 18.6c2.2-2 4.4-2 6.6 0s4.4 2 6.6 0 2.8-1.4 2.8-1.4"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M7.4 11.2h8.4a3.1 3.1 0 0 0 .2-6.2 4.3 4.3 0 0 0-8.2-.8 3.5 3.5 0 0 0-.4 7z"/><path d="M5.2 14.6h13.6M7.4 17.6h9.2M9.4 20.6h5.2"/></symbol>
+  <symbol id="i-sun2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">06 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las transiciones de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Transiciones y superficies</h1>
+    <p>Tabs FadeThrough, dock, SharedAxis a Ajustes, editor, detalle y vidrio reactivo.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">container 480 ms</span>
+      <span class="cap">page 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">state 180 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Tabs de vista: FadeThrough + indicator container -->
+    <section class="card" aria-labelledby="t-tabs">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">FadeThrough · container</span>
+          <h2 id="t-tabs">Tabs: Resumen → Línea de Tiempo → Calendario</h2>
+        </div>
+        <button class="replay" type="button" data-run="tabs" aria-label="Reproducir el cambio FadeThrough entre las tres vistas de Diario">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="tabs" role="img"
+        aria-label="Barra de tabs de Diario con Resumen, Línea de Tiempo y Calendario. Al cambiar de vista el contenido sale en 90 milisegundos y entra en 210 milisegundos con state y FadeInUp de 8 píxeles, mientras el indicador lavanda viaja con container en 480 milisegundos. Estado final: Calendario activo con su contenido visible.">
+        <div class="tb-wrap" aria-hidden="true">
+          <div class="tb-bar">
+            <span class="tb-ind"></span>
+            <span class="tb-tab t1">Resumen</span>
+            <span class="tb-tab t2">Línea de Tiempo</span>
+            <span class="tb-tab t3">Calendario</span>
+          </div>
+          <div class="tb-body">
+            <div class="tb-view a">
+              <div class="tv-top"><strong>Entrada de hoy</strong><span>Resumen</span></div>
+              <div class="tv-card hot">
+                <svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>
+                <div><b>Aún no registraste tu día</b><br><small>Escribir en el diario aclara tus ideas</small></div>
+                <span class="pill">Escribir</span>
+              </div>
+            </div>
+            <div class="tb-view b">
+              <div class="tv-top"><strong>Bitácora rápida</strong><span>Línea de Tiempo</span></div>
+              <div class="tv-card lav">
+                <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+                <div><b>Añadir bitácora rápida...</b><br><small>Todos · clima emocional</small></div>
+                <span class="pill">Enviar</span>
+              </div>
+              <div class="tv-row"><i>✦</i><span>Caminata al atardecer</span><b>20:30</b></div>
+            </div>
+            <div class="tb-view c">
+              <div class="tv-top"><strong>Diciembre 2026</strong><span>Calendario</span></div>
+              <div class="tv-week">
+                <span class="tv-day">DOM<br>20</span>
+                <span class="tv-day"><em>☀️</em>21</span>
+                <span class="tv-day"><em>🌧️</em>22</span>
+                <span class="tv-day"><em>☁️</em>23</span>
+                <span class="tv-day"><em>🌊</em>24</span>
+                <span class="tv-day"><em>🌫️</em>25</span>
+                <span class="tv-day on"><em>⛵</em>26</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">salida 90 ms + entrada 210 ms · state</span>
+        <span class="spec">indicador container 480 ms · FadeInUp 8 px</span>
+      </div>
+    </section>
+
+    <!-- 2 · Dock: container transform a Diario -->
+    <section class="card" aria-labelledby="t-dock">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ContainerTransform</span>
+          <h2 id="t-dock">Dock · el indicador viaja a Diario</h2>
+        </div>
+        <button class="replay" type="button" data-run="dock" aria-label="Reproducir el container transform del dock hacia Diario">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-dock" id="dock" role="img"
+        aria-label="Dock de vidrio oscuro con cinco destinos: Inicio, Finanzas, Enfoque, Diario y Agenda. El indicador circular lavanda viaja de Enfoque a Diario en 480 milisegundos con container y los íconos cambian con state en 180 milisegundos. Estado final: indicador en Diario con su ícono en blanco.">
+        <div class="dock" aria-hidden="true">
+          <span class="dock-ind"></span>
+          <span class="dock-i i1"><svg class="ic"><use href="#i-home"/></svg></span>
+          <span class="dock-i i2"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <span class="dock-i i3 on"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="dock-i i4"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="dock-i i5"><svg class="ic"><use href="#i-cal"/></svg></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">container 480 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">íconos · state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 3 · SharedAxis X: Diario → Ajustes -->
+    <section class="card" aria-labelledby="t-sax">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">SharedAxis · X</span>
+          <h2 id="t-sax">Diario → Ajustes (push /settings)</h2>
+        </div>
+        <button class="replay" type="button" data-run="sax" aria-label="Reproducir SharedAxis X entre Diario y Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-sax" id="sax" role="img"
+        aria-label="Transición SharedAxis X: Diario sale hacia la izquierda y Ajustes entra desde la derecha en 420 milisegundos con page y easing estándar; al volver la transición se invierte. Estado final: pantalla Ajustes visible con su título tonal.">
+        <div class="sax-panel sax-a" aria-hidden="true">
+          <div class="sx-head">
+            <span class="sx-ico"><svg class="ic"><use href="#i-quill"/></svg></span>
+            <strong>Diario</strong>
+            <small class="sx-sub">MAREA DE DIARIO</small>
+          </div>
+          <div class="sx-hero">
+            <span class="lbl">Entrada de hoy</span>
+            <b>Feliz</b>
+            <em>Mar Calmo y Soleado</em>
+          </div>
+        </div>
+        <div class="sax-panel sax-b" aria-hidden="true">
+          <div class="sx-head">
+            <span class="sx-back"><svg class="ic"><use href="#i-back"/></svg></span>
+            <strong>Ajustes</strong>
+            <small class="sx-sub">tonal · placeholder</small>
+          </div>
+          <div class="sx-row">
+            <span class="lbl">Apariencia</span>
+            <span class="bar"></span>
+            <span class="bar dot"></span>
+          </div>
+          <div class="sx-row">
+            <span class="lbl">Notificaciones</span>
+            <span class="bar short"></span>
+            <span class="bar dot"></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">ida y vuelta</span>
+      </div>
+    </section>
+
+    <!-- 4 · Editor Nueva bitácora -->
+    <section class="card" aria-labelledby="t-editor">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Diálogo · sheet</span>
+          <h2 id="t-editor">Editor · Nueva bitácora</h2>
+        </div>
+        <button class="replay" type="button" data-run="editor" aria-label="Reproducir la apertura y cierre del editor Nueva bitácora">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="editor" role="img"
+        aria-label="Diálogo Nueva bitácora: entra con escala de .94 a 1 y fade en 420 milisegundos con cubic-bezier(.05,.7,.1,1), el scrim entra en 180 milisegundos y el cierre inverso tarda 260 milisegundos. Estado final: diálogo visible y centrado con su header de gradiente.">
+        <div class="ed-bg" aria-hidden="true">
+          <div class="sh-top"><strong>Diario</strong><span>Marea de diario</span></div>
+          <div class="sh-hero">
+            <span class="sh-eyebrow"><svg class="ic"><use href="#i-quill"/></svg>Entrada de hoy</span>
+            <b>Feliz</b>
+          </div>
+        </div>
+        <div class="ed-scrim" aria-hidden="true"></div>
+        <div class="ed-dlg" aria-hidden="true">
+          <div class="ed-head">
+            <span class="h-ico"><svg class="ic"><use href="#i-quill"/></svg></span>
+            <div>
+              <strong>Nueva bitácora</strong><br>
+              <small>Registrá tu navegación interior</small>
+            </div>
+            <span class="ed-close"><svg class="ic"><use href="#i-close"/></svg></span>
+          </div>
+          <div class="ed-body">
+            <div class="ed-field"><svg class="ic"><use href="#i-quill"/></svg><span>Título del registro</span></div>
+            <div class="ed-field"><svg class="ic"><use href="#i-book"/></svg><span>¿Cómo sopló el viento hoy? Escribe tus reflexiones...</span></div>
+            <div class="ed-pills">
+              <span class="ed-pill on"><svg class="ic"><use href="#i-sun"/></svg>Feliz</span>
+              <span class="ed-pill"><svg class="ic"><use href="#i-rain"/></svg>Triste</span>
+              <span class="ed-pill"><svg class="ic"><use href="#i-sail"/></svg>Calmado</span>
+            </div>
+          </div>
+          <div class="ed-foot"><i>Cancelar</i><i class="primary">Guardar</i></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · cubic-bezier(.05,.7,.1,1)</span>
+        <span class="spec">scrim 180 ms · cierre 260 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Detalle de entrada: sheet + container transform del header de ánimo -->
+    <section class="card" aria-labelledby="t-detail">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Sheet · container transform</span>
+          <h2 id="t-detail">Detalle de entrada · header del ánimo</h2>
+        </div>
+        <button class="replay" type="button" data-run="detail" aria-label="Reproducir el detalle de entrada con el header de ánimo expandiéndose">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="detail" role="img"
+        aria-label="Detalle de entrada: mismo patrón sheet de 420 milisegundos con escala de .94 a 1 y fade, scrim de 180 milisegundos y cierre inverso de 260 milisegundos. El header de gradiente del ánimo Feliz se expande desde el badge del ánimo con container transform. Estado final: detalle visible con su header de gradiente.">
+        <div class="dt-bg" aria-hidden="true">
+          <div class="sh-top"><strong>Calendario</strong><span>Diciembre 2026</span></div>
+          <div class="dt-badge"><svg class="ic"><use href="#i-sun"/></svg></div>
+        </div>
+        <div class="dt-scrim" aria-hidden="true"></div>
+        <div class="dt-sheet" aria-hidden="true">
+          <div class="dt-head">
+            <span class="dt-head-bg"></span>
+            <div class="dt-title">
+              <svg class="ic"><use href="#i-sun"/></svg>
+              <strong>Caminata al atardecer</strong>
+              <em>Feliz</em>
+            </div>
+            <span class="dt-meta">20 de Diciembre, 2026 · 20:30 · Mar Calmo y Soleado</span>
+          </div>
+          <div class="dt-body">
+            <span class="dt-copy">Salí a caminar cuando el sol caía sobre la marea. El aire estaba limpio y la cabeza se me quedó quieta por primera vez en toda la semana.</span>
+            <div class="dt-btns"><i>Editar bitácora</i><i class="danger">Eliminar registro</i></div>
+            <span class="dt-foot">124 palabras · Lectura de 41 seg · Cerrar</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · scale .94 → 1 + fade</span>
+        <span class="spec">header container transform · scrim 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Vidrio que reacciona al abrir el editor -->
+    <section class="card" aria-labelledby="t-glass">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Vidrio reactivo</span>
+          <h2 id="t-glass">Fondo al abrir el editor · antes / después</h2>
+        </div>
+        <button class="replay" type="button" data-run="glass" aria-label="Reproducir el vidrio que reacciona al abrir el editor">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage stage-glass" id="glass" role="img"
+        aria-label="Comparación de dos miniaturas de Diario: antes de abrir el editor el fondo está nítido; después el blur y la saturación del fondo profundizan con state en 180 milisegundos mientras entra el diálogo del editor. Estado final: fondo atenuado y difuso con el editor abierto.">
+        <div class="gl-thumb before" aria-hidden="true">
+          <span class="gl-lbl">Antes · nítido</span>
+          <div class="gl-mini">
+            <div class="gl-inner">
+              <span class="gm-top">Diario</span>
+              <span class="gm-hero"><i>Entrada de hoy</i><em>Feliz</em></span>
+              <span class="gm-row"></span>
+            </div>
+            <span class="gm-scrim"></span>
+            <span class="gm-sheet"><i></i><b>Nueva bitácora</b><small>Registrá tu navegación interior</small></span>
+          </div>
+        </div>
+        <div class="gl-thumb after" aria-hidden="true">
+          <span class="gl-lbl">Después · editor abierto</span>
+          <div class="gl-mini">
+            <div class="gl-inner">
+              <span class="gm-top">Diario</span>
+              <span class="gm-hero"><i>Entrada de hoy</i><em>Feliz</em></span>
+              <span class="gm-row"></span>
+            </div>
+            <span class="gm-scrim"></span>
+            <span class="gm-sheet"><i></i><b>Nueva bitácora</b><small>Registrá tu navegación interior</small></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">blur + saturación · state 180 ms</span>
+        <span class="spec">vidrio reactivo al abrir editor</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['tabs','dock','sax','editor','detail','glass'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  if(mq && mq.matches){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        demos.forEach(function(id){
+          var el = document.getElementById(id);
+          if(el) el.classList.add('run');
+        });
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
