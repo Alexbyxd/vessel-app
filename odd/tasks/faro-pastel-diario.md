@@ -34,7 +34,22 @@ La implementación en Flutter es la tanda siguiente y no arranca sin aprobación
 
 - **L6 (implementación entregada).** T9–T11 hechos con 3 writers de superficies disjuntas y la API de `diary_shared.dart` congelada: `diary_shared.dart` (paleta Faro de los 6 ánimos, `DiaryFadeInUp`/`DiaryShimmerList`/`DiaryErrorPanel` en Faro) + `diary_dashboard_view.dart` + `test/features/diary/diary_mood_palette_test.dart` (4 tests); `diary_timeline_view.dart` (quick-post de vidrio, filtro en una fila horizontal scrolleable, timeline agrupada) + `diary_calendar_view.dart` (stats del mes con barras semanales y reparto por ánimo, grilla con fondo de ánimo y hoy en claro, preview); `diary_screen.dart` (masthead, tab bar, editor, detalle, confirmación de borrado, snacks de vidrio, diálogos por root navigator) + `test/features/diary/diary_screen_test.dart` (15 tests: conserva los 10 originales y suma editor/validación/guardado, detalle, edición, borrado y snacks). El padre eliminó la clase `NauticalColors` de `diary_shared.dart` al quedar sin usos. `diary_vm.dart` y `captains_tips.dart` sin cambios. Gate: `flutter analyze` → `No issues found!`; `grep -rn "AppColors\|NauticalColors\|shared/ui/tokens.dart" lib/features/diary` → vacío; `flutter test --concurrency=1` → **325 tests verdes**. Desvíos aceptados: `DiaryShimmerList` usa `FaroShimmerBlock` y `DiaryErrorPanel` un panel propio (ya no `ShimmerSkeleton`/`AppAlert`), y el `_MoodChip` asienta a 420 ms según contrato (antes 270 ms).
 
-## Rodajas de entrega (mockup)
+## Rodajas de entrega
+
+La rama `feat/faro-pastel-diario` lleva los commits listados abajo (~19.8k líneas, de las cuales ~9k son HTML autocontenido de artboards y comentarios resueltos). Igual que en Enfoque, la rodaja supera las ~400 líneas porque un artboard autocontenido no se parte y la reescritura de una pantalla de 1.650 líneas tampoco; el límite queda registrado acá.
+
+| Commit | Rodaja |
+| --- | --- |
+| `2dde677` | `docs(odd)`: feature doc de Diario (S1–S21, T1–T12, L1–L6) |
+| `5bfb8e0` | `docs(design)`: 10 artboards + `design.json` + tabla «Motion · Diario» + `design/motion_audit.py` (reemplaza al de Enfoque) |
+| `8cdd6dd` | `feat(diary)`: paleta Faro compartida + vista Resumen + test de paleta |
+| `a982ca2` | `feat(diary)`: Línea de Tiempo + Calendario sobre Faro |
+| `b64c94b` | `feat(diary)`: pantalla de Diario + modales + tests |
+| (último) | `docs(odd)`: estas rodajas |
+
+## Rodajas de entrega (mockup, histórico)
+
+
 
 Pendiente de commit: `design/sam-diario-faro/` (10 artboards + `design.json`), `design/motion_audit.py` (auditor de motion generalizado a los dos diseños Faro), `design/system.md` (tabla «Motion · Diario») y este documento. Igual que en Enfoque, las rodajas superan las ~400 líneas por los artboards autocontenidos.
 
