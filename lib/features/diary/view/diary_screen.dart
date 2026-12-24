@@ -127,7 +127,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen>
       animationStyle: AnimationStyle(
         duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
         reverseDuration:
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 260),
+            reduceMotion ? Duration.zero : FaroMotion.sheetClose,
       ),
       builder: (dialogContext) {
         return _DiaryEntryEditorDialog(
@@ -157,7 +157,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen>
       animationStyle: AnimationStyle(
         duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
         reverseDuration:
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 260),
+            reduceMotion ? Duration.zero : FaroMotion.sheetClose,
       ),
       builder: (dialogContext) {
         return _DiaryDeleteDialog(
@@ -200,7 +200,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen>
       animationStyle: AnimationStyle(
         duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
         reverseDuration:
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 260),
+            reduceMotion ? Duration.zero : FaroMotion.sheetClose,
       ),
       builder: (dialogContext) {
         return _DiaryEntryDetailSheet(
@@ -248,7 +248,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen>
                       index: 0,
                       child: _DiaryMasthead(
                         userName: userName,
-                        eyebrow: _formatDateEyebrow(now),
+                        eyebrow: 'MAREA DE DIARIO',
+                        dateLabel: _formatDateEyebrow(now),
                         greeting: _greetingFor(now.hour),
                         onSettings: _openSettings,
                       ),
@@ -385,12 +386,14 @@ class _DiaryMasthead extends StatelessWidget {
   const _DiaryMasthead({
     required this.userName,
     required this.eyebrow,
+    required this.dateLabel,
     required this.greeting,
     required this.onSettings,
   });
 
   final String userName;
   final String eyebrow;
+  final String dateLabel;
   final String greeting;
   final VoidCallback onSettings;
 
@@ -493,7 +496,7 @@ class _DiaryMasthead extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   eyebrow,
-                                  key: const ValueKey('diary_date_eyebrow'),
+                                  key: const ValueKey('diary_eyebrow'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: FaroText.microLabel.copyWith(
@@ -543,6 +546,48 @@ class _DiaryMasthead extends StatelessWidget {
                               height: 15 / 11.5,
                               fontWeight: FontWeight.w700,
                               color: FaroColors.ink.withValues(alpha: 0.68),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: FaroColors.paper.withValues(alpha: 0.62),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: FaroColors.paper.withValues(alpha: 0.92),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const Icon(
+                                  MingCuteIcons.mgc_calendar_line,
+                                  size: 11,
+                                  color: FaroColors.purpleInk,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    dateLabel,
+                                    key: const ValueKey(
+                                      'diary_date_eyebrow',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: FaroText.labelXs.copyWith(
+                                      fontSize: 9.5,
+                                      height: 12 / 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.9,
+                                      color: FaroColors.purpleInk,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -1109,17 +1154,16 @@ class _DiaryEntryEditorDialogState
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
 
-    if (title.isEmpty) {
+    if (title.isEmpty || content.isEmpty) {
       setState(() {
-        _titleError = 'El título es obligatorio';
-        _titleShakeToken++;
-      });
-      return;
-    }
-    if (content.isEmpty) {
-      setState(() {
-        _contentError = 'El contenido es obligatorio';
-        _contentShakeToken++;
+        if (title.isEmpty) {
+          _titleError = 'El título es obligatorio';
+          _titleShakeToken++;
+        }
+        if (content.isEmpty) {
+          _contentError = 'El contenido es obligatorio';
+          _contentShakeToken++;
+        }
       });
       return;
     }

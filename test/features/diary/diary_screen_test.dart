@@ -189,10 +189,15 @@ void main() {
       expect(find.textContaining('Alex Vance'), findsOneWidget);
 
       final eyebrow = tester.widget<Text>(
+        find.byKey(const ValueKey('diary_eyebrow')),
+      );
+      expect(eyebrow.data, 'MAREA DE DIARIO');
+
+      final dateLabel = tester.widget<Text>(
         find.byKey(const ValueKey('diary_date_eyebrow')),
       );
       expect(
-        eyebrow.data,
+        dateLabel.data,
         matches(RegExp(r'^[A-ZÁÉÍÓÚ]+ · \d{1,2} DE [A-ZÁÉÍÓÚ]+$')),
       );
 
@@ -569,9 +574,15 @@ void main() {
 
       await tester.tap(find.text('Guardar'));
       await tester.pump();
+      // Con título y contenido vacíos se reportan los dos errores a la vez.
       expect(find.text('El título es obligatorio'), findsOneWidget);
+      expect(find.text('El contenido es obligatorio'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('diary_title_shake_1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('diary_content_shake_1')),
         findsOneWidget,
       );
       expect(vm.addCalls, 0);
@@ -582,15 +593,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('El título es obligatorio'), findsNothing);
-
-      await tester.tap(find.text('Guardar'));
-      await tester.pump();
       expect(find.text('El contenido es obligatorio'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('diary_content_shake_1')),
-        findsOneWidget,
-      );
-      expect(vm.addCalls, 0);
 
       await tester.enterText(
         find.byKey(const ValueKey('diary_editor_content_field')),
@@ -599,6 +602,7 @@ void main() {
       await tester.pump();
       expect(find.text('5 palabras'), findsOneWidget);
       expect(find.text('El contenido es obligatorio'), findsNothing);
+      expect(find.text('El título es obligatorio'), findsNothing);
 
       await tester.tap(find.text('Guardar'));
       await tester.pump();
