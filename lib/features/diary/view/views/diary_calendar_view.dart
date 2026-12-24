@@ -543,7 +543,7 @@ class DiaryCalendarView extends ConsumerWidget {
         );
       },
     );
-    if (picked != null) {
+    if (picked != null && context.mounted) {
       ref.read(diaryVmProvider.notifier).setFilterDate(picked);
     }
   }
