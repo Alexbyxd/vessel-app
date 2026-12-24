@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Diario · Calendario — Sam · Faro Pastel</title>
+<!-- Diario Faro Pastel · artboard 03 Calendario (T3 · S1–S13).
+     Anatomía real de lib/features/diary/view/views/diary_calendar_view.dart:
+     masthead MAREA DE DIARIO con avatar de pluma, Ajustes y marca de faro;
+     chips Faro de Paz Mental + EN TIEMPO REAL; tabs Resumen / Línea de Tiempo / Calendario;
+     header de mes Diciembre 2026 con flechas y chip de año; Estadísticas de Diciembre
+     (Entradas con gráfico de columnas por semana, delta y promedio; Clima Predominante con
+     icono grande, chip Calmado y reparto por ánimo; Mayor reflexión mensual como cita);
+     grilla DOM..SAB de 5 filas con anillo de ánimo, emoji, intensidad y leyenda del mes;
+     preview BITÁCORA del día con fecha, contador de entradas, rail de ánimo, squircle,
+     título, extracto, meta chips y chevron; estado Sin registros hoy con ilustración;
+     botón Añadir bitácora de vidrio lavanda; dock de vidrio con Diario activo.
+     Artboard 430×1930 desplegada sin scroll interno.
+     Solo tokens de design/system.md; sin URLs externas; reduced-motion deja todo visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container-motion:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15); --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:1930px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none!important}
+  .stage{
+    position:relative; width:430px; height:1930px; overflow:hidden; isolation:isolate;
+    padding:14px 16px;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 26%, rgba(249,214,224,.48), transparent 72%),
+      radial-gradient(200px 180px at 100% 46%, rgba(249,214,224,.34), transparent 74%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button,a{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ---------- motion (recetas de design/system.md) ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes livePulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @keyframes barGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes ringIn{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+  @keyframes likeBounce{0%{scale:1}45%{scale:1.16}100%{scale:1}}
+
+  /* ---------- masthead ---------- */
+  .head{
+    position:relative; overflow:hidden; display:flex; align-items:flex-start; gap:11px;
+    padding:12px 14px 12px; min-height:110px; border-radius:28px;
+    background:linear-gradient(135deg, rgba(217,215,251,.78) 0%, rgba(205,233,223,.28) 58%, rgba(255,255,255,.42) 100%);
+    border:1px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 34px -24px rgba(128,127,213,.55);
+  }
+  .head-mark{position:absolute;right:-10px;bottom:-34px;width:150px;height:150px;opacity:.24;pointer-events:none}
+  .ava{
+    position:relative; z-index:1; width:48px; height:48px; flex:none; border-radius:18px;
+    display:grid; place-items:center; color:var(--purple-ink);
+    background:linear-gradient(140deg, var(--lav) 0%, var(--mint) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(255,255,255,.85), 0 10px 20px -14px rgba(128,127,213,.7);
+  }
+  .ava .ic{width:25px;height:25px;stroke-width:2.1}
+  .who{position:relative;z-index:1;flex:1;min-width:0}
+  .eyebrow{display:inline-flex;align-items:center;gap:5px;font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+  .who .eyebrow{color:var(--purple-ink)}
+  .who h1{margin:2px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .who .greet{margin:4px 0 0;font-size:11.5px;line-height:14px;font-weight:700;color:var(--muted)}
+  .who .sub{margin:1px 0 0;font-size:11.5px;line-height:15px;font-weight:650;color:rgba(43,44,49,.66)}
+  .settings{
+    position:relative;z-index:1;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.08);
+    display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease);
+  }
+  .settings .ic{width:19px;height:19px;stroke-width:2.2}
+  .settings:active{transform:scale(.96)}
+
+  /* ---------- chips ---------- */
+  .badges{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .badge{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;white-space:nowrap}
+  .badge-lav{
+    background:linear-gradient(180deg, rgba(217,215,251,.86), rgba(217,215,251,.62));
+    border:1px solid rgba(128,127,213,.24); color:var(--purple-ink);
+    font-size:11px;line-height:14px;font-weight:800;letter-spacing:-.005em;
+  }
+  .badge-lav .ic{width:14px;height:14px;stroke-width:2.3}
+  .badge-live{
+    padding:0 11px; color:var(--muted);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08); box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    font-size:10px;line-height:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  }
+  .live-dot{
+    width:6px;height:6px;flex:none;border-radius:50%;background:var(--mint-deep);
+    box-shadow:0 0 0 3px rgba(205,233,223,.55);
+    animation:livePulse 1s ease-in-out infinite;
+  }
+
+  /* ---------- tabs ---------- */
+  .tabs-wrap{margin-top:10px}
+  .tabs{
+    height:52px;padding:4px;border-radius:999px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;
+    background:var(--paper); border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .tab{
+    height:44px;border:0;border-radius:999px;background:transparent;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    font-size:11px;line-height:14px;font-weight:750;color:rgba(43,44,49,.62);white-space:nowrap;
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease), color var(--state) var(--ease);
+  }
+  .tab .ic{width:14px;height:14px;stroke-width:2.2}
+  .tab:active{transform:scale(.96)}
+  .tab.on{
+    background:linear-gradient(180deg, var(--purple) 0%, var(--purple-deep) 100%);
+    color:#FFFFFF;font-weight:850;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 8px 14px -10px rgba(102,111,176,.9);
+  }
+  .tab.on:focus-visible{outline-color:var(--purple-ink)}
+
+  /* ---------- header de mes ---------- */
+  .month-nav{
+    position:relative;overflow:hidden;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    min-height:64px;padding:7px 8px;border-radius:28px;
+    background:linear-gradient(135deg, rgba(217,215,251,.62) 0%, rgba(255,255,255,.84) 54%, rgba(205,233,223,.36) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .month-nav::before{
+    content:"";position:absolute;right:-24px;top:-38px;width:120px;height:120px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,213,138,.25), rgba(255,213,138,0) 72%);
+  }
+  .nav-arrow{
+    position:relative;z-index:1;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.08);
+    background:rgba(255,255,255,.72);display:grid;place-items:center;color:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .nav-arrow .ic{width:19px;height:19px;stroke-width:2.3}
+  .nav-arrow:active{transform:scale(.96)}
+  .month-center{position:relative;z-index:1;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px}
+  .month-ic{
+    width:32px;height:32px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:rgba(255,255,255,.76);border:1px solid rgba(128,127,213,.22);color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .month-ic .ic{width:17px;height:17px;stroke-width:2.2}
+  .month-title{margin:0;font-size:25px;line-height:28px;font-weight:900;letter-spacing:-.04em;color:var(--ink);white-space:nowrap}
+  .year-chip{
+    position:relative;display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 8px 0 10px;border-radius:999px;
+    border:1px solid rgba(128,127,213,.26);
+    background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(217,215,251,.72));
+    color:var(--purple-ink);font-size:11.5px;line-height:15px;font-weight:850;letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(128,127,213,.7);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .year-chip::after{content:"";position:absolute;inset:-7px -8px}
+  .year-chip .ic{width:13px;height:13px;stroke-width:2.6}
+  .year-chip:active{transform:scale(.96)}
+
+  /* ---------- card de estadísticas ---------- */
+  .stats-card{
+    position:relative;overflow:hidden;margin-top:10px;padding:14px;border-radius:32px;
+    background:
+      radial-gradient(180px 150px at 100% 0%, rgba(249,214,224,.30), rgba(249,214,224,0) 72%),
+      radial-gradient(190px 170px at 0% 100%, rgba(217,215,251,.28), rgba(217,215,251,0) 72%),
+      var(--paper);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .stats-head{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .stats-heading{display:flex;align-items:center;gap:8px;min-width:0}
+  .stats-heading .sq{width:32px;height:32px;border-radius:12px}
+  .stats-heading h2{margin:0;font-size:17px;line-height:20px;font-weight:900;letter-spacing:-.03em;color:var(--ink);white-space:nowrap}
+  .stats-pill{
+    height:26px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:999px;flex:none;
+    background:rgba(205,233,223,.62);border:1px solid rgba(47,143,115,.22);color:var(--mint-ink);
+    font-size:10px;line-height:13px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;
+  }
+  .stats-pill .ic{width:12px;height:12px;stroke-width:2.5}
+  .sq{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;flex:none}
+  .sq .ic{width:17px;height:17px;stroke-width:2.2}
+  .sq.mint{background:var(--mint);color:var(--mint-ink)}
+  .sq.lav{background:var(--lav);color:var(--purple-ink)}
+  .sq.butter{background:var(--butter);color:var(--face-ink)}
+  .sq.container{background:var(--container-high);color:var(--muted)}
+  .stats-row{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px}
+  .stat-tile{
+    position:relative;overflow:hidden;border-radius:26px;padding:12px 13px;display:flex;flex-direction:column;
+    border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .stat-entries{
+    background:linear-gradient(145deg, rgba(217,215,251,.24) 0%, rgba(255,255,255,.9) 46%, rgba(248,166,95,.17) 100%);
+  }
+  .stat-entries::after{
+    content:"";position:absolute;right:-36px;bottom:-52px;width:150px;height:150px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(248,166,95,.16), rgba(248,166,95,0) 74%);
+  }
+  .stat-mood{
+    background:linear-gradient(145deg, rgba(205,233,223,.28) 0%, rgba(255,255,255,.9) 48%, rgba(253,227,184,.17) 100%);
+  }
+  .stat-mood::after{
+    content:"";position:absolute;right:-28px;top:-42px;width:130px;height:130px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,213,138,.20), rgba(255,213,138,0) 74%);
+  }
+  .tile-head{position:relative;z-index:1;display:flex;align-items:center;gap:9px;min-width:0}
+  .tile-head .sq{width:32px;height:32px;border-radius:12px}
+  .tile-head-txt{min-width:0;flex:1}
+  .stat-label{display:block;font-size:11.5px;line-height:14px;font-weight:800;letter-spacing:.01em;color:var(--ink)}
+  .stat-sub{display:block;font-size:10.5px;line-height:13px;font-weight:700;color:var(--muted)}
+  .delta-chip{
+    flex:none;height:24px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border-radius:999px;
+    background:rgba(205,233,223,.66);border:1px solid rgba(47,143,115,.24);color:var(--mint-ink);
+    font-size:10px;line-height:13px;font-weight:850;letter-spacing:-.005em;white-space:nowrap;
+  }
+  .delta-chip .ic{width:11px;height:11px;stroke-width:2.6}
+
+  /* ---------- entradas · gráfico de columnas por semana ---------- */
+  .entries-body{position:relative;z-index:1;display:flex;align-items:flex-end;gap:12px;margin-top:10px}
+  .entries-value{flex:none;min-width:74px;display:flex;flex-direction:column;gap:2px}
+  .stat-big{font-size:38px;line-height:34px;font-weight:900;letter-spacing:-.055em;color:var(--ink)}
+  .entries-value span{font-size:10.5px;line-height:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .entries-value em{font-style:normal;font-size:9.5px;line-height:12px;font-weight:800;letter-spacing:.02em;color:var(--purple-ink);white-space:nowrap}
+  .chart{position:relative;flex:1;min-width:0;height:92px;padding-left:20px}
+  .chart-axis{
+    position:absolute;left:0;top:14px;bottom:18px;width:16px;
+    display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;
+    font-size:9.5px;line-height:10px;font-weight:800;color:var(--muted);
+  }
+  .chart-plot{
+    position:absolute;left:20px;right:2px;top:14px;bottom:18px;
+    border-bottom:1px solid rgba(138,138,127,.38);
+  }
+  .chart-plot::before{content:"";position:absolute;left:0;right:0;top:0;border-top:1px dashed rgba(138,138,127,.26)}
+  .chart-plot::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(138,138,127,.20)}
+  .chart-cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:6px;padding:0 2px}
+  .col{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+  .col-bar{
+    width:18px;height:var(--h);min-height:5px;border-radius:999px;transform-origin:bottom;
+    background:linear-gradient(180deg, var(--orange) 0%, var(--orange-hot) 28%, var(--lav-stream) 72%, var(--lav-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 5px 10px -7px rgba(238,141,63,.7);
+    animation:barGrow var(--bars) var(--ease-bars) both;
+    animation-delay:calc(var(--i,0)*70ms + 620ms);
+  }
+  .col.zero .col-bar{height:5px;background:rgba(231,229,203,.92);box-shadow:none}
+  .col-val{
+    position:absolute;bottom:calc(var(--h) + 3px);font-size:9.5px;line-height:11px;font-weight:850;color:var(--ink);
+  }
+  .col.zero .col-val{display:none}
+  .col-lbl{
+    position:absolute;bottom:-17px;font-size:9.5px;line-height:11px;font-weight:800;letter-spacing:.02em;color:var(--muted);
+  }
+
+  /* ---------- clima predominante ---------- */
+  .climate-main{position:relative;z-index:1;display:flex;align-items:center;gap:11px;margin-top:10px}
+  .climate-icon{
+    width:56px;height:56px;border-radius:20px;flex:none;display:grid;place-items:center;color:var(--mint-ink);
+    background:linear-gradient(150deg, rgba(255,255,255,.9) 0%, var(--mint) 58%, rgba(205,233,223,.82) 100%);
+    border:1px solid rgba(47,143,115,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 10px 20px -14px rgba(47,143,115,.7), 0 0 0 4px rgba(205,233,223,.35);
+    animation:ringIn var(--ring) var(--ease-bars) 640ms both;
+  }
+  .climate-icon .ic{width:31px;height:31px;stroke-width:2}
+  .climate-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+  .climate-name{margin:0;font-size:19px;line-height:21px;font-weight:900;letter-spacing:-.035em;color:var(--ink);white-space:nowrap}
+  .climate-chip{
+    align-self:flex-start;height:24px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;border-radius:999px;
+    background:rgba(205,233,223,.72);border:1px solid rgba(47,143,115,.26);color:var(--mint-ink);
+    font-size:10px;line-height:13px;font-weight:850;letter-spacing:.01em;white-space:nowrap;
+  }
+  .climate-chip .ic{width:11px;height:11px;stroke-width:2.5}
+  .climate-note{min-width:0;font-size:10.5px;line-height:13px;font-weight:700;color:var(--muted);text-align:right;white-space:nowrap}
+  .climate-note strong{display:block;font-size:12px;line-height:15px;font-weight:850;color:var(--ink)}
+  .distro{position:relative;z-index:1;margin-top:11px;padding-top:9px;border-top:1px dashed rgba(231,229,203,.95)}
+  .distro-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .distro-title{font-size:10px;line-height:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .distro-total{font-size:10px;line-height:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .distro-stack{display:flex;gap:2px;height:10px;margin-top:6px;border-radius:999px;overflow:hidden;background:var(--container)}
+  .distro-seg{
+    height:100%;width:var(--w);border-radius:999px;transform-origin:left;
+    animation:barGrowX var(--bars) var(--ease-bars) both;
+    animation-delay:calc(var(--i,0)*70ms + 660ms);
+  }
+  .distro-seg.calm{background:linear-gradient(90deg, var(--mint) 0%, var(--mint-deep) 100%)}
+  .distro-seg.happy{background:linear-gradient(90deg, var(--butter) 0%, var(--orange-deep) 100%)}
+  .distro-seg.anxious{background:linear-gradient(90deg, var(--peach) 0%, var(--apricot-deep) 100%)}
+  .distro-legend{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px}
+  .distro-item{display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:13px;font-weight:800;color:var(--muted);white-space:nowrap}
+  .distro-item b{font-weight:850;color:var(--ink)}
+  .mood-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--mint-deep)}
+  .mood-dot.happy{background:var(--orange-deep)}
+  .mood-dot.calm{background:var(--mint-deep)}
+  .mood-dot.anxious{background:var(--face-ink)}
+
+  /* ---------- mayor reflexión mensual ---------- */
+  .stat-reflect{
+    position:relative;overflow:hidden;display:flex;align-items:center;gap:11px;margin-top:10px;padding:12px 13px;min-height:92px;
+    border-radius:26px;border:1px solid rgba(238,141,63,.28);
+    background:linear-gradient(140deg, rgba(253,227,184,.30) 0%, rgba(255,255,255,.92) 50%, rgba(247,201,166,.22) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 12px 24px -20px rgba(122,90,46,.55);
+  }
+  .stat-reflect::before{
+    content:"";position:absolute;right:-18px;top:-30px;width:110px;height:110px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,213,138,.26), rgba(255,213,138,0) 72%);
+  }
+  .quote-mark{position:absolute;left:8px;top:5px;width:38px;height:38px;color:rgba(238,141,63,.18);pointer-events:none}
+  .quote-mark .ic{width:38px;height:38px;stroke-width:2}
+  .stat-reflect .sq{position:relative;z-index:1;width:38px;height:38px;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 6px 12px -10px rgba(122,90,46,.6)}
+  .stat-reflect .sq .ic{width:20px;height:20px}
+  .reflect-txt{position:relative;z-index:1;min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+  .reflect-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+  .reflect-lbl{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:14px;font-weight:800;letter-spacing:.005em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reflect-lbl .ic{width:11px;height:11px;stroke-width:2.5;flex:none}
+  .word-chip{
+    flex:none;height:22px;display:inline-flex;align-items:center;gap:3px;padding:0 8px;border-radius:999px;
+    background:rgba(253,227,184,.68);border:1px solid rgba(238,141,63,.30);color:var(--face-ink);
+    font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.005em;white-space:nowrap;
+  }
+  .word-chip .ic{width:10px;height:10px;stroke-width:2.5}
+  .reflect-title{margin:0;font-size:18px;line-height:21px;font-weight:900;letter-spacing:-.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reflect-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px}
+  .meta-chip{
+    height:21px;display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:9px;
+    background:rgba(242,240,224,.88);border:1px solid rgba(231,229,203,.9);
+    font-size:10px;line-height:12px;font-weight:800;color:var(--muted);white-space:nowrap;
+  }
+  .meta-chip .ic{width:10px;height:10px;stroke-width:2.5}
+  .meta-chip .mood-dot{width:6px;height:6px}
+
+  /* ---------- grilla del calendario ---------- */
+  .cal-card{
+    position:relative;overflow:hidden;margin-top:10px;padding:14px;border-radius:30px;
+    background:
+      radial-gradient(220px 170px at 100% 0%, rgba(217,215,251,.25), rgba(217,215,251,0) 72%),
+      radial-gradient(220px 180px at 0% 100%, rgba(205,233,223,.20), rgba(205,233,223,0) 72%),
+      var(--paper);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:9.5px;line-height:12px;font-weight:800;letter-spacing:.11em;color:var(--muted);padding:0 2px}
+  .weekdays span{padding:3px 0;border-radius:999px}
+  .weekdays .wk{color:var(--purple-ink);background:rgba(217,215,251,.34)}
+  .cal-divider{height:1px;background:rgba(231,229,203,.9);margin:8px 0}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .cell{
+    position:relative;height:68px;width:100%;padding:0;border-radius:18px;
+    border:1px solid rgba(231,229,203,.85);background:rgba(255,255,255,.38);color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    transition:background var(--state) var(--ease), color var(--state) var(--ease), border-color var(--state) var(--ease),
+               transform var(--press) var(--ease), box-shadow var(--state) var(--ease), opacity var(--state) var(--ease);
+  }
+  .cell.empty{border:0;background:transparent;pointer-events:none}
+  .cell .num{font-size:13px;line-height:15px;font-weight:850;letter-spacing:-.02em}
+  .cell.weekend:not(.empty):not(.has-entry):not(.is-selected){background:rgba(242,241,218,.58)}
+  .cell.weekend:not(.is-selected) .num{color:rgba(75,63,134,.72)}
+  .cell .mood-ring{
+    width:25px;height:25px;border-radius:10px;display:grid;place-items:center;
+    border:1.5px solid transparent;background:transparent;
+    animation:ringIn var(--ring) var(--ease-bars) both;
+    animation-delay:calc(var(--i,0)*60ms + 520ms);
+  }
+  .cell .mood-emoji{font-size:15px;line-height:16px;display:block}
+  .cell .intensity{display:flex;align-items:center;gap:2px;height:3px;margin-top:1px}
+  .cell .intensity i{width:6px;height:3px;border-radius:999px;background:var(--mood,var(--muted));display:block}
+  .cell .intensity i.alt{background:var(--orange-deep)}
+  .cell.future{opacity:.42}
+  .cell.future .num{font-weight:700}
+  .cell[data-day]:active{transform:scale(.96)}
+  .cell.has-entry{color:var(--ink);border-width:1.5px}
+  .cell.mood-happy{--mood:var(--orange-deep);--mood-glow:rgba(248,166,95,.68);background:rgba(248,166,95,.17);border-color:rgba(238,141,63,.52)}
+  .cell.mood-happy .mood-ring{border-color:var(--orange-deep);background:var(--butter);box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 2px rgba(248,166,95,.18)}
+  .cell.mood-sad{--mood:var(--purple-ink);--mood-glow:rgba(217,215,251,.75);background:rgba(217,215,251,.42);border-color:rgba(122,131,195,.5)}
+  .cell.mood-neutral{--mood:var(--muted);--mood-glow:rgba(231,229,203,.85);background:rgba(244,240,220,.92);border-color:rgba(138,138,127,.36)}
+  .cell.mood-stressed{--mood:var(--pink-ink);--mood-glow:rgba(236,106,133,.6);background:rgba(236,106,133,.15);border-color:rgba(184,70,95,.42)}
+  .cell.mood-anxious{--mood:var(--face-ink);--mood-glow:rgba(247,201,166,.8);background:rgba(247,201,166,.34);border-color:rgba(122,90,46,.34)}
+  .cell.mood-anxious .mood-ring{border-color:var(--face-ink);background:rgba(253,227,184,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 2px rgba(247,201,166,.25)}
+  .cell.mood-calm{--mood:var(--mint-deep);--mood-glow:rgba(205,233,223,.8);background:rgba(205,233,223,.36);border-color:rgba(47,143,115,.46)}
+  .cell.mood-calm .mood-ring{border-color:var(--mint-deep);background:rgba(205,233,223,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 2px rgba(205,233,223,.25)}
+  /* Seleccionado: conserva el fondo predeterminado de su estado de ánimo y suma un halo del mismo tono */
+  .cell.is-selected{
+    opacity:1;border-color:var(--mood, rgba(128,127,213,.6));color:var(--ink);
+    box-shadow:0 0 0 2.5px var(--mood-glow, rgba(217,215,251,.75)), 0 12px 18px -12px rgba(43,44,49,.55),
+               inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .cell.is-selected .num{color:var(--mood, var(--ink));font-weight:900}
+  .cell.is-selected .mood-ring{box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 2px var(--mood-glow, rgba(217,215,251,.75))}
+  .cell.is-selected .mood-emoji{animation:likeBounce var(--bounce) var(--ease-bars) both}
+  .cell.is-selected:focus-visible{outline-color:var(--lav-deep)}
+  /* Hoy: color claro, sin fondo oscuro, gana sobre la selección */
+  .cell[aria-current="date"]{
+    background:rgba(255,255,255,.92);border-color:rgba(47,143,115,.55);
+    box-shadow:0 0 0 2.5px rgba(205,233,223,.95), 0 12px 18px -12px rgba(43,44,49,.45),
+               inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .cell[aria-current="date"] .num{color:var(--mint-ink);font-weight:900}
+  .cell[aria-current="date"] .mood-ring{border-color:var(--mint-deep);background:rgba(205,233,223,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 2px rgba(205,233,223,.55)}
+  .cal-legend{
+    position:relative;z-index:1;display:flex;align-items:center;gap:6px;margin-top:11px;padding-top:10px;
+    border-top:1px dashed rgba(231,229,203,.95);overflow:hidden;
+  }
+  .legend-title{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:10px;line-height:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:1px;white-space:nowrap}
+  .legend-title .ic{width:11px;height:11px;stroke-width:2.4}
+  .legend-item{
+    flex:0 1 auto;height:24px;display:inline-flex;align-items:center;gap:3px;padding:0 7px;border-radius:999px;
+    border:1px solid rgba(231,229,203,.9);background:rgba(255,255,255,.68);
+    font-size:10px;line-height:12px;font-weight:800;color:var(--ink);white-space:nowrap;
+  }
+
+  /* ---------- preview del día seleccionado ---------- */
+  .preview{margin-top:14px}
+  .preview-head{
+    position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 12px;border-radius:24px;margin-bottom:10px;
+    background:linear-gradient(130deg, rgba(217,215,251,.42) 0%, rgba(255,255,255,.88) 52%, rgba(205,233,223,.30) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+  }
+  .preview-head::before{
+    content:"";position:absolute;right:-20px;top:-30px;width:100px;height:100px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,213,138,.22), rgba(255,213,138,0) 72%);
+  }
+  .preview-title{position:relative;z-index:1;display:flex;align-items:center;gap:9px;min-width:0}
+  .preview-title .sq{width:34px;height:34px;border-radius:12px;background:linear-gradient(150deg, var(--lav) 0%, rgba(255,255,255,.78) 100%);color:var(--purple-ink);border:1px solid rgba(128,127,213,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .preview-title .sq .ic{width:18px;height:18px;stroke-width:2.3}
+  .preview-heading{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .preview-title h2{margin:0;font-size:10px;line-height:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--purple-ink)}
+  .preview-date{
+    display:inline-flex;align-items:center;gap:4px;font-size:16px;line-height:19px;font-weight:900;letter-spacing:-.03em;
+    color:var(--ink);white-space:nowrap;
+  }
+  .preview-date .ic{width:12px;height:12px;stroke-width:2.5;color:var(--muted)}
+  .count-chip{
+    position:relative;z-index:1;flex:none;height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 10px;border-radius:999px;
+    background:rgba(255,255,255,.74);border:1px solid rgba(231,229,203,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -14px rgba(43,44,49,.45);
+    font-size:10.5px;line-height:13px;font-weight:850;color:var(--ink);white-space:nowrap;
+  }
+  .count-chip .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .preview-set{display:flex;flex-direction:column;gap:9px}
+  .entry-card{
+    --tint:rgba(205,233,223,.22);
+    position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:10px;
+    padding:12px 11px 12px 14px;border-radius:24px;text-align:left;color:var(--ink);
+    background:linear-gradient(140deg, var(--tint) 0%, rgba(255,255,255,.93) 42%, var(--paper) 100%);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .entry-card:active{transform:scale(.985)}
+  .entry-card:focus-visible{outline:2px solid var(--purple-ink)}
+  .entry-card.rail-calm{--tint:rgba(205,233,223,.28)}
+  .entry-card.rail-happy{--tint:rgba(248,166,95,.18)}
+  .entry-card.rail-anxious{--tint:rgba(247,201,166,.28)}
+  .entry-card .rail{position:absolute;left:0;top:11px;bottom:11px;width:4px;border-radius:0 999px 999px 0;background:var(--mint-deep)}
+  .entry-card.rail-happy .rail{background:var(--orange-deep)}
+  .entry-card.rail-calm .rail{background:var(--mint-deep)}
+  .entry-card.rail-anxious .rail{background:var(--apricot-deep)}
+  .entry-sq{width:40px;height:40px;border-radius:16px;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .entry-sq .ic{width:20px;height:20px;stroke-width:2.2}
+  .entry-sq.happy{background:var(--butter);color:var(--orange-deep)}
+  .entry-sq.calm{background:var(--mint);color:var(--mint-ink)}
+  .entry-sq.anxious{background:var(--peach);color:var(--face-ink)}
+  .entry-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .entry-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .entry-mood{font-size:10px;line-height:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+  .entry-mood.calm{color:var(--mint-ink)}
+  .entry-mood.happy{color:var(--ink)}
+  .entry-mood.anxious{color:var(--face-ink)}
+  .entry-time{margin-left:auto;font-size:10px;line-height:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+  .entry-title{margin:0;font-size:17px;line-height:20px;font-weight:900;letter-spacing:-.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry-excerpt{margin:0;font-size:11.5px;line-height:15px;font-weight:700;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .entry-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px}
+  .entry-chev{
+    width:28px;height:28px;flex:none;border-radius:999px;display:grid;place-items:center;
+    background:rgba(242,240,224,.86);border:1px solid rgba(231,229,203,.9);color:var(--muted);
+    transition:transform var(--state) var(--ease), color var(--state) var(--ease), background var(--state) var(--ease);
+  }
+  .entry-chev .ic{width:14px;height:14px;stroke-width:2.5}
+  .entry-card:active .entry-chev{transform:translateX(2px);color:var(--ink)}
+  .empty-day-card{
+    position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:14px;border-radius:24px;
+    background:linear-gradient(140deg, rgba(217,215,251,.24) 0%, rgba(255,255,255,.9) 55%, rgba(205,233,223,.20) 100%);
+    border:1px dashed rgba(128,127,213,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 12px 24px -22px rgba(43,44,49,.5);
+  }
+  .empty-illo{
+    width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:20px;overflow:hidden;
+    background:rgba(255,255,255,.76);border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .empty-illo svg{width:54px;height:54px;display:block}
+  .empty-day-txt{min-width:0;flex:1}
+  .empty-day-txt strong{display:block;font-size:15px;line-height:18px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+  .empty-day-txt span{display:block;margin-top:1px;font-size:11.5px;line-height:15px;font-weight:700;color:var(--muted)}
+  .add-btn{
+    position:relative;margin-top:11px;width:100%;height:50px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.28);
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:rgba(128,127,213,.78);color:#FFFFFF;
+    -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.12), 0 18px 28px -18px rgba(43,44,49,.75);
+    font-size:13.5px;line-height:16px;font-weight:900;letter-spacing:-.01em;
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .add-btn .ic{width:22px;height:22px}
+  .add-btn:active{transform:scale(.96)}
+  .add-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .empty-secondary{
+    position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin-top:11px;padding:12px 12px 12px 13px;border-radius:24px;
+    background:linear-gradient(140deg, rgba(242,241,218,.70) 0%, rgba(255,255,255,.86) 55%, rgba(217,215,251,.25) 100%);
+    border:1px dashed rgba(231,229,203,.98);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 12px 24px -22px rgba(43,44,49,.5);
+  }
+  .empty-secondary .empty-illo{width:54px;height:54px;border-radius:18px}
+  .empty-secondary .empty-illo svg{width:46px;height:46px}
+  .empty-txt{min-width:0;flex:1}
+  .empty-txt strong{display:block;font-size:14.5px;line-height:17px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+  .empty-txt span{display:block;margin-top:1px;font-size:11px;line-height:14px;font-weight:700;color:var(--muted)}
+  .empty-day-chip{
+    margin-left:auto;flex:none;height:22px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;
+    background:rgba(255,255,255,.72);border:1px solid rgba(231,229,203,.9);
+    font-size:9.5px;line-height:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);white-space:nowrap;
+  }
+
+  /* ---------- dock de vidrio oscuro ---------- */
+  .nav{
+    position:relative;z-index:10;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px;
+    height:64px;padding:0 8px;border-radius:999px;background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+  }
+  .nav-ind{
+    --dock-i:3;
+    position:absolute;left:calc(8px + (100% - 16px) / 5 * var(--dock-i) + ((100% - 16px) / 5 - 42px) / 2);top:11px;
+    width:42px;height:42px;border-radius:50%;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transition:left var(--container-motion) var(--ease);will-change:left;
+  }
+  .nav a{
+    position:relative;z-index:1;display:grid;place-items:center;height:48px;border-radius:999px;text-decoration:none;
+    color:rgba(255,255,255,.62);
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .nav a .ic{width:21px;height:21px;stroke-width:2}
+  .nav a.on{color:#FFFFFF}
+  .nav a:active{transform:scale(.96)}
+  .nav a:focus-visible{outline:2px solid #FFFFFF;outline-offset:-2px}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .nav{background:var(--ink)}
+    .settings,.badge-live{background:var(--paper)}
+    .add-btn{background:var(--lav-deep)}
+    .nav-arrow,.count-chip{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .live-dot{opacity:1;transform:none}
+    .col-bar,.distro-seg{transform:none;opacity:1}
+    .mood-ring,.climate-icon{opacity:1;transform:none}
+    .cell.is-selected .mood-emoji{scale:1}
+    .cell.is-selected,.nav a:active,.tab:active,.nav-arrow:active,.year-chip:active,.settings:active,.add-btn:active,.entry-card:active{transform:none}
+    .entry-card:active .entry-chev{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.6 4.4c-4.4.5-8.1 2.2-10.4 5.1-1.8 2.3-2.3 5-1.8 7.9L4.4 20.4"/><path d="M8.2 15.3c2.6.9 5.5.6 7.7-1.5 1.7-1.6 2.6-3.8 2.8-6.1"/><path d="M12.4 8.9c1.7-.6 3.3-.9 4.8-1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-compass-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M15.4 8.6 13.3 14l-4.7 1.4L10.7 10z"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.6 6.6 9.2 12l5.4 5.4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M9.4 6.6 14.8 12l-5.4 5.4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6.6 9.4 12 14.8l5.4-5.4"/></symbol>
+  <symbol id="i-book-5" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-list-check" viewBox="0 0 24 24"><path d="M9 7.4h10M9 12h10M9 16.6h7"/><path d="M4.4 7.2 5.6 8.4 7.6 6.2M4.4 11.8 5.6 13l2-2.2M4.4 16.4 5.6 17.6l2-2.2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/><path d="M8.4 14.2h2M13.6 14.2h2M8.4 17.2h2"/></symbol>
+  <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M4.2 16.4 9.6 11l4 3.8 6.2-7.2"/><path d="M14.6 7.4h5.2v5.2"/></symbol>
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.4v2.2M12 18.4v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M3.4 12h2.2M18.4 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7.4 18.2a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10-1.3 4.6 4.6 0 0 1 .3 9.3z"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-add-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M12 8.2v7.6M8.2 12h7.6" stroke="#807FD5" stroke-width="2.1"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M9.4 6.6C6.8 7.4 5 9.7 5 12.6c0 2.6 1.6 4.2 3.7 4.2 1.8 0 3.2-1.3 3.2-3.1 0-1.7-1.2-2.9-2.8-2.9-.4 0-.7.1-.9.1.3-1.1 1.3-2 2.7-2.5zM19 6.6c-2.6.8-4.4 3.1-4.4 6 0 2.6 1.6 4.2 3.7 4.2 1.8 0 3.2-1.3 3.2-3.1 0-1.7-1.2-2.9-2.8-2.9-.4 0-.7.1-.9.1.3-1.1 1.3-2 2.7-2.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-empty-sea" viewBox="0 0 64 64">
+    <circle cx="44" cy="17" r="9" fill="var(--butter)" opacity=".9"/>
+    <path d="M6 40c5-3 9-3 14 0s9 3 14 0 9-3 14 0 9 3 14 0v6c-5 3-9 3-14 0s-9-3-14 0-9 3-14 0-9-3-14 0z" fill="var(--mint)"/>
+    <path d="M4 48c6-3 11-3 17 0s11 3 17 0 11-3 17 0v5c-6 3-11 3-17 0s-11-3-17 0-11 3-17 0z" fill="var(--lav)"/>
+    <path d="M27 16l9 18H27z" fill="var(--lav-deep)" opacity=".88"/>
+    <path d="M27 16v18" stroke="var(--purple-ink)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M25 35h14l-3 5H28z" fill="var(--purple-ink)"/>
+    <path d="M16 25h11M19 29h6" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" opacity=".62"/>
+  </symbol>
+</svg>
+
+<div class="stage">
+  <!-- ============ masthead de Diario ============ -->
+  <header class="head reveal" style="--i:0">
+    <svg class="head-mark" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+      <circle cx="84" cy="84" r="58" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".5"/>
+      <circle cx="84" cy="84" r="44" fill="none" stroke="var(--lav-deep)" stroke-width="2.5" opacity=".38"/>
+      <path d="M56 62c12-8 24-8 28-2 4-6 16-6 28 2v42c-12-7-24-7-28-1-4-6-16-6-28 1z" fill="var(--lav-deep)" opacity=".28"/>
+      <path d="M84 60v42" stroke="var(--lav-deep)" stroke-width="3" opacity=".42"/>
+      <path d="M100 46c8 12 12 24 10 38" fill="none" stroke="var(--lav-deep)" stroke-width="3" opacity=".36"/>
+      <path d="M120 44c.9 6 2.9 8 8.9 8.9-6 .9-8 2.9-8.9 8.9-.9-6-2.9-8-8.9-8.9 6-.9 8-2.9 8.9-8.9z" fill="var(--spark)"/>
+    </svg>
+    <span class="ava" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+    <div class="who">
+      <span class="eyebrow">MAREA DE DIARIO</span>
+      <h1>Diario</h1>
+      <p class="greet">Buen día, Capitán</p>
+      <p class="sub">Tu bitácora de viaje interior.</p>
+    </div>
+    <button class="settings" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+  </header>
+
+  <main>
+    <!-- ============ chips ============ -->
+    <div class="badges reveal" style="--i:1">
+      <span class="badge badge-lav"><svg class="ic" aria-hidden="true"><use href="#i-compass-2"/></svg>Faro de Paz Mental</span>
+      <span class="badge badge-live"><span class="live-dot" aria-hidden="true"></span>EN TIEMPO REAL</span>
+    </div>
+
+    <!-- ============ tabs ============ -->
+    <div class="tabs-wrap reveal" style="--i:2">
+      <div class="tabs" role="tablist" aria-label="Vistas de Diario">
+        <button class="tab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-book-5"/></svg>Resumen</button>
+        <button class="tab" type="button" role="tab" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-list-check"/></svg>Línea de Tiempo</button>
+        <button class="tab on" type="button" role="tab" aria-selected="true" aria-controls="vista-calendario"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Calendario</button>
+      </div>
+    </div>
+
+    <!-- ============ header de mes ============ -->
+    <section class="month-nav reveal" style="--i:3" aria-label="Navegación de mes">
+      <button class="nav-arrow" type="button" aria-label="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <div class="month-center" role="group" aria-label="Diciembre 2026">
+        <span class="month-ic" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+        <h2 class="month-title">Diciembre</h2>
+        <button class="year-chip" type="button" aria-label="Elegir mes y año: Diciembre 2026">2026<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+      </div>
+      <button class="nav-arrow" type="button" aria-label="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    </section>
+
+    <!-- ============ estadísticas del mes ============ -->
+    <section class="stats-card reveal" style="--i:4" aria-label="Estadísticas de Diciembre">
+      <div class="stats-head">
+        <div class="stats-heading">
+          <span class="sq lav" aria-hidden="true"><svg class="ic"><use href="#i-trending-up"/></svg></span>
+          <h2>Estadísticas de Diciembre</h2>
+        </div>
+        <span class="stats-pill"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>3 registros</span>
+      </div>
+      <div class="stats-row">
+        <article class="stat-tile stat-entries" aria-label="Entradas: 3 en diciembre, +2 vs. noviembre; por semana: 0, 0, 1, 2, 0">
+          <div class="tile-head">
+            <span class="sq mint" aria-hidden="true"><svg class="ic"><use href="#i-book-5"/></svg></span>
+            <div class="tile-head-txt">
+              <span class="stat-label">Entradas</span>
+              <span class="stat-sub">Diciembre · 3 de 31 días</span>
+            </div>
+            <span class="delta-chip"><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg>+2 vs. noviembre</span>
+          </div>
+          <div class="entries-body">
+            <div class="entries-value">
+              <strong class="stat-big">3</strong>
+              <span>0,6 por semana</span>
+              <em>3 · 5 semanas</em>
+            </div>
+            <div class="chart" role="img" aria-label="Entradas por semana: S1 cero, S2 cero, S3 una, S4 dos, S5 cero">
+              <div class="chart-axis" aria-hidden="true"><span>2</span><span>1</span><span>0</span></div>
+              <div class="chart-plot">
+                <div class="chart-cols" aria-hidden="true">
+                  <div class="col zero" style="--h:0%;--i:0"><span class="col-bar"></span><span class="col-lbl">S1</span></div>
+                  <div class="col zero" style="--h:0%;--i:1"><span class="col-bar"></span><span class="col-lbl">S2</span></div>
+                  <div class="col" style="--h:50%;--i:2"><span class="col-val">1</span><span class="col-bar"></span><span class="col-lbl">S3</span></div>
+                  <div class="col" style="--h:100%;--i:3"><span class="col-val">2</span><span class="col-bar"></span><span class="col-lbl">S4</span></div>
+                  <div class="col zero" style="--h:0%;--i:4"><span class="col-bar"></span><span class="col-lbl">S5</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="stat-tile stat-mood" aria-label="Clima Predominante: Viento en Popa, Calmado; reparto por ánimo: Calmado 33 por ciento, Feliz 33 por ciento, Ansioso 33 por ciento">
+          <div class="tile-head">
+            <span class="sq lav" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+            <div class="tile-head-txt">
+              <span class="stat-label">Clima Predominante</span>
+              <span class="stat-sub">El viento que más sopló este mes</span>
+            </div>
+          </div>
+          <div class="climate-main">
+            <span class="climate-icon" aria-hidden="true"><svg class="ic"><use href="#i-sailboat"/></svg></span>
+            <div class="climate-txt">
+              <strong class="climate-name">Viento en Popa</strong>
+              <span class="climate-chip"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg>Calmado</span>
+            </div>
+            <span class="climate-note"><strong>33%</strong>de los registros</span>
+          </div>
+          <div class="distro">
+            <div class="distro-head">
+              <span class="distro-title">Reparto por ánimo</span>
+              <span class="distro-total">3 registros</span>
+            </div>
+            <div class="distro-stack" role="img" aria-label="Reparto por ánimo: 33 por ciento Calmado, 33 por ciento Feliz, 33 por ciento Ansioso">
+              <span class="distro-seg calm" style="--w:33.33%;--i:0"></span>
+              <span class="distro-seg happy" style="--w:33.33%;--i:1"></span>
+              <span class="distro-seg anxious" style="--w:33.33%;--i:2"></span>
+            </div>
+            <div class="distro-legend" aria-hidden="true">
+              <span class="distro-item"><i class="mood-dot calm"></i>Calmado <b>33%</b></span>
+              <span class="distro-item"><i class="mood-dot happy"></i>Feliz <b>33%</b></span>
+              <span class="distro-item"><i class="mood-dot anxious"></i>Ansioso <b>33%</b></span>
+            </div>
+          </div>
+        </article>
+      </div>
+      <article class="stat-reflect" aria-label='Mayor reflexión mensual: "Niebla en la proa", 52 palabras, Ansioso, viernes 18 de diciembre'>
+        <svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quote"/></svg>
+        <span class="sq butter" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <div class="reflect-txt">
+          <div class="reflect-top">
+            <span class="reflect-lbl"><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg>Mayor reflexión mensual</span>
+            <span class="word-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>52 palabras</span>
+          </div>
+          <p class="reflect-title">"Niebla en la proa"</p>
+          <div class="reflect-meta">
+            <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Vie 18 · dic</span>
+            <span class="meta-chip"><i class="mood-dot anxious"></i>Ansioso</span>
+            <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>21:15</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ============ grilla del calendario ============ -->
+    <section class="cal-card reveal" style="--i:5" id="vista-calendario" aria-label="Calendario de Diciembre de 2026">
+      <div class="weekdays" aria-hidden="true">
+        <span class="wk">DOM</span><span>LUN</span><span>MAR</span><span>MIE</span><span>JUE</span><span>VIE</span><span class="wk">SAB</span>
+      </div>
+      <div class="cal-divider" aria-hidden="true"></div>
+      <div class="grid" role="group" aria-label="Días de diciembre de 2026">
+        <span class="cell empty" aria-hidden="true" style="--i:0"></span>
+        <span class="cell empty" aria-hidden="true" style="--i:1"></span>
+        <button class="cell reveal" style="--i:2" type="button" data-day="1" data-label="Mar 1 · dic" aria-label="Martes 1 de diciembre, sin registros"><span class="num">1</span></button>
+        <button class="cell reveal" style="--i:3" type="button" data-day="2" data-label="Mié 2 · dic" aria-label="Miércoles 2 de diciembre, sin registros"><span class="num">2</span></button>
+        <button class="cell reveal" style="--i:4" type="button" data-day="3" data-label="Jue 3 · dic" aria-label="Jueves 3 de diciembre, sin registros"><span class="num">3</span></button>
+        <button class="cell reveal" style="--i:5" type="button" data-day="4" data-label="Vie 4 · dic" aria-label="Viernes 4 de diciembre, sin registros"><span class="num">4</span></button>
+        <button class="cell reveal weekend" style="--i:6" type="button" data-day="5" data-label="Sáb 5 · dic" aria-label="Sábado 5 de diciembre, sin registros"><span class="num">5</span></button>
+        <button class="cell reveal weekend" style="--i:7" type="button" data-day="6" data-label="Dom 6 · dic" aria-label="Domingo 6 de diciembre, sin registros"><span class="num">6</span></button>
+        <button class="cell reveal" style="--i:8" type="button" data-day="7" data-label="Lun 7 · dic" aria-label="Lunes 7 de diciembre, sin registros"><span class="num">7</span></button>
+        <button class="cell reveal" style="--i:9" type="button" data-day="8" data-label="Mar 8 · dic" aria-label="Martes 8 de diciembre, sin registros"><span class="num">8</span></button>
+        <button class="cell reveal" style="--i:10" type="button" data-day="9" data-label="Mié 9 · dic" aria-label="Miércoles 9 de diciembre, sin registros"><span class="num">9</span></button>
+        <button class="cell reveal" style="--i:11" type="button" data-day="10" data-label="Jue 10 · dic" aria-label="Jueves 10 de diciembre, sin registros"><span class="num">10</span></button>
+        <button class="cell reveal" style="--i:12" type="button" data-day="11" data-label="Vie 11 · dic" aria-label="Viernes 11 de diciembre, sin registros"><span class="num">11</span></button>
+        <button class="cell reveal weekend" style="--i:13" type="button" data-day="12" data-label="Sáb 12 · dic" aria-label="Sábado 12 de diciembre, sin registros"><span class="num">12</span></button>
+        <button class="cell reveal weekend" style="--i:14" type="button" data-day="13" data-label="Dom 13 · dic" aria-label="Domingo 13 de diciembre, sin registros"><span class="num">13</span></button>
+        <button class="cell reveal" style="--i:15" type="button" data-day="14" data-label="Lun 14 · dic" aria-label="Lunes 14 de diciembre, sin registros"><span class="num">14</span></button>
+        <button class="cell reveal" style="--i:16" type="button" data-day="15" data-label="Mar 15 · dic" aria-label="Martes 15 de diciembre, sin registros"><span class="num">15</span></button>
+        <button class="cell reveal" style="--i:17" type="button" data-day="16" data-label="Mié 16 · dic" aria-label="Miércoles 16 de diciembre, sin registros"><span class="num">16</span></button>
+        <button class="cell reveal" style="--i:18" type="button" data-day="17" data-label="Jue 17 · dic" aria-label="Jueves 17 de diciembre, sin registros"><span class="num">17</span></button>
+        <button class="cell reveal has-entry mood-anxious" style="--i:19" type="button" data-day="18" data-has-entry="true" data-target="preview-18" data-label="Vie 18 · dic" aria-label="Viernes 18 de diciembre, 1 entrada, Ansioso" aria-pressed="false">
+          <span class="num">18</span>
+          <span class="mood-ring" aria-hidden="true"><span class="mood-emoji">🌫️</span></span>
+          <span class="intensity" aria-hidden="true"><i></i></span>
+        </button>
+        <button class="cell reveal weekend" style="--i:20" type="button" data-day="19" data-label="Sáb 19 · dic" aria-label="Sábado 19 de diciembre, sin registros"><span class="num">19</span></button>
+        <button class="cell reveal has-entry mood-calm is-selected weekend" style="--i:21" type="button" data-day="20" data-has-entry="true" data-target="preview-20" data-label="Dom 20 · dic" aria-current="date" aria-pressed="true" aria-label="Domingo 20 de diciembre, hoy, 2 entradas: Feliz y Calmado. Seleccionado">
+          <span class="num">20</span>
+          <span class="mood-ring" aria-hidden="true"><span class="mood-emoji">⛵</span></span>
+          <span class="intensity" aria-hidden="true"><i></i><i class="alt"></i></span>
+        </button>
+        <button class="cell reveal future" style="--i:22" type="button" data-day="21" data-label="Lun 21 · dic" aria-label="Lunes 21 de diciembre, sin registros"><span class="num">21</span></button>
+        <button class="cell reveal future" style="--i:23" type="button" data-day="22" data-label="Mar 22 · dic" aria-label="Martes 22 de diciembre, sin registros"><span class="num">22</span></button>
+        <button class="cell reveal future" style="--i:24" type="button" data-day="23" data-label="Mié 23 · dic" aria-label="Miércoles 23 de diciembre, sin registros"><span class="num">23</span></button>
+        <button class="cell reveal future" style="--i:25" type="button" data-day="24" data-label="Jue 24 · dic" aria-label="Jueves 24 de diciembre, sin registros"><span class="num">24</span></button>
+        <button class="cell reveal future" style="--i:26" type="button" data-day="25" data-label="Vie 25 · dic" aria-label="Viernes 25 de diciembre, sin registros"><span class="num">25</span></button>
+        <button class="cell reveal future weekend" style="--i:27" type="button" data-day="26" data-label="Sáb 26 · dic" aria-label="Sábado 26 de diciembre, sin registros"><span class="num">26</span></button>
+        <button class="cell reveal future weekend" style="--i:28" type="button" data-day="27" data-label="Dom 27 · dic" aria-label="Domingo 27 de diciembre, sin registros"><span class="num">27</span></button>
+        <button class="cell reveal future" style="--i:29" type="button" data-day="28" data-label="Lun 28 · dic" aria-label="Lunes 28 de diciembre, sin registros"><span class="num">28</span></button>
+        <button class="cell reveal future" style="--i:30" type="button" data-day="29" data-label="Mar 29 · dic" aria-label="Martes 29 de diciembre, sin registros"><span class="num">29</span></button>
+        <button class="cell reveal future" style="--i:31" type="button" data-day="30" data-label="Mié 30 · dic" aria-label="Miércoles 30 de diciembre, sin registros"><span class="num">30</span></button>
+        <button class="cell reveal future" style="--i:32" type="button" data-day="31" data-label="Jue 31 · dic" aria-label="Jueves 31 de diciembre, sin registros"><span class="num">31</span></button>
+        <span class="cell empty" aria-hidden="true" style="--i:33"></span>
+        <span class="cell empty" aria-hidden="true" style="--i:34"></span>
+      </div>
+      <div class="cal-legend">
+        <span class="legend-title"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Ánimos del mes</span>
+        <span class="legend-item"><i class="mood-dot calm" aria-hidden="true"></i>⛵ Calmado</span>
+        <span class="legend-item"><i class="mood-dot happy" aria-hidden="true"></i>☀️ Feliz</span>
+        <span class="legend-item"><i class="mood-dot anxious" aria-hidden="true"></i>🌫️ Ansioso</span>
+      </div>
+      <time class="sr-only" datetime="2026-12-20">Domingo, 20 de diciembre de 2026</time>
+    </section>
+
+    <!-- ============ preview del día seleccionado ============ -->
+    <section class="preview reveal" style="--i:7" aria-label="Bitácora del día seleccionado">
+      <div class="preview-head">
+        <div class="preview-title">
+          <span class="sq lav" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+          <div class="preview-heading">
+            <h2>BITÁCORA</h2>
+            <span class="preview-date"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span id="preview-date">Dom 20 · dic</span></span>
+          </div>
+        </div>
+        <span class="count-chip" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-book-5"/></svg><span id="preview-count">2 entradas</span></span>
+      </div>
+
+      <div class="preview-set" id="preview-20">
+        <button class="entry-card rail-calm" type="button" aria-label="Abrir entrada Viento en popa, Calmado, 20:30, 24 palabras, lectura de 8 segundos">
+          <span class="rail" aria-hidden="true"></span>
+          <span class="entry-sq calm" aria-hidden="true"><svg class="ic"><use href="#i-sailboat"/></svg></span>
+          <span class="entry-body">
+            <span class="entry-top">
+              <span class="mood-dot calm" aria-hidden="true"></span>
+              <span class="entry-mood calm">Calmado</span>
+              <span class="entry-time">20:30</span>
+            </span>
+            <span class="entry-title">Viento en popa</span>
+            <span class="entry-excerpt">Cerré la jornada con una caminata corta por la rambla. Respiré hondo, ordené las ideas y anoté tres cosas por las que estoy agradecido.</span>
+            <span class="entry-meta">
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>20:30</span>
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>24 palabras</span>
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book-5"/></svg>Lectura de 8 seg</span>
+            </span>
+          </span>
+          <span class="entry-chev" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </button>
+        <button class="entry-card rail-happy" type="button" aria-label="Abrir entrada Amanecer en cubierta, Feliz, 08:00, 28 palabras, lectura de 9 segundos">
+          <span class="rail" aria-hidden="true"></span>
+          <span class="entry-sq happy" aria-hidden="true"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="entry-body">
+            <span class="entry-top">
+              <span class="mood-dot happy" aria-hidden="true"></span>
+              <span class="entry-mood happy">Feliz</span>
+              <span class="entry-time">08:00</span>
+            </span>
+            <span class="entry-title">Amanecer en cubierta</span>
+            <span class="entry-excerpt">Me desperté temprano y salí al balcón con el mate. El sol pintaba el agua de dorado y sentí que hoy podía con todo lo que tenía pendiente.</span>
+            <span class="entry-meta">
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>08:00</span>
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>28 palabras</span>
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book-5"/></svg>Lectura de 9 seg</span>
+            </span>
+          </span>
+          <span class="entry-chev" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </button>
+      </div>
+
+      <div class="preview-set" id="preview-18" hidden>
+        <button class="entry-card rail-anxious" type="button" aria-label="Abrir entrada Niebla en la proa, Ansioso, 21:15, 52 palabras, lectura de 17 segundos">
+          <span class="rail" aria-hidden="true"></span>
+          <span class="entry-sq anxious" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <span class="entry-body">
+            <span class="entry-top">
+              <span class="mood-dot anxious" aria-hidden="true"></span>
+              <span class="entry-mood anxious">Ansioso</span>
+              <span class="entry-time">21:15</span>
+            </span>
+            <span class="entry-title">Niebla en la proa</span>
+            <span class="entry-excerpt">Todavía me da vueltas la conversación de ayer con mi jefe. Siento el pecho apretado y la cabeza llena de escenarios que quizá nunca pasen. Escribo para soltar un poco: mañana voy a responder con calma y sin apuro, y voy a pedir ayuda a mi hermana si la niebla sigue cerrada.</span>
+            <span class="entry-meta">
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>21:15</span>
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>52 palabras</span>
+              <span class="meta-chip"><svg class="ic" aria-hidden="true"><use href="#i-book-5"/></svg>Lectura de 17 seg</span>
+            </span>
+          </span>
+          <span class="entry-chev" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </button>
+      </div>
+
+      <div class="preview-set" id="preview-empty" hidden>
+        <div class="empty-day-card">
+          <span class="empty-illo" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#i-empty-sea"/></svg></span>
+          <div class="empty-day-txt">
+            <strong>Sin registros hoy</strong>
+            <span>Añadí tu primera bitácora del día</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="add-btn" type="button" aria-label="Añadir bitácora"><svg class="ic" aria-hidden="true"><use href="#i-add-circle"/></svg>Añadir bitácora</button>
+
+      <article class="empty-secondary" aria-label="Estado de un día sin bitácora: Sin registros hoy, Añadí tu primera bitácora del día">
+        <span class="empty-illo" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#i-empty-sea"/></svg></span>
+        <div class="empty-txt">
+          <strong>Sin registros hoy</strong>
+          <span>Añadí tu primera bitácora del día</span>
+        </div>
+        <span class="empty-day-chip">Lun 21</span>
+      </article>
+    </section>
+  </main>
+
+  <!-- ============ dock de vidrio ============ -->
+  <nav class="nav reveal" style="--i:9" aria-label="Navegación principal">
+    <span class="nav-ind" aria-hidden="true"></span>
+    <a href="#inicio" aria-label="Inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <a href="#finanzas" aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+    <a href="#enfoque" aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></a>
+    <a href="#diario" class="on" aria-current="page" aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-book-5"/></svg></a>
+    <a href="#agenda" aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></a>
+  </nav>
+</div>
+
+<script>
+  (function(){
+    var cells = Array.prototype.slice.call(document.querySelectorAll('.cell[data-day]'));
+    var sets = Array.prototype.slice.call(document.querySelectorAll('.preview-set'));
+    var dateLabel = document.getElementById('preview-date');
+    var countLabel = document.getElementById('preview-count');
+
+    function baseLabel(c){
+      var stored = c.getAttribute('data-base-label');
+      if (stored) return stored;
+      var current = (c.getAttribute('aria-label') || '').replace(/\. Seleccionado$/, '');
+      c.setAttribute('data-base-label', current);
+      return current;
+    }
+
+    function selectDay(btn){
+      var target = btn.getAttribute('data-target') || 'preview-empty';
+      cells.forEach(function(c){
+        var on = c === btn;
+        c.classList.toggle('is-selected', on);
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var base = baseLabel(c);
+        c.setAttribute('aria-label', on ? base + '. Seleccionado' : base);
+      });
+      sets.forEach(function(s){ s.hidden = s.id !== target; });
+      var activeSet = document.getElementById(target);
+      var cards = activeSet ? activeSet.querySelectorAll('.entry-card') : [];
+      if (countLabel) {
+        var n = cards.length;
+        countLabel.textContent = n + (n === 1 ? ' entrada' : ' entradas');
+      }
+      if (dateLabel) dateLabel.textContent = btn.getAttribute('data-label') || '';
+      var emoji = btn.querySelector('.mood-emoji');
+      if (emoji) {
+        emoji.style.animation = 'none';
+        void emoji.offsetWidth;
+        emoji.style.animation = '';
+      }
+    }
+
+    cells.forEach(function(btn){
+      btn.addEventListener('click', function(){ selectDay(btn); });
+    });
+  })();
+</script>
+</body>
+</html>

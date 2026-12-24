@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Detalle, borrado y estados · Diario — Sam · Faro Pastel</title>
+<!-- Diario Faro Pastel · artboard 05 (T4 · S2/S4/S5/S6/S8/S10/S12/S13).
+     A · Detalle de entrada (header Feliz, 20 de diciembre de 2026, contenido scrolleable, chips y acciones)
+     B · ¿Eliminar bitácora? (alerta con spring en Eliminar y foco inicial en Cancelar)
+     C · Estados (ShimmerSkeleton, AppAlert de error + Reintentar, vacíos y snacks de vidrio aria-live)
+     Tres frames 430×932; solo tokens de design/system.md. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0;
+    --lav:#D9D7FB; --lav-stream:#C9C6F6; --lav-deep:#807FD5; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --spark:#FFD58A; --apricot:#F7C9A6; --apex:#F3C9A9; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --line:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- fondo: vista Resumen atenuada ------- */
+  .bg{position:absolute;inset:0;padding:14px 16px 96px;overflow:hidden;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      var(--cream)}
+  /* el vidrio del scrim profundiza el fondo con --state 180 ms */
+  .mast{display:flex;align-items:flex-start;gap:11px;padding:2px 2px 0}
+  .ava{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--butter),var(--apricot));
+    box-shadow:0 0 0 2.5px var(--paper),0 0 0 4px var(--peach),0 8px 16px -10px rgba(43,44,49,.45)}
+  .ava .ic{width:23px;height:23px;color:var(--face-ink);stroke-width:2.1}
+  .who{flex:1;min-width:0}
+  .who .eyebrow{display:block;font-size:10px;line-height:12.5px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--purple-ink)}
+  .who h1{margin:2px 0 0;font-size:30px;line-height:1;font-weight:900;letter-spacing:-.035em}
+  .who .greet{margin:4px 0 0;font-size:11.5px;line-height:1.2;font-weight:700;color:var(--muted)}
+  .who .sub{margin:1px 0 0;font-size:11.5px;line-height:1.3;font-weight:650;color:var(--muted)}
+  .settings{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;
+    color:var(--ink);background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 16px -12px rgba(43,44,49,.4)}
+  .settings .ic{width:19px;height:19px;stroke-width:2.2}
+  .badges{display:flex;gap:8px;margin-top:8px}
+  .bchip{height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;font-weight:800;color:var(--purple-ink);
+    background:rgba(128,127,213,.09);border:1px solid rgba(128,127,213,.20)}
+  .bchip .ic{width:14px;height:14px;stroke-width:2.2;color:var(--lav-deep)}
+  .bchip.live{padding:0 11px;font-size:10px;letter-spacing:.04em;color:var(--muted);
+    background:rgba(255,255,255,.72);border-color:rgba(255,255,255,.92)}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--pink);
+    box-shadow:0 0 0 3px rgba(236,106,133,.18);flex:none}
+  .tabs{display:flex;align-items:center;gap:4px;margin-top:10px;padding:4px;border-radius:999px;
+    background:var(--pill);border:1px solid rgba(231,229,203,.9)}
+  .tab{flex:1;height:34px;border-radius:999px;display:grid;place-items:center;font-size:11px;
+    font-weight:800;color:var(--muted)}
+  .tab.on{background:var(--paper);color:var(--ink);box-shadow:0 8px 14px -12px rgba(43,44,49,.5)}
+  .view{margin-top:12px}
+  .today-card{padding:13px 14px;border-radius:28px;
+    background:linear-gradient(140deg,rgba(248,166,95,.30),rgba(255,213,138,.42) 52%,rgba(205,233,223,.42));
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .today-top{display:flex;align-items:center;justify-content:space-between}
+  .today-top .eyebrow{font-size:10px;font-weight:850;letter-spacing:.15em;text-transform:uppercase;color:var(--face-ink)}
+  .mood-pill{height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;
+    font-size:10.5px;font-weight:850;background:var(--orange);color:var(--paper)}
+  .mood-pill .ic{width:13px;height:13px;stroke-width:2.3}
+  .today-card b{display:block;margin-top:9px;font-size:17px;line-height:1.15;font-weight:900;letter-spacing:-.025em}
+  .today-card p{margin:5px 0 0;font-size:11px;line-height:1.35;font-weight:650;color:rgba(43,44,49,.62)}
+  .ask{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:0 4px}
+  .ask span{font-size:11.5px;font-weight:850}
+  .ask-dots{display:flex;gap:5px}
+  .ask-dots i{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;background:var(--paper);
+    border:1px solid var(--line);color:var(--muted)}
+  .ask-dots .ic{width:12px;height:12px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+  .tile{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:24px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .tile-ico{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .tile-ico .ic{width:16px;height:16px;stroke-width:2.2}
+  .tile-ico.lav{background:var(--lav);color:var(--lav-deep)}
+  .tile-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .tile small{display:block;font-size:11px;font-weight:750;color:var(--muted)}
+  .tile b{display:block;margin-top:1px;font-size:16px;font-weight:900;letter-spacing:-.02em}
+  .recent-head{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:0 2px}
+  .recent-head b{font-size:14px;font-weight:900;letter-spacing:-.02em}
+  .recent-head span{font-size:10.5px;font-weight:850;letter-spacing:.08em;color:var(--muted);
+    background:var(--pill);padding:4px 8px;border-radius:999px}
+  .entry-row{display:flex;align-items:center;gap:9px;margin-top:8px;padding:9px 10px;border-radius:20px;
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.5)}
+  .entry-row .entry-ico{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .entry-row .entry-ico .ic{width:16px;height:16px;stroke-width:2.2}
+  .entry-ico.calm{background:var(--mint);color:var(--mint-ink)}
+  .entry-ico.happy{background:var(--butter);color:var(--face-ink)}
+  .entry-ico.sad{background:var(--lav);color:var(--purple-ink)}
+  .entry-mid{flex:1;min-width:0}
+  .entry-mid b{display:block;font-size:11.5px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry-mid small{display:block;margin-top:2px;font-size:11px;font-weight:700;color:var(--muted)}
+  .entry-row>.ic{width:15px;height:15px;color:var(--line);stroke-width:2.4}
+  .dock{position:absolute;left:16px;right:16px;bottom:16px;height:64px;border-radius:999px;
+    display:flex;align-items:center;justify-content:space-around;padding:0 10px;z-index:2;
+    background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 18px 28px -18px rgba(43,44,49,.75)}
+  .dock .dico{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+  .dock .dico .ic{width:21px;height:21px;stroke-width:2.1}
+  .dock .dico.on{width:42px;height:42px;background:var(--lav-deep);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+  /* ------- scrim y diálogos ------- */
+  .scrim{position:absolute;inset:0;z-index:10;background:rgba(43,44,49,.32);
+    -webkit-backdrop-filter:blur(3.5px) saturate(1.05);backdrop-filter:blur(3.5px) saturate(1.05);
+    opacity:0;pointer-events:none}
+  .frame.is-open .scrim{opacity:1;pointer-events:auto;animation:scrim-in var(--state) var(--ease) both}
+  @keyframes scrim-in{from{opacity:0}to{opacity:1}}
+  .dialog{position:absolute;z-index:20;left:24px;right:24px;top:50%;max-height:calc(100% - 92px);
+    display:flex;flex-direction:column;border-radius:32px;background:var(--paper);overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),0 30px 60px -30px rgba(43,44,49,.45);
+    opacity:0;transform:translateY(-50%) scale(.94)}
+  .frame.is-open .dialog{opacity:1;transform:translateY(-50%) scale(1);
+    animation:dialog-in var(--sheet) var(--ease-sheet) both}
+  @keyframes dialog-in{from{opacity:0;transform:translateY(-50%) scale(.94)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+
+  /* ------- A · detalle de entrada ------- */
+  .det-header{position:relative;padding:18px 16px 20px;color:var(--ink);overflow:hidden;
+    border-bottom:1px solid rgba(43,44,49,.10);
+    background:linear-gradient(135deg,var(--orange) 0%,var(--butter) 58%,var(--spark) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .det-header::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.30) 50%,rgba(255,255,255,0) 62%);
+    background-size:240% 100%;animation:sheen 1500ms var(--ease) 320ms both}
+  @keyframes sheen{0%{background-position:180% 0}100%{background-position:-80% 0}}
+  .det-header::after{content:"";position:absolute;right:-36px;top:-52px;width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.52),rgba(255,255,255,0) 72%);pointer-events:none}
+  .det-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .mood-badge{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 10px 0 5px;border-radius:999px;
+    font-size:11.5px;font-weight:850;color:var(--ink);white-space:nowrap;background:rgba(255,255,255,.76);
+    border:1px solid rgba(255,255,255,.94);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .mood-badge .ic{width:23px;height:23px;padding:5px;border-radius:8px;stroke-width:2.2;color:var(--face-ink);
+    background:rgba(253,227,184,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .frame.is-open .mood-badge .ic{animation:icon-bounce var(--bounce) var(--ease-spring) 280ms both}
+  @keyframes icon-bounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .det-date{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:-.005em;
+    color:var(--ink);white-space:nowrap;padding:5px 8px;border-radius:999px;
+    background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .det-date .ic{width:14px;height:14px;stroke-width:2.3;color:var(--face-ink)}
+  .det-header h2{position:relative;z-index:1;margin:14px 0 0;font-size:23px;line-height:1.14;font-weight:900;
+    letter-spacing:-.035em;color:var(--ink)}
+  .det-header .det-ornament{position:absolute;right:16px;bottom:12px;width:30px;height:30px;color:rgba(122,90,46,.32);pointer-events:none}
+
+  .det-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 18px 10px}
+  .content-card{position:relative;border-radius:28px;flex:1;min-height:0;padding:12px;
+    background:linear-gradient(160deg,rgba(248,166,95,.14),rgba(253,227,184,.18) 52%,var(--paper) 100%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .content-scroll{height:100%;max-height:322px;overflow-y:auto;padding-right:6px;
+    scrollbar-width:thin;scrollbar-color:rgba(43,44,49,.24) transparent}
+  .content-scroll::-webkit-scrollbar{width:4px}
+  .content-scroll::-webkit-scrollbar-thumb{background:rgba(43,44,49,.22);border-radius:999px}
+  .content-scroll:focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px;border-radius:10px}
+  .content-scroll p{margin:0;font-size:13px;line-height:1.6;font-weight:650;color:var(--ink)}
+  .content-scroll p+p{margin-top:11px}
+  .content-scroll p:first-of-type{font-size:13.5px;line-height:1.55;font-weight:750;
+    padding:11px 12px;border-radius:18px;background:rgba(255,255,255,.78);
+    border:1px solid rgba(255,255,255,.92);border-left:4px solid var(--orange-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 20px -18px rgba(43,44,49,.5)}
+  .det-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 11px 0 5px;border-radius:999px;
+    font-size:11.5px;font-weight:850;color:var(--ink);
+    background:rgba(248,166,95,.16);border:1px solid rgba(238,141,63,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .chip .ic{width:26px;height:26px;padding:5px;border-radius:9px;stroke-width:2.2;color:var(--orange-deep);
+    background:rgba(255,255,255,.82);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .chip:nth-child(2){background:rgba(253,227,184,.34);border-color:rgba(238,141,63,.22)}
+  .chip:nth-child(2) .ic{color:var(--face-ink)}
+  .chip:nth-child(3){background:rgba(205,233,223,.42);border-color:rgba(47,143,115,.22)}
+  .chip:nth-child(3) .ic{color:var(--mint-ink)}
+  .det-actions{display:flex;flex-direction:column;gap:8px;padding:12px 18px 18px}
+  .btn{min-height:50px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:12.5px;
+    font-weight:900;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:0 12px;transition:transform var(--press) var(--ease),filter var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .btn .ic{width:17px;height:17px;stroke-width:2.4}
+  .btn:active{transform:scale(.96)}
+  .det-actions .btn{min-height:52px;font-size:13px;gap:9px;padding:0 14px}
+  .det-actions .btn .ic{width:26px;height:26px;padding:5px;border-radius:9px;stroke-width:2.3}
+  .det-actions .btn.primary{background:var(--ink);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 24px -16px rgba(43,44,49,.9)}
+  .det-actions .btn.primary .ic{background:rgba(255,255,255,.16)}
+  .det-actions .btn.danger{background:rgba(249,214,224,.82);color:var(--pink-ink);
+    border:1px solid rgba(184,70,95,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 12px 20px -18px rgba(184,70,95,.55)}
+  .det-actions .btn.danger .ic{background:rgba(255,255,255,.86)}
+  .det-actions .btn.text{min-height:48px;background:transparent;color:var(--ink)}
+  .det-actions .btn.text .ic{width:24px;height:24px;color:var(--muted);background:rgba(43,44,49,.06)}
+
+  /* ------- B · confirmación de borrado ------- */
+  .dialog.confirm{left:30px;right:30px;padding:24px 22px 22px;max-height:calc(100% - 120px);text-align:center;
+    background:linear-gradient(172deg,rgba(249,214,224,.42) 0%,var(--paper) 46%);
+    border:1px solid rgba(184,70,95,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 32px -26px rgba(43,44,49,.6),0 34px 64px -32px rgba(43,44,49,.5)}
+  .dlg-head{display:flex;flex-direction:column;align-items:center;gap:13px}
+  .warn-tile{width:60px;height:60px;flex:none;border-radius:20px;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--pink-soft),rgba(249,214,224,.72));
+    color:var(--pink-ink);border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 26px -18px rgba(184,70,95,.55)}
+  .warn-tile .ic{width:30px;height:30px;stroke-width:2.2}
+  .dlg-head h2{margin:0;font-size:21px;line-height:1.14;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .dg-body{margin:10px auto 0;max-width:280px;font-size:12.5px;line-height:1.5;font-weight:650;color:rgba(43,44,49,.82)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+  .btn.tonal{background:var(--pill);color:var(--ink)}
+  .dialog.confirm .btn{min-height:52px;font-size:13px;gap:8px}
+  .dialog.confirm .btn .ic{width:26px;height:26px;padding:5px;border-radius:9px;stroke-width:2.3}
+  .dialog.confirm .btn.tonal{border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .dialog.confirm .btn.tonal .ic{background:rgba(255,255,255,.82);color:var(--ink)}
+  .dialog.confirm .btn.danger{background:var(--pink-ink);color:#FFFFFF;border:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 22px -14px rgba(184,70,95,.75)}
+  .dialog.confirm .btn.danger .ic{background:rgba(255,255,255,.18);color:#FFFFFF}
+  .btn.initial-focus{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .frame.is-open .btn.spring{animation:spring-pop var(--spring) var(--ease-spring) both}
+  @keyframes spring-pop{0%{transform:scale(.88)}65%{transform:scale(1.045)}100%{transform:scale(1)}}
+
+  /* ------- C · estados ------- */
+  .states{position:absolute;inset:0;padding:42px 14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;
+    background:
+      radial-gradient(280px 240px at 100% 0%, rgba(249,214,224,.48), transparent 70%),
+      radial-gradient(280px 240px at 0% 100%, rgba(205,233,223,.55), transparent 72%),
+      var(--cream)}
+  .state-sec{position:relative}
+  .sec-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .sec-head .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .sec-title{font-size:10px;line-height:12px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(43,44,49,.62)}
+  .sec-note{margin-left:auto;font-size:11px;line-height:14px;font-weight:750;color:rgba(43,44,49,.72)}
+
+  .skel{display:block;background:linear-gradient(100deg,var(--track) 26%,var(--pill) 42%,rgba(255,255,255,.9) 50%,var(--pill) 58%,var(--track) 74%);
+    background-size:280% 100%;animation:shimmer 1400ms linear infinite}
+  @keyframes shimmer{0%{background-position:120% 0}100%{background-position:-160% 0}}
+  .skel-hero{height:108px;border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .skel-chips{display:flex;gap:6px;margin-top:8px}
+  .skel-chips .skel{height:38px;border-radius:999px;flex:1}
+  .skel-chips .skel:first-child{flex:1.25}
+  .skel-row{height:52px;border-radius:20px;margin-top:8px}
+
+  .alert{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border-radius:20px;
+    background:rgba(249,214,224,.68);border:1px solid rgba(184,70,95,.24)}
+  .alert.is-shaking{animation:error-shake var(--page) var(--ease) both}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)} 20%{transform:translateX(7px)} 40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)} 80%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+  }
+  .alert-ico{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;
+    background:var(--paper);color:var(--pink-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .alert-ico .ic{width:16px;height:16px;stroke-width:2.4}
+  .alert p{margin:0;font-size:11.5px;line-height:1.4;font-weight:750;color:var(--ink)}
+  .retry-row{margin-top:9px}
+  .btn.retry{min-height:44px;font-size:11.5px;padding:0 16px;background:var(--pill);color:var(--ink);
+    border:1px solid rgba(231,229,203,.95)}
+  .btn.retry .ic{width:15px;height:15px;stroke-width:2.4}
+
+  .empty-today{display:flex;align-items:center;gap:10px;padding:12px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .empty-ico{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center}
+  .empty-ico .ic{width:21px;height:21px;stroke-width:2.2}
+  .empty-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .empty-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .empty-txt{flex:1;min-width:0}
+  .empty-txt b{display:block;font-size:13px;line-height:16px;font-weight:850;letter-spacing:-.015em}
+  .empty-txt p{margin:3px 0 0;font-size:11.5px;line-height:1.4;font-weight:650;color:rgba(43,44,49,.72)}
+  .btn.write{min-height:44px;font-size:11px;padding:0 13px;background:var(--ink);color:#FFFFFF;flex:none;
+    box-shadow:0 10px 18px -12px rgba(43,44,49,.9)}
+  .btn.write .ic{width:14px;height:14px;stroke-width:2.4}
+  .empty-recent{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:20px;
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.5)}
+  .empty-recent .empty-ico{width:36px;height:36px;border-radius:12px}
+  .empty-recent .empty-ico .ic{width:18px;height:18px}
+  .empty-recent span{font-size:11.5px;line-height:1.35;font-weight:800;color:var(--ink)}
+
+  .snacks{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .snack{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    font-size:11.5px;line-height:1.2;font-weight:850;color:var(--ink);
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .snack:nth-child(2){animation-delay:var(--stagger)}
+  .snack:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+  @keyframes snack-in{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+  .snack-ico{width:30px;height:30px;flex:none;border-radius:999px;display:grid;place-items:center}
+  .snack-ico .ic{width:16px;height:16px;stroke-width:2.5}
+  .snack-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .snack-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .snack-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .scrim{opacity:1}
+    .det-header::before{display:none}
+    .dialog{opacity:1;transform:translateY(-50%) scale(1)}
+    .skel{background:var(--track)}
+    .snack{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.6 4.4c-6.4.5-10.5 3-12.4 7.2-1 2.2-1 4.4-.4 6.2l3.2-3.2"/><path d="M6.8 14.6c2.4-3.4 5.8-5.8 10.4-7.2"/><path d="m4.8 19.6 2-2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
+  <symbol id="i-compass2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/><path d="M12 3.8v1.4M12 18.8v1.4M3.8 12h1.4M18.8 12h1.4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.8v2M12 18.2v2M3.8 12h2M18.2 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.4 14.8a4 4 0 0 1 .6-7.9 5 5 0 0 1 9.5 1.7 3.2 3.2 0 0 1-.4 6.2z"/><path d="M8.4 17.6 7.6 20M12.4 17.6l-.8 2.4M16.4 17.6l-.8 2.4"/></symbol>
+  <symbol id="i-clouds" viewBox="0 0 24 24"><path d="M7 16.6a3.8 3.8 0 0 1 .6-7.5 4.8 4.8 0 0 1 9.1 1.6 3 3 0 0 1-.3 5.9z"/><path d="M5.4 19.6h9.8"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.6 9.4c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0 3.6-1.8 5.4 0"/><path d="M3.6 14c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0 3.6-1.8 5.4 0"/><path d="M5 18.6c1.4-1.2 2.8-1.2 4.2 0s2.8 1.2 4.2 0 2.8-1.2 4.2 0"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 24 24"><path d="M7.4 12.8a3.8 3.8 0 0 1 .6-7.5 4.8 4.8 0 0 1 9.1 1.6 3 3 0 0 1-.3 5.9z"/><path d="M5.2 16h13.6M7.4 19.2h10.4"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4v13M12 5.5c3.6 1.8 5.4 4.8 5.4 8.8H12M12 9c-2 1.4-3.2 3.2-3.6 5.3H12M5 18.4h14l-1.6 1.8H6.6z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.8 7h14.4M9.4 7V4.8h5.2V7M6.6 7l.9 12.2h9l.9-12.2M10 10.6v5.4M14 10.6v5.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1"/><path d="M19.6 4.8v4.4h-4.4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.4 11 12 4.6 19.6 11M6.6 10v9.4h10.8V10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.4 19.4h15.2M7.4 16V9.6M12 16V5.4M16.6 16v-6.8"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.4 5.6 6.4 6.4-6.4 6.4"/></symbol>
+</svg>
+
+<div class="board" role="group" aria-label="Detalle, borrado y estados de Diario">
+
+  <!-- ============ A · Detalle de entrada ============ -->
+  <div class="frame">
+    <span class="cap">A · Detalle de entrada</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE DIARIO</span>
+          <h1>Diario</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu bitácora de viaje interior.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes" tabindex="-1"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </header>
+      <div class="badges">
+        <span class="bchip"><svg class="ic"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="bchip live"><i class="live-dot"></i>EN TIEMPO REAL</span>
+      </div>
+      <nav class="tabs" aria-label="Vistas de Diario">
+        <span class="tab on">Resumen</span>
+        <span class="tab">Línea de Tiempo</span>
+        <span class="tab">Calendario</span>
+      </nav>
+      <main class="view">
+        <div class="today-card">
+          <div class="today-top">
+            <span class="eyebrow">Entrada de hoy</span>
+            <span class="mood-pill"><svg class="ic"><use href="#i-sun"/></svg>Feliz</span>
+          </div>
+          <b>Viento en popa en el puerto</b>
+          <p>Hoy solté amarras temprano y el mar estaba como un espejo. Respiré hondo en la cubierta antes de abrir la bitácora.</p>
+        </div>
+        <div class="ask">
+          <span>¿Cómo te sentís hoy?</span>
+          <span class="ask-dots" aria-hidden="true">
+            <i><svg class="ic"><use href="#i-sun"/></svg></i>
+            <i><svg class="ic"><use href="#i-rain"/></svg></i>
+            <i><svg class="ic"><use href="#i-clouds"/></svg></i>
+            <i><svg class="ic"><use href="#i-wave"/></svg></i>
+            <i><svg class="ic"><use href="#i-fog"/></svg></i>
+            <i><svg class="ic"><use href="#i-sail"/></svg></i>
+          </span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-ico lav"><svg class="ic"><use href="#i-book"/></svg></span><div><small>Entradas del Mes</small><b>5</b></div></div>
+          <div class="tile"><span class="tile-ico butter"><svg class="ic"><use href="#i-sun"/></svg></span><div><small>Ánimo Actual</small><b>Feliz</b></div></div>
+        </div>
+        <div class="recent-head"><b>Entradas Recientes</b><span>3 DE 5</span></div>
+        <div class="entry-row">
+          <span class="entry-ico calm"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="entry-mid"><b>Viento en popa en el puerto</b><small>18 dic · Calmado</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico happy"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="entry-mid"><b>Sol en la cubierta</b><small>17 dic · Feliz</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico sad"><svg class="ic"><use href="#i-rain"/></svg></span>
+          <span class="entry-mid"><b>Brisa ligera antes de dormir</b><small>16 dic · Triste</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+      </main>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog detail" role="dialog" aria-modal="true" aria-labelledby="det-title" aria-describedby="det-content">
+      <header class="det-header">
+        <div class="det-top">
+          <span class="mood-badge"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Mar Calmo y Soleado</span>
+          <span class="det-date"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>20 de diciembre de 2026</span>
+        </div>
+        <h2 id="det-title">Viento en popa en el puerto</h2>
+        <svg class="ic det-ornament" aria-hidden="true"><use href="#i-sun"/></svg>
+      </header>
+      <div class="det-body">
+        <section class="content-card" aria-label="Contenido de la entrada">
+          <div class="content-scroll" id="det-content" tabindex="0">
+            <p>Hoy solté amarras temprano y el mar estaba como un espejo. Respiré hondo en la cubierta antes de abrir la bitácora, con el faro todavía encendido y el puerto despertándose despacio entre la bruma. El cielo estaba limpio y una brisa tibia empujaba las velas hacia el norte.</p>
+            <p>Ordené mis finanzas, completé dos bloques de enfoque y escribí sin apuro. Cada tarea fue una ola suave que me acercó al puerto que quiero, y por primera vez en la semana no sentí prisa por llegar a la orilla. Hasta el café en cubierta tuvo otro sabor.</p>
+            <p>Al atardecer compartí un mate con la tripulación y agradecí el viento en popa. Si mañana el mar se agita, ya tengo esta luz guardada para volver a ella y recordar que sé sostener el timón con calma. Hoy el océano me enseñó que también se puede avanzar despacio.</p>
+          </div>
+        </section>
+        <div class="det-chips" aria-label="Datos de la entrada">
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg><span data-wordcount-chip>145 palabras</span></span>
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg><span data-reading-chip>Lectura de 48 seg</span></span>
+          <span class="chip"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Feliz</span>
+        </div>
+      </div>
+      <footer class="det-actions">
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>Editar bitácora</button>
+        <button class="btn danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Eliminar registro</button>
+        <button class="btn text" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cerrar</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============ B · ¿Eliminar bitácora? ============ -->
+  <div class="frame">
+    <span class="cap">B · ¿Eliminar bitácora?</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-quill"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">MAREA DE DIARIO</span>
+          <h1>Diario</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Tu bitácora de viaje interior.</p>
+        </div>
+        <button class="settings" type="button" aria-label="Ajustes" tabindex="-1"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </header>
+      <div class="badges">
+        <span class="bchip"><svg class="ic"><use href="#i-compass"/></svg>Faro de Paz Mental</span>
+        <span class="bchip live"><i class="live-dot"></i>EN TIEMPO REAL</span>
+      </div>
+      <nav class="tabs" aria-label="Vistas de Diario">
+        <span class="tab on">Resumen</span>
+        <span class="tab">Línea de Tiempo</span>
+        <span class="tab">Calendario</span>
+      </nav>
+      <main class="view">
+        <div class="today-card">
+          <div class="today-top">
+            <span class="eyebrow">Entrada de hoy</span>
+            <span class="mood-pill"><svg class="ic"><use href="#i-sun"/></svg>Feliz</span>
+          </div>
+          <b>Viento en popa en el puerto</b>
+          <p>Hoy solté amarras temprano y el mar estaba como un espejo. Respiré hondo en la cubierta antes de abrir la bitácora.</p>
+        </div>
+        <div class="ask">
+          <span>¿Cómo te sentís hoy?</span>
+          <span class="ask-dots" aria-hidden="true">
+            <i><svg class="ic"><use href="#i-sun"/></svg></i>
+            <i><svg class="ic"><use href="#i-rain"/></svg></i>
+            <i><svg class="ic"><use href="#i-clouds"/></svg></i>
+            <i><svg class="ic"><use href="#i-wave"/></svg></i>
+            <i><svg class="ic"><use href="#i-fog"/></svg></i>
+            <i><svg class="ic"><use href="#i-sail"/></svg></i>
+          </span>
+        </div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-ico lav"><svg class="ic"><use href="#i-book"/></svg></span><div><small>Entradas del Mes</small><b>5</b></div></div>
+          <div class="tile"><span class="tile-ico butter"><svg class="ic"><use href="#i-sun"/></svg></span><div><small>Ánimo Actual</small><b>Feliz</b></div></div>
+        </div>
+        <div class="recent-head"><b>Entradas Recientes</b><span>3 DE 5</span></div>
+        <div class="entry-row">
+          <span class="entry-ico calm"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="entry-mid"><b>Viento en popa en el puerto</b><small>18 dic · Calmado</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico happy"><svg class="ic"><use href="#i-sun"/></svg></span>
+          <span class="entry-mid"><b>Sol en la cubierta</b><small>17 dic · Feliz</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+        <div class="entry-row">
+          <span class="entry-ico sad"><svg class="ic"><use href="#i-rain"/></svg></span>
+          <span class="entry-mid"><b>Brisa ligera antes de dormir</b><small>16 dic · Triste</small></span>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </div>
+      </main>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc">
+      <div class="dlg-head">
+        <span class="warn-tile" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>
+        <h2 id="del-title">¿Eliminar bitácora?</h2>
+      </div>
+      <p class="dg-body" id="del-desc">¿Estás seguro de que quieres eliminar esta entrada de la bitácora?</p>
+      <div class="btn-row">
+        <button class="btn tonal initial-focus" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn danger spring" type="button"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ C · Estados ============ -->
+  <div class="frame">
+    <span class="cap">C · Estados · carga, error, vacíos y snacks</span>
+    <main class="states" aria-label="Estados de Diario">
+
+      <section class="state-sec" aria-labelledby="est-load">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>
+          <span class="sec-title" id="est-load">Carga</span>
+          <span class="sec-note">Shimmer 1.4 s</span>
+        </div>
+        <div role="status" aria-label="Cargando entrada de hoy">
+          <span class="sr">Cargando entrada de hoy</span>
+          <span class="skel skel-hero" aria-hidden="true"></span>
+          <div class="skel-chips" aria-hidden="true">
+            <span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span>
+          </div>
+          <span class="skel skel-row" aria-hidden="true"></span>
+          <span class="skel skel-row" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="state-sec" aria-labelledby="est-error">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
+          <span class="sec-title" id="est-error">Error de carga</span>
+          <span class="sec-note">ErrorShake 420 ms</span>
+        </div>
+        <div class="alert" role="alert">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>
+          <p>Error al cargar la bitácora: no se pudo conectar con el almacén local.</p>
+        </div>
+        <div class="retry-row">
+          <button class="btn retry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar</button>
+        </div>
+      </section>
+
+      <section class="state-sec" aria-labelledby="est-empty">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>
+          <span class="sec-title" id="est-empty">Vacíos</span>
+        </div>
+        <div class="empty-today">
+          <span class="empty-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+          <div class="empty-txt">
+            <b>Aún no registraste tu día</b>
+            <p>Escribir en el diario aclara tus ideas y relaja la mente.</p>
+          </div>
+          <button class="btn write" type="button"><svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>Escribir</button>
+        </div>
+        <div class="empty-recent">
+          <span class="empty-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span>Todavía no hay entradas en tu bitácora.</span>
+        </div>
+      </section>
+
+      <section class="state-sec" aria-labelledby="est-snacks">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+          <span class="sec-title" id="est-snacks">Snacks de resultado</span>
+          <span class="sec-note">aria-live="polite"</span>
+        </div>
+        <div class="snacks" role="status" aria-live="polite" aria-atomic="false">
+          <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>¡Bitácora guardada con éxito!</div>
+          <div class="snack"><span class="snack-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>¡Bitácora actualizada!</div>
+          <div class="snack"><span class="snack-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-delete"/></svg></span>Entrada eliminada.</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</div>
+<script>
+(function(){
+  // Entrada Faro: scrim 180 ms + diálogo --sheet 420 ms; spring de Eliminar al abrir.
+  document.querySelectorAll('.frame').forEach(function(frame){
+    requestAnimationFrame(function(){ void frame.offsetWidth; frame.classList.add('is-open'); });
+  });
+
+  // ErrorShake 420 ms al reintentar la carga.
+  var alertBox = document.querySelector('.alert');
+  var retry = document.querySelector('.btn.retry');
+  if (alertBox && retry) {
+    retry.addEventListener('click', function(){
+      alertBox.classList.remove('is-shaking');
+      void alertBox.offsetWidth;
+      alertBox.classList.add('is-shaking');
+    });
+    alertBox.addEventListener('animationend', function(){ alertBox.classList.remove('is-shaking'); });
+  }
+
+  // Conteo real de palabras y lectura (round(palabras / 3)) del contenido mostrado.
+  var paragraphs = document.querySelectorAll('#det-content p');
+  if (paragraphs.length) {
+    var text = Array.prototype.map.call(paragraphs, function(p){ return p.textContent.trim(); }).join(' ');
+    var count = text.split(/\s+/).filter(Boolean).length;
+    var reading = Math.max(1, Math.round(count / 3));
+    var wc = document.querySelector('[data-wordcount-chip]');
+    var rc = document.querySelector('[data-reading-chip]');
+    if (wc) wc.textContent = count + ' palabras';
+    if (rc) rc.textContent = 'Lectura de ' + reading + ' seg';
+  }
+})();
+</script>
+</body>
+</html>
