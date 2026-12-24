@@ -1,40 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
-import 'package:vessel_app/shared/ui/app_alert.dart';
-import 'package:vessel_app/shared/ui/app_button.dart';
-import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
-
-/// Nautical theme color constants for the Diary feature.
-///
-/// Every value is an alias of an `AppColors` token so legacy diary widgets
-/// (such as the calendar view) keep compiling without introducing new hex
-/// literals.
-class NauticalColors {
-  // Burgundy / Rose
-  static const Color burgundy = AppColors.primary;
-  static const Color rose = AppColors.primary;
-  static const Color roseLight = AppColors.primaryFixed;
-  static const Color roseAccent = AppColors.primaryContainer;
-
-  // Nautical Teal
-  static const Color tealDark = AppColors.tertiary;
-  static const Color tealMedium = AppColors.tertiary;
-  static const Color tealLight = AppColors.tertiary;
-  static const Color tealSurface = AppColors.tertiaryFixed;
-
-  // Parchment & Creams
-  static const Color parchment = AppColors.surface;
-  static const Color parchmentCard = AppColors.surfaceContainerLowest;
-  static const Color background = AppColors.surface;
-  static const Color borderGold = AppColors.outlineVariant;
-  static const Color borderLight = AppColors.outlineVariant;
-
-  // Text
-  static const Color textDark = AppColors.onSurface;
-  static const Color textMedium = AppColors.onSurfaceVariant;
-  static const Color textMuted = AppColors.outline;
-}
+import 'package:vessel_app/features/dashboard/view/widgets/faro_loading.dart';
+import 'package:vessel_app/features/dashboard/view/widgets/faro_ui.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 /// Canonical order of the six diary moods used across the feature.
 const List<String> kDiaryMoodKeys = <String>[
@@ -58,7 +26,7 @@ class MoodDesign {
     required this.baseEmotion,
     required this.icon,
     required this.color,
-    this.background = AppColors.surfaceContainer,
+    this.background = FaroColors.paperPill,
   });
 }
 
@@ -69,56 +37,56 @@ MoodDesign getMoodDetails(String mood) {
         label: 'Mar Calmo y Soleado',
         baseEmotion: 'Feliz',
         icon: MingCuteIcons.mgc_sun_line,
-        color: AppColors.primary,
-        background: AppColors.primaryFixed,
+        color: FaroColors.orange,
+        background: FaroColors.butter,
       );
     case 'sad':
       return const MoodDesign(
         label: 'Lluvia Purificadora',
         baseEmotion: 'Triste',
         icon: MingCuteIcons.mgc_rain_line,
-        color: AppColors.onSurfaceVariant,
-        background: AppColors.surfaceContainer,
+        color: FaroColors.purple,
+        background: FaroColors.lavender,
       );
     case 'neutral':
       return const MoodDesign(
         label: 'Brisa Ligera',
         baseEmotion: 'Neutral',
         icon: MingCuteIcons.mgc_clouds_line,
-        color: AppColors.tertiary,
-        background: AppColors.tertiaryFixed,
+        color: FaroColors.surfaceContainerHigh,
+        background: FaroColors.paperPill,
       );
     case 'stressed':
       return const MoodDesign(
         label: 'Ajustando Velas',
         baseEmotion: 'Estresado',
         icon: MingCuteIcons.mgc_wave_line,
-        color: AppColors.error,
-        background: AppColors.errorContainer,
+        color: FaroColors.pink,
+        background: FaroColors.pinkSoft,
       );
     case 'anxious':
       return const MoodDesign(
         label: 'Niebla Protectora',
         baseEmotion: 'Ansioso',
         icon: MingCuteIcons.mgc_fog_line,
-        color: AppColors.onPrimaryContainer,
-        background: AppColors.primaryFixed,
+        color: FaroColors.apricot,
+        background: FaroColors.peach,
       );
     case 'calm':
       return const MoodDesign(
         label: 'Viento en Popa',
         baseEmotion: 'Calmado',
         icon: MingCuteIcons.mgc_sailboat_line,
-        color: AppColors.tertiary,
-        background: AppColors.tertiaryFixed,
+        color: FaroColors.mint,
+        background: FaroColors.mintDeep,
       );
     default:
       return const MoodDesign(
         label: 'Brisa Ligera',
         baseEmotion: 'Neutral',
         icon: MingCuteIcons.mgc_clouds_line,
-        color: AppColors.secondary,
-        background: AppColors.surfaceContainer,
+        color: FaroColors.muted,
+        background: FaroColors.paperPill,
       );
   }
 }
@@ -127,38 +95,38 @@ List<Color> getGradientColors(String mood) {
   switch (mood) {
     case 'happy':
       return const <Color>[
-        AppColors.primary,
-        AppColors.primaryContainer,
+        FaroColors.orange,
+        FaroColors.butter,
       ];
     case 'sad':
       return const <Color>[
-        AppColors.secondary,
-        AppColors.onSecondaryFixedVariant,
+        FaroColors.purple,
+        FaroColors.lavender,
       ];
     case 'neutral':
       return const <Color>[
-        AppColors.secondary,
-        AppColors.tertiary,
+        FaroColors.surfaceContainerHigh,
+        FaroColors.paperPill,
       ];
     case 'stressed':
       return const <Color>[
-        AppColors.error,
-        AppColors.onPrimaryContainer,
+        FaroColors.pink,
+        FaroColors.pinkSoft,
       ];
     case 'anxious':
       return const <Color>[
-        AppColors.onPrimaryContainer,
-        AppColors.primaryContainer,
+        FaroColors.apricot,
+        FaroColors.peach,
       ];
     case 'calm':
       return const <Color>[
-        AppColors.tertiary,
-        AppColors.tertiaryContainer,
+        FaroColors.mint,
+        FaroColors.mintDeep,
       ];
     default:
       return const <Color>[
-        AppColors.secondary,
-        AppColors.tertiary,
+        FaroColors.paperPill,
+        FaroColors.surfaceContainerHigh,
       ];
   }
 }
@@ -228,7 +196,7 @@ String getDiaryDateHeader(DateTime date) {
   return formatDiaryDate(date);
 }
 
-/// FadeInUp with the 60 ms stagger delay from `AppMotion.standard`.
+/// FadeInUp with the 60 ms stagger delay from `FaroMotion.stagger`.
 class DiaryFadeInUp extends StatefulWidget {
   const DiaryFadeInUp({
     super.key,
@@ -253,20 +221,19 @@ class _DiaryFadeInUpState extends State<DiaryFadeInUp>
   @override
   void initState() {
     super.initState();
-    final motion = AppMotion.standard;
-    final delay = motion.stagger * widget.index;
-    final total = motion.page + delay;
+    final delay = FaroMotion.stagger * widget.index;
+    final total = FaroMotion.page + delay;
     _controller = AnimationController(vsync: this, duration: total);
     final start = total.inMilliseconds == 0
         ? 0.0
         : delay.inMilliseconds / total.inMilliseconds;
     final curved = CurvedAnimation(
       parent: _controller,
-      curve: Interval(start.clamp(0.0, 0.99), 1.0, curve: motion.pageCurve),
+      curve: Interval(start.clamp(0.0, 0.99), 1.0, curve: FaroMotion.ease),
     );
     _opacity = curved.drive(Tween<double>(begin: 0, end: 1));
     _offset = curved.drive(
-      Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero),
+      Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero),
     );
   }
 
@@ -298,7 +265,7 @@ class _DiaryFadeInUpState extends State<DiaryFadeInUp>
   }
 }
 
-/// Shimmer placeholder used while the diary entries load.
+/// Faro shimmer placeholder used while the diary entries load.
 class DiaryShimmerList extends StatelessWidget {
   const DiaryShimmerList({
     super.key,
@@ -311,7 +278,6 @@ class DiaryShimmerList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radii = AppRadii.standard;
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       padding: padding,
@@ -319,29 +285,29 @@ class DiaryShimmerList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           if (includeHero) ...<Widget>[
-            ShimmerSkeleton.box(
+            const FaroShimmerBlock(
               height: 148,
-              radius: radii.card,
+              radius: FaroRadii.card,
               semanticLabel: 'Cargando entrada de hoy',
             ),
             const SizedBox(height: 12),
           ],
-          ShimmerSkeleton.box(
+          const FaroShimmerBlock(
             height: 96,
-            radius: radii.tile,
+            radius: FaroRadii.xl,
             semanticLabel: 'Cargando selector de ánimo',
           ),
           const SizedBox(height: 12),
-          ShimmerSkeleton.box(
+          const FaroShimmerBlock(
             height: 72,
-            radius: radii.tile,
+            radius: FaroRadii.xl,
             semanticLabel: 'Cargando resumen del diario',
           ),
           const SizedBox(height: 10),
           for (int index = 0; index < 3; index++) ...<Widget>[
-            ShimmerSkeleton.box(
+            const FaroShimmerBlock(
               height: 68,
-              radius: radii.xl,
+              radius: FaroRadii.lg,
               semanticLabel: 'Cargando entrada anterior',
             ),
             if (index != 2) const SizedBox(height: 8),
@@ -352,7 +318,7 @@ class DiaryShimmerList extends StatelessWidget {
   }
 }
 
-/// Tonal error panel with an [AppAlert] and a retry [AppButton].
+/// Faro tonal error panel with a retry action.
 class DiaryErrorPanel extends StatelessWidget {
   const DiaryErrorPanel({
     super.key,
@@ -372,19 +338,62 @@ class DiaryErrorPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          AppAlert(
-            tone: AppAlertTone.error,
-            message: 'Error al cargar la bitácora: $error',
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Container(
+              key: const ValueKey('diary_error_panel'),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: FaroColors.pinkSoft,
+                borderRadius: BorderRadius.circular(FaroRadii.xl),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: FaroColors.pinkInk,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Error al cargar la bitácora: $error',
+                      style: FaroText.bodyMd.copyWith(
+                        color: FaroColors.pinkInk,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerLeft,
-            child: AppButton(
-              label: 'Reintentar',
-              icon: Icons.refresh_rounded,
-              variant: AppButtonVariant.tonal,
-              expand: false,
-              onPressed: onRetry,
+            child: FaroPressable(
+              key: const ValueKey('diary_retry_button'),
+              semanticLabel: 'Reintentar',
+              scale: 0.96,
+              onTap: onRetry,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: FaroColors.ink,
+                  borderRadius: BorderRadius.circular(FaroRadii.full),
+                ),
+                child: Text(
+                  'Reintentar',
+                  style: FaroText.bodyMd.copyWith(
+                    color: FaroColors.paper,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
