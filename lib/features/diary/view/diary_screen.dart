@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
@@ -7,13 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/database/database.dart';
-import 'package:vessel_app/shared/ui/app_alert.dart';
-import 'package:vessel_app/shared/ui/app_button.dart';
-import 'package:vessel_app/shared/ui/app_snack_bar.dart';
+import 'package:vessel_app/features/dashboard/view/widgets/faro_ui.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
-import 'package:vessel_app/shared/ui/app_text_field.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 import 'package:vessel_app/shared/ui/press_scale.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
 import '../viewmodel/diary_vm.dart';
 import 'captains_tips.dart';
 import 'views/diary_calendar_view.dart';
@@ -28,17 +25,45 @@ class DiaryScreen extends ConsumerStatefulWidget {
   ConsumerState<DiaryScreen> createState() => _DiaryScreenState();
 }
 
-class _DiaryScreenState extends ConsumerState<DiaryScreen> {
+class _DiaryScreenState extends ConsumerState<DiaryScreen>
+    with SingleTickerProviderStateMixin {
   int _tabIndex = 0;
+  late final AnimationController _tabFadeController;
+  late final Animation<double> _tabFade;
 
   @override
   void initState() {
     super.initState();
+    _tabFadeController = AnimationController(
+      vsync: this,
+      duration: FaroMotion.state,
+      value: 1,
+    );
+    _tabFade = CurvedAnimation(
+      parent: _tabFadeController,
+      curve: FaroMotion.ease,
+    );
     Future.microtask(() {
       if (mounted) {
         ref.read(diaryVmProvider.notifier).refresh();
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion) {
+      _tabFadeController.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabFadeController.dispose();
+    super.dispose();
   }
 
   String _greetingFor(int hour) {
@@ -79,19 +104,42 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     router?.push('/settings');
   }
 
+  void _selectTab(int index) {
+    if (index == _tabIndex) return;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    setState(() => _tabIndex = index);
+    if (reduceMotion) {
+      _tabFadeController.value = 1;
+    } else {
+      _tabFadeController.forward(from: 0);
+    }
+  }
+
   void _showEntryEditorDialog(BuildContext hostContext, {DiaryEntry? entry}) {
+    final reduceMotion =
+        MediaQuery.maybeOf(hostContext)?.disableAnimations ?? false;
     showDialog<void>(
       context: hostContext,
+      useRootNavigator: true,
       barrierDismissible: false,
+      barrierColor: FaroColors.ink.withValues(alpha: 0.32),
+      animationStyle: AnimationStyle(
+        duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
+        reverseDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 260),
+      ),
       builder: (dialogContext) {
         return _DiaryEntryEditorDialog(
           entry: entry,
           onSaved: (message) {
             if (!mounted) return;
-            AppSnackBar.show(
+            _DiarySnack.show(
               context,
-              message: message,
-              tone: AppAlertTone.success,
+              message,
+              tone: entry == null
+                  ? _DiarySnackTone.saved
+                  : _DiarySnackTone.updated,
             );
           },
         );
@@ -100,103 +148,69 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   }
 
   void _showDeleteConfirmationDialog(BuildContext hostContext, DiaryEntry entry) {
+    final reduceMotion =
+        MediaQuery.maybeOf(hostContext)?.disableAnimations ?? false;
     showDialog<void>(
       context: hostContext,
+      useRootNavigator: true,
+      barrierColor: FaroColors.ink.withValues(alpha: 0.32),
+      animationStyle: AnimationStyle(
+        duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
+        reverseDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 260),
+      ),
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.surfaceContainerLowest,
-          surfaceTintColor: AppColors.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.standard.xl),
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-          contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          title: Row(
-            children: <Widget>[
-              const Icon(
-                MingCuteIcons.mgc_warning_line,
-                color: AppColors.error,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '¿Eliminar bitácora?',
-                  style: AppTypography.headlineSm.copyWith(
-                    color: AppColors.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            '¿Estás seguro de que quieres eliminar esta entrada de la bitácora?',
-            style: AppTypography.bodyMd.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          actions: <Widget>[
-            AppButton(
-              label: 'Cancelar',
-              variant: AppButtonVariant.text,
-              expand: false,
-              onPressed: () => Navigator.pop(dialogContext),
-            ),
-            AppButton(
-              label: 'Eliminar',
-              variant: AppButtonVariant.danger,
-              expand: false,
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                final success = await ref
-                    .read(diaryVmProvider.notifier)
-                    .deleteEntry(entry.id);
-                if (!mounted) return;
-                if (success) {
-                  AppSnackBar.show(
-                    context,
-                    message: 'Entrada eliminada.',
-                    tone: AppAlertTone.success,
-                  );
-                } else {
-                  final vmError =
-                      ref.read(diaryVmProvider).value?.errorMessage;
-                  AppSnackBar.show(
-                    context,
-                    message: vmError ?? 'Ocurrió un error al eliminar.',
-                    tone: AppAlertTone.error,
-                  );
-                }
-              },
-            ),
-          ],
+        return _DiaryDeleteDialog(
+          onCancel: () => Navigator.of(dialogContext).pop(),
+          onDelete: () async {
+            Navigator.of(dialogContext).pop();
+            final success = await ref
+                .read(diaryVmProvider.notifier)
+                .deleteEntry(entry.id);
+            if (!mounted) return;
+            if (success) {
+              _DiarySnack.show(
+                context,
+                'Entrada eliminada.',
+                tone: _DiarySnackTone.deleted,
+              );
+            } else {
+              final vmError = ref.read(diaryVmProvider).value?.errorMessage;
+              _DiarySnack.show(
+                context,
+                vmError ?? 'Ocurrió un error al eliminar.',
+                tone: _DiarySnackTone.error,
+              );
+            }
+          },
         );
       },
     );
   }
 
   void _showEntryDetailBottomSheet(BuildContext hostContext, DiaryEntry entry) {
+    final reduceMotion =
+        MediaQuery.maybeOf(hostContext)?.disableAnimations ?? false;
     showDialog<void>(
       context: hostContext,
+      useRootNavigator: true,
       barrierDismissible: true,
       barrierLabel: 'DiaryDetailDialog',
-      barrierColor: AppColors.onSurface.withValues(alpha: 0.35),
+      barrierColor: FaroColors.ink.withValues(alpha: 0.32),
+      animationStyle: AnimationStyle(
+        duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
+        reverseDuration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 260),
+      ),
       builder: (dialogContext) {
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: SingleChildScrollView(
-              child: _DiaryEntryDetailSheet(
-                entry: entry,
-                onEdit: () {
-                  _showEntryEditorDialog(hostContext, entry: entry);
-                },
-                onDelete: () {
-                  _showDeleteConfirmationDialog(hostContext, entry);
-                },
-              ),
-            ),
-          ),
+        return _DiaryEntryDetailSheet(
+          entry: entry,
+          onEdit: () {
+            _showEntryEditorDialog(hostContext, entry: entry);
+          },
+          onDelete: () {
+            _showDeleteConfirmationDialog(hostContext, entry);
+          },
         );
       },
     );
@@ -214,88 +228,75 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.of(brightness),
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: FaroColors.surface,
         extendBody: true,
         body: Stack(
           children: <Widget>[
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(painter: _DiaryBackdropPainter()),
-              ),
-            ),
+            const Positioned.fill(child: FaroBackdrop()),
             Positioned.fill(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      12,
-                      padding.top + 16,
-                      12,
+                      16,
+                      padding.top + 14,
+                      16,
                       0,
                     ),
-                    child: _DiaryMasthead(
-                      userName: userName,
-                      eyebrow: _formatDateEyebrow(now),
-                      greeting: _greetingFor(now.hour),
-                      onSettings: _openSettings,
+                    child: _DiaryReveal(
+                      index: 0,
+                      child: _DiaryMasthead(
+                        userName: userName,
+                        eyebrow: _formatDateEyebrow(now),
+                        greeting: _greetingFor(now.hour),
+                        onSettings: _openSettings,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
                   const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: _DiaryBadges(),
+                    padding: EdgeInsets.symmetric(horizontal: 18),
+                    child: _DiaryReveal(index: 1, child: _DiaryBadges()),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _DiaryTabBar(
-                      currentIndex: _tabIndex,
-                      onChanged: (index) {
-                        setState(() => _tabIndex = index);
-                      },
+                    child: _DiaryReveal(
+                      index: 2,
+                      child: _DiaryTabBar(
+                        currentIndex: _tabIndex,
+                        onChanged: _selectTab,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Expanded(
-                    child: Stack(
-                      children: <Widget>[
-                        Positioned.fill(
-                          child: IndexedStack(
-                            index: _tabIndex,
-                            children: <Widget>[
-                              DiaryDashboardView(
-                                onWrite: () =>
-                                    _showEntryEditorDialog(context),
-                                onOpenEntry: (entry) =>
-                                    _showEntryDetailBottomSheet(
-                                  context,
-                                  entry,
-                                ),
-                              ),
-                              DiaryTimelineView(
-                                onOpenDetail: (entry) =>
-                                    _showEntryDetailBottomSheet(
-                                  context,
-                                  entry,
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 78),
-                                child: DiaryCalendarView(
-                                  onOpenDetail: (entry) =>
-                                      _showEntryDetailBottomSheet(
-                                    context,
-                                    entry,
-                                  ),
-                                  onAddEntry: () =>
-                                      _showEntryEditorDialog(context),
-                                ),
-                              ),
-                            ],
+                    child: FadeTransition(
+                      opacity: _tabFade,
+                      child: IndexedStack(
+                        index: _tabIndex,
+                        children: <Widget>[
+                          DiaryDashboardView(
+                            onWrite: () => _showEntryEditorDialog(context),
+                            onOpenEntry: (entry) =>
+                                _showEntryDetailBottomSheet(context, entry),
                           ),
-                        ),
-                      ],
+                          DiaryTimelineView(
+                            onOpenDetail: (entry) =>
+                                _showEntryDetailBottomSheet(context, entry),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 78),
+                            child: DiaryCalendarView(
+                              onOpenDetail: (entry) =>
+                                  _showEntryDetailBottomSheet(context, entry),
+                              onAddEntry: () =>
+                                  _showEntryEditorDialog(context),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -304,6 +305,74 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Staggered entrance
+// -----------------------------------------------------------------------------
+
+class _DiaryReveal extends StatefulWidget {
+  const _DiaryReveal({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_DiaryReveal> createState() => _DiaryRevealState();
+}
+
+class _DiaryRevealState extends State<_DiaryReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _slide;
+  bool? _reduceMotion;
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = FaroMotion.stagger * widget.index;
+    final duration = delay + FaroMotion.page;
+    _controller = AnimationController(vsync: this, duration: duration);
+    final totalMs = duration.inMilliseconds;
+    final begin = totalMs == 0 ? 0.0 : delay.inMilliseconds / totalMs;
+    final curve = CurvedAnimation(
+      parent: _controller,
+      curve: Interval(begin.clamp(0.0, 1.0), 1.0, curve: FaroMotion.ease),
+    );
+    _opacity = Tween<double>(begin: 0, end: 1).animate(curve);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(curve);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_reduceMotion == reduce) return;
+    _reduceMotion = reduce;
+    if (reduce) {
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(position: _slide, child: widget.child),
     );
   }
 }
@@ -331,109 +400,156 @@ class _DiaryMasthead extends StatelessWidget {
       header: true,
       container: true,
       explicitChildNodes: true,
-      child: DecoratedBox(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 132),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.standard.card),
+          borderRadius: BorderRadius.circular(FaroRadii.card),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
-              AppColors.secondaryContainer.withValues(alpha: 0.72),
-              AppColors.primaryFixed.withValues(alpha: 0.82),
-              AppColors.surfaceContainerLowest.withValues(alpha: 0.38),
+              FaroColors.lavender,
+              FaroColors.lavender.withValues(alpha: 0.64),
+              FaroColors.mint,
             ],
-            stops: const <double>[0, 0.62, 1],
+            stops: const <double>[0, 0.36, 1],
           ),
           border: Border.all(
-            color: AppColors.surfaceContainerLowest.withValues(alpha: 0.88),
+            color: FaroColors.paper.withValues(alpha: 0.9),
           ),
           boxShadow: <BoxShadow>[
-            AppShadows.standard.specular,
-            ...AppShadows.standard.card,
+            BoxShadow(
+              color: FaroColors.purpleDeep.withValues(alpha: 0.78),
+              offset: const Offset(0, 20),
+              blurRadius: 34,
+              spreadRadius: -22,
+            ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.standard.card),
+          borderRadius: BorderRadius.circular(FaroRadii.card),
           child: Stack(
             children: <Widget>[
-              const Positioned(
-                right: -8,
-                bottom: -34,
-                width: 174,
-                height: 136,
+              Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(painter: _DiaryInkMarkPainter()),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0.76, -0.76),
+                        radius: 0.9,
+                        colors: <Color>[
+                          FaroColors.spark.withValues(alpha: 0.55),
+                          FaroColors.spark.withValues(alpha: 0),
+                        ],
+                        stops: const <double>[0, 0.72],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned(
+                right: -12,
+                bottom: -24,
+                width: 156,
+                height: 132,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: CustomPaint(painter: _DiaryInkMarkPainter()),
+                  ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+                padding: const EdgeInsets.fromLTRB(15, 16, 14, 16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     const _DiaryAvatar(),
-                    const SizedBox(width: 11),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            eyebrow,
-                            key: const ValueKey('diary_date_eyebrow'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.microLabel.copyWith(
-                              fontSize: 9.6,
-                              height: 13 / 9.6,
-                              letterSpacing: 0.14 * 9.6,
-                              color: AppColors.onPrimaryContainer,
-                            ),
+                          Row(
+                            children: <Widget>[
+                              Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: FaroColors.paper
+                                      .withValues(alpha: 0.6),
+                                  borderRadius: BorderRadius.circular(9),
+                                  border: Border.all(
+                                    color: FaroColors.paper
+                                        .withValues(alpha: 0.92),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  MingCuteIcons.mgc_compass_line,
+                                  size: 13,
+                                  color: FaroColors.purpleInk,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  eyebrow,
+                                  key: const ValueKey('diary_date_eyebrow'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: FaroText.microLabel.copyWith(
+                                    fontSize: 10,
+                                    height: 13 / 10,
+                                    letterSpacing: 1.8,
+                                    color: FaroColors.purpleInk,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Semantics(
                             header: true,
                             child: Text(
                               'Diario',
-                              style: TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                fontSize: 31,
-                                fontWeight: FontWeight.w800,
+                              style: FaroText.headlineXl.copyWith(
+                                fontSize: 30,
                                 height: 1.0,
-                                letterSpacing: -0.03 * 31,
-                                color: AppColors.onSurface,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -1.2,
+                                color: FaroColors.ink,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 6),
                           Text(
                             '$greeting, $userName',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelCard.copyWith(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.onSurfaceVariant,
+                            style: FaroText.bodyMd.copyWith(
+                              fontSize: 12.5,
+                              height: 15 / 12.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.125,
+                              color: FaroColors.ink,
                             ),
                           ),
-                          const SizedBox(height: 1),
+                          const SizedBox(height: 2),
                           Text(
                             'Tu bitácora de viaje interior.',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodyMd.copyWith(
-                              fontSize: 13,
-                              height: 18 / 13,
-                              color: AppColors.onSurfaceVariant,
+                            style: FaroText.bodyMd.copyWith(
+                              fontSize: 11.5,
+                              height: 15 / 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: FaroColors.ink.withValues(alpha: 0.68),
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _MastheadActionButton(
-                      label: 'Ajustes',
-                      icon: MingCuteIcons.mgc_settings_3_line,
-                      onTap: onSettings,
-                    ),
+                    _MastheadSettingsButton(onTap: onSettings),
                   ],
                 ),
               ),
@@ -453,78 +569,104 @@ class _DiaryAvatar extends StatelessWidget {
     return Semantics(
       label: 'Avatar del diario',
       image: true,
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              AppColors.primaryFixed,
-              AppColors.primaryFixedDim,
-            ],
-            stops: <double>[0, 0.76],
-          ),
-          border: Border.all(
-            color: AppColors.surfaceContainerLowest.withValues(alpha: 0.85),
-          ),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.35),
-              offset: const Offset(0, 10),
-              blurRadius: 20,
-              spreadRadius: -14,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(FaroRadii.squircle),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  FaroColors.paper,
+                  FaroColors.lavender,
+                  FaroColors.mint,
+                ],
+                stops: <double>[0, 0.58, 1],
+              ),
+              border: Border.all(
+                color: FaroColors.paper.withValues(alpha: 0.94),
+                width: 2,
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: FaroColors.apricotDeep.withValues(alpha: 0.9),
+                  spreadRadius: 3,
+                ),
+                BoxShadow(
+                  color: FaroColors.purpleDeep.withValues(alpha: 0.9),
+                  offset: const Offset(0, 12),
+                  blurRadius: 20,
+                  spreadRadius: -14,
+                ),
+              ],
             ),
-          ],
-        ),
-        child: const Center(
-          child: Icon(
-            MingCuteIcons.mgc_quill_pen_line,
-            size: 25,
-            color: AppColors.onPrimaryContainer,
+            child: const Center(
+              child: Icon(
+                MingCuteIcons.mgc_quill_pen_line,
+                size: 26,
+                color: FaroColors.purpleInk,
+              ),
+            ),
           ),
-        ),
+          Positioned(
+            right: 1,
+            top: 1,
+            child: Container(
+              width: 11,
+              height: 11,
+              decoration: BoxDecoration(
+                color: FaroColors.spark,
+                shape: BoxShape.circle,
+                border: Border.all(color: FaroColors.paper, width: 2),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _MastheadActionButton extends StatelessWidget {
-  const _MastheadActionButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
+class _MastheadSettingsButton extends StatelessWidget {
+  const _MastheadSettingsButton({required this.onTap});
 
-  final String label;
-  final IconData icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: label,
-      button: true,
-      excludeSemantics: true,
+    return PressScale(
       onTap: onTap,
-      child: PressScale(
-        onTap: onTap,
-        scale: 0.96,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(AppRadii.standard.lg),
-            border: Border.all(
-              color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+      scale: 0.96,
+      semanticLabel: 'Ajustes',
+      child: ExcludeSemantics(
+        child: faroBackdropBlur(
+          sigma: FaroGlass.blurSmall,
+          borderRadius: BorderRadius.circular(FaroRadii.full),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: FaroGlass.lightTint,
+              border: Border.all(color: FaroGlass.borderLight),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: FaroColors.ink.withValues(alpha: 0.45),
+                  offset: const Offset(0, 8),
+                  blurRadius: 16,
+                  spreadRadius: -12,
+                ),
+              ],
             ),
-            boxShadow: AppShadows.standard.card,
-          ),
-          child: Center(
-            child: Icon(icon, size: 20, color: AppColors.onSurface),
+            child: const Icon(
+              MingCuteIcons.mgc_settings_3_line,
+              size: 19,
+              color: FaroColors.ink,
+            ),
           ),
         ),
       ),
@@ -540,71 +682,177 @@ class _DiaryBadges extends StatelessWidget {
     return Row(
       children: <Widget>[
         Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
+          height: 30,
+          padding: const EdgeInsets.fromLTRB(6, 0, 11, 0),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(AppRadii.standard.full),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.20),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                FaroColors.paper,
+                FaroColors.lavender.withValues(alpha: 0.88),
+              ],
             ),
+            borderRadius: BorderRadius.circular(FaroRadii.full),
+            border: Border.all(
+              color: FaroColors.lavenderDeep.withValues(alpha: 0.28),
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: FaroColors.lavenderDeep.withValues(alpha: 0.85),
+                offset: const Offset(0, 8),
+                blurRadius: 14,
+                spreadRadius: -12,
+              ),
+            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Icon(
-                MingCuteIcons.mgc_compass_2_line,
-                size: 13,
-                color: AppColors.onPrimaryContainer,
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: FaroColors.paper,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(
+                    color: FaroColors.lavenderDeep.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: const Icon(
+                  MingCuteIcons.mgc_compass_line,
+                  size: 12,
+                  color: FaroColors.purpleInk,
+                ),
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 6),
               Text(
                 'Faro de Paz Mental',
-                style: AppTypography.bodyMd.copyWith(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.onPrimaryContainer,
+                style: FaroText.bodySm.copyWith(
+                  fontSize: 11,
+                  height: 14 / 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.055,
+                  color: FaroColors.purpleInk,
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(width: 8),
-        Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(AppRadii.standard.full),
-            border: Border.all(
-              color: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+        faroBackdropBlur(
+          sigma: FaroGlass.blurSmall,
+          borderRadius: BorderRadius.circular(FaroRadii.full),
+          child: Container(
+            height: 30,
+            padding: const EdgeInsets.fromLTRB(6, 0, 11, 0),
+            decoration: BoxDecoration(
+              color: FaroColors.paper.withValues(alpha: 0.58),
+              borderRadius: BorderRadius.circular(FaroRadii.full),
+              border: Border.all(color: FaroGlass.borderLight),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.tertiary,
-                  shape: BoxShape.circle,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: FaroColors.mint,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Center(child: _DiaryLiveDot()),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'EN TIEMPO REAL',
-                style: AppTypography.labelSm.copyWith(
-                  fontSize: 9.6,
-                  letterSpacing: 0.06 * 9.6,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.onSurfaceVariant,
+                const SizedBox(width: 6),
+                Text(
+                  'EN TIEMPO REAL',
+                  style: FaroText.bodySm.copyWith(
+                    fontSize: 10,
+                    height: 13 / 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: FaroColors.muted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DiaryLiveDot extends StatefulWidget {
+  const _DiaryLiveDot();
+
+  @override
+  State<_DiaryLiveDot> createState() => _DiaryLiveDotState();
+}
+
+class _DiaryLiveDotState extends State<_DiaryLiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _started = false;
+  bool _reduceMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+      value: 1,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_reduceMotion) {
+      _controller.stop();
+      _controller.value = 1;
+    } else if (!_started) {
+      _started = true;
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _reduceMotion ? 1.0 : _controller.value;
+        return Opacity(
+          opacity: _reduceMotion ? 1 : 0.55 + 0.45 * t,
+          child: Transform.scale(
+            scale: _reduceMotion ? 1 : 0.85 + 0.25 * t,
+            child: child,
+          ),
+        );
+      },
+      child: Container(
+        width: 6,
+        height: 6,
+        decoration: BoxDecoration(
+          color: FaroColors.mintDeep,
+          shape: BoxShape.circle,
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: FaroColors.mintDeep.withValues(alpha: 0.18),
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -624,69 +872,150 @@ class _DiaryTabBar extends StatelessWidget {
     'Calendario',
   ];
 
+  static const List<IconData> _icons = <IconData>[
+    MingCuteIcons.mgc_list_check_line,
+    MingCuteIcons.mgc_time_line,
+    MingCuteIcons.mgc_calendar_line,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     return Container(
-      height: 44,
+      height: 52,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(AppRadii.standard.full),
+        color: FaroColors.paper,
+        borderRadius: BorderRadius.circular(FaroRadii.full),
         border: Border.all(
-          color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+          color: FaroColors.paper.withValues(alpha: 0.9),
         ),
-        boxShadow: AppShadows.standard.card,
+        boxShadow: FaroShadows.card,
       ),
-      child: Row(
-        children: <Widget>[
-          for (int index = 0; index < _labels.length; index++)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: currentIndex == index,
-                label: _labels[index],
-                onTap: () => onChanged(index),
-                excludeSemantics: true,
-                child: PressScale(
-                  onTap: () => onChanged(index),
-                  scale: 0.96,
-                  child: AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : AppMotion.standard.state,
-                    curve: AppMotion.standard.stateCurve,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: currentIndex == index
-                          ? AppColors.primary
-                          : AppColors.surfaceContainerLowest.withValues(
-                              alpha: 0,
-                            ),
-                      borderRadius:
-                          BorderRadius.circular(AppRadii.standard.full),
-                    ),
-                    child: Text(
-                      _labels[index],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyMd.copyWith(
-                        fontSize: 11.5,
-                        fontWeight: currentIndex == index
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: currentIndex == index
-                            ? AppColors.onPrimary
-                            : AppColors.onSurfaceVariant,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = (constraints.maxWidth - 8) / _labels.length;
+          return Stack(
+            children: <Widget>[
+              AnimatedPositioned(
+                duration: reduceMotion ? Duration.zero : FaroMotion.container,
+                curve: FaroMotion.ease,
+                left: 4 + currentIndex * itemWidth,
+                top: 4,
+                bottom: 4,
+                width: itemWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: FaroColors.ink,
+                    borderRadius: BorderRadius.circular(FaroRadii.full),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: FaroColors.lavender.withValues(alpha: 0.6),
+                        spreadRadius: 3,
                       ),
-                    ),
+                      BoxShadow(
+                        color: FaroColors.ink.withValues(alpha: 0.85),
+                        offset: const Offset(0, 8),
+                        blurRadius: 16,
+                        spreadRadius: -12,
+                      ),
+                    ],
                   ),
                 ),
               ),
+              Row(
+                children: <Widget>[
+                  for (int index = 0; index < _labels.length; index++)
+                    Expanded(
+                      child: _DiaryTabButton(
+                        label: _labels[index],
+                        icon: _icons[index],
+                        selected: currentIndex == index,
+                        reduceMotion: reduceMotion,
+                        onTap: () => onChanged(index),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DiaryTabButton extends StatelessWidget {
+  const _DiaryTabButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.reduceMotion,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final bool reduceMotion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? FaroColors.paper : FaroColors.muted;
+    final duration = reduceMotion ? Duration.zero : FaroMotion.state;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: PressScale(
+        onTap: onTap,
+        scale: 0.96,
+        child: SizedBox(
+          height: 44,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: color),
+                  duration: duration,
+                  curve: FaroMotion.ease,
+                  builder: (context, animatedColor, child) {
+                    return Icon(
+                      icon,
+                      size: 14,
+                      color: animatedColor ?? color,
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: AnimatedDefaultTextStyle(
+                    duration: duration,
+                    curve: FaroMotion.ease,
+                    style: FaroText.bodyMd.copyWith(
+                      fontSize: 10.5,
+                      height: 14 / 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.05,
+                      color: color,
+                    ),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -716,6 +1045,11 @@ class _DiaryEntryEditorDialogState
   late final TextEditingController _contentController;
   late String _selectedMood;
   late DateTime _selectedDate;
+  String? _titleError;
+  String? _contentError;
+  int _titleShakeToken = 0;
+  int _contentShakeToken = 0;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -746,51 +1080,51 @@ class _DiaryEntryEditorDialogState
         return Theme(
           data: Theme.of(pickerContext).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: AppColors.onPrimary,
-              surface: AppColors.surface,
-              onSurface: AppColors.onSurface,
+              primary: FaroColors.purpleDeep,
+              onPrimary: FaroColors.paper,
+              surface: FaroColors.surface,
+              onSurface: FaroColors.ink,
             ),
             datePickerTheme: DatePickerThemeData(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.standard.xl),
-                side: const BorderSide(color: AppColors.outlineVariant),
+                borderRadius: BorderRadius.circular(FaroRadii.xl),
+                side: const BorderSide(color: FaroColors.hairline),
               ),
-              backgroundColor: AppColors.surface,
-              headerBackgroundColor: AppColors.primary,
-              headerForegroundColor: AppColors.onPrimary,
+              backgroundColor: FaroColors.surface,
+              headerBackgroundColor: FaroColors.purpleDeep,
+              headerForegroundColor: FaroColors.paper,
             ),
           ),
           child: child!,
         );
       },
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _selectedDate = picked);
     }
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
 
     if (title.isEmpty) {
-      AppSnackBar.show(
-        context,
-        message: 'El título es obligatorio',
-        tone: AppAlertTone.error,
-      );
+      setState(() {
+        _titleError = 'El título es obligatorio';
+        _titleShakeToken++;
+      });
       return;
     }
     if (content.isEmpty) {
-      AppSnackBar.show(
-        context,
-        message: 'El contenido es obligatorio',
-        tone: AppAlertTone.error,
-      );
+      setState(() {
+        _contentError = 'El contenido es obligatorio';
+        _contentShakeToken++;
+      });
       return;
     }
 
+    setState(() => _saving = true);
     final vm = ref.read(diaryVmProvider.notifier);
     final bool success;
     if (widget.entry == null) {
@@ -819,269 +1153,886 @@ class _DiaryEntryEditorDialogState
       Navigator.of(context).pop();
       widget.onSaved(message);
     } else {
+      setState(() => _saving = false);
       final vmError = ref.read(diaryVmProvider).value?.errorMessage;
-      AppSnackBar.show(
+      _DiarySnack.show(
         context,
-        message: vmError ?? 'Ocurrió un error al guardar.',
-        tone: AppAlertTone.error,
+        vmError ?? 'Ocurrió un error al guardar.',
+        tone: _DiarySnackTone.error,
       );
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final moodDetails = getMoodDetails(_selectedMood);
-
-    return Dialog(
-      backgroundColor: AppColors.surfaceContainerLowest,
-      surfaceTintColor: AppColors.surfaceContainerLowest,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-        side: const BorderSide(color: AppColors.outlineVariant),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
-          maxWidth: 540,
+  Widget _fieldCard({required Color accent, required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(FaroRadii.xl),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            accent.withValues(alpha: 0.10),
+            FaroColors.paper,
+          ],
+          stops: const <double>[0, 0.9],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        border: Border.all(
+          color: FaroColors.ink.withValues(alpha: 0.08),
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: FaroColors.ink.withValues(alpha: 0.5),
+            offset: const Offset(0, 14),
+            blurRadius: 26,
+            spreadRadius: -24,
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _fieldLabel({required IconData icon, required String label}) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 14, color: FaroColors.orangeDeep),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: FaroText.microLabel.copyWith(
+            fontSize: 11.5,
+            height: 15 / 11.5,
+            letterSpacing: 1.6,
+            fontWeight: FontWeight.w800,
+            color: FaroColors.ink.withValues(alpha: 0.86),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _errorRow(String message) {
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
           children: <Widget>[
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: getGradientColors(_selectedMood),
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+            const Icon(
+              MingCuteIcons.mgc_warning_line,
+              size: 14,
+              color: FaroColors.pinkInk,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                message,
+                style: FaroText.bodyMd.copyWith(
+                  fontSize: 11.5,
+                  height: 15 / 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: FaroColors.pinkInk,
                 ),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-              child: Row(
-                children: <Widget>[
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.onPrimary.withValues(alpha: 0.20),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      MingCuteIcons.mgc_quill_pen_line,
-                      color: AppColors.onPrimary,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          widget.entry == null
-                              ? 'Nueva bitácora'
-                              : 'Editar bitácora',
-                          style: AppTypography.headlineSm.copyWith(
-                            color: AppColors.onPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.entry == null
-                              ? 'Registrá tu navegación interior'
-                              : 'Modificá tu apunte de viaje',
-                          style: AppTypography.bodyMd.copyWith(
-                            fontSize: 12,
-                            color: AppColors.onPrimary.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Semantics(
-                    label: 'Cerrar',
-                    button: true,
-                    excludeSemantics: true,
-                    onTap: () => Navigator.of(context).pop(),
-                    child: PressScale(
-                      onTap: () => Navigator.of(context).pop(),
-                      scale: 0.94,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.onPrimary.withValues(alpha: 0.20),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          MingCuteIcons.mgc_close_line,
-                          color: AppColors.onPrimary,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
-            Flexible(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final details = getMoodDetails(_selectedMood);
+    final style = _moodChipStyle(_selectedMood);
+    final wordCount = _countWords(_contentController.text);
+    final isEditing = widget.entry != null;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 430,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+          ),
+          child: _DiarySheetEntrance(
+            reduceMotion: reduceMotion,
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: isEditing ? 'Editar bitácora' : 'Nueva bitácora',
+              child: Container(
+                decoration: BoxDecoration(
+                  color: FaroColors.paper,
+                  borderRadius: BorderRadius.circular(FaroRadii.card),
+                  boxShadow: <BoxShadow>[
+                    ...FaroShadows.card,
+                    BoxShadow(
+                      color: FaroColors.ink.withValues(alpha: 0.45),
+                      offset: const Offset(0, 30),
+                      blurRadius: 60,
+                      spreadRadius: -30,
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    AppTextField(
-                      controller: _titleController,
-                      label: 'Título',
-                      hint: 'Título del registro',
-                      semanticLabel: 'Título del registro',
-                    ),
-                    const SizedBox(height: 12),
-                    AppTextField(
-                      controller: _contentController,
-                      label: 'Contenido',
-                      hint:
-                          '¿Cómo sopló el viento hoy? Escribe tus reflexiones...',
-                      semanticLabel: 'Contenido del registro',
-                      maxLines: 4,
-                    ),
-                    const SizedBox(height: 12),
-                    Semantics(
-                      label: 'Fecha',
-                      button: true,
-                      onTap: _pickDate,
-                      excludeSemantics: false,
-                      child: PressScale(
-                        onTap: _pickDate,
-                        scale: 0.985,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
+                    AnimatedContainer(
+                      duration:
+                          reduceMotion ? Duration.zero : FaroMotion.state,
+                      curve: FaroMotion.ease,
+                      padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: getGradientColors(_selectedMood),
+                        ),
+                        border: Border(
+                          bottom: BorderSide(
+                            color: FaroColors.ink.withValues(alpha: 0.10),
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLowest,
-                            borderRadius:
-                                BorderRadius.circular(AppRadii.standard.lg),
-                            border: Border.all(
-                              color: AppColors.outlineVariant,
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: FaroColors.paper.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(
+                                color:
+                                    FaroColors.paper.withValues(alpha: 0.92),
+                              ),
+                            ),
+                            child: Icon(
+                              details.icon,
+                              size: 23,
+                              color: FaroColors.ink,
                             ),
                           ),
-                          child: Row(
-                            children: <Widget>[
-                              const Icon(
-                                MingCuteIcons.mgc_calendar_line,
-                                color: AppColors.primary,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 10),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    'Fecha',
-                                    style: AppTypography.bodyMd.copyWith(
-                                      fontSize: 10,
-                                      color: AppColors.onSurfaceVariant,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  isEditing
+                                      ? 'Editar bitácora'
+                                      : 'Nueva bitácora',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: FaroText.titleScreen.copyWith(
+                                    fontSize: 21,
+                                    height: 1.08,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.735,
+                                    color: FaroColors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: FaroColors.paper
+                                        .withValues(alpha: 0.62),
+                                    borderRadius:
+                                        BorderRadius.circular(FaroRadii.full),
+                                    border: Border.all(
+                                      color: FaroColors.paper
+                                          .withValues(alpha: 0.86),
                                     ),
                                   ),
-                                  Text(
-                                    formatDiaryDate(_selectedDate),
-                                    style: AppTypography.bodyMd.copyWith(
-                                      fontSize: 13,
+                                  child: Text(
+                                    isEditing
+                                        ? 'Modificá tu apunte de viaje'
+                                        : 'Registrá tu navegación interior',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: FaroText.bodyMd.copyWith(
+                                      fontSize: 11.5,
+                                      height: 14 / 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.onSurface,
+                                      color: FaroColors.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          PressScale(
+                            onTap: () => Navigator.of(context).pop(),
+                            scale: 0.96,
+                            semanticLabel: 'Cerrar',
+                            child: ExcludeSemantics(
+                              child: Container(
+                                constraints:
+                                    const BoxConstraints(minWidth: 44),
+                                height: 44,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 11),
+                                decoration: BoxDecoration(
+                                  color: FaroColors.paper
+                                      .withValues(alpha: 0.78),
+                                  borderRadius:
+                                      BorderRadius.circular(FaroRadii.full),
+                                  border: Border.all(
+                                    color: FaroColors.ink
+                                        .withValues(alpha: 0.14),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    const Icon(
+                                      MingCuteIcons.mgc_close_line,
+                                      size: 14,
+                                      color: FaroColors.ink,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Cerrar',
+                                      style: FaroText.bodyMd.copyWith(
+                                        fontSize: 11.5,
+                                        height: 14 / 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: FaroColors.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _fieldCard(
+                              accent: style.iconColor,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  _fieldLabel(
+                                    icon: MingCuteIcons.mgc_quill_pen_line,
+                                    label: 'Título',
+                                  ),
+                                  const SizedBox(height: 7),
+                                  _DiaryErrorShake(
+                                    key: ValueKey(
+                                      'diary_title_shake_$_titleShakeToken',
+                                    ),
+                                    reduceMotion: reduceMotion,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: <Widget>[
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            color: FaroColors.paper,
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: _titleError != null
+                                                  ? FaroColors.pinkInk
+                                                  : FaroColors.ink.withValues(
+                                                      alpha: 0.12,
+                                                    ),
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                          ),
+                                          child: Row(
+                                            children: <Widget>[
+                                              Container(
+                                                width: 32,
+                                                height: 32,
+                                                decoration: BoxDecoration(
+                                                  color: FaroColors.paper,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: FaroColors.ink
+                                                        .withValues(
+                                                          alpha: 0.06,
+                                                        ),
+                                                  ),
+                                                ),
+                                                child: Icon(
+                                                  MingCuteIcons
+                                                      .mgc_quill_pen_line,
+                                                  size: 16,
+                                                  color: style.iconColor,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: TextField(
+                                                  key: const ValueKey(
+                                                    'diary_editor_title_field',
+                                                  ),
+                                                  controller: _titleController,
+                                                  textInputAction:
+                                                      TextInputAction.next,
+                                                  style: FaroText.bodyMd.copyWith(
+                                                    fontSize: 13.5,
+                                                    height: 1.45,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: FaroColors.ink,
+                                                  ),
+                                                  decoration: InputDecoration(
+                                                    hintText:
+                                                        'Título del registro',
+                                                    hintStyle: FaroText.bodyMd
+                                                        .copyWith(
+                                                      fontSize: 13.5,
+                                                      height: 1.45,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: FaroColors.ink
+                                                          .withValues(
+                                                            alpha: 0.62,
+                                                          ),
+                                                    ),
+                                                    border: InputBorder.none,
+                                                    isDense: true,
+                                                    contentPadding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                      vertical: 14,
+                                                    ),
+                                                  ),
+                                                  onChanged: (value) {
+                                                    if (_titleError != null &&
+                                                        value.trim().isNotEmpty) {
+                                                      setState(
+                                                        () => _titleError =
+                                                            null,
+                                                      );
+                                                    }
+                                                  },
+                                                ),
+                                              ),
+                                              if (_titleError != null)
+                                                Container(
+                                                  width: 24,
+                                                  height: 24,
+                                                  decoration: const BoxDecoration(
+                                                    color: FaroColors.pinkSoft,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: const Icon(
+                                                    MingCuteIcons
+                                                        .mgc_warning_line,
+                                                    size: 13,
+                                                    color: FaroColors.pinkInk,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (_titleError != null)
+                                          _errorRow(_titleError!),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
-                              const Spacer(),
-                              const Icon(
-                                MingCuteIcons.mgc_down_line,
-                                color: AppColors.onSurfaceVariant,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Clima Emocional',
-                      style: AppTypography.labelSm.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      child: Row(
-                        children: <Widget>[
-                          for (final mood in kDiaryMoodKeys)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: _EditorMoodChip(
-                                mood: mood,
-                                selected: _selectedMood == mood,
-                                onTap: () {
-                                  setState(() => _selectedMood = mood);
-                                },
+                            ),
+                            const SizedBox(height: 11),
+                            _fieldCard(
+                              accent: style.iconColor,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  Row(
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: _fieldLabel(
+                                          icon: MingCuteIcons.mgc_book_5_line,
+                                          label: 'Contenido',
+                                        ),
+                                      ),
+                                      Semantics(
+                                        liveRegion: true,
+                                        label: '$wordCount palabras',
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: FaroColors.paper
+                                                .withValues(alpha: 0.86),
+                                            borderRadius: BorderRadius.circular(
+                                              FaroRadii.full,
+                                            ),
+                                            border: Border.all(
+                                              color: FaroColors.ink.withValues(
+                                                alpha: 0.10,
+                                              ),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              const Icon(
+                                                MingCuteIcons
+                                                    .mgc_quill_pen_line,
+                                                size: 12,
+                                                color: FaroColors.orangeDeep,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                '$wordCount palabras',
+                                                style: FaroText.bodyMd.copyWith(
+                                                  fontSize: 11.5,
+                                                  height: 14 / 11.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: FaroColors.ink,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 7),
+                                  _DiaryErrorShake(
+                                    key: ValueKey(
+                                      'diary_content_shake_$_contentShakeToken',
+                                    ),
+                                    reduceMotion: reduceMotion,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: <Widget>[
+                                        Container(
+                                          decoration: BoxDecoration(
+                                            color: FaroColors.paper,
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: _contentError != null
+                                                  ? FaroColors.pinkInk
+                                                  : FaroColors.ink.withValues(
+                                                      alpha: 0.12,
+                                                    ),
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 8,
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Container(
+                                                width: 32,
+                                                height: 32,
+                                                margin: const EdgeInsets.only(
+                                                  top: 2,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: FaroColors.paper,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: FaroColors.ink
+                                                        .withValues(
+                                                          alpha: 0.06,
+                                                        ),
+                                                  ),
+                                                ),
+                                                child: Icon(
+                                                  MingCuteIcons
+                                                      .mgc_book_5_line,
+                                                  size: 16,
+                                                  color: style.iconColor,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: TextField(
+                                                  key: const ValueKey(
+                                                    'diary_editor_content_field',
+                                                  ),
+                                                  controller:
+                                                      _contentController,
+                                                  maxLines: 4,
+                                                  minLines: 3,
+                                                  style: FaroText.bodyMd.copyWith(
+                                                    fontSize: 13.5,
+                                                    height: 1.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: FaroColors.ink,
+                                                  ),
+                                                  decoration: InputDecoration(
+                                                    hintText:
+                                                        '¿Cómo sopló el viento hoy? Escribe tus reflexiones...',
+                                                    hintStyle: FaroText.bodyMd
+                                                        .copyWith(
+                                                      fontSize: 13.5,
+                                                      height: 1.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: FaroColors.ink
+                                                          .withValues(
+                                                            alpha: 0.62,
+                                                          ),
+                                                    ),
+                                                    border: InputBorder.none,
+                                                    isDense: true,
+                                                    contentPadding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                      vertical: 8,
+                                                    ),
+                                                  ),
+                                                  onChanged: (value) {
+                                                    setState(() {
+                                                      if (_contentError !=
+                                                              null &&
+                                                          value
+                                                              .trim()
+                                                              .isNotEmpty) {
+                                                        _contentError = null;
+                                                      }
+                                                    });
+                                                  },
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (_contentError != null)
+                                          _errorRow(_contentError!),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius:
-                            BorderRadius.circular(AppRadii.standard.xl),
-                        border: Border.all(
-                          color: moodDetails.color.withValues(alpha: 0.25),
+                            const SizedBox(height: 11),
+                            PressScale(
+                              onTap: _pickDate,
+                              scale: 0.985,
+                              semanticLabel:
+                                  'Fecha: ${formatDiaryDate(_selectedDate)}',
+                              child: ExcludeSemantics(
+                                child: Container(
+                                  constraints:
+                                      const BoxConstraints(minHeight: 60),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    10,
+                                    9,
+                                    14,
+                                    9,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius:
+                                        BorderRadius.circular(FaroRadii.xl),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: <Color>[
+                                        style.iconColor.withValues(alpha: 0.10),
+                                        FaroColors.paper,
+                                      ],
+                                      stops: const <double>[0, 0.9],
+                                    ),
+                                    border: Border.all(
+                                      color:
+                                          FaroColors.ink.withValues(alpha: 0.10),
+                                      width: 1.5,
+                                    ),
+                                    boxShadow: <BoxShadow>[
+                                      BoxShadow(
+                                        color:
+                                            FaroColors.ink.withValues(alpha: 0.5),
+                                        offset: const Offset(0, 14),
+                                        blurRadius: 26,
+                                        spreadRadius: -24,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: <Widget>[
+                                      Container(
+                                        width: 34,
+                                        height: 34,
+                                        decoration: BoxDecoration(
+                                          color: FaroColors.paper,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: FaroColors.ink
+                                                .withValues(alpha: 0.06),
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          MingCuteIcons.mgc_calendar_line,
+                                          size: 17,
+                                          color: style.iconColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 11),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: <Widget>[
+                                            Text(
+                                              'Fecha',
+                                              style: FaroText.microLabel
+                                                  .copyWith(
+                                                fontSize: 11.5,
+                                                height: 14 / 11.5,
+                                                letterSpacing: 1.6,
+                                                fontWeight: FontWeight.w800,
+                                                color: FaroColors.ink
+                                                    .withValues(alpha: 0.78),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              formatDiaryDate(_selectedDate),
+                                              style: FaroText.bodyMd.copyWith(
+                                                fontSize: 14,
+                                                height: 18 / 14,
+                                                fontWeight: FontWeight.w800,
+                                                color: FaroColors.ink,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        MingCuteIcons.mgc_down_line,
+                                        size: 16,
+                                        color:
+                                            FaroColors.ink.withValues(alpha: 0.62),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _fieldLabel(
+                              icon: MingCuteIcons.mgc_compass_2_line,
+                              label: 'Clima Emocional',
+                            ),
+                            const SizedBox(height: 8),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final chipWidth =
+                                    (constraints.maxWidth - 14) / 3;
+                                return Wrap(
+                                  spacing: 7,
+                                  runSpacing: 7,
+                                  children: <Widget>[
+                                    for (final mood in kDiaryMoodKeys)
+                                      SizedBox(
+                                        width: chipWidth,
+                                        height: 50,
+                                        child: _EditorMoodChip(
+                                          mood: mood,
+                                          selected: _selectedMood == mood,
+                                          onTap: () {
+                                            setState(
+                                              () => _selectedMood = mood,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            Semantics(
+                              container: true,
+                              label: 'Consejo del Capitán',
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  13,
+                                  13,
+                                  14,
+                                  13,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius:
+                                      BorderRadius.circular(FaroRadii.xl),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: <Color>[
+                                      FaroColors.butter.withValues(alpha: 0.42),
+                                      FaroColors.spark.withValues(alpha: 0.24),
+                                      FaroColors.paper,
+                                    ],
+                                    stops: const <double>[0, 0.58, 1],
+                                  ),
+                                  border: Border.all(
+                                    color: FaroColors.orangeDeep
+                                        .withValues(alpha: 0.24),
+                                  ),
+                                  boxShadow: <BoxShadow>[
+                                    BoxShadow(
+                                      color: FaroColors.ink.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      offset: const Offset(0, 14),
+                                      blurRadius: 26,
+                                      spreadRadius: -24,
+                                    ),
+                                  ],
+                                ),
+                                child: Stack(
+                                  children: <Widget>[
+                                    Positioned(
+                                      right: 2,
+                                      top: -6,
+                                      child: IgnorePointer(
+                                        child: ExcludeSemantics(
+                                          child: Text(
+                                            '“',
+                                            style: FaroText.headlineXl.copyWith(
+                                              fontSize: 34,
+                                              height: 1,
+                                              fontWeight: FontWeight.w900,
+                                              color: FaroColors.orangeDeep
+                                                  .withValues(alpha: 0.32),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: FaroColors.paper,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            boxShadow: <BoxShadow>[
+                                              BoxShadow(
+                                                color: FaroColors.ink
+                                                    .withValues(alpha: 0.5),
+                                                offset: const Offset(0, 8),
+                                                blurRadius: 14,
+                                                spreadRadius: -12,
+                                              ),
+                                            ],
+                                          ),
+                                          child: const Icon(
+                                            MingCuteIcons.mgc_star_line,
+                                            size: 18,
+                                            color: FaroColors.faceInk,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 11),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(
+                                                'Consejo del Capitán',
+                                                style: FaroText.bodyMd.copyWith(
+                                                  fontSize: 12.5,
+                                                  height: 16 / 12.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: -0.125,
+                                                  color: FaroColors.ink,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                getCaptainsTip(
+                                                  _selectedMood,
+                                                  _selectedDate,
+                                                ),
+                                                style: FaroText.bodyMd.copyWith(
+                                                  fontSize: 12,
+                                                  height: 1.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: FaroColors.ink,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 2, 18, 16),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Icon(
-                            MingCuteIcons.mgc_compass_line,
-                            color: moodDetails.color,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 12),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  'Consejo del Capitán',
-                                  style: AppTypography.labelCard.copyWith(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.tertiary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  getCaptainsTip(_selectedMood, _selectedDate),
-                                  style: AppTypography.bodyMd.copyWith(
-                                    fontSize: 12,
-                                    fontStyle: FontStyle.italic,
-                                    height: 1.35,
-                                    color: AppColors.onSurface,
-                                  ),
-                                ),
-                              ],
+                            child: _DiaryButton(
+                              label: 'Cancelar',
+                              icon: MingCuteIcons.mgc_close_line,
+                              background: FaroColors.paperPill,
+                              foreground: FaroColors.ink,
+                              border: FaroColors.ink.withValues(alpha: 0.08),
+                              minHeight: 50,
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _DiaryButton(
+                              label: 'Guardar',
+                              icon: MingCuteIcons.mgc_check_line,
+                              background: FaroColors.ink,
+                              foreground: FaroColors.paper,
+                              minHeight: 50,
+                              onPressed: _saving ? null : _save,
                             ),
                           ),
                         ],
@@ -1091,35 +2042,14 @@ class _DiaryEntryEditorDialogState
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: AppButton(
-                      label: 'Cancelar',
-                      variant: AppButtonVariant.text,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AppButton(
-                      label: 'Guardar',
-                      onPressed: _save,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _EditorMoodChip extends StatelessWidget {
+class _EditorMoodChip extends StatefulWidget {
   const _EditorMoodChip({
     required this.mood,
     required this.selected,
@@ -1131,55 +2061,145 @@ class _EditorMoodChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_EditorMoodChip> createState() => _EditorMoodChipState();
+}
+
+class _EditorMoodChipState extends State<_EditorMoodChip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+  bool _reduceMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: FaroMotion.spring,
+      value: 1,
+    );
+    _scale = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: FaroMotion.springCurve),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_reduceMotion) {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditorMoodChip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected && !oldWidget.selected) {
+      if (_reduceMotion) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final details = getMoodDetails(mood);
+    final details = getMoodDetails(widget.mood);
+    final style = _moodChipStyle(widget.mood);
+    final selected = widget.selected;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
     return Semantics(
       button: true,
       selected: selected,
-      label: details.baseEmotion,
-      onTap: onTap,
+      label: 'Elegir ánimo ${details.baseEmotion}',
+      onTap: widget.onTap,
       excludeSemantics: true,
       child: PressScale(
-        onTap: onTap,
+        onTap: widget.onTap,
         scale: 0.96,
-        child: AnimatedContainer(
-          duration: reduceMotion
-              ? Duration.zero
-              : AppMotion.standard.state,
-          curve: AppMotion.standard.stateCurve,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected
-                ? details.background
-                : AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(AppRadii.standard.full),
-            border: Border.all(
-              color: selected
-                  ? details.color
-                  : AppColors.outlineVariant.withValues(alpha: 0.75),
-              width: selected ? 1.5 : 1.0,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final scale = reduceMotion ? 1.0 : _scale.value;
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: AnimatedContainer(
+            duration: reduceMotion ? Duration.zero : FaroMotion.state,
+            curve: FaroMotion.ease,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: selected ? style.background : style.softBackground,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? style.border : style.softBorder,
+                width: 1.5,
+              ),
+              boxShadow: selected
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: style.border.withValues(alpha: 0.20),
+                        spreadRadius: 2,
+                      ),
+                      BoxShadow(
+                        color: FaroColors.ink.withValues(alpha: 0.5),
+                        offset: const Offset(0, 8),
+                        blurRadius: 16,
+                        spreadRadius: -14,
+                      ),
+                    ]
+                  : null,
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                details.icon,
-                color: selected ? details.color : AppColors.onSurfaceVariant,
-                size: 16,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                details.baseEmotion,
-                style: AppTypography.bodyMd.copyWith(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? details.color : AppColors.onSurface,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: FaroColors.paper.withValues(
+                      alpha: selected ? 0.86 : 0.78,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Center(
+                    child: _DiaryBounce(
+                      active: selected,
+                      reduceMotion: reduceMotion,
+                      child: Icon(
+                        details.icon,
+                        size: 18,
+                        color: style.iconColor,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    details.baseEmotion,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FaroText.bodyMd.copyWith(
+                      fontSize: 11.5,
+                      height: 14 / 11.5,
+                      fontWeight:
+                          selected ? FontWeight.w800 : FontWeight.w700,
+                      color: selected ? style.ink : FaroColors.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1192,186 +2212,429 @@ class _EditorMoodChip extends StatelessWidget {
 // -----------------------------------------------------------------------------
 
 class _DiaryEntryDetailSheet extends StatelessWidget {
-  final DiaryEntry entry;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
   const _DiaryEntryDetailSheet({
     required this.entry,
     required this.onEdit,
     required this.onDelete,
   });
 
+  final DiaryEntry entry;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final details = getMoodDetails(entry.mood);
+    final style = _moodChipStyle(entry.mood);
     final formattedDate = formatDiaryDate(entry.date);
-
-    final words = entry.content
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
-        .toList();
-    final wordCount = words.length;
+    final wordCount = _countWords(entry.content);
     final readingTimeSec = math.max(1, (wordCount / 3).round());
+    final paragraphs = entry.content
+        .trim()
+        .split(RegExp(r'\n\s*\n'))
+        .where((paragraph) => paragraph.trim().isNotEmpty)
+        .toList();
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.outlineVariant),
-        boxShadow: AppShadows.standard.dock,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: getGradientColors(entry.mood),
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 430,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+          ),
+          child: _DiarySheetEntrance(
+            reduceMotion: reduceMotion,
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: entry.title,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: FaroColors.paper,
+                  borderRadius: BorderRadius.circular(FaroRadii.card),
+                  boxShadow: <BoxShadow>[
+                    ...FaroShadows.card,
+                    BoxShadow(
+                      color: FaroColors.ink.withValues(alpha: 0.45),
+                      offset: const Offset(0, 30),
+                      blurRadius: 60,
+                      spreadRadius: -30,
+                    ),
+                  ],
                 ),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: getGradientColors(entry.mood),
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.onPrimary.withValues(alpha: 0.20),
-                          borderRadius:
-                              BorderRadius.circular(AppRadii.standard.full),
-                          border: Border.all(
-                            color: AppColors.onPrimary.withValues(alpha: 0.40),
+                        border: Border(
+                          bottom: BorderSide(
+                            color: FaroColors.ink.withValues(alpha: 0.10),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(details.icon, color: AppColors.onPrimary, size: 15),
-                            const SizedBox(width: 6),
-                            Text(
-                              details.label,
-                              style: AppTypography.labelCard.copyWith(
-                                color: AppColors.onPrimary,
-                                fontSize: 11.5,
+                      ),
+                      child: Stack(
+                        children: <Widget>[
+                          Positioned(
+                            right: 0,
+                            bottom: -6,
+                            child: IgnorePointer(
+                              child: ExcludeSemantics(
+                                child: Icon(
+                                  details.icon,
+                                  size: 30,
+                                  color: style.ink.withValues(alpha: 0.32),
+                                ),
                               ),
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  Container(
+                                    constraints:
+                                        const BoxConstraints(minHeight: 34),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      5,
+                                      0,
+                                      10,
+                                      0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: FaroColors.paper
+                                          .withValues(alpha: 0.76),
+                                      borderRadius:
+                                          BorderRadius.circular(FaroRadii.full),
+                                      border: Border.all(
+                                        color: FaroColors.paper
+                                            .withValues(alpha: 0.94),
+                                      ),
+                                      boxShadow: <BoxShadow>[
+                                        BoxShadow(
+                                          color: FaroColors.ink.withValues(
+                                            alpha: 0.5,
+                                          ),
+                                          offset: const Offset(0, 8),
+                                          blurRadius: 14,
+                                          spreadRadius: -12,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Container(
+                                          width: 23,
+                                          height: 23,
+                                          decoration: BoxDecoration(
+                                            color: style.background
+                                                .withValues(alpha: 0.75),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Center(
+                                            child: _DiaryBounce(
+                                              active: true,
+                                              animateOnMount: true,
+                                              reduceMotion: reduceMotion,
+                                              child: Icon(
+                                                details.icon,
+                                                size: 15,
+                                                color: style.iconColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          details.label,
+                                          style: FaroText.bodyMd.copyWith(
+                                            fontSize: 11.5,
+                                            height: 14 / 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: FaroColors.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: FaroColors.paper
+                                          .withValues(alpha: 0.62),
+                                      borderRadius:
+                                          BorderRadius.circular(FaroRadii.full),
+                                      border: Border.all(
+                                        color: FaroColors.paper
+                                            .withValues(alpha: 0.88),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Icon(
+                                          MingCuteIcons.mgc_calendar_line,
+                                          size: 14,
+                                          color: style.iconColor,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          formattedDate,
+                                          style: FaroText.bodyMd.copyWith(
+                                            fontSize: 11.5,
+                                            height: 14 / 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: FaroColors.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                entry.title,
+                                style: FaroText.titleTile.copyWith(
+                                  fontSize: 23,
+                                  height: 1.14,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.805,
+                                  color: FaroColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                borderRadius:
+                                    BorderRadius.circular(FaroRadii.xl),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: <Color>[
+                                    details.color.withValues(alpha: 0.14),
+                                    details.background.withValues(alpha: 0.18),
+                                    FaroColors.paper,
+                                  ],
+                                  stops: const <double>[0, 0.52, 1],
+                                ),
+                                border: Border.all(
+                                  color: FaroColors.ink.withValues(alpha: 0.08),
+                                ),
+                                boxShadow: <BoxShadow>[
+                                  BoxShadow(
+                                    color: FaroColors.ink.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    offset: const Offset(0, 16),
+                                    blurRadius: 30,
+                                    spreadRadius: -24,
+                                  ),
+                                ],
+                              ),
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxHeight: 322),
+                                child: SingleChildScrollView(
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: <Widget>[
+                                      for (int index = 0;
+                                          index < paragraphs.length;
+                                          index++)
+                                        if (index == 0)
+                                          _highlightedParagraph(
+                                            paragraphs[index],
+                                            details.color,
+                                          )
+                                        else
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 11,
+                                            ),
+                                            child: Text(
+                                              paragraphs[index].trim(),
+                                              style: FaroText.bodyMd.copyWith(
+                                                fontSize: 13,
+                                                height: 1.6,
+                                                fontWeight: FontWeight.w600,
+                                                color: FaroColors.ink,
+                                              ),
+                                            ),
+                                          ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 7,
+                              children: <Widget>[
+                                _DetailChip(
+                                  icon: MingCuteIcons.mgc_quill_pen_line,
+                                  text: '$wordCount palabras',
+                                  background: details.color
+                                      .withValues(alpha: 0.16),
+                                  border: details.color
+                                      .withValues(alpha: 0.28),
+                                  iconColor: style.iconColor,
+                                ),
+                                _DetailChip(
+                                  icon: MingCuteIcons.mgc_time_line,
+                                  text: 'Lectura de $readingTimeSec seg',
+                                  background:
+                                      FaroColors.butter.withValues(alpha: 0.34),
+                                  border: FaroColors.orangeDeep
+                                      .withValues(alpha: 0.22),
+                                  iconColor: FaroColors.faceInk,
+                                ),
+                                _DetailChip(
+                                  icon: MingCuteIcons.mgc_compass_line,
+                                  text: details.baseEmotion,
+                                  background:
+                                      FaroColors.mint.withValues(alpha: 0.42),
+                                  border: FaroColors.mintDeep
+                                      .withValues(alpha: 0.22),
+                                  iconColor: FaroColors.mintInk,
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      Text(
-                        formattedDate,
-                        style: AppTypography.bodyMd.copyWith(
-                          fontSize: 12,
-                          color: AppColors.onPrimary.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    entry.title,
-                    style: AppTypography.headlineMd.copyWith(
-                      fontSize: 22,
-                      color: AppColors.onPrimary,
                     ),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          _DiaryButton(
+                            label: 'Editar bitácora',
+                            icon: MingCuteIcons.mgc_quill_pen_line,
+                            background: FaroColors.ink,
+                            foreground: FaroColors.paper,
+                            minHeight: 52,
+                            iconTile: true,
+                            iconBackground:
+                                FaroColors.paper.withValues(alpha: 0.16),
+                            iconForeground: FaroColors.paper,
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              onEdit();
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          _DiaryButton(
+                            label: 'Eliminar registro',
+                            icon: MingCuteIcons.mgc_delete_2_line,
+                            background:
+                                FaroColors.pinkSoft.withValues(alpha: 0.82),
+                            foreground: FaroColors.pinkInk,
+                            border:
+                                FaroColors.pinkInk.withValues(alpha: 0.22),
+                            minHeight: 52,
+                            iconTile: true,
+                            iconBackground:
+                                FaroColors.paper.withValues(alpha: 0.86),
+                            iconForeground: FaroColors.pinkInk,
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              onDelete();
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          _DiaryButton(
+                            label: 'Cerrar',
+                            icon: MingCuteIcons.mgc_close_line,
+                            background: Colors.transparent,
+                            foreground: FaroColors.ink,
+                            minHeight: 48,
+                            iconTile: true,
+                            iconBackground:
+                                FaroColors.ink.withValues(alpha: 0.06),
+                            iconForeground: FaroColors.muted,
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _highlightedParagraph(String text, Color accent) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(width: 4, color: accent),
+            Expanded(
               child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(AppRadii.standard.xl),
-                ),
-                padding: const EdgeInsets.all(18),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 240),
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Text(
-                      entry.content,
-                      style: AppTypography.bodyLg.copyWith(
-                        fontSize: 14,
-                        height: 1.55,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
+                  color: FaroColors.paper.withValues(alpha: 0.78),
+                  border: Border.all(
+                    color: FaroColors.paper.withValues(alpha: 0.92),
                   ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  _buildStatChip(
-                    icon: MingCuteIcons.mgc_quill_pen_line,
-                    text: '$wordCount palabras',
-                    color: details.color,
+                child: Text(
+                  text.trim(),
+                  style: FaroText.bodyMd.copyWith(
+                    fontSize: 13.5,
+                    height: 1.55,
+                    fontWeight: FontWeight.w700,
+                    color: FaroColors.ink,
                   ),
-                  _buildStatChip(
-                    icon: MingCuteIcons.mgc_time_line,
-                    text: 'Lectura de $readingTimeSec seg',
-                    color: details.color,
-                  ),
-                  _buildStatChip(
-                    icon: MingCuteIcons.mgc_compass_line,
-                    text: details.baseEmotion,
-                    color: details.color,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  AppButton(
-                    label: 'Editar bitácora',
-                    icon: MingCuteIcons.mgc_quill_pen_line,
-                    onPressed: () {
-                      Navigator.pop(context);
-                      onEdit();
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  AppButton(
-                    label: 'Eliminar registro',
-                    icon: MingCuteIcons.mgc_delete_2_line,
-                    variant: AppButtonVariant.outlined,
-                    onPressed: () {
-                      Navigator.pop(context);
-                      onDelete();
-                    },
-                  ),
-                  const SizedBox(height: 6),
-                  AppButton(
-                    label: 'Cerrar',
-                    variant: AppButtonVariant.text,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -1379,30 +2642,53 @@ class _DiaryEntryDetailSheet extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildStatChip({
-    required IconData icon,
-    required String text,
-    required Color color,
-  }) {
+class _DetailChip extends StatelessWidget {
+  const _DetailChip({
+    required this.icon,
+    required this.text,
+    required this.background,
+    required this.border,
+    required this.iconColor,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color background;
+  final Color border;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      height: 36,
+      padding: const EdgeInsets.fromLTRB(5, 0, 11, 0),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(AppRadii.standard.md),
-        border: Border.all(color: color.withValues(alpha: 0.20)),
+        color: background,
+        borderRadius: BorderRadius.circular(FaroRadii.full),
+        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 5),
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: FaroColors.paper.withValues(alpha: 0.82),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 15, color: iconColor),
+          ),
+          const SizedBox(width: 6),
           Text(
             text,
-            style: AppTypography.labelCard.copyWith(
+            style: FaroText.bodyMd.copyWith(
               fontSize: 11.5,
+              height: 14 / 11.5,
               fontWeight: FontWeight.w800,
-              color: color,
+              color: FaroColors.ink,
             ),
           ),
         ],
@@ -1411,131 +2697,767 @@ class _DiaryEntryDetailSheet extends StatelessWidget {
   }
 }
 
-class DottedBorderPainter extends CustomPainter {
-  final Color color;
-  final double strokeWidth;
-  final double gap;
-  final double dashLength;
-  final double borderRadius;
+// -----------------------------------------------------------------------------
+// Delete confirmation dialog
+// -----------------------------------------------------------------------------
 
-  DottedBorderPainter({
-    required this.color,
-    this.strokeWidth = 1.5,
-    this.gap = 4.0,
-    this.dashLength = 4.0,
-    this.borderRadius = 24.0,
+class _DiaryDeleteDialog extends StatelessWidget {
+  const _DiaryDeleteDialog({
+    required this.onCancel,
+    required this.onDelete,
   });
 
+  final VoidCallback onCancel;
+  final VoidCallback onDelete;
+
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    final rect = Rect.fromLTWH(
-      strokeWidth / 2,
-      strokeWidth / 2,
-      size.width - strokeWidth,
-      size.height - strokeWidth,
-    );
-
-    final rrect = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(borderRadius - strokeWidth / 2),
-    );
-
-    final path = Path()..addRRect(rrect);
-    final dashPath = _buildDashPath(path, dashLength, gap);
-    canvas.drawPath(dashPath, paint);
-  }
-
-  Path _buildDashPath(Path source, double dashLength, double gap) {
-    final Path dest = Path();
-    for (final PathMetric metric in source.computeMetrics()) {
-      double distance = 0.0;
-      bool draw = true;
-      while (distance < metric.length) {
-        final double len = draw ? dashLength : gap;
-        if (draw) {
-          dest.addPath(
-            metric.extractPath(
-              distance,
-              math.min(distance + len, metric.length),
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 382),
+          child: _DiarySheetEntrance(
+            reduceMotion: reduceMotion,
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: '¿Eliminar bitácora?',
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(FaroRadii.card),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[
+                      FaroColors.pinkSoft.withValues(alpha: 0.42),
+                      FaroColors.paper,
+                    ],
+                    stops: const <double>[0, 0.46],
+                  ),
+                  border: Border.all(
+                    color: FaroColors.pinkInk.withValues(alpha: 0.16),
+                  ),
+                  boxShadow: <BoxShadow>[
+                    ...FaroShadows.card,
+                    BoxShadow(
+                      color: FaroColors.ink.withValues(alpha: 0.5),
+                      offset: const Offset(0, 34),
+                      blurRadius: 64,
+                      spreadRadius: -32,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Center(
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: <Color>[
+                              FaroColors.pinkSoft,
+                              FaroColors.pinkSoft.withValues(alpha: 0.72),
+                            ],
+                          ),
+                          border: Border.all(
+                            color: FaroColors.paper.withValues(alpha: 0.9),
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color:
+                                  FaroColors.pinkInk.withValues(alpha: 0.55),
+                              offset: const Offset(0, 16),
+                              blurRadius: 26,
+                              spreadRadius: -18,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          MingCuteIcons.mgc_warning_line,
+                          size: 30,
+                          color: FaroColors.pinkInk,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 13),
+                    Text(
+                      '¿Eliminar bitácora?',
+                      textAlign: TextAlign.center,
+                      style: FaroText.titleScreen.copyWith(
+                        fontSize: 21,
+                        height: 1.14,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.735,
+                        color: FaroColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 280),
+                        child: Text(
+                          '¿Estás seguro de que quieres eliminar esta entrada de la bitácora?',
+                          textAlign: TextAlign.center,
+                          style: FaroText.bodyMd.copyWith(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            fontWeight: FontWeight.w600,
+                            color: FaroColors.ink.withValues(alpha: 0.82),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _DiaryButton(
+                            label: 'Cancelar',
+                            icon: MingCuteIcons.mgc_close_line,
+                            background: FaroColors.paperPill,
+                            foreground: FaroColors.ink,
+                            border: FaroColors.ink.withValues(alpha: 0.08),
+                            minHeight: 52,
+                            iconTile: true,
+                            iconBackground:
+                                FaroColors.paper.withValues(alpha: 0.82),
+                            iconForeground: FaroColors.ink,
+                            onPressed: onCancel,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _DiarySpringPop(
+                            reduceMotion: reduceMotion,
+                            child: _DiaryButton(
+                              label: 'Eliminar',
+                              icon: MingCuteIcons.mgc_delete_2_line,
+                              background: FaroColors.pinkInk,
+                              foreground: FaroColors.paper,
+                              minHeight: 52,
+                              iconTile: true,
+                              iconBackground:
+                                  FaroColors.paper.withValues(alpha: 0.18),
+                              iconForeground: FaroColors.paper,
+                              onPressed: onDelete,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-            Offset.zero,
-          );
-        }
-        distance += len;
-        draw = !draw;
-      }
-    }
-    return dest;
-  }
-
-  @override
-  bool shouldRepaint(covariant DottedBorderPainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.strokeWidth != strokeWidth ||
-        oldDelegate.gap != gap ||
-        oldDelegate.dashLength != dashLength ||
-        oldDelegate.borderRadius != borderRadius;
+          ),
+        ),
+      ),
+    );
   }
 }
 
 // -----------------------------------------------------------------------------
-// Backdrop and ink mark painters
+// Motion primitives
 // -----------------------------------------------------------------------------
 
-class _DiaryBackdropPainter extends CustomPainter {
-  const _DiaryBackdropPainter();
+class _DiarySheetEntrance extends StatelessWidget {
+  const _DiarySheetEntrance({
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final bool reduceMotion;
+  final Widget child;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final width = size.width;
-    final height = size.height;
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: reduceMotion ? Duration.zero : FaroMotion.sheet,
+      curve: FaroMotion.sheetCurve,
+      builder: (context, t, child) {
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: 0.94 + 0.06 * t,
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
 
-    void blob(Offset center, double radiusX, double radiusY, Color color) {
-      final rect = Rect.fromCenter(
-        center: center,
-        width: radiusX * 2,
-        height: radiusY * 2,
-      );
-      final paint = Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[color, color.withValues(alpha: 0)],
-        ).createShader(rect);
-      canvas.drawOval(rect, paint);
-    }
+class _DiarySpringPop extends StatelessWidget {
+  const _DiarySpringPop({
+    required this.reduceMotion,
+    required this.child,
+  });
 
-    blob(
-      Offset(width * 0.06, height * 0.02),
-      260,
-      220,
-      AppColors.primaryFixed.withValues(alpha: 0.95),
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: reduceMotion ? Duration.zero : FaroMotion.spring,
+      curve: FaroMotion.springCurve,
+      builder: (context, t, child) {
+        return Transform.scale(scale: 0.88 + 0.12 * t, child: child);
+      },
+      child: child,
     );
-    blob(
-      Offset(width * 0.96, height * 0.06),
-      280,
-      240,
-      AppColors.secondaryContainer.withValues(alpha: 0.90),
+  }
+}
+
+class _DiaryErrorShake extends StatelessWidget {
+  const _DiaryErrorShake({
+    super.key,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final bool reduceMotion;
+  final Widget child;
+
+  double _dx(double t) {
+    const keyframes = <double>[0, -8, 8, -6.5, 6.5, -4, 4, -1.5, 0];
+    if (t >= 1) return 0;
+    if (t <= 0) return keyframes.first;
+    final scaled = t * (keyframes.length - 1);
+    final index = scaled.floor();
+    final local = scaled - index;
+    return keyframes[index] +
+        (keyframes[index + 1] - keyframes[index]) * local;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: reduceMotion ? Duration.zero : FaroMotion.bounce,
+      curve: FaroMotion.ease,
+      builder: (context, t, child) {
+        return Transform.translate(offset: Offset(_dx(t), 0), child: child);
+      },
+      child: child,
     );
-    blob(
-      Offset(width * 0.82, height * 0.88),
-      340,
-      300,
-      AppColors.tertiaryFixed.withValues(alpha: 0.65),
-    );
-    blob(
-      Offset(width * 0.12, height * 0.92),
-      320,
-      280,
-      AppColors.primaryFixedDim.withValues(alpha: 0.55),
+  }
+}
+
+class _DiaryBounce extends StatefulWidget {
+  const _DiaryBounce({
+    required this.active,
+    required this.reduceMotion,
+    required this.child,
+    this.animateOnMount = false,
+  });
+
+  final bool active;
+  final bool reduceMotion;
+  final bool animateOnMount;
+  final Widget child;
+
+  @override
+  State<_DiaryBounce> createState() => _DiaryBounceState();
+}
+
+class _DiaryBounceState extends State<_DiaryBounce>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: FaroMotion.bounce,
+      value: 1,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _DiaryBackdropPainter oldDelegate) => false;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.animateOnMount && !_started) {
+      _started = true;
+      if (widget.reduceMotion) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _DiaryBounce oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reduceMotion) {
+      _controller.value = 1;
+      return;
+    }
+    if (widget.active && !oldWidget.active) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final scale = widget.reduceMotion
+            ? 1.0
+            : 1 + 0.16 * math.sin(math.pi * _controller.value);
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: widget.child,
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Faro buttons and glass snack
+// -----------------------------------------------------------------------------
+
+class _DiaryButton extends StatelessWidget {
+  const _DiaryButton({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.onPressed,
+    this.icon,
+    this.border,
+    this.minHeight = 50,
+    this.iconTile = false,
+    this.iconBackground,
+    this.iconForeground,
+  });
+
+  final String label;
+  final IconData? icon;
+  final Color background;
+  final Color foreground;
+  final Color? border;
+  final double minHeight;
+  final bool iconTile;
+  final Color? iconBackground;
+  final Color? iconForeground;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return PressScale(
+      semanticLabel: label,
+      onTap: onPressed,
+      scale: 0.96,
+      child: ExcludeSemantics(
+        child: Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: Container(
+            constraints: BoxConstraints(minHeight: minHeight),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(FaroRadii.full),
+              border: border == null ? null : Border.all(color: border!),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  if (iconTile)
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: iconBackground ?? Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 15,
+                        color: iconForeground ?? foreground,
+                      ),
+                    )
+                  else
+                    Icon(
+                      icon,
+                      size: 17,
+                      color: iconForeground ?? foreground,
+                    ),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FaroText.bodyMd.copyWith(
+                      fontSize: 13,
+                      height: 16 / 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.13,
+                      color: foreground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _DiarySnackTone { saved, updated, deleted, error }
+
+class _DiarySnack {
+  const _DiarySnack._();
+
+  static OverlayEntry? _current;
+
+  static void show(
+    BuildContext context,
+    String message, {
+    _DiarySnackTone tone = _DiarySnackTone.saved,
+  }) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+
+    final previous = _current;
+    _current = null;
+    if (previous != null && previous.mounted) {
+      previous.remove();
+    }
+
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (overlayContext) {
+        final media = MediaQuery.of(overlayContext);
+        return Positioned(
+          left: 16,
+          right: 16,
+          bottom: media.padding.bottom + 96,
+          child: IgnorePointer(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: _DiarySnackHost(
+                  message: message,
+                  tone: tone,
+                  onDismiss: () {
+                    if (identical(_current, entry)) {
+                      _current = null;
+                    }
+                    if (entry.mounted) {
+                      entry.remove();
+                    }
+                  },
+                  onDisposed: () {
+                    if (identical(_current, entry)) {
+                      _current = null;
+                    }
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    _current = entry;
+    overlay.insert(entry);
+  }
+}
+
+class _DiarySnackHost extends StatefulWidget {
+  const _DiarySnackHost({
+    required this.message,
+    required this.tone,
+    required this.onDismiss,
+    required this.onDisposed,
+  });
+
+  final String message;
+  final _DiarySnackTone tone;
+  final VoidCallback onDismiss;
+  final VoidCallback onDisposed;
+
+  @override
+  State<_DiarySnackHost> createState() => _DiarySnackHostState();
+}
+
+class _DiarySnackHostState extends State<_DiarySnackHost>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  Timer? _timer;
+  bool _reduceMotion = false;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: FaroMotion.sheet,
+    );
+    _timer = Timer(const Duration(seconds: 4), widget.onDismiss);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!_started) {
+      _started = true;
+      if (_reduceMotion) {
+        _controller.value = 1;
+      } else {
+        _controller.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+    _controller.dispose();
+    widget.onDisposed();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color iconBackground, Color iconForeground, IconData icon) =
+        switch (widget.tone) {
+      _DiarySnackTone.saved => (
+          FaroColors.mint,
+          FaroColors.mintInk,
+          MingCuteIcons.mgc_check_line,
+        ),
+      _DiarySnackTone.updated => (
+          FaroColors.butter,
+          FaroColors.faceInk,
+          MingCuteIcons.mgc_check_line,
+        ),
+      _DiarySnackTone.deleted => (
+          FaroColors.pinkSoft,
+          FaroColors.pinkInk,
+          MingCuteIcons.mgc_delete_2_line,
+        ),
+      _DiarySnackTone.error => (
+          FaroColors.pinkSoft,
+          FaroColors.pinkInk,
+          MingCuteIcons.mgc_warning_line,
+        ),
+    };
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _reduceMotion ? 1.0 : _controller.value;
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, 8 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        label: widget.message,
+        child: ExcludeSemantics(
+          child: faroBackdropBlur(
+            sigma: FaroGlass.blurSmall,
+            borderRadius: BorderRadius.circular(FaroRadii.full),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+              decoration: BoxDecoration(
+                color: FaroGlass.lightTint,
+                borderRadius: BorderRadius.circular(FaroRadii.full),
+                border: Border.all(color: FaroGlass.borderLight),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: FaroColors.ink.withValues(alpha: 0.55),
+                    offset: const Offset(0, 12),
+                    blurRadius: 22,
+                    spreadRadius: -18,
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: _DiaryBounce(
+                        active: true,
+                        animateOnMount: true,
+                        reduceMotion: _reduceMotion,
+                        child: Icon(icon, size: 16, color: iconForeground),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      widget.message,
+                      style: FaroText.bodyMd.copyWith(
+                        fontSize: 11.5,
+                        height: 14 / 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: FaroColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Helpers and painters
+// -----------------------------------------------------------------------------
+
+int _countWords(String text) {
+  return text
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .length;
+}
+
+class _MoodChipStyle {
+  const _MoodChipStyle({
+    required this.background,
+    required this.border,
+    required this.ink,
+    required this.iconColor,
+    required this.softBackground,
+    required this.softBorder,
+  });
+
+  final Color background;
+  final Color border;
+  final Color ink;
+  final Color iconColor;
+  final Color softBackground;
+  final Color softBorder;
+}
+
+_MoodChipStyle _moodChipStyle(String mood) {
+  switch (mood) {
+    case 'happy':
+      return _MoodChipStyle(
+        background: FaroColors.butter,
+        border: FaroColors.orangeDeep,
+        ink: FaroColors.ink,
+        iconColor: FaroColors.orangeDeep,
+        softBackground: FaroColors.butter.withValues(alpha: 0.40),
+        softBorder: FaroColors.orangeDeep.withValues(alpha: 0.30),
+      );
+    case 'sad':
+      return _MoodChipStyle(
+        background: FaroColors.lavender,
+        border: FaroColors.purpleDeep,
+        ink: FaroColors.purpleInk,
+        iconColor: FaroColors.purpleDeep,
+        softBackground: FaroColors.lavender.withValues(alpha: 0.42),
+        softBorder: FaroColors.purpleDeep.withValues(alpha: 0.28),
+      );
+    case 'neutral':
+      return _MoodChipStyle(
+        background: FaroColors.surfaceContainerHighest,
+        border: FaroColors.muted,
+        ink: FaroColors.ink,
+        iconColor: FaroColors.ink,
+        softBackground:
+            FaroColors.surfaceContainerHighest.withValues(alpha: 0.50),
+        softBorder: FaroColors.muted.withValues(alpha: 0.24),
+      );
+    case 'stressed':
+      return _MoodChipStyle(
+        background: FaroColors.pinkSoft,
+        border: FaroColors.pink,
+        ink: FaroColors.pinkInk,
+        iconColor: FaroColors.pinkInk,
+        softBackground: FaroColors.pinkSoft.withValues(alpha: 0.55),
+        softBorder: FaroColors.pink.withValues(alpha: 0.30),
+      );
+    case 'anxious':
+      return _MoodChipStyle(
+        background: FaroColors.peach,
+        border: FaroColors.apricot,
+        ink: FaroColors.faceInk,
+        iconColor: FaroColors.faceInk,
+        softBackground: FaroColors.peach.withValues(alpha: 0.55),
+        softBorder: FaroColors.faceInk.withValues(alpha: 0.22),
+      );
+    case 'calm':
+      return _MoodChipStyle(
+        background: FaroColors.mint,
+        border: FaroColors.mintDeep,
+        ink: FaroColors.mintInk,
+        iconColor: FaroColors.mintInk,
+        softBackground: FaroColors.mint.withValues(alpha: 0.55),
+        softBorder: FaroColors.mintDeep.withValues(alpha: 0.26),
+      );
+    default:
+      return _MoodChipStyle(
+        background: FaroColors.surfaceContainerHighest,
+        border: FaroColors.muted,
+        ink: FaroColors.ink,
+        iconColor: FaroColors.ink,
+        softBackground:
+            FaroColors.surfaceContainerHighest.withValues(alpha: 0.50),
+        softBorder: FaroColors.muted.withValues(alpha: 0.24),
+      );
+  }
 }
 
 class _DiaryInkMarkPainter extends CustomPainter {
@@ -1546,103 +3468,97 @@ class _DiaryInkMarkPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    final secondaryStroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.6
-      ..color = AppColors.secondary.withValues(alpha: 0.20);
-    final secondaryStrokeSoft = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.4
-      ..color = AppColors.secondary.withValues(alpha: 0.14);
-    final primaryStroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2
-      ..color = AppColors.primary.withValues(alpha: 0.20);
-    final primaryStrokeSoft = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.4
-      ..color = AppColors.primary.withValues(alpha: 0.16);
+    final leftBeam = Path()
+      ..moveTo(w * 0.56, h * 0.29)
+      ..lineTo(w * 0.22, h * 0.13)
+      ..lineTo(w * 0.22, h * 0.44)
+      ..close();
+    canvas.drawPath(
+      leftBeam,
+      Paint()..color = FaroColors.spark.withValues(alpha: 0.42),
+    );
+
+    final rightBeam = Path()
+      ..moveTo(w * 0.56, h * 0.29)
+      ..lineTo(w * 0.90, h * 0.13)
+      ..lineTo(w * 0.90, h * 0.42)
+      ..close();
+    canvas.drawPath(
+      rightBeam,
+      Paint()..color = FaroColors.spark.withValues(alpha: 0.34),
+    );
+
+    final tower = Path()
+      ..moveTo(w * 0.52, h * 0.34)
+      ..lineTo(w * 0.60, h * 0.34)
+      ..lineTo(w * 0.66, h * 0.82)
+      ..lineTo(w * 0.46, h * 0.82)
+      ..close();
+    canvas.drawPath(
+      tower,
+      Paint()..color = FaroColors.paper.withValues(alpha: 0.82),
+    );
+
+    final stripePaint = Paint()
+      ..color = FaroColors.orange.withValues(alpha: 0.62);
+    canvas.drawRect(
+      Rect.fromLTRB(w * 0.50, h * 0.48, w * 0.62, h * 0.56),
+      stripePaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTRB(w * 0.48, h * 0.64, w * 0.64, h * 0.72),
+      stripePaint,
+    );
+
+    canvas.drawRect(
+      Rect.fromLTRB(w * 0.51, h * 0.30, w * 0.61, h * 0.36),
+      Paint()..color = FaroColors.purpleDeep,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.56, h * 0.29),
+      w * 0.03,
+      Paint()..color = FaroColors.spark,
+    );
 
     final wave1 = Path()
-      ..moveTo(w * 0.10, h * 0.74)
-      ..cubicTo(
-        w * 0.22,
-        h * 0.65,
-        w * 0.29,
-        h * 0.81,
-        w * 0.41,
-        h * 0.74,
-      )
-      ..cubicTo(
-        w * 0.53,
-        h * 0.67,
-        w * 0.60,
-        h * 0.80,
-        w * 0.72,
-        h * 0.73,
-      )
-      ..cubicTo(
-        w * 0.83,
-        h * 0.67,
-        w * 0.90,
-        h * 0.75,
-        w * 0.96,
-        h * 0.72,
-      );
-    canvas.drawPath(wave1, secondaryStroke);
+      ..moveTo(w * 0.08, h * 0.87)
+      ..cubicTo(w * 0.22, h * 0.80, w * 0.34, h * 0.94, w * 0.48, h * 0.87)
+      ..cubicTo(w * 0.62, h * 0.80, w * 0.74, h * 0.94, w * 0.88, h * 0.87);
+    canvas.drawPath(
+      wave1,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..color = FaroColors.mintDeep.withValues(alpha: 0.5),
+    );
 
     final wave2 = Path()
-      ..moveTo(w * 0.16, h * 0.86)
-      ..cubicTo(
-        w * 0.27,
-        h * 0.79,
-        w * 0.34,
-        h * 0.91,
-        w * 0.45,
-        h * 0.85,
-      )
-      ..cubicTo(
-        w * 0.56,
-        h * 0.79,
-        w * 0.63,
-        h * 0.90,
-        w * 0.74,
-        h * 0.84,
-      );
-    canvas.drawPath(wave2, secondaryStrokeSoft);
+      ..moveTo(w * 0.05, h * 0.94)
+      ..cubicTo(w * 0.20, h * 0.88, w * 0.35, h * 0.99, w * 0.50, h * 0.94)
+      ..cubicTo(w * 0.65, h * 0.89, w * 0.80, h * 0.98, w * 0.95, h * 0.93);
+    canvas.drawPath(
+      wave2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = FaroColors.lavenderDeep.withValues(alpha: 0.42),
+    );
 
-    final quill = Path()
-      ..moveTo(w * 0.72, h * 0.16)
-      ..cubicTo(
-        w * 0.57,
-        h * 0.19,
-        w * 0.45,
-        h * 0.32,
-        w * 0.39,
-        h * 0.56,
-      );
-    canvas.drawPath(quill, primaryStroke);
-
-    final quillLine = Path()
-      ..moveTo(w * 0.34, h * 0.69)
-      ..cubicTo(
-        w * 0.42,
-        h * 0.53,
-        w * 0.52,
-        h * 0.42,
-        w * 0.68,
-        h * 0.35,
-      );
-    canvas.drawPath(quillLine, primaryStrokeSoft);
-
-    canvas.drawCircle(
-      Offset(w * 0.34, h * 0.69),
-      3.2,
-      Paint()..color = AppColors.primary.withValues(alpha: 0.20),
+    final spark = Path()
+      ..moveTo(w * 0.82, h * 0.36)
+      ..lineTo(w * 0.84, h * 0.42)
+      ..lineTo(w * 0.90, h * 0.44)
+      ..lineTo(w * 0.84, h * 0.46)
+      ..lineTo(w * 0.82, h * 0.52)
+      ..lineTo(w * 0.80, h * 0.46)
+      ..lineTo(w * 0.74, h * 0.44)
+      ..lineTo(w * 0.80, h * 0.42)
+      ..close();
+    canvas.drawPath(
+      spark,
+      Paint()..color = FaroColors.spark.withValues(alpha: 0.95),
     );
   }
 

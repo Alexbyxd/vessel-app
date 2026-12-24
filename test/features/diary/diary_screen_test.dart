@@ -7,11 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
+import 'package:vessel_app/features/dashboard/view/widgets/faro_loading.dart';
 import 'package:vessel_app/features/diary/view/diary_screen.dart';
+import 'package:vessel_app/features/diary/view/views/diary_shared.dart';
 import 'package:vessel_app/features/diary/viewmodel/diary_vm.dart';
-import 'package:vessel_app/shared/ui/app_alert.dart';
-import 'package:vessel_app/shared/ui/app_text_field.dart';
-import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -52,12 +51,30 @@ DiaryState _state({
   );
 }
 
+typedef _AddEntryFn = Future<bool> Function({
+  required String title,
+  required String content,
+  required String mood,
+  required DateTime date,
+});
+
+typedef _DeleteEntryFn = Future<bool> Function(int id);
+
 class _FakeDiaryVm extends DiaryVm {
-  _FakeDiaryVm(this.onBuild);
+  _FakeDiaryVm(
+    this.onBuild, {
+    this.onAdd,
+    this.onDelete,
+  });
 
   final Future<DiaryState> Function() onBuild;
+  final _AddEntryFn? onAdd;
+  final _DeleteEntryFn? onDelete;
   int buildCalls = 0;
   int refreshCalls = 0;
+  int addCalls = 0;
+  int updateCalls = 0;
+  int deleteCalls = 0;
 
   @override
   Future<DiaryState> build() {
@@ -69,6 +86,48 @@ class _FakeDiaryVm extends DiaryVm {
   Future<void> refresh() async {
     refreshCalls++;
   }
+
+  @override
+  Future<bool> addEntry({
+    required String title,
+    required String content,
+    required String mood,
+    required DateTime date,
+  }) async {
+    addCalls++;
+    final callback = onAdd;
+    if (callback != null) {
+      return callback(
+        title: title,
+        content: content,
+        mood: mood,
+        date: date,
+      );
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> updateEntry({
+    required int id,
+    required String title,
+    required String content,
+    required String mood,
+    required DateTime date,
+  }) async {
+    updateCalls++;
+    return true;
+  }
+
+  @override
+  Future<bool> deleteEntry(int id) async {
+    deleteCalls++;
+    final callback = onDelete;
+    if (callback != null) {
+      return callback(id);
+    }
+    return true;
+  }
 }
 
 Future<void> _pumpDiary(
@@ -78,17 +137,18 @@ Future<void> _pumpDiary(
 }) async {
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
-  await pumpSamApp(
-    tester,
+  await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
         dbProvider.overrideWithValue(db),
         diaryVmProvider.overrideWith(() => vm),
       ],
-      child: const DiaryScreen(),
+      child: samAppWrapper(
+        const DiaryScreen(),
+        disableAnimations: disableAnimations,
+      ),
     ),
-    disableAnimations: disableAnimations,
   );
   await tester.pump();
 }
@@ -100,7 +160,21 @@ Future<void> _pumpReadyData(
 }) async {
   final vm = _FakeDiaryVm(() async => state);
   await _pumpDiary(tester, vm, disableAnimations: disableAnimations);
-  await tester.pump(const Duration(milliseconds: 700));
+  await tester.pump(const Duration(milliseconds: 900));
+}
+
+Future<void> _drainSnack(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pump();
+}
+
+Future<void> _openEntryRow(WidgetTester tester, int id) async {
+  final row = find.byKey(ValueKey('diary_entry_row_$id'));
+  await tester.ensureVisible(row);
+  await tester.pump();
+  await tester.tap(row);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 void main() {
@@ -126,6 +200,8 @@ void main() {
         find.bySemanticsLabel('Ajustes'),
         findsOneWidget,
       );
+      expect(find.text('Faro de Paz Mental'), findsOneWidget);
+      expect(find.text('EN TIEMPO REAL'), findsOneWidget);
       handle.dispose();
     });
 
@@ -241,7 +317,7 @@ void main() {
       );
       expect(bounce.transform.storage[0], greaterThan(1.0));
 
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 420));
       final settled = tester.widget<Transform>(
         find.byKey(const ValueKey('diary_mood_bounce_happy')),
       );
@@ -250,14 +326,40 @@ void main() {
     });
 
     testWidgets('Escribir opens the entry editor', (tester) async {
+      final handle = tester.ensureSemantics();
       await _pumpReadyData(tester, _state());
 
       await tester.tap(find.text('Escribir'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Nueva bitácora'), findsOneWidget);
-      expect(find.byType(AppTextField), findsNWidgets(2));
+      expect(find.text('Registrá tu navegación interior'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('diary_editor_title_field')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('diary_editor_content_field')),
+        findsOneWidget,
+      );
+      expect(find.text('Guardar'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
+      expect(find.text('Cerrar'), findsOneWidget);
+      for (final emotion in const <String>[
+        'Feliz',
+        'Triste',
+        'Neutral',
+        'Estresado',
+        'Ansioso',
+        'Calmado',
+      ]) {
+        expect(
+          find.bySemanticsLabel('Elegir ánimo $emotion'),
+          findsOneWidget,
+        );
+      }
+      handle.dispose();
     });
 
     testWidgets('renders enriched recent entries rows', (tester) async {
@@ -269,7 +371,8 @@ void main() {
             _entry(
               id: 11,
               title: 'Brisa ligera antes de dormir',
-              content: 'Cerré el día con una caminata corta y la cabeza tranquila.',
+              content:
+                  'Cerré el día con una caminata corta y la cabeza tranquila.',
               mood: 'neutral',
               date: now.subtract(const Duration(days: 1)),
             ),
@@ -321,7 +424,8 @@ void main() {
       );
 
       await tester.tap(find.text('Línea de Tiempo'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Hoy'), findsOneWidget);
       expect(find.text('Ayer'), findsOneWidget);
@@ -329,6 +433,7 @@ void main() {
       expect(find.text('Remando contra la marea'), findsOneWidget);
 
       await tester.tap(find.text('Estresado').first);
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Hoy'), findsNothing);
@@ -336,7 +441,7 @@ void main() {
       expect(find.text('Remando contra la marea'), findsOneWidget);
     });
 
-    testWidgets('loading branch renders ShimmerSkeleton blocks',
+    testWidgets('loading branch renders Faro shimmer blocks',
         (tester) async {
       final pending = Completer<DiaryState>();
       final vm = _FakeDiaryVm(() => pending.future);
@@ -344,10 +449,10 @@ void main() {
       await tester.pump();
 
       expect(find.text('Diario'), findsOneWidget);
-      expect(find.byType(ShimmerSkeleton), findsAtLeastNWidgets(2));
+      expect(find.byType(FaroShimmerBlock), findsAtLeastNWidgets(2));
     });
 
-    testWidgets('error branch shows AppAlert and Reintentar re-reads provider',
+    testWidgets('error branch shows Faro error panel and Reintentar re-reads provider',
         (tester) async {
       final vm = _FakeDiaryVm(
         () async => throw StateError('fallo de prueba'),
@@ -355,7 +460,7 @@ void main() {
       await _pumpDiary(tester, vm);
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byType(AppAlert), findsOneWidget);
+      expect(find.byKey(const ValueKey('diary_error_panel')), findsOneWidget);
       expect(
         find.textContaining('Error al cargar la bitácora:'),
         findsOneWidget,
@@ -426,7 +531,277 @@ void main() {
             .isSelected,
         Tristate.isTrue,
       );
+
+      await tester.tap(find.text('Escribir'));
+      await tester.pump();
+      expect(find.text('Nueva bitácora'), findsOneWidget);
+      await tester.tap(find.text('Cerrar'));
+      await tester.pump();
+      expect(find.text('Nueva bitácora'), findsNothing);
       handle.dispose();
+    });
+
+    testWidgets('editor validates required fields and saves with success snack',
+        (tester) async {
+      String? savedTitle;
+      String? savedContent;
+      String? savedMood;
+      final vm = _FakeDiaryVm(
+        () async => _state(),
+        onAdd: ({
+          required String title,
+          required String content,
+          required String mood,
+          required DateTime date,
+        }) async {
+          savedTitle = title;
+          savedContent = content;
+          savedMood = mood;
+          return true;
+        },
+      );
+      await _pumpDiary(tester, vm);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      await tester.tap(find.text('Escribir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      expect(find.text('El título es obligatorio'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('diary_title_shake_1')),
+        findsOneWidget,
+      );
+      expect(vm.addCalls, 0);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('diary_editor_title_field')),
+        'Nuevo día en cubierta',
+      );
+      await tester.pump();
+      expect(find.text('El título es obligatorio'), findsNothing);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      expect(find.text('El contenido es obligatorio'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('diary_content_shake_1')),
+        findsOneWidget,
+      );
+      expect(vm.addCalls, 0);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('diary_editor_content_field')),
+        'Hoy respiré hondo y escribí.',
+      );
+      await tester.pump();
+      expect(find.text('5 palabras'), findsOneWidget);
+      expect(find.text('El contenido es obligatorio'), findsNothing);
+
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(vm.addCalls, 1);
+      expect(savedTitle, 'Nuevo día en cubierta');
+      expect(savedContent, 'Hoy respiré hondo y escribí.');
+      expect(savedMood, 'happy');
+      expect(find.text('Nueva bitácora'), findsNothing);
+      expect(find.text('¡Bitácora guardada con éxito!'), findsOneWidget);
+      await _drainSnack(tester);
+    });
+
+    testWidgets('detail shows mood badge, date, content chips and actions',
+        (tester) async {
+      final date = DateTime.now().subtract(const Duration(days: 1));
+      await _pumpReadyData(
+        tester,
+        _state(
+          entries: <DiaryEntry>[
+            _entry(
+              id: 11,
+              title: 'Viento en popa en el puerto',
+              content:
+                  'Hoy solté amarras temprano y respiré hondo antes de escribir.',
+              mood: 'happy',
+              date: date,
+            ),
+          ],
+        ),
+      );
+
+      await _openEntryRow(tester, 11);
+
+      expect(find.text('Mar Calmo y Soleado'), findsWidgets);
+      expect(find.text(formatDiaryDate(date)), findsOneWidget);
+      expect(find.text('Viento en popa en el puerto'), findsWidgets);
+      expect(find.text('10 palabras'), findsOneWidget);
+      expect(find.text('Lectura de 3 seg'), findsOneWidget);
+      expect(find.text('Feliz'), findsWidgets);
+      expect(find.text('Editar bitácora'), findsOneWidget);
+      expect(find.text('Eliminar registro'), findsOneWidget);
+      expect(find.text('Cerrar'), findsOneWidget);
+
+      await tester.tap(find.text('Cerrar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Eliminar registro'), findsNothing);
+    });
+
+    testWidgets('edit flow updates an entry and shows updated snack',
+        (tester) async {
+      final vm = _FakeDiaryVm(
+        () async => _state(
+          entries: <DiaryEntry>[
+            _entry(
+              id: 11,
+              title: 'Viento en popa en el puerto',
+              mood: 'calm',
+              date: DateTime.now().subtract(const Duration(days: 1)),
+            ),
+          ],
+        ),
+      );
+      await _pumpDiary(tester, vm);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      await _openEntryRow(tester, 11);
+
+      await tester.tap(find.text('Editar bitácora'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Editar bitácora'), findsOneWidget);
+      expect(find.text('Modificá tu apunte de viaje'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('diary_editor_title_field')),
+        'Viento en popa al atardecer',
+      );
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(vm.updateCalls, 1);
+      expect(find.text('Editar bitácora'), findsNothing);
+      expect(find.text('¡Bitácora actualizada!'), findsOneWidget);
+      await _drainSnack(tester);
+    });
+
+    testWidgets('delete confirmation cancels and deletes with snack',
+        (tester) async {
+      final vm = _FakeDiaryVm(
+        () async => _state(
+          entries: <DiaryEntry>[
+            _entry(
+              id: 11,
+              title: 'Viento en popa en el puerto',
+              mood: 'calm',
+              date: DateTime.now().subtract(const Duration(days: 1)),
+            ),
+          ],
+        ),
+      );
+      await _pumpDiary(tester, vm);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      await _openEntryRow(tester, 11);
+      await tester.tap(find.text('Eliminar registro'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('¿Eliminar bitácora?'), findsOneWidget);
+      expect(
+        find.text(
+          '¿Estás seguro de que quieres eliminar esta entrada de la bitácora?',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Cancelar'), findsOneWidget);
+      expect(find.text('Eliminar'), findsOneWidget);
+
+      await tester.tap(find.text('Cancelar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('¿Eliminar bitácora?'), findsNothing);
+      expect(vm.deleteCalls, 0);
+
+      await _openEntryRow(tester, 11);
+      await tester.tap(find.text('Eliminar registro'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Eliminar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(vm.deleteCalls, 1);
+      expect(find.text('¿Eliminar bitácora?'), findsNothing);
+      expect(find.text('Entrada eliminada.'), findsOneWidget);
+      await _drainSnack(tester);
+    });
+
+    testWidgets('save and delete failures show error snacks',
+        (tester) async {
+      final vm = _FakeDiaryVm(
+        () async => _state(
+          entries: <DiaryEntry>[
+            _entry(
+              id: 11,
+              title: 'Viento en popa en el puerto',
+              mood: 'calm',
+              date: DateTime.now().subtract(const Duration(days: 1)),
+            ),
+          ],
+        ),
+        onAdd: ({
+          required String title,
+          required String content,
+          required String mood,
+          required DateTime date,
+        }) async =>
+            false,
+        onDelete: (id) async => false,
+      );
+      await _pumpDiary(tester, vm);
+      await tester.pump(const Duration(milliseconds: 900));
+
+      await tester.tap(find.text('Escribir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.enterText(
+        find.byKey(const ValueKey('diary_editor_title_field')),
+        'Bitácora fallida',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('diary_editor_content_field')),
+        'Contenido que no se guarda.',
+      );
+      await tester.tap(find.text('Guardar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(vm.addCalls, 1);
+      expect(find.text('Nueva bitácora'), findsOneWidget);
+      expect(find.text('Ocurrió un error al guardar.'), findsOneWidget);
+
+      await tester.tap(find.text('Cerrar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Nueva bitácora'), findsNothing);
+
+      await _openEntryRow(tester, 11);
+      await tester.tap(find.text('Eliminar registro'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Eliminar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(vm.deleteCalls, 1);
+      expect(find.text('Ocurrió un error al eliminar.'), findsOneWidget);
+      await _drainSnack(tester);
     });
   });
 }
