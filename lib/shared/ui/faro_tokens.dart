@@ -198,6 +198,7 @@ class FaroMotion {
   static const ring = Duration(milliseconds: 700);
   static const bounce = Duration(milliseconds: 420);
   static const sheet = Duration(milliseconds: 420);
+  static const sheetClose = Duration(milliseconds: 260);
   static const spring = Duration(milliseconds: 520);
 
   /// Emphasized estándar de M3.

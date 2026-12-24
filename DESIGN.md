@@ -245,6 +245,7 @@ Regla: vidrio solo en capas flotantes (dock, FAB, campana, pills, toggle, chips 
 | `bars` / `ring` | 700 ms `cubic-bezier(.2,.9,.3,1.15)` | barras del gráfico y anillo de progreso |
 | `bounce` | 420 ms | LikeBounce de la campana: 1 → 1.16 → 1 |
 | `sheet` | 420 ms `cubic-bezier(.05,.7,.1,1)` | Modal bottom sheet y diálogo (emphasized decelerate); scrim 180 ms |
+| `sheet-close` | 260 ms | Cierre inverso de sheet y diálogo (salida más corta que la entrada) |
 | `spring` | 520 ms `cubic-bezier(.3,1.28,.52,1)` | Confirmaciones y celebración (overshoot leve); anillo/barras usan `bars`/`ring` |
 
 - **Gráfico**: barras píldora que crecen desde la base; línea rosa que se dibuja (dash/scale); callout oscuro que hace pop (`.8 → 1`); al alternar `Semana/Mes` los datos morfean (alturas, puntos, callout, total y delta) con `state/container`.

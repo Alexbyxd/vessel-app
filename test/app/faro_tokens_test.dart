@@ -123,7 +123,11 @@ void main() {
       expect(springRow, contains('520 ms'));
       expect(springRow, contains('cubic-bezier(.3,1.28,.52,1)'));
 
+      final sheetCloseRow = motionRow('sheet-close');
+      expect(sheetCloseRow, contains('260 ms'));
+
       expect(FaroMotion.sheet, const Duration(milliseconds: 420));
+      expect(FaroMotion.sheetClose, const Duration(milliseconds: 260));
       expect(FaroMotion.sheetCurve, const Cubic(0.05, 0.7, 0.1, 1));
       expect(FaroMotion.spring, const Duration(milliseconds: 520));
       expect(FaroMotion.springCurve, const Cubic(0.3, 1.28, 0.52, 1));
