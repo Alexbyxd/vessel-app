@@ -1,0 +1,70 @@
+{
+  "title": "Sam · Ajustes Faro Pastel (pantalla + hojas + estados + motion)",
+  "brief": "Mockup del rediseño de Ajustes de Sam dentro del sistema Faro Pastel (DESIGN.md + design/system.md), siguiendo la anatomía real de lib/features/settings/**: masthead de vidrio con LOCAL, alertas de éxito/error, tarjeta de perfil, tarjeta Finanzas con límite mensual y símbolo de moneda, Datos y respaldo con sus tres tiles y el tamaño en disco, Zona de peligro, Acerca de la Bitácora, las cuatro hojas (Editar perfil del capitán, Copia de seguridad generada, Restaurar copia de seguridad, ¿Restablecer de Fábrica?) con el date picker, los estados de carga/validación y la capa de animación completa en cinco láminas de motion.",
+  "feature": "odd/tasks/faro-pastel-ajustes.md",
+  "artboards": [
+    {
+      "file": "01-ajustes-principal.html",
+      "title": "01 · Ajustes — pantalla principal",
+      "tradeoff": "Pantalla completa desplegada a 430×1690 (sin scroll) para revisar todas las secciones de una; en la app real la columna scrollea bajo el masthead de vidrio. Sin dock: Ajustes es ruta top-level.",
+      "width": 430,
+      "height": 1690
+    },
+    {
+      "file": "02-hojas-perfil.html",
+      "title": "02 · Hojas de perfil: Editar perfil del capitán (vacío, con date picker, validaciones)",
+      "tradeoff": "Tres frames 430×932 sobre la pantalla atenuada; el date picker de Faro reemplaza al diálogo Material y se muestra dentro del frame B.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "03-hojas-respaldo.html",
+      "title": "03 · Hojas de respaldo: Copia de seguridad generada, Restaurar copia de seguridad (vacío y con JSON)",
+      "tradeoff": "Tres frames 430×932; el preview del JSON y la ruta del archivo usan el formato real de BackupService.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "04-confirmacion-reset-estados.html",
+      "title": "04 · ¿Restablecer de Fábrica? + carga del tamaño en disco, validaciones y snacks",
+      "tradeoff": "Tres frames 430×932: confirmación destructiva con foco inicial en Cancelar, bloque shimmer → 2.0 KB, validaciones con ErrorShake y pila de snacks.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "06-motion-transiciones.html",
+      "title": "06 · Motion — transiciones y superficies (push a Ajustes, masthead de vidrio, hojas, date picker, reset → onboarding)",
+      "tradeoff": "Lámina 430×932 con demos compactas: se ve el gesto y la especificación, no la pantalla completa.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-microinteracciones.html",
+      "title": "07 · Motion — micro-interacciones (press, chips de moneda y Sin límite, foco del límite, copiar JSON, perfil actualizado, confirmación, alertas)",
+      "tradeoff": "Demos compactas con reproducción individual; el detalle de cada gesto cabe en 430×932.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-listas.html",
+      "title": "08 · Motion — entrada de contenido (reveal de secciones, filas de Datos y respaldo, perfil, tamaño en disco, peligro, acerca, chips)",
+      "tradeoff": "Frame fijo 430×932 con demos apiladas; el reveal se ve por secciones, no como barrido completo.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-carga-guardado.html",
+      "title": "09 · Motion — carga, validación y guardado (shimmer de Calculando…, ErrorShake de los 4 campos, alertas y snacks)",
+      "tradeoff": "Cuatro demos apiladas; con reduced motion los skeletons quedan quietos y las alertas/snacks visibles.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-gestos.html",
+      "title": "10 · Motion — gestos y física (swipe de hoja, scrim/Escape, pull to refresh, scroll con masthead flotante)",
+      "tradeoff": "Gestos reales con pointer events y Escape en 430×932; cada gesto trae alternativa de botón o teclado.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

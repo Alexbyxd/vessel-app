@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>06 · Transiciones y superficies — Sam · Ajustes Faro Pastel</title>
+<!-- Ajustes Faro Pastel · lámina de motion 1/2 (T5 · S10 y S11).
+     Transiciones y superficies del feature Ajustes con las recetas de design/system.md (Motion · Ajustes):
+       1 · Push a Ajustes: SharedAxis X `page` 420 ms desde Inicio / Diario / Enfoque / Agenda;
+           Ajustes entra desde la derecha, el origen sale a la izquierda; Volver invierte
+       2 · Masthead de vidrio: entrada `page` FadeInUp 8 px, sheen diagonal 1500 ms sobre el título
+           y dot LOCAL latiendo 1000 ms
+       3 · Vidrio al abrir hoja: blur y saturación del fondo profundizan con `state` 180 ms
+       4 · Hojas (Editar perfil del capitán · Copia de seguridad generada · Restaurar copia de seguridad ·
+           ¿Restablecer de Fábrica?): `sheet` 420 ms translateY 100 % → 0, scrim 180 ms, cierre `sheet-close` 260 ms
+       5 · Date picker (Fecha de nacimiento): `sheet` 420 ms del diálogo + `state` 180 ms del valor elegido
+       6 · Reset ejecutado: snack de éxito con `sheet` 420 ms y salida `page` 420 ms hacia /onboarding
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce,
+     tiene «Reproducir» y con prefers-reduced-motion: reduce queda en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA; --container-highest:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --sheet:420ms; --close:260ms; --bounce:420ms; --spring:520ms;
+    --sheen:1500ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1.28fr 1.02fr 1.28fr 1.22fr;
+    grid-template-areas:"push push" "mast glass" "sheets sheets" "date reset";
+    gap:7px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-push{grid-area:push}.card-mast{grid-area:mast}.card-glass{grid-area:glass}
+  .card-sheets{grid-area:sheets}.card-date{grid-area:date}.card-reset{grid-area:reset}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.4px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-push .card-title h2,.card-sheets .card-title h2{font-size:11px;line-height:13px}
+  .card-reset .card-title h2{font-size:9.2px;line-height:11px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px;flex:none;height:15px}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 5px;border-radius:999px;font-size:6.7px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+  .card-push .spec,.card-sheets .spec{font-size:7.2px;padding:0 6px}
+
+  /* ---------- 1 · push a Ajustes: SharedAxis X ---------- */
+  .push-stage{padding:5px 7px}
+  .push-grid{height:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .push-pair{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
+  .push-cap{flex:none;font-size:5.2px;line-height:6px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .push-cap em{font-style:normal;font-weight:750;letter-spacing:.02em;text-transform:none;color:var(--muted)}
+  .push-box{position:relative;flex:1;min-height:0;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .push-panel{position:absolute;inset:0;padding:4px 5px;display:flex;flex-direction:column;justify-content:center;gap:3px;
+    background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .push-panel.b{opacity:0;transform:translateX(20px)}
+  #push.run .push-panel.a{animation:pushOut var(--page) var(--ease) both}
+  #push.run .push-panel.b{animation:pushIn var(--page) var(--ease) both}
+  @keyframes pushOut{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-20px)}}
+  @keyframes pushIn{0%{opacity:0;transform:translateX(20px)}100%{opacity:1;transform:none}}
+  .pp-head{display:flex;align-items:center;gap:3px;min-width:0}
+  .pp-dot{width:12px;height:12px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--purple-ink);
+    background:linear-gradient(150deg,var(--lav),var(--mint));border:1px solid rgba(255,255,255,.92)}
+  .pp-dot .ic{width:7px;height:7px;stroke-width:2.4}
+  .pp-back{width:12px;height:12px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08)}
+  .pp-back .ic{width:7px;height:7px;stroke-width:2.6}
+  .pp-head strong{font-size:6.6px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .pp-pill{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:2px;height:9px;padding:0 3px;border-radius:999px;
+    background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);font-size:4.2px;font-weight:850;letter-spacing:.08em;
+    color:var(--muted);white-space:nowrap}
+  .pp-pill i{display:block;width:3.5px;height:3.5px;border-radius:50%;background:var(--mint-deep)}
+  .pp-sub{font-size:5px;line-height:1.15;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pp-bar{height:4px;border-radius:999px;background:var(--track)}
+  .pp-bar.short{width:62%}
+
+  /* ---------- 2 · masthead de vidrio ---------- */
+  .mh-stage{padding:5px 6px}
+  .mh-world{position:relative;height:100%;border-radius:10px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .mh-behind{position:absolute;inset:0;padding:9px 6px 5px;display:flex;flex-direction:column;gap:4px}
+  .mh-behind span{display:block;flex:none;height:13px;padding:0 5px;border-radius:6px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.05);box-shadow:0 4px 8px -7px rgba(43,44,49,.45);
+    font-size:5px;line-height:13px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mh-behind span.short{width:66%}
+  .mh-glass{position:absolute;left:5px;right:5px;top:5px;overflow:hidden;border-radius:11px;padding:5px;
+    display:flex;align-items:center;gap:4px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7)}
+  .mh-back{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.72);border:1px solid rgba(43,44,49,.08)}
+  .mh-back .ic{width:9px;height:9px;stroke-width:2.6}
+  .mh-txt{min-width:0;flex:1}
+  .mh-txt strong{display:block;font-size:9.5px;line-height:10px;font-weight:900;letter-spacing:-.03em}
+  .mh-txt span{display:block;font-size:4.8px;line-height:7px;font-weight:750;color:var(--muted);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .mh-local{flex:none;display:inline-flex;align-items:center;gap:3px;height:14px;padding:0 5px;border-radius:999px;
+    background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);font-size:5px;font-weight:850;letter-spacing:.08em;
+    color:var(--muted);white-space:nowrap}
+  .mh-local i{display:block;width:5px;height:5px;border-radius:50%;background:var(--mint-deep);
+    box-shadow:0 0 0 2px rgba(47,143,115,.18)}
+  .mh-sheen{position:absolute;top:-40%;bottom:-40%;left:-46%;width:46%;pointer-events:none;opacity:0;
+    background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.8) 48%,rgba(255,255,255,0) 100%);
+    transform:skewX(-20deg) translateX(0)}
+  #masthead.run .mh-glass{animation:mhIn var(--page) var(--ease) both}
+  #masthead.run .mh-sheen{animation:sheenSweep var(--sheen) var(--ease) 210ms both}
+  .mh-local i{animation:dotPulse var(--live) ease-in-out infinite}
+  @keyframes mhIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:skewX(-20deg) translateX(0)}
+    12%{opacity:1}
+    70%{opacity:1}
+    100%{opacity:0;transform:skewX(-20deg) translateX(460%)}
+  }
+  @keyframes dotPulse{0%,100%{opacity:.42;transform:scale(.84)}50%{opacity:1;transform:scale(1.12)}}
+
+  /* ---------- 3 · vidrio al abrir hoja ---------- */
+  .gl-stage{padding:5px 6px}
+  .gl-scene{position:relative;height:100%;border-radius:10px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .gl-screen{position:absolute;inset:0;padding:5px 6px;display:flex;flex-direction:column;gap:3px}
+  .gl-top{display:flex;align-items:center;gap:4px;font-size:6.4px;line-height:1;font-weight:900;letter-spacing:-.02em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl-top em{margin-left:auto;flex:none;font-style:normal;height:10px;display:inline-flex;align-items:center;padding:0 4px;
+    border-radius:999px;font-size:4.4px;font-weight:800;color:var(--purple-ink);background:var(--lav)}
+  .gl-row{display:block;height:8px;border-radius:4px;background:var(--paper);border:1px solid rgba(43,44,49,.05);
+    box-shadow:0 4px 8px -7px rgba(43,44,49,.45)}
+  .gl-row.short{width:62%}
+  .gl-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);opacity:0}
+  .gl-sheet{position:absolute;left:4px;right:4px;bottom:4px;top:34px;border-radius:7px;background:var(--paper);
+    padding:4px 5px;display:flex;flex-direction:column;gap:2px;opacity:0;transform:translateY(100%);
+    border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 10px 16px -14px rgba(43,44,49,.85),inset 0 1px 0 rgba(255,255,255,.95)}
+  .gl-sheet i{display:block;width:16px;height:2px;border-radius:999px;background:rgba(43,44,49,.16);flex:none}
+  .gl-sheet b{font-size:5.4px;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .gl-sheet small{font-size:4.6px;line-height:1.15;font-weight:750;color:var(--muted);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  #glass.run .gl-screen{animation:glBlur var(--state) var(--ease) both}
+  #glass.run .gl-scrim{animation:fadeIn var(--state) var(--ease) both}
+  #glass.run .gl-sheet{animation:glSheetIn var(--sheet) var(--ease-sheet) 260ms both}
+  @keyframes glBlur{0%{filter:none}100%{filter:blur(1.4px) saturate(150%)}}
+  @keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+  @keyframes glSheetIn{0%{opacity:0;transform:translateY(100%)}100%{opacity:1;transform:translateY(0)}}
+
+  /* ---------- 4 · hojas: sheet · scrim · sheet-close ---------- */
+  .sheet-stage{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:5px 6px}
+  .shscene{position:relative;min-width:0;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .sh-bg{position:absolute;inset:0;padding:3px 4px;display:flex;flex-direction:column;gap:2px;background:var(--cream)}
+  .sh-bg b{font-size:5.4px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-bg i{display:block;height:5px;border-radius:3px;background:var(--paper);box-shadow:0 2px 3px -3px rgba(43,44,49,.4)}
+  .sh-bg i.short{width:58%}
+  .scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);
+    -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .sheet{position:absolute;border-radius:7px;background:var(--paper);padding:4px 5px;display:flex;flex-direction:column;gap:2px;
+    border:1px solid rgba(255,255,255,.82);overflow:hidden;
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.8),inset 0 1px 0 rgba(255,255,255,.95)}
+  .sheet.up{left:3px;right:3px;bottom:3px;top:22px}
+  #sheets.run .shscene .scrim{animation:sheetCycScrim 1800ms var(--ease) both}
+  #sheets.run .shscene .sheet.up{animation:sheetCycUp 1800ms var(--ease-sheet) both}
+  @keyframes sheetCycScrim{
+    0%{opacity:0}
+    10%{opacity:1}
+    52%{opacity:1}
+    62%{opacity:0}
+    78%{opacity:0}
+    88%{opacity:1}
+    100%{opacity:1}
+  }
+  @keyframes sheetCycUp{
+    0%{opacity:0;transform:translateY(100%)}
+    23.33%{opacity:1;transform:translateY(0)}
+    52%{opacity:1;transform:translateY(0)}
+    66.44%{opacity:0;transform:translateY(100%)}
+    76.67%{opacity:0;transform:translateY(100%)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+  .sh-head{display:flex;align-items:flex-start;gap:3px;min-height:11px;flex:none}
+  .sh-head .sh-ico{margin-top:1px}
+  .sh-head .sh-ico{width:11px;height:11px;border-radius:4px;flex:none;display:grid;place-items:center;background:var(--lav);
+    color:var(--purple-ink)}
+  .sh-head .sh-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .sh-head .sh-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .sh-head .sh-ico .ic{width:6px;height:6px;stroke-width:2.5}
+  .sh-head strong{font-size:5.5px;line-height:6px;font-weight:900;letter-spacing:-.01em;overflow:hidden;min-width:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .sh-line{font-size:4.7px;line-height:1.15;font-weight:750;color:var(--ink-soft);overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+  .sh-line b{font-weight:850;color:var(--ink)}
+  .sh-line.one{white-space:nowrap;-webkit-line-clamp:1;text-overflow:ellipsis}
+  .sh-btns{display:flex;gap:3px;margin-top:auto;flex:none;align-items:stretch}
+  .sh-btns i{font-style:normal;flex:1;min-height:12px;padding:2px 3px;border-radius:999px;display:flex;align-items:center;
+    justify-content:center;text-align:center;font-size:4.5px;line-height:6px;font-weight:850;overflow:hidden;
+    color:var(--ink);background:var(--pill)}
+  .sh-btns i.primary{color:#FFFFFF;background:var(--lav-deep)}
+  .sh-btns i.danger{color:var(--pink-ink);background:var(--pink-soft)}
+
+  /* ---------- 5 · date picker ---------- */
+  .dp-stage{padding:5px 6px}
+  .dp-scene{position:relative;height:100%;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .dp-bg{position:absolute;inset:0;padding:4px 5px;display:flex;flex-direction:column;gap:3px;background:var(--cream)}
+  .dp-bg b{font-size:5.6px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dp-bg i{display:block;height:7px;border-radius:4px;background:var(--paper);box-shadow:0 3px 5px -4px rgba(43,44,49,.45)}
+  .dp-bg i.short{width:60%}
+  .dp-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);
+    -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .dp-dlg{position:absolute;left:4px;right:4px;top:4px;bottom:4px;border-radius:9px;background:var(--paper);padding:4px 5px;
+    display:flex;flex-direction:column;gap:3px;border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 12px 20px -16px rgba(43,44,49,.85),inset 0 1px 0 rgba(255,255,255,.95)}
+  .dp-head{display:flex;align-items:center;gap:3px;flex:none;min-width:0}
+  .dp-head .dp-ico{width:11px;height:11px;border-radius:4px;flex:none;display:grid;place-items:center;background:var(--lav);
+    color:var(--purple-ink)}
+  .dp-head .dp-ico .ic{width:6px;height:6px;stroke-width:2.5}
+  .dp-head strong{font-size:5.8px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;min-width:0}
+  .dp-val{position:relative;flex:none;height:11px}
+  .dp-val span{position:absolute;left:0;top:0;display:inline-flex;align-items:center;height:11px;padding:0 4px;border-radius:999px;
+    font-size:6.2px;line-height:1;font-weight:900;letter-spacing:-.01em;color:var(--ink);background:var(--pill);white-space:nowrap}
+  .dp-val .dp-val-b{opacity:0}
+  .dp-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;flex:none}
+  .dp-dow span{text-align:center;font-size:4.2px;line-height:6px;font-weight:850;letter-spacing:.04em;color:var(--muted)}
+  .dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;flex:none}
+  .dp-cell{height:9px;border-radius:3px;display:grid;place-items:center;font-size:4.6px;line-height:1;font-weight:800;
+    color:var(--ink-soft);background:var(--cream)}
+  .dp-cell.pad{background:transparent}
+  .dp-cell.on{color:#FFFFFF;background:var(--ink)}
+  .dp-btns{display:flex;gap:3px;margin-top:auto;flex:none}
+  .dp-btns i{font-style:normal;flex:1;height:12px;border-radius:999px;display:grid;place-items:center;font-size:4.5px;font-weight:850;
+    color:var(--ink);background:var(--pill)}
+  .dp-btns i.primary{color:#FFFFFF;background:var(--lav-deep)}
+  #datepick.run .dp-scrim{animation:fadeIn var(--state) var(--ease) both}
+  #datepick.run .dp-dlg{animation:dpDlgIn var(--sheet) var(--ease-sheet) both}
+  #datepick.run .dp-val-a{animation:dpValOut var(--state) var(--ease) 700ms both}
+  #datepick.run .dp-val-b{animation:dpValIn var(--state) var(--ease) 700ms both}
+  #datepick.run .dp-cell.c15{animation:cellOff var(--state) var(--ease) 700ms both}
+  #datepick.run .dp-cell.c21{animation:cellOn var(--state) var(--ease) 700ms both}
+  @keyframes dpDlgIn{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+  @keyframes dpValOut{0%{opacity:1}100%{opacity:0}}
+  @keyframes dpValIn{0%{opacity:0}100%{opacity:1}}
+  @keyframes cellOff{0%{color:#FFFFFF;background-color:var(--ink)}100%{color:var(--ink-soft);background-color:var(--cream)}}
+  @keyframes cellOn{0%{color:var(--ink-soft);background-color:var(--cream)}100%{color:#FFFFFF;background-color:var(--ink)}}
+
+  /* ---------- 6 · reset ejecutado → onboarding ---------- */
+  .rs-stage{padding:5px 6px}
+  .rs-box{position:relative;height:100%;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .rs-panel{position:absolute;inset:0;padding:4px 5px;display:flex;flex-direction:column;justify-content:center;gap:3px;
+    background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .rs-panel.b{opacity:0;transform:translateX(20px)}
+  #reset.run .rs-panel.a{animation:pushOut var(--page) var(--ease) 700ms both}
+  #reset.run .rs-panel.b{animation:pushIn var(--page) var(--ease) 700ms both}
+  #reset.run .rs-snack{animation:snackIn var(--sheet) var(--ease-sheet) both}
+  @keyframes snackIn{0%{opacity:0;transform:translateY(-10px) scale(.96)}100%{opacity:1;transform:none}}
+  .rs-head{display:flex;align-items:center;gap:3px;min-width:0}
+  .rs-ico{width:12px;height:12px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--purple-ink);
+    background:linear-gradient(150deg,var(--paper) 0%,var(--lav) 58%,var(--mint) 100%);border:1px solid rgba(255,255,255,.94);
+    box-shadow:0 0 0 1.5px rgba(243,201,169,.9)}
+  .rs-ico .ic{width:7px;height:7px;stroke-width:2.4}
+  .rs-head strong{font-size:6.6px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rs-pill{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:2px;height:9px;padding:0 3px;border-radius:999px;
+    background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);font-size:4.2px;font-weight:850;letter-spacing:.08em;
+    color:var(--muted);white-space:nowrap}
+  .rs-pill i{display:block;width:3.5px;height:3.5px;border-radius:50%;background:var(--mint-deep)}
+  .rs-sub{font-size:5px;line-height:1.15;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rs-danger{display:flex;align-items:center;gap:3px;height:11px;padding:0 4px;border-radius:5px;
+    background:var(--pink-soft);color:var(--pink-ink);font-size:4.6px;font-weight:850;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;flex:none}
+  .rs-danger .ic{width:6px;height:6px;stroke-width:2.5}
+  .rs-brand{display:flex;align-items:center;gap:4px;min-width:0}
+  .rs-brand strong{font-size:8px;line-height:9px;font-weight:900;letter-spacing:-.03em}
+  .rs-step{display:inline-flex;align-items:center;height:10px;padding:0 4px;border-radius:999px;font-size:4.4px;font-weight:850;
+    letter-spacing:.08em;color:var(--purple-ink);background:rgba(122,131,195,.14);white-space:nowrap;flex:none}
+  .rs-title{font-size:7px;line-height:8px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rs-snack{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;gap:3px;padding:3px 4px;border-radius:8px;
+    background:rgba(255,255,255,.82);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7)}
+  .rs-snack .sn-ico{width:11px;height:11px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--mint);
+    color:var(--mint-ink)}
+  .rs-snack .sn-ico .ic{width:6px;height:6px;stroke-width:2.8}
+  .rs-snack span{font-size:4.9px;line-height:1.1;font-weight:850;color:var(--mint-ink);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .mh-glass{background:var(--paper)}
+    .rs-snack{background:var(--paper)}
+    .scrim,.dp-scrim,.gl-scrim{background:rgba(43,44,49,.42)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active{transform:none}
+    #push.run .push-panel.a{opacity:0;transform:translateX(-20px)}
+    #push.run .push-panel.b{opacity:1;transform:none}
+    #masthead.run .mh-glass{opacity:1;transform:none}
+    #masthead.run .mh-sheen{opacity:0;transform:none}
+    .mh-local i{opacity:1;transform:none}
+    #glass.run .gl-screen{filter:blur(1.4px) saturate(150%)}
+    #glass.run .gl-scrim{opacity:1}
+    #glass.run .gl-sheet{opacity:1;transform:translateY(0)}
+    #sheets.run .shscene .scrim{opacity:1}
+    #sheets.run .shscene .sheet.up{opacity:1;transform:translateY(0)}
+    #datepick.run .dp-scrim{opacity:1}
+    #datepick.run .dp-dlg{opacity:1;transform:scale(1)}
+    #datepick.run .dp-val-a{opacity:0}
+    #datepick.run .dp-val-b{opacity:1}
+    #datepick.run .dp-cell.c15{color:var(--ink-soft);background:var(--cream)}
+    #datepick.run .dp-cell.c21{color:#FFFFFF;background:var(--ink)}
+    #reset.run .rs-panel.a{opacity:0;transform:translateX(-20px)}
+    #reset.run .rs-panel.b{opacity:1;transform:none}
+    #reset.run .rs-snack{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="mgc_arrow_left_line" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="mgc_arrow_right_line" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="mgc_sailboat_line" viewBox="0 0 24 24"><path d="M12 3.4v9.8"/><path d="M12 5.4 17.6 12.6H12z"/><path d="M12 8.2 8 12.6h4z"/><path d="M4.6 15h14.8l-2 4.2a1.8 1.8 0 0 1-1.6 1H8.2a1.8 1.8 0 0 1-1.6-1z"/></symbol>
+  <symbol id="mgc_edit_line" viewBox="0 0 24 24"><path d="M14.8 5.6 18.4 9.2 9.4 18.2H5.8v-3.6z"/><path d="m13.2 7.2 3.6 3.6"/></symbol>
+  <symbol id="mgc_forbid_circle_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m7.2 16.8 9.6-9.6"/></symbol>
+  <symbol id="mgc_close_line" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="mgc_download_2_line" viewBox="0 0 24 24"><path d="M12 4.4v9.6M8 10.6l4 4 4-4M4.8 18.4h14.8"/></symbol>
+  <symbol id="mgc_file_export_line" viewBox="0 0 24 24"><path d="M6 4.6h8l4 4v10.8H6z"/><path d="M14 4.6v4h4M9.4 14.6h5.2M12 11.4v6.4"/></symbol>
+  <symbol id="mgc_upload_2_line" viewBox="0 0 24 24"><path d="M12 15V5.4M8 9.4l4-4 4 4M4.8 18.4h14.8"/></symbol>
+  <symbol id="mgc_storage_line" viewBox="0 0 24 24"><rect x="4.4" y="4.6" width="15.2" height="6" rx="2.4"/><rect x="4.4" y="13.4" width="15.2" height="6" rx="2.4"/><path d="M8 7.6h.01M8 16.4h.01"/></symbol>
+  <symbol id="mgc_alert_line" viewBox="0 0 24 24"><path d="M12 4.6a1.8 1.8 0 0 1 1.6.9l7.2 12.4a1.8 1.8 0 0 1-1.6 2.7H4.8a1.8 1.8 0 0 1-1.6-2.7L10.4 5.5A1.8 1.8 0 0 1 12 4.6z"/><path d="M12 9.6v4M12 16.2h.01"/></symbol>
+  <symbol id="mgc_delete_2_line" viewBox="0 0 24 24"><path d="M5 7h14M9.4 7V5.2h5.2V7M7.2 7l.8 12h8l.8-12M10.2 10.4v5.2M13.8 10.4v5.2"/></symbol>
+  <symbol id="mgc_quill_pen_line" viewBox="0 0 24 24"><path d="M18.4 5.6c-6 1-9.6 5-10.6 9.4L6 18.6l3.6-1.8c4.4-1 8.4-4.6 8.8-11.2z"/><path d="M6 18.6 4.4 20"/></symbol>
+  <symbol id="mgc_check_circle_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="mgc_copy_line" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="10.2" height="11.2" rx="2.4"/><path d="M15.6 8.4V6.8A2.2 2.2 0 0 0 13.4 4.6H7.8A2.2 2.2 0 0 0 5.6 6.8v9.6a2.2 2.2 0 0 0 2.2 2.2h.6"/></symbol>
+  <symbol id="mgc_calendar_line" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="mgc_settings_3_line" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="mgc_compass_3_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="mgc_home_2_line" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="mgc_check_line" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">06 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las transiciones y superficies de Ajustes de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Transiciones y superficies</h1>
+    <p>Push a Ajustes, masthead de vidrio, hojas, date picker, vidrio y reset → onboarding.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">page 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">sheet-close 260 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">sheen 1500 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Push a Ajustes desde Inicio / Diario / Enfoque / Agenda -->
+    <section class="card card-push" aria-labelledby="t-push">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">SharedAxis · X · page 420 ms</span>
+          <h2 id="t-push">Push a Ajustes desde Inicio, Diario, Enfoque y Agenda</h2>
+        </div>
+        <button class="replay" type="button" data-run="push" aria-label="Reproducir la transición SharedAxis X de Inicio, Diario, Enfoque y Agenda hacia Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage push-stage" id="push" role="img"
+        aria-label="Cuatro transiciones SharedAxis X en paralelo hacia Ajustes. Desde Inicio, Diario, Enfoque y Agenda la pantalla de origen sale hacia la izquierda y Ajustes entra desde la derecha con su masthead de vidrio, botón de volver, título Ajustes, subtítulo Configuración y gestión de bitácora. y pill LOCAL, con page de 420 milisegundos y cubic-bezier(.2,0,0,1); al volver la transición se invierte. Estado final: Ajustes activa en las cuatro entradas.">
+        <div class="push-grid" aria-hidden="true">
+          <div class="push-pair">
+            <span class="push-cap">Inicio <em>→ Ajustes</em></span>
+            <div class="push-box">
+              <div class="push-panel a">
+                <div class="pp-head">
+                  <span class="pp-dot"><svg class="ic"><use href="#mgc_home_2_line"/></svg></span>
+                  <strong>Hola, Capitán 👋</strong>
+                </div>
+                <span class="pp-sub">⚡ Armonía: 78%</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+              <div class="push-panel b">
+                <div class="pp-head">
+                  <span class="pp-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg></span>
+                  <strong>Ajustes</strong>
+                  <span class="pp-pill"><i></i>LOCAL</span>
+                </div>
+                <span class="pp-sub">Configuración y gestión de bitácora.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+            </div>
+          </div>
+          <div class="push-pair">
+            <span class="push-cap">Diario <em>→ Ajustes</em></span>
+            <div class="push-box">
+              <div class="push-panel a">
+                <div class="pp-head">
+                  <span class="pp-dot"><svg class="ic"><use href="#mgc_quill_pen_line"/></svg></span>
+                  <strong>Diario</strong>
+                </div>
+                <span class="pp-sub">Tu bitácora de viaje interior.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+              <div class="push-panel b">
+                <div class="pp-head">
+                  <span class="pp-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg></span>
+                  <strong>Ajustes</strong>
+                  <span class="pp-pill"><i></i>LOCAL</span>
+                </div>
+                <span class="pp-sub">Configuración y gestión de bitácora.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+            </div>
+          </div>
+          <div class="push-pair">
+            <span class="push-cap">Enfoque <em>→ Ajustes</em></span>
+            <div class="push-box">
+              <div class="push-panel a">
+                <div class="pp-head">
+                  <span class="pp-dot"><svg class="ic"><use href="#mgc_compass_3_line"/></svg></span>
+                  <strong>Enfoque</strong>
+                </div>
+                <span class="pp-sub">Tu faro de concentración.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+              <div class="push-panel b">
+                <div class="pp-head">
+                  <span class="pp-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg></span>
+                  <strong>Ajustes</strong>
+                  <span class="pp-pill"><i></i>LOCAL</span>
+                </div>
+                <span class="pp-sub">Configuración y gestión de bitácora.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+            </div>
+          </div>
+          <div class="push-pair">
+            <span class="push-cap">Agenda <em>→ Ajustes</em></span>
+            <div class="push-box">
+              <div class="push-panel a">
+                <div class="pp-head">
+                  <span class="pp-dot"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span>
+                  <strong>Agenda</strong>
+                </div>
+                <span class="pp-sub">Organizá tu día de manera consciente.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+              <div class="push-panel b">
+                <div class="pp-head">
+                  <span class="pp-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg></span>
+                  <strong>Ajustes</strong>
+                  <span class="pp-pill"><i></i>LOCAL</span>
+                </div>
+                <span class="pp-sub">Configuración y gestión de bitácora.</span>
+                <span class="pp-bar"></span>
+                <span class="pp-bar short"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">origen sale izquierda · Ajustes entra derecha · Volver invierte</span>
+      </div>
+    </section>
+
+    <!-- 2 · Masthead de vidrio: sheen 1500 ms + dot LOCAL 1000 ms -->
+    <section class="card card-mast" aria-labelledby="t-mast">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheen + dot</span>
+          <h2 id="t-mast">Masthead de vidrio</h2>
+        </div>
+        <button class="replay" type="button" data-run="masthead" aria-label="Reproducir la entrada del masthead de vidrio con su sheen diagonal y el latido del dot LOCAL">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage mh-stage" id="masthead" role="img"
+        aria-label="Masthead de vidrio de Ajustes sobre el contenido de la pantalla: botón circular de volver con flecha, título Ajustes, subtítulo Configuración y gestión de bitácora. y pill LOCAL con dot verde. Al entrar hace FadeInUp de 8 píxeles en 420 milisegundos, un sheen diagonal recorre el vidrio en 1500 milisegundos y el dot de LOCAL late cada 1000 milisegundos. Estado final: masthead visible con su vidrio, título y dot encendido, quieto con reduced motion.">
+        <div class="mh-world" aria-hidden="true">
+          <div class="mh-behind">
+            <span>Finanzas</span><span class="short">Datos y respaldo</span><span>Zona de peligro</span>
+          </div>
+          <div class="mh-glass">
+            <span class="mh-sheen"></span>
+            <span class="mh-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg></span>
+            <span class="mh-txt">
+              <strong>Ajustes</strong>
+              <span>Configuración y gestión de bitácora.</span>
+            </span>
+            <span class="mh-local"><i></i>LOCAL</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheen 1500 ms · page 420 ms · dot LOCAL 1000 ms</span>
+      </div>
+    </section>
+
+    <!-- 3 · Vidrio que profundiza blur y saturación al abrir hoja -->
+    <section class="card card-glass" aria-labelledby="t-glass">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">vidrio · state</span>
+          <h2 id="t-glass">Vidrio al abrir hoja</h2>
+        </div>
+        <button class="replay" type="button" data-run="glass" aria-label="Reproducir el blur y la saturación del fondo que profundizan al abrir una hoja">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage gl-stage" id="glass" role="img"
+        aria-label="Pantalla de Ajustes que primero se ve nítida; al abrir la hoja Editar perfil del capitán el fondo se atenúa y el blur y la saturación profundizan con state en 180 milisegundos, y la hoja entra desde abajo con sheet en 420 milisegundos y su scrim. Estado final: fondo atenuado y difuso con la hoja abierta.">
+        <div class="gl-scene" aria-hidden="true">
+          <div class="gl-screen">
+            <span class="gl-top">Ajustes<em>LOCAL</em></span>
+            <span class="gl-row"></span>
+            <span class="gl-row short"></span>
+            <span class="gl-row"></span>
+          </div>
+          <span class="gl-scrim"></span>
+          <div class="gl-sheet">
+            <i></i>
+            <b>Editar perfil del capitán</b>
+            <small>Nombre completo · Capitán</small>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">blur + saturación profundizan · state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Hojas: sheet 420 ms translateY, scrim 180 ms, sheet-close 260 ms -->
+    <section class="card card-sheets" aria-labelledby="t-sheets">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet · scrim · sheet-close</span>
+          <h2 id="t-sheets">Hojas de Ajustes</h2>
+        </div>
+        <button class="replay" type="button" data-run="sheets" aria-label="Reproducir la apertura y el cierre de las cuatro hojas de Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage sheet-stage" id="sheets" role="img"
+        aria-label="Las cuatro hojas de Ajustes en paralelo sobre la pantalla atenuada. Editar perfil del capitán con Nombre completo, Edad, Fecha de nacimiento y el botón Actualizar Perfil; Copia de seguridad generada con el texto El archivo de respaldo fue guardado localmente en y el botón Copiar contenido JSON; Restaurar copia de seguridad con el aviso de sobrescritura y los botones Pegar Portapapeles y Restaurar Datos; y ¿Restablecer de Fábrica? con Cancelar y Sí, borrar todo. Todas entran con sheet de 420 milisegundos desde translateY al 100 por ciento hasta 0, con scrim de 180 milisegundos y cierre inverso sheet-close de 260 milisegundos. Estado final: las cuatro hojas abiertas con su scrim aplicado.">
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg"><b>Ajustes</b><i></i><i class="short"></i><i></i></div>
+          <span class="scrim"></span>
+          <div class="sheet up">
+            <div class="sh-head">
+              <span class="sh-ico"><svg class="ic"><use href="#mgc_edit_line"/></svg></span>
+              <strong>Editar perfil del capitán</strong>
+            </div>
+            <span class="sh-line one"><b>Nombre completo</b> · Capitán</span>
+            <span class="sh-line one"><b>Edad</b> · 32</span>
+            <span class="sh-line one"><b>Fecha de nacimiento</b> · 15/06/1993</span>
+            <div class="sh-btns"><i class="primary">Actualizar Perfil</i></div>
+          </div>
+        </div>
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg"><b>Datos y respaldo</b><i></i><i class="short"></i><i></i></div>
+          <span class="scrim"></span>
+          <div class="sheet up">
+            <div class="sh-head">
+              <span class="sh-ico"><svg class="ic"><use href="#mgc_check_circle_line"/></svg></span>
+              <strong>Copia de seguridad generada</strong>
+            </div>
+            <span class="sh-line">El archivo de respaldo fue guardado localmente en: …/vessel/backup.json</span>
+            <div class="sh-btns"><i class="primary">Copiar contenido JSON</i></div>
+          </div>
+        </div>
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg"><b>Datos y respaldo</b><i></i><i class="short"></i><i></i></div>
+          <span class="scrim"></span>
+          <div class="sheet up">
+            <div class="sh-head">
+              <span class="sh-ico butter"><svg class="ic"><use href="#mgc_upload_2_line"/></svg></span>
+              <strong>Restaurar copia de seguridad</strong>
+            </div>
+            <span class="sh-line">Pega el contenido JSON de tu respaldo. Advertencia: todos los registros actuales se sobrescribirán de forma atómica.</span>
+            <div class="sh-btns"><i>Pegar Portapapeles</i><i class="primary">Restaurar Datos</i></div>
+          </div>
+        </div>
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg"><b>Zona de peligro</b><i></i><i class="short"></i><i></i></div>
+          <span class="scrim"></span>
+          <div class="sheet up">
+            <div class="sh-head">
+              <span class="sh-ico pink"><svg class="ic"><use href="#mgc_alert_line"/></svg></span>
+              <strong>¿Restablecer de Fábrica?</strong>
+            </div>
+            <span class="sh-line">Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local.</span>
+            <div class="sh-btns"><i>Cancelar</i><i class="danger">Sí, borrar todo</i></div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · cubic-bezier(.05,.7,.1,1) · translateY 100 % → 0</span>
+        <span class="spec">scrim 180 ms · cierre sheet-close 260 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Date picker: sheet del diálogo + state del valor de fecha -->
+    <section class="card card-date" aria-labelledby="t-date">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet + state</span>
+          <h2 id="t-date">Date picker · fecha</h2>
+        </div>
+        <button class="replay" type="button" data-run="datepick" aria-label="Reproducir el date picker de la fecha de nacimiento con su valor elegido">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage dp-stage" id="datepick" role="img"
+        aria-label="Diálogo Seleccionar fecha de nacimiento sobre la hoja Editar perfil del capitán. El diálogo entra con sheet de 420 milisegundos escalando de .94 a 1 con fade y scrim de 180 milisegundos; muestra el valor 15/06/1993, la grilla de junio de 1993 con el día 15 seleccionado, y al elegir el 21 el valor y la celda cambian con state de 180 milisegundos. Estado final: diálogo abierto con la fecha 21/06/1993 elegida.">
+        <div class="dp-scene" aria-hidden="true">
+          <div class="dp-bg">
+            <b>Editar perfil del capitán</b><i></i><i class="short"></i><i></i>
+          </div>
+          <span class="dp-scrim"></span>
+          <div class="dp-dlg">
+            <div class="dp-head">
+              <span class="dp-ico"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span>
+              <strong>Seleccionar fecha de nacimiento</strong>
+            </div>
+            <span class="dp-val">
+              <span class="dp-val-a">15/06/1993</span>
+              <span class="dp-val-b">21/06/1993</span>
+            </span>
+            <div class="dp-dow"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+            <div class="dp-grid">
+              <span class="dp-cell pad"></span><span class="dp-cell pad"></span>
+              <span class="dp-cell">1</span><span class="dp-cell">2</span><span class="dp-cell">3</span><span class="dp-cell">4</span><span class="dp-cell">5</span><span class="dp-cell">6</span>
+              <span class="dp-cell">7</span><span class="dp-cell">8</span><span class="dp-cell">9</span><span class="dp-cell">10</span><span class="dp-cell">11</span><span class="dp-cell">12</span><span class="dp-cell">13</span>
+              <span class="dp-cell">14</span><span class="dp-cell c15 on">15</span><span class="dp-cell">16</span><span class="dp-cell">17</span><span class="dp-cell">18</span><span class="dp-cell">19</span><span class="dp-cell">20</span>
+              <span class="dp-cell c21">21</span><span class="dp-cell">22</span><span class="dp-cell">23</span><span class="dp-cell">24</span><span class="dp-cell">25</span><span class="dp-cell">26</span><span class="dp-cell">27</span>
+              <span class="dp-cell">28</span><span class="dp-cell">29</span><span class="dp-cell">30</span>
+            </div>
+            <div class="dp-btns"><i>Cancelar</i><i class="primary">Aceptar</i></div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · scrim 180 ms · valor state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Reset ejecutado: snack de éxito + salida page hacia /onboarding -->
+    <section class="card card-reset" aria-labelledby="t-reset">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">page + snack</span>
+          <h2 id="t-reset">Reset → onboarding</h2>
+        </div>
+        <button class="replay" type="button" data-run="reset" aria-label="Reproducir el reset de fábrica con su snack de éxito y la salida hacia onboarding">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage rs-stage" id="reset" role="img"
+        aria-label="Ajustes con el snack de vidrio Datos restablecidos de fábrica con éxito. que entra con sheet de 420 milisegundos y aria-live; después Ajustes sale hacia la izquierda y Onboarding entra desde la derecha con page de 420 milisegundos mostrando Vessel, PASO 1 DE 3, Perfil del Capitán y Comencemos configurando tus credenciales de navegación. Estado final: onboarding activo con el snack de éxito visible.">
+        <div class="rs-box" aria-hidden="true">
+          <div class="rs-panel a">
+            <div class="rs-head">
+              <span class="rs-ico"><svg class="ic"><use href="#mgc_sailboat_line"/></svg></span>
+              <strong>Ajustes</strong>
+              <span class="rs-pill"><i></i>LOCAL</span>
+            </div>
+            <span class="rs-sub">Configuración y gestión de bitácora.</span>
+            <span class="rs-danger"><svg class="ic"><use href="#mgc_alert_line"/></svg>Zona de peligro</span>
+          </div>
+          <div class="rs-panel b">
+            <div class="rs-brand">
+              <strong>Vessel</strong>
+              <span class="rs-step">PASO 1 DE 3</span>
+            </div>
+            <span class="rs-title">Perfil del Capitán</span>
+            <span class="rs-sub">Comencemos configurando tus credenciales de navegación.</span>
+          </div>
+          <span class="rs-snack">
+            <span class="sn-ico"><svg class="ic"><use href="#mgc_check_circle_line"/></svg></span>
+            <span>Datos restablecidos de fábrica con éxito.</span>
+          </span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">snack sheet 420 ms · salida page 420 ms a /onboarding</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['push','masthead','glass','sheets','datepick','reset'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

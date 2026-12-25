@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>09 · Motion — carga, validación y guardado — Ajustes · Sam Faro Pastel</title>
+<!-- Ajustes Faro Pastel · lámina 09: carga, validación, alertas y snacks (S2, S4, S6, S8, S10–S12, T6).
+     Cuatro demos autocontenidas, cada una con botón «Reproducir» y auto-reproducción al cargar:
+       1. Tamaño en disco (SQLite) → «Calculando…» con shimmer 1400 ms + dots 1000 ms y
+          state 180 ms al resolver «2.0 KB», aria-busy / aria-live
+       2. Validación con ErrorShake 420 ms (8 px → 0) en campos con aria-invalid:
+          «Ingresá un monto de presupuesto válido.», «El nombre no puede estar vacío.»,
+          «Ingresa una edad válida.» y «El contenido JSON está vacío.»
+       3. Alertas de éxito y error → sheet 420 ms + bounce 420 ms del icono + cierre sheet-close 260 ms
+       4. Snacks de vidrio → sheet 420 ms + check bounce 420 ms + aria-live con los 7 mensajes literales
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; valor final, errores visibles, alertas y snacks visibles. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Ajustes / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --shimmer:1400ms; --pulse:1000ms; --shake:420ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input,textarea{font-family:inherit}
+  button{cursor:pointer}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:11px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:4px 0 0;font-size:19px;line-height:1.06;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:9.5px;line-height:1.3;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 5px 10px -8px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;padding:7px 16px 8px;display:grid;gap:6px;align-content:start;overflow-y:auto;scrollbar-width:none}
+  main::-webkit-scrollbar{width:0;height:0}
+  .card{padding:8px 10px 8px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 24px -20px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;margin-bottom:4px}
+  .card-title{display:flex;align-items:center;gap:7px;min-width:0}
+  .chead-ico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .chead-ico .ic{width:13px;height:13px;stroke-width:2.4}
+  .chead-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .chead-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .chead-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .chead-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .card-title>div{display:grid;gap:0;min-width:0}
+  .micro{font-size:8px;line-height:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:11.5px;line-height:14px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;border:0;cursor:pointer;font-size:9.5px;font-weight:850;color:var(--paper);background:var(--ink);box-shadow:0 6px 12px -8px rgba(43,44,49,.8);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4;color:var(--spark)}
+  .spec-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:7.5px;font-weight:800;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{position:relative;margin-top:5px;overflow:hidden;border-radius:18px;background:var(--track);border:1px solid rgba(255,255,255,.9);padding:6px 8px}
+
+  @keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @keyframes dotPulse{0%,100%{opacity:.4;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  @keyframes valueIn{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes alertIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes alertOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-8px)}}
+  @keyframes snackIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes bounceIn{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes pressBtn{0%{transform:scale(1)}50%{transform:scale(.96)}100%{transform:scale(1)}}
+
+  /* ---------- demo 1 · Tamaño en disco (SQLite) ---------- */
+  .disk-demo{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:16px;background:var(--paper);border:1px solid rgba(43,44,49,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .disk-ico{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .disk-ico .ic{width:16px;height:16px;stroke-width:2.2}
+  .disk-txt{flex:1;min-width:0;display:grid;gap:3px}
+  .disk-txt .disk-label{font-size:10px;line-height:12px;font-weight:900;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .disk-loading{display:flex;align-items:center;gap:7px;min-width:0}
+  .disk-demo.resolved .disk-loading{display:none}
+  .disk-demo:not(.resolved) .disk-value{display:none}
+  .loading-txt{display:inline-flex;align-items:center;gap:4px;font-size:8.4px;line-height:10px;font-weight:800;color:var(--meta);white-space:nowrap}
+  .dots{display:inline-flex;align-items:center;gap:3px}
+  .dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--purple-deep);animation:dotPulse var(--pulse) var(--ease) infinite;animation-delay:calc(var(--i,0) * 180ms)}
+  .sk{position:relative;display:block;width:78px;height:9px;flex:none;overflow:hidden;border-radius:6px;background:var(--hair)}
+  .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 12%,rgba(255,255,255,.88) 50%,transparent 88%);transform:translateX(-100%);animation:shimmer var(--shimmer) linear infinite}
+  .disk-value{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);font-size:10.5px;line-height:13px;font-weight:900;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+  .disk-demo.resolved .disk-value{animation:valueIn var(--state) var(--ease) both}
+  .disk-note{margin:5px 2px 0;font-size:7.4px;line-height:1.25;font-weight:750;color:var(--meta)}
+
+  /* ---------- demo 2 · validación con ErrorShake ---------- */
+  #stage-validation{background:var(--paper-pill);display:grid;gap:6px}
+  .vform{display:grid;gap:6px}
+  .vform.run .shake-field{animation:errorShake var(--shake) var(--ease) both;animation-delay:calc(var(--i,0) * 90ms)}
+  .shake-field.shake{animation:errorShake var(--shake) var(--ease) both}
+  .vsheet{padding:6px 7px 7px;border-radius:14px;background:var(--paper);border:1px solid rgba(43,44,49,.06);display:grid;gap:5px}
+  .vsheet-head{display:flex;align-items:center;gap:6px}
+  .vsheet-head .vs-ico{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .vsheet-head .vs-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .vsheet-head .vs-ico.peach .ic,.vsheet-head .vs-ico .ic{width:12px;height:12px;stroke-width:2.3}
+  .vsheet-head h3{margin:0;flex:1;font-size:10.5px;line-height:13px;font-weight:900;letter-spacing:-.015em;color:var(--ink)}
+  .vsheet-head .vtag{font-size:6.6px;line-height:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);border-radius:999px;padding:2px 6px;white-space:nowrap}
+  .vfield{display:grid;gap:2px;min-width:0}
+  .vfield>label{font-size:7.2px;line-height:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--meta)}
+  .vgrid2{display:grid;grid-template-columns:1.35fr .65fr;gap:6px}
+  .vrow{display:flex;align-items:center;gap:6px;min-width:0}
+  .input-wrap{flex:1;min-width:0;display:flex;align-items:center;height:30px;border-radius:10px;border:1.5px solid var(--hair);background:var(--paper);padding:0 7px;transition:border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .input-wrap .prefix{font-size:8px;line-height:10px;font-weight:850;color:var(--meta);margin-right:4px;flex:none}
+  .input-wrap.invalid{border-color:var(--pink-ink);background:rgba(249,214,224,.24)}
+  .vinput,.vtextarea{width:100%;min-width:0;border:0;background:transparent;padding:0;font-family:inherit;font-size:9px;line-height:12px;font-weight:700;color:var(--ink);outline:none}
+  .vinput::placeholder,.vtextarea::placeholder{color:var(--muted);font-weight:650}
+  .vtextarea{height:36px;resize:none;padding:6px 7px;border-radius:10px;border:1.5px solid var(--pink-ink);background:rgba(249,214,224,.24)}
+  .input-wrap:focus-within{border-color:var(--lav-deep);box-shadow:0 0 0 2px rgba(217,215,251,.85)}
+  .input-wrap.invalid:focus-within{border-color:var(--pink-ink);box-shadow:0 0 0 2px rgba(249,214,224,.9)}
+  .vtextarea:focus-visible{border-color:var(--lav-deep);box-shadow:0 0 0 2px rgba(217,215,251,.85);outline:none}
+  .verr{margin:0;font-size:7.8px;line-height:10px;font-weight:800;color:var(--pink-ink)}
+  .savebtn{position:relative;flex:none;height:28px;padding:0 10px;border:0;border-radius:999px;font-family:inherit;font-size:8.4px;font-weight:850;color:var(--paper);background:var(--ink);box-shadow:0 8px 14px -10px rgba(43,44,49,.8);transition:transform var(--press) var(--ease)}
+  .savebtn::after{content:"";position:absolute;inset:-8px -4px}
+  .savebtn:active{transform:scale(.96)}
+  .savebtn.pressing{animation:pressBtn var(--press) var(--ease)}
+  .savebtn.accent{background:var(--purple-deep);box-shadow:0 8px 14px -10px rgba(102,111,176,.9)}
+  .savebtn.ghost{background:var(--paper);color:var(--ink);border:1px solid rgba(43,44,49,.14);box-shadow:none}
+  .vbtn-row{display:flex;gap:6px;align-items:center}
+  .vbtn-row .savebtn{flex:1;height:28px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .vbtn-row .savebtn .ic{width:11px;height:11px;stroke-width:2.4}
+
+  /* ---------- demo 3 · alertas de éxito y error ---------- */
+  #stage-alerts{background:var(--paper-pill);display:grid;gap:7px}
+  .alerts{display:grid;gap:6px}
+  .alerts.run .alert{animation:alertIn var(--sheet) var(--ease-sheet) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .alerts.run .alert-ico{animation:bounceIn var(--bounce) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger) + 60ms)}
+  .alert{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 7px;border-radius:16px;border:1px solid transparent;position:relative;overflow:hidden}
+  .alert.ok{background:var(--mint);border-color:rgba(47,143,115,.26)}
+  .alert.err{background:var(--pink-soft);border-color:rgba(184,70,95,.26)}
+  .alert-ico{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.82);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .alert.ok .alert-ico{color:var(--mint-ink)}
+  .alert.err .alert-ico{color:var(--pink-ink)}
+  .alert-ico .ic{width:15px;height:15px;stroke-width:2.3}
+  .alert-txt{flex:1;min-width:0;display:grid;gap:1px}
+  .alert-txt small{font-size:6.4px;line-height:8px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--meta)}
+  .alert-txt strong{font-size:8.6px;line-height:11px;font-weight:900;letter-spacing:-.005em;color:var(--ink)}
+  .alert-close{position:relative;width:30px;height:30px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.6);color:var(--ink);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .alert-close::after{content:"";position:absolute;inset:-7px}
+  .alert-close:active{transform:scale(.94)}
+  .alert-close .ic{width:13px;height:13px;stroke-width:2.4}
+  .alert.closing{animation:alertOut var(--sheet-close) var(--ease-sheet) both}
+  .alert[hidden]{display:none}
+  .alert-note{margin:0;font-size:7.4px;line-height:1.25;font-weight:750;color:var(--meta)}
+
+  /* ---------- demo 4 · snacks de vidrio ---------- */
+  #stage-snacks{padding:7px 8px;background:
+    radial-gradient(130px 90px at 0% 0%, rgba(217,215,251,.95), rgba(217,215,251,0) 78%),
+    radial-gradient(150px 100px at 100% 100%, rgba(253,227,184,.95), rgba(253,227,184,0) 78%),
+    linear-gradient(135deg,var(--mint) 0%,var(--lav) 58%,var(--butter) 100%)}
+  .snacks{display:grid;gap:5px}
+  .snacks.run .snack{animation:snackIn var(--sheet) var(--ease-sheet) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .snacks.run .snack-check{animation:bounceIn var(--bounce) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger) + 180ms)}
+  .snack{display:flex;align-items:center;gap:6px;min-height:22px;padding:4px 8px;border-radius:14px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(165%);backdrop-filter:blur(14px) saturate(165%);
+    font-size:8px;line-height:1.25;font-weight:800;color:var(--ink)}
+  .snack-check{width:16px;height:16px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--mint-ink);border:1px solid var(--mint-deep)}
+  .snack-check.err{background:var(--pink-soft);color:var(--pink-ink);border-color:var(--pink-ink)}
+  .snack-check .ic{width:9px;height:9px;stroke-width:2.8}
+  .snack strong{flex:1;min-width:0;font-weight:900}
+  .snack-k{flex:none;font-size:6.4px;line-height:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--meta);white-space:nowrap}
+  .copy-note{margin:0;font-size:7.2px;line-height:1.3;font-weight:750;color:var(--meta)}
+  @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    .snack{background:var(--paper)}
+  }
+
+  /* ---------- pie de lámina ---------- */
+  .tip{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-radius:20px;color:var(--paper);background:var(--ink);box-shadow:0 14px 24px -20px rgba(43,44,49,.75)}
+  .tip .ti{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--spark)}
+  .tip .ti .ic{width:12px;height:12px;stroke-width:2.2}
+  .tip p{margin:0;font-size:9px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.86)}
+  .tip b{color:var(--paper);font-weight:900}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .disk-demo.resolved .disk-value{transform:none}
+    .vform.run .shake-field,.shake-field.shake{transform:none}
+    .alert.closing{transform:none}
+    .savebtn:active,.replay:active,.alert-close:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="6.6" rx="7" ry="2.8"/><path d="M5 6.6v10.8c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V6.6"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6l1-4.2L16.8 4a2.2 2.2 0 0 1 3.2 3.2L9.6 17.6z"/><path d="M14.8 6l3.4 3.4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V5M8.4 8.6 12 5l3.6 3.6M5 18.8h14"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></symbol>
+  <symbol id="i-checkcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="10.6" height="10.6" rx="2.6"/><path d="M6.4 15.2H5.8A2.4 2.4 0 0 1 3.4 12.8V5.8a2.4 2.4 0 0 1 2.4-2.4h7a2.4 2.4 0 0 1 2.4 2.4v.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4.2 7.4a2.4 2.4 0 0 1 2.4-2.4h9.8a2.4 2.4 0 0 1 2.4 2.4v9.2a2.4 2.4 0 0 1-2.4 2.4H6.6a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M4.2 9.4h15.2M14.8 13.2h4.6"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">09 · Motion</span>
+      <span class="tag alt">Carga y guardado</span>
+    </div>
+    <h1>Carga, validación y guardado</h1>
+    <p>Shimmer de «Calculando…», ErrorShake en los campos, alertas con sheet y bounce, y snacks de vidrio aria-live.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">Shimmer 1400 ms</span>
+      <span class="cap">Dots 1000 ms</span>
+      <span class="cap">ErrorShake 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">sheet-close 260 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Tamaño en disco (SQLite) -->
+    <section class="card" aria-labelledby="t-disk">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-storage"/></svg></span>
+          <div>
+            <span class="micro">Carga · Shimmer 1400 ms + dots 1000 ms + state 180 ms</span>
+            <h2 id="t-disk">Tamaño en disco (SQLite)</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="disk" aria-label="Reproducir la carga de Tamaño en disco con Calculando… y su resolución a 2.0 KB">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Shimmer 1400 ms linear</span>
+        <span class="spec">dots 1000 ms</span>
+        <span class="spec">state 180 ms · 2.0 KB</span>
+        <span class="spec">aria-busy + aria-live</span>
+      </div>
+      <div class="stage">
+        <div class="disk-demo resolved" id="diskDemo" role="status" aria-live="polite" aria-label="Tamaño en disco SQLite" aria-busy="false">
+          <span class="disk-ico" aria-hidden="true"><svg class="ic"><use href="#i-storage"/></svg></span>
+          <div class="disk-txt">
+            <span class="disk-label">Tamaño en disco (SQLite)</span>
+            <div class="disk-loading" id="diskLoading">
+              <span class="sk" aria-hidden="true"></span>
+              <span class="loading-txt"><b>Calculando…</b><span class="dots" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></span></span>
+            </div>
+          </div>
+          <span class="disk-value" id="diskValue">2.0 KB</span>
+        </div>
+        <p class="disk-note">Mientras carga: shimmer 1400 ms lineal y dots latiendo 1000 ms con «Calculando…»; al resolver, el valor «2.0 KB» entra con state 180 ms.</p>
+      </div>
+    </section>
+
+    <!-- 2 · Validación con ErrorShake -->
+    <section class="card" aria-labelledby="t-validation">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-edit"/></svg></span>
+          <div>
+            <span class="micro">Validación · ErrorShake 420 ms (8 px → 0) + aria-invalid</span>
+            <h2 id="t-validation">Campos con ErrorShake</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="validation" aria-label="Reproducir el ErrorShake de los cuatro campos con error">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">ErrorShake 420 ms · 8 px → 0</span>
+        <span class="spec">aria-invalid="true"</span>
+        <span class="spec">error visible + aria-live</span>
+        <span class="spec">4 mensajes literales</span>
+      </div>
+      <div class="stage" id="stage-validation">
+        <div class="vform" id="vform">
+          <div class="vsheet">
+            <div class="vsheet-head">
+              <span class="vs-ico" aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg></span>
+              <h3>Finanzas</h3>
+              <span class="vtag">Límite mensual</span>
+            </div>
+            <div class="shake-field vfield" id="budgetField" style="--i:0">
+              <label for="budgetInput">Límite mensual (Paz Mental)</label>
+              <div class="vrow">
+                <span class="input-wrap invalid">
+                  <span class="prefix" aria-hidden="true">Bs.</span>
+                  <input class="vinput" id="budgetInput" type="text" inputmode="decimal" placeholder="1000" value="" aria-invalid="true" aria-describedby="budgetErr">
+                </span>
+                <button class="savebtn" id="saveBudget" type="button">Guardar</button>
+              </div>
+              <p class="verr" id="budgetErr" role="alert" aria-live="assertive">Ingresá un monto de presupuesto válido.</p>
+            </div>
+          </div>
+
+          <div class="vsheet">
+            <div class="vsheet-head">
+              <span class="vs-ico" aria-hidden="true"><svg class="ic"><use href="#i-edit"/></svg></span>
+              <h3>Editar perfil del capitán</h3>
+              <span class="vtag">Perfil</span>
+            </div>
+            <div class="vgrid2">
+              <div class="shake-field vfield" id="nameField" style="--i:1">
+                <label for="nameInput">Nombre completo</label>
+                <span class="input-wrap invalid">
+                  <input class="vinput" id="nameInput" type="text" value="" autocomplete="off" aria-invalid="true" aria-describedby="nameErr">
+                </span>
+                <p class="verr" id="nameErr" role="alert" aria-live="assertive">El nombre no puede estar vacío.</p>
+              </div>
+              <div class="shake-field vfield" id="ageField" style="--i:2">
+                <label for="ageInput">Edad</label>
+                <span class="input-wrap invalid">
+                  <input class="vinput" id="ageInput" type="text" inputmode="numeric" placeholder="32" value="" aria-invalid="true" aria-describedby="ageErr">
+                </span>
+                <p class="verr" id="ageErr" role="alert" aria-live="assertive">Ingresa una edad válida.</p>
+              </div>
+            </div>
+            <div class="vbtn-row">
+              <button class="savebtn accent" id="saveProfile" type="button">Actualizar Perfil</button>
+            </div>
+          </div>
+
+          <div class="vsheet">
+            <div class="vsheet-head">
+              <span class="vs-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-upload"/></svg></span>
+              <h3>Restaurar copia de seguridad</h3>
+              <span class="vtag">JSON</span>
+            </div>
+            <div class="shake-field vfield" id="jsonField" style="--i:3">
+              <label for="jsonInput">Contenido JSON del respaldo</label>
+              <textarea class="vtextarea" id="jsonInput" placeholder="Pega aquí el JSON del respaldo..." aria-label="Contenido JSON del respaldo" aria-invalid="true" aria-describedby="jsonErr"></textarea>
+              <p class="verr" id="jsonErr" role="alert" aria-live="assertive">El contenido JSON está vacío.</p>
+            </div>
+            <div class="vbtn-row">
+              <button class="savebtn ghost" id="pasteBtn" type="button">Pegar Portapapeles</button>
+              <button class="savebtn" id="restoreBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Restaurar Datos</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Alertas de éxito y error -->
+    <section class="card" aria-labelledby="t-alerts">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-checkcircle"/></svg></span>
+          <div>
+            <span class="micro">Alertas · sheet 420 ms + bounce 420 ms · cierre sheet-close 260 ms</span>
+            <h2 id="t-alerts">Alertas de éxito y error</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="alerts" aria-label="Reproducir la entrada y el bounce de las alertas de éxito y error">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">sheet 420 ms · (.05,.7,.1,1)</span>
+        <span class="spec">bounce 420 ms · icono</span>
+        <span class="spec">sheet-close 260 ms</span>
+        <span class="spec">Cerrar aviso de éxito / error</span>
+      </div>
+      <div class="stage" id="stage-alerts">
+        <div class="alerts" id="alerts">
+          <div class="alert ok" id="alertOk" style="--i:0" role="status" aria-live="polite">
+            <span class="alert-ico" aria-hidden="true"><svg class="ic"><use href="#i-checkcircle"/></svg></span>
+            <span class="alert-txt">
+              <small>Éxito</small>
+              <strong>Copia de seguridad exportada con éxito.</strong>
+            </span>
+            <button class="alert-close" id="closeOk" type="button" aria-label="Cerrar aviso de éxito">
+              <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </div>
+          <div class="alert err" id="alertErr" style="--i:1" role="alert" aria-live="assertive">
+            <span class="alert-ico" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <span class="alert-txt">
+              <small>Error</small>
+              <strong>El presupuesto debe ser mayor a cero.</strong>
+            </span>
+            <button class="alert-close" id="closeErr" type="button" aria-label="Cerrar aviso de error">
+              <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="alert-note">El botón de cerrar usa sheet-close 260 ms; «Reproducir» vuelve a mostrar ambas alertas con su bounce.</p>
+      </div>
+    </section>
+
+    <!-- 4 · Snacks de vidrio -->
+    <section class="card" aria-labelledby="t-snacks">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+          <div>
+            <span class="micro">Snacks · sheet 420 ms + check bounce 420 ms · aria-live</span>
+            <h2 id="t-snacks">Snacks de vidrio</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="snacks" aria-label="Reproducir la entrada de los snacks de vidrio de Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">sheet 420 ms · (.05,.7,.1,1)</span>
+        <span class="spec">check bounce 420 ms</span>
+        <span class="spec">vidrio + aria-live="polite"</span>
+        <span class="spec">7 mensajes literales</span>
+      </div>
+      <div class="stage" id="stage-snacks">
+        <div class="snacks" id="snacks" role="status" aria-live="polite" aria-label="Mensajes de guardado y respaldo de Ajustes">
+          <span class="snack" style="--i:0">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-copy"/></svg></span>
+            <strong>JSON copiado al portapapeles.</strong>
+            <span class="snack-k">Copiar</span>
+          </span>
+          <span class="snack" style="--i:1">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>CSV guardado en: /Download/transacciones_2026-12-20.csv</strong>
+            <span class="snack-k">CSV</span>
+          </span>
+          <span class="snack" style="--i:2">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Perfil actualizado con éxito.</strong>
+            <span class="snack-k">Perfil</span>
+          </span>
+          <span class="snack" style="--i:3">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Presupuesto mensual actualizado correctamente.</strong>
+            <span class="snack-k">Límite</span>
+          </span>
+          <span class="snack" style="--i:4">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Símbolo monetario actualizado a Bs.</strong>
+            <span class="snack-k">Moneda</span>
+          </span>
+          <span class="snack" style="--i:5">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Copia de seguridad restaurada con éxito.</strong>
+            <span class="snack-k">Respaldo</span>
+          </span>
+          <span class="snack" style="--i:6">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Datos restablecidos de fábrica con éxito.</strong>
+            <span class="snack-k">Fábrica</span>
+          </span>
+        </div>
+      </div>
+      <p class="copy-note">Plantillas literales del VM: «CSV guardado en: &lt;ruta&gt;» y «Símbolo monetario actualizado a $symbol».</p>
+    </section>
+
+    <aside class="tip" aria-label="Nota de reduced motion">
+      <span class="ti" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+      <p>Con <b>prefers-reduced-motion: reduce</b> no corre ninguna animación y todo queda en su estado final: <b>2.0 KB</b>, los cuatro campos con su error visible, las alertas visibles y los snacks de vidrio legibles.</p>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function rerun(el, cls){
+    if(!el) return;
+    el.classList.remove(cls || 'run');
+    void el.offsetWidth;
+    el.classList.add(cls || 'run');
+  }
+  function pulse(el, cls, ms){
+    if(!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    window.setTimeout(function(){ el.classList.remove(cls); }, ms);
+  }
+  function shakeField(el){
+    if(!el || reduce) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+    window.setTimeout(function(){ el.classList.remove('shake'); }, 420);
+  }
+
+  /* ---------- 1 · Tamaño en disco (SQLite) ---------- */
+  var diskDemo = document.getElementById('diskDemo');
+  function setDiskResolved(resolved){
+    diskDemo.classList.toggle('resolved', resolved);
+    diskDemo.setAttribute('aria-busy', resolved ? 'false' : 'true');
+  }
+  function playDisk(){
+    clearKey('disk');
+    if(reduce){ setDiskResolved(true); return; }
+    setDiskResolved(false);
+    void diskDemo.offsetWidth;
+    after('disk', 1400, function(){ setDiskResolved(true); });
+  }
+
+  /* ---------- 2 · Validación con ErrorShake ---------- */
+  var vform = document.getElementById('vform');
+  var budgetField = document.getElementById('budgetField');
+  var nameField = document.getElementById('nameField');
+  var ageField = document.getElementById('ageField');
+  var jsonField = document.getElementById('jsonField');
+  var saveBudget = document.getElementById('saveBudget');
+  var saveProfile = document.getElementById('saveProfile');
+  var pasteBtn = document.getElementById('pasteBtn');
+  var restoreBtn = document.getElementById('restoreBtn');
+  function playValidation(){
+    clearKey('validation');
+    if(reduce){ vform.classList.remove('run'); return; }
+    rerun(vform, 'run');
+    after('validation', 900, function(){ vform.classList.remove('run'); });
+  }
+  saveBudget.addEventListener('click', function(){
+    pulse(saveBudget, 'pressing', 140);
+    shakeField(budgetField);
+  });
+  saveProfile.addEventListener('click', function(){
+    pulse(saveProfile, 'pressing', 140);
+    shakeField(nameField);
+    shakeField(ageField);
+  });
+  pasteBtn.addEventListener('click', function(){
+    pulse(pasteBtn, 'pressing', 140);
+  });
+  restoreBtn.addEventListener('click', function(){
+    pulse(restoreBtn, 'pressing', 140);
+    shakeField(jsonField);
+  });
+
+  /* ---------- 3 · Alertas de éxito y error ---------- */
+  var alerts = document.getElementById('alerts');
+  var alertOk = document.getElementById('alertOk');
+  var alertErr = document.getElementById('alertErr');
+  var closeOk = document.getElementById('closeOk');
+  var closeErr = document.getElementById('closeErr');
+  function showAlerts(){
+    alertOk.hidden = false;
+    alertErr.hidden = false;
+    alertOk.classList.remove('closing');
+    alertErr.classList.remove('closing');
+  }
+  function playAlerts(){
+    clearKey('alerts');
+    showAlerts();
+    if(reduce){ alerts.classList.remove('run'); return; }
+    rerun(alerts, 'run');
+    after('alerts', 900, function(){ alerts.classList.remove('run'); });
+  }
+  function closeAlert(el){
+    clearKey('alerts');
+    if(reduce){ el.hidden = true; return; }
+    el.classList.remove('closing');
+    void el.offsetWidth;
+    el.classList.add('closing');
+    after('alerts', 260, function(){
+      if(el.classList.contains('closing')) el.hidden = true;
+    });
+  }
+  closeOk.addEventListener('click', function(){ closeAlert(alertOk); });
+  closeErr.addEventListener('click', function(){ closeAlert(alertErr); });
+
+  /* ---------- 4 · Snacks de vidrio ---------- */
+  var snacks = document.getElementById('snacks');
+  function playSnacks(){
+    if(reduce){ snacks.classList.remove('run'); return; }
+    clearKey('snacks');
+    rerun(snacks, 'run');
+    after('snacks', 1500, function(){ snacks.classList.remove('run'); });
+  }
+
+  /* ---------- botones Reproducir ---------- */
+  var runners = {
+    disk: playDisk,
+    validation: playValidation,
+    alerts: playAlerts,
+    snacks: playSnacks
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    /* estado final visible y estático */
+    setDiskResolved(true);
+    showAlerts();
+  } else {
+    after('auto', 200, playDisk);
+    after('auto', 1700, playValidation);
+    after('auto', 2350, playAlerts);
+    after('auto', 3000, playSnacks);
+  }
+})();
+</script>
+</body>
+</html>

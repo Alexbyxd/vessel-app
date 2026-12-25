@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-DESIGN_DIRS = ("sam-enfoque-faro", "sam-diario-faro", "sam-agenda-faro")
+DESIGN_DIRS = ("sam-enfoque-faro", "sam-diario-faro", "sam-agenda-faro", "sam-ajustes-faro")
 
 # Tokens declared in design/system.md: press 140, state 180, page 420,
 # container 480, stagger 60, bars/ring 700, bounce 420, sheet 420 (leave 90,

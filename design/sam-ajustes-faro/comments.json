@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "iefq02vj",
+      "file": "01-ajustes-principal.html",
+      "selector": "body > div > main > section:nth-of-type(2)",
+      "excerpt": "Capitán 32 años • Cumpleaños: 15/06/1993",
+      "comment": "se ve simple mejoralo",
+      "createdAt": "2026-12-25T16:47:26.437Z",
+      "status": "resolved",
+      "sentAt": "2026-12-25T16:47:26.459Z",
+      "resolvedAt": "2026-12-25T16:52:58.837Z",
+      "resolution": "Tarjeta de perfil con gradiente, halo, avatar 68 con aro y doodle, nombre tabular con sheen e iconos en squircle; Datos y respaldo como card con tiles en gradiente y tamaño en disco con avance"
+    },
+    {
+      "id": "6oez7m6u",
+      "file": "01-ajustes-principal.html",
+      "selector": "body > div > main > section:nth-of-type(4)",
+      "excerpt": "Datos y respaldo 100% Local-First Exportar copia de seguridad Guarda todas las tablas en JSON o CSV Exportar transacciones (CSV) Genera un archivo tabular para Excel o bitácoras externas Restaurar copia de seguridad Restaura un respaldo JSON con validación Tamaño en disco (SQLite) 2.0 KB Calculando…",
+      "comment": "se ve simple mejoralo",
+      "createdAt": "2026-12-25T16:47:42.066Z",
+      "status": "resolved",
+      "sentAt": "2026-12-25T16:48:14.575Z",
+      "resolvedAt": "2026-12-25T16:52:58.837Z",
+      "resolution": "Tarjeta de perfil con gradiente, halo, avatar 68 con aro y doodle, nombre tabular con sheen e iconos en squircle; Datos y respaldo como card con tiles en gradiente y tamaño en disco con avance"
+    },
+    {
+      "id": "ge15z00e",
+      "file": "02-hojas-perfil.html",
+      "selector": "body > div > div:nth-of-type(1) > div:nth-of-type(3)",
+      "excerpt": "Editar perfil del capitán NOMBRE COMPLETO EDAD FECHA DE NACIMIENTO 15/06/1993 Actualizar Perfil",
+      "comment": "se ve simple mejoralo",
+      "createdAt": "2026-12-25T16:47:47.208Z",
+      "status": "resolved",
+      "sentAt": "2026-12-25T16:48:14.575Z",
+      "resolvedAt": "2026-12-25T16:53:14.344Z",
+      "resolution": "Hoja Editar perfil enriquecida en los 3 frames: avatar con aro y doodle, campos con label micro e icono en squircle, chip de fecha tabular, CTA degradado y date picker de vidrio con pill degradada"
+    },
+    {
+      "id": "kuq8xfbe",
+      "file": "03-hojas-respaldo.html",
+      "selector": "body > main > div:nth-of-type(2) > div:nth-of-type(3)",
+      "excerpt": "Restaurar copia de seguridad Pega el contenido JSON de tu respaldo. Advertencia: todos los registros actuales se sobrescribirán de forma atómica. El contenido JSON está vacío. Pegar Portapapeles Restaurar Datos",
+      "comment": "se ve simple mejoralo",
+      "createdAt": "2026-12-25T16:48:08.109Z",
+      "status": "resolved",
+      "sentAt": "2026-12-25T16:48:14.575Z",
+      "resolvedAt": "2026-12-25T16:54:16.639Z",
+      "resolution": "Hojas de respaldo enriquecidas en los 3 frames: header con squircle grande, alerta pink-soft con icono, textarea con barra JSON y contador tabular, botones con peso y JSON pegado en card tabular"
+    }
+  ]
+}
