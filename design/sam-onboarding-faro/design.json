@@ -1,0 +1,77 @@
+{
+  "title": "Sam · Onboarding Faro Pastel (3 pasos + estados + storyboard + motion)",
+  "brief": "Mockup del rediseño del Onboarding de Sam dentro del sistema Faro Pastel claro (DESIGN.md + design/system.md), inspirado en referencias/video/onboardign.mp4 (constelación orbital de tarjetas alrededor de una pill que brilla, zoom-through entre pasos, card héroe con auto-etiquetas que hacen pop, nube de tarjetas con barra que escribe/filtra) y siguiendo la anatomía real de lib/features/onboarding/**: masthead Vessel + PASO N DE 3 + pills Perfil/Tesorería/Bitácora, paso 1 Perfil del Capitán (Tus Datos Personales), paso 2 Tesorería Inicial (Fondos de Apertura, categorías base), paso 3 Bitácora de Registro (CREDENCIALES DE A BORDO, LISTO, Total inicial), validaciones, date picker Faro, Guardando…, snack de bienvenida, storyboard de las 3 escenas del video traducidas a Faro y la capa de animación completa en cinco láminas de motion.",
+  "feature": "odd/tasks/faro-pastel-onboarding.md",
+  "artboards": [
+    {
+      "file": "01-onboarding-perfil.html",
+      "title": "01 · Onboarding — paso 1: Perfil del Capitán (constelación)",
+      "tradeoff": "Una pantalla = un paso a 430×932 sin scroll (como el video): la escena constelación ocupa ~49 % y compite con 3 campos reales; en el mockup el fly-in y la órbita viven en la escena.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "02-onboarding-tesoreria.html",
+      "title": "02 · Onboarding — paso 2: Tesorería Inicial (card héroe con auto-etiquetas)",
+      "tradeoff": "430×932 sin scroll: la card héroe con las 7 categorías base haciendo pop es la escena; los 7 chips se repiten en la fila compacta para conservar el inventario real.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "03-onboarding-revision.html",
+      "title": "03 · Onboarding — paso 3: Bitácora de Registro (nube + barra que escribe/filtra)",
+      "tradeoff": "430×932 sin scroll: la nube + barra de revisión comprime la escena; las filas reales de la card caben con sus valores tabulares y Total inicial destacado.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "04-estados-modales.html",
+      "title": "04 · Estados y modales: validación inline con ErrorShake, date picker Faro, Guardando… y snack de bienvenida",
+      "tradeoff": "Tres frames 430×932: validaciones + date picker + guardado/bienvenida; el literal legacy ACEPTAR se anota junto al botón Faro Aceptar.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "05-escenas-constelacion.html",
+      "title": "05 · Storyboard de inspiración: las 3 escenas del video traducidas a Faro Pastel claro",
+      "tradeoff": "Tres frames 430×932 documentales con rótulos VIDEO → SAM; anotaciones de diseño que no son copy de producto.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "06-motion-transiciones.html",
+      "title": "06 · Motion — transiciones y superficies (entrada de paso, fly-in, zoom-through, pills, footer de vidrio, Continuar → Finalizar)",
+      "tradeoff": "Lámina 430×932 con demos compactas: se ve el gesto y la especificación, no la pantalla completa.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-escena-constelacion.html",
+      "title": "07 · Motion — la escena del video en Faro (órbita/flote, pill que brilla, auto-etiquetas, nube + filtro, arrastre)",
+      "tradeoff": "Demos compactas con reproducción; los bucles de órbita lentos van en segundos (s) para mantener el set de duraciones ms del auditor.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-listas.html",
+      "title": "08 · Motion — entrada de contenido (reveal por bloque, chips de categorías, pills de progreso, filas de revisión)",
+      "tradeoff": "Cinco demos apiladas; con reduced motion todo queda visible en su pose final.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-carga-guardado.html",
+      "title": "09 · Motion — validación, date picker, Guardando… y snacks (ErrorShake, alerta aria-live, sheet/sheet-close, bienvenida)",
+      "tradeoff": "Cuatro demos apiladas: error con shake, picker abierto/cerrado, botón Guardando… y snack de éxito/error.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-gestos.html",
+      "title": "10 · Motion — gestos y física (swipe entre pasos, arrastre de la constelación, scrim/Escape, footer flotante, foco/teclado)",
+      "tradeoff": "Gestos reales con pointer events y teclado en 430×932; cada gesto trae alternativa de botón o teclado.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

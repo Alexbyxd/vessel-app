@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Estados, validaciones y modales · Onboarding — Sam · Faro Pastel</title>
+<!-- Onboarding Faro Pastel · artboard 04 (T5 · S2/S4/S5/S7/S8/S9/S11/S12).
+     A · Validación del paso 0 (Perfil del Capitán): campo NOMBRE COMPLETO con
+         aria-invalid="true", anillo rojo y ErrorShake 420 ms; alerta inline
+         aria-live El nombre no puede estar vacío. con icono en squircle
+         pink-soft; tarjeta de notas con los otros literales de validación.
+     B · Date picker Faro (reemplaza showDatePicker legacy): card de vidrio con
+         header mes/año, nav circular 44, grilla Lun–Dom y día seleccionado en
+         pill lavender/purple; Cancelar / Aceptar (literal legacy ACEPTAR).
+     C · Guardando… y bienvenida: paso 3 con footer disabled (dots latiendo
+         1000 ms), snack de vidrio aria-live ¡Bienvenido a bordo, Alejandro! ⛵
+         con check bounce 420 ms y tarjeta de notas con la variante de error
+         Error al guardar el perfil.
+     Tres frames 430×932 (ancho total 1354) sobre crema + washes Faro; solo
+     tokens de design/system.md; sin URLs externas; reduced-motion deja todo
+     visible y quieto. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --line:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --sub:rgba(43,44,49,.68);
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --bars:700ms; --shimmer:1400ms; --sheen:1500ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px;margin:0}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);flex:none;isolation:isolate}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:60;margin:0;padding:8px 14px;
+    font-size:10px;line-height:13px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .has-focus{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- fondo: crema + washes Faro (4 radiales, como _OnboardingWashes) ------- */
+  .bg{position:absolute;inset:0;padding:44px 16px 96px;display:flex;flex-direction:column;
+    gap:8px;overflow:hidden;
+    background:
+      radial-gradient(300px 270px at 100% -4%, rgba(217,215,251,.85), rgba(217,215,251,0) 72%),
+      radial-gradient(280px 250px at 0% 2%, rgba(253,227,184,.70), rgba(253,227,184,0) 72%),
+      radial-gradient(330px 300px at 98% 100%, rgba(205,233,223,.80), rgba(205,233,223,0) 72%),
+      radial-gradient(330px 300px at 0% 96%, rgba(187,184,244,.70), rgba(187,184,244,0) 72%),
+      var(--cream)}
+  .mast{position:relative;padding:10px 13px 11px;border-radius:28px;overflow:hidden;flex:none;
+    background:linear-gradient(155deg,rgba(217,215,251,.66),rgba(255,255,255,.86) 58%,rgba(253,227,184,.40));
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .mast.step3{background:linear-gradient(155deg,rgba(253,227,184,.72),rgba(255,255,255,.86) 58%,rgba(249,214,224,.48))}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand-ico{width:32px;height:32px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--lav),var(--lav-stream));color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .brand-ico .ic{width:18px;height:18px}
+  .brand-name{font-size:15.5px;font-weight:800;letter-spacing:-.03em}
+  .eyebrow{display:block;margin:8px 0 0;font-size:9.5px;line-height:12px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--purple-ink)}
+  .mast.step3 .eyebrow{color:var(--face-ink)}
+  .mast h1{margin:3px 0 0;font-size:25px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+  .mast .sub{margin:4px 0 0;font-size:12px;line-height:1.32;font-weight:700;color:var(--sub)}
+
+  /* ------- pills de progreso (Perfil · Tesorería · Bitácora) ------- */
+  .pills{display:flex;gap:8px;margin:0;padding:0;list-style:none;flex:none}
+  .pill-p{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+    height:36px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.02em;
+    color:rgba(43,44,49,.62);background:var(--paper);border:1.2px solid rgba(43,44,49,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    transition:background var(--state) var(--ease),color var(--state) var(--ease)}
+  .pill-p .dot{width:8px;height:8px;border-radius:50%;flex:none;background:rgba(43,44,49,.26)}
+  .pill-p.is-current{background:linear-gradient(150deg,var(--purple),var(--purple-deep));color:#FFFFFF;
+    border-color:var(--purple-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 22px -16px rgba(102,111,176,.9)}
+  .pill-p.is-current .dot{width:10px;height:10px;background:#FFFFFF}
+  .pill-p.is-done{background:var(--mint);color:var(--mint-ink);border-color:rgba(47,143,115,.36)}
+  .pill-p.is-done .ic{width:14px;height:14px;stroke-width:2.6}
+
+  /* ------- tarjeta del paso ------- */
+  .card{position:relative;padding:12px;border-radius:28px;flex:none;background:var(--paper);
+    border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:flex-start;gap:10px}
+  .card-ico{width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .card-ico .ic{width:18px;height:18px;stroke-width:2.1}
+  .card-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .ch-txt{flex:1;min-width:0}
+  .card-head h2,.ch-eyebrow{margin:0;font-size:14.5px;line-height:1.15;font-weight:900;letter-spacing:-.025em}
+  .ch-eyebrow{font-size:10px;line-height:13px;letter-spacing:.16em;text-transform:uppercase;font-weight:850;
+    color:var(--face-ink)}
+  .card-head p{margin:3px 0 0;font-size:11px;line-height:1.32;font-weight:700;color:var(--sub)}
+
+  /* ------- campos ------- */
+  .field{position:relative;display:flex;flex-direction:column;margin-top:10px;padding:8px 9px 9px;
+    border-radius:24px;
+    background:linear-gradient(155deg,rgba(217,215,251,.28),rgba(255,255,255,.94) 62%,var(--paper));
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5);
+    transition:border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .flabel-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .f-ico{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink);border:1px solid rgba(43,44,49,.06);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -10px rgba(43,44,49,.45)}
+  .f-ico .ic{width:15px;height:15px;stroke-width:2.2}
+  .f-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .f-ico.err{background:var(--pink-soft);color:var(--pink-ink);border-color:rgba(184,70,95,.22)}
+  .flabel{font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(43,44,49,.74)}
+  .inputwrap{position:relative;display:flex;align-items:center}
+  input[type="text"]{width:100%;height:44px;font-family:inherit;font-size:13.5px;line-height:1.4;
+    font-weight:750;color:var(--ink);background:var(--paper);border:1.5px solid rgba(43,44,49,.12);
+    border-radius:16px;padding:0 14px;outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 16px -16px rgba(43,44,49,.4);
+    transition:border-color var(--state) var(--ease),background var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  input[type="text"]::placeholder{color:rgba(43,44,49,.62);font-weight:650;opacity:1}
+  input[type="text"]:focus-visible{border-color:var(--lav-deep);outline:3px solid rgba(128,127,213,.28);
+    outline-offset:1px;box-shadow:0 0 0 3px rgba(128,127,213,.12),inset 0 1px 0 rgba(255,255,255,.95)}
+  /* campo con error: borde rojo + anillo rojo + ErrorShake */
+  .field.is-invalid{border-color:rgba(184,70,95,.42);
+    background:linear-gradient(155deg,rgba(249,214,224,.44),rgba(255,255,255,.95) 72%,var(--paper));
+    box-shadow:0 0 0 3px rgba(184,70,95,.14),inset 0 1px 0 rgba(255,255,255,.95),
+      0 14px 26px -24px rgba(43,44,49,.5)}
+  .field.is-invalid .flabel{color:var(--pink-ink)}
+  .field.is-invalid input[type="text"]{border-color:var(--pink-ink);background:rgba(249,214,224,.34);
+    padding-right:46px;box-shadow:0 0 0 3px rgba(184,70,95,.18),inset 0 1px 0 rgba(255,255,255,.95)}
+  .field.is-shaking{animation:error-shake var(--page) var(--ease) 260ms forwards}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)} 20%{transform:translateX(7px)} 40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)} 80%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+  }
+  .err-mark{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;
+    display:grid;place-items:center;border-radius:50%;background:var(--pink-soft);color:var(--pink-ink);
+    pointer-events:none;border:1px solid rgba(184,70,95,.2)}
+  .err-mark .ic{width:13px;height:13px;stroke-width:2.6}
+
+  /* ------- campo de fecha (abre el picker) ------- */
+  .datefield{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:56px;
+    margin-top:10px;padding:8px 12px 8px 9px;cursor:pointer;text-align:left;color:var(--ink);
+    border-radius:24px;border:1px solid rgba(43,44,49,.10);
+    background:linear-gradient(155deg,rgba(217,215,251,.32),rgba(255,255,255,.94) 62%,var(--paper));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),border-color var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  .datefield:active{transform:scale(.985)}
+  .datefield.is-open{border-color:rgba(128,127,213,.5);
+    box-shadow:0 0 0 3px rgba(128,127,213,.18),inset 0 1px 0 rgba(255,255,255,.95),
+      0 14px 26px -24px rgba(43,44,49,.5)}
+  .date-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+  .date-ph{font-size:13px;font-weight:750;color:rgba(43,44,49,.62)}
+  .date-chev{width:30px;height:30px;padding:7px;border-radius:50%;color:var(--purple-ink);
+    background:rgba(255,255,255,.78);border:1px solid rgba(128,127,213,.18);stroke-width:2.3}
+
+  /* ------- alerta inline aria-live ------- */
+  .alert{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:22px;flex:none;
+    animation:alert-in var(--sheet) var(--ease-sheet) both}
+  .alert.error{background:rgba(249,214,224,.68);border:1px solid rgba(184,70,95,.42);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 24px -20px rgba(184,70,95,.6)}
+  .alert-ico{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:var(--pink-soft);color:var(--pink-ink);border:1px solid rgba(184,70,95,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .alert-ico .ic{width:17px;height:17px;stroke-width:2.4}
+  .alert p{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.35;font-weight:800;color:var(--pink-ink)}
+  @keyframes alert-in{from{transform:translateY(8px)}to{transform:translateY(0)}}
+
+  /* ------- tarjetas de notas / etiquetas del artboard ------- */
+  .notes{position:relative;padding:10px 11px;border-radius:24px;flex:none;
+    background:rgba(255,255,255,.92);border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .ntl{display:flex;align-items:center;gap:6px;font-size:9.5px;line-height:12px;font-weight:800;
+    letter-spacing:.16em;text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .ntl .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .copycard{display:flex;flex-direction:column;gap:5px;margin-top:7px;padding:8px 9px;
+    border-radius:18px;background:var(--container)}
+  .copyrow{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.3;font-weight:750}
+  .copyrow .mic{width:26px;height:26px;border-radius:9px;flex:none;display:grid;place-items:center;
+    margin-top:-1px}
+  .copyrow .mic .ic{width:14px;height:14px;stroke-width:2.3}
+  .copyrow .mic.err{background:var(--pink-soft);color:var(--pink-ink)}
+  .copyrow .mic.ok{background:var(--mint);color:var(--mint-ink)}
+  .copyrow .mic.lav{background:var(--lav);color:var(--purple-ink)}
+  .copyrow code{display:block;font-family:inherit;font-size:11px;line-height:1.3;font-weight:800;color:var(--ink)}
+  .copyrow small{display:block;margin-top:1px;font-size:9.5px;line-height:1.25;font-weight:700;color:var(--sub)}
+  .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .tchip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 9px;border-radius:999px;
+    font-size:9.5px;font-weight:800;color:var(--ink);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .tchip .ic{width:12px;height:12px;stroke-width:2.4;color:var(--lav-deep)}
+
+  /* ------- scrim + date picker Faro ------- */
+  .scrim{position:absolute;inset:0;z-index:10;background:rgba(43,44,49,.32);
+    -webkit-backdrop-filter:blur(3.5px) saturate(1.05);backdrop-filter:blur(3.5px) saturate(1.05);
+    animation:scrim-in var(--state) var(--ease) both}
+  @keyframes scrim-in{from{opacity:.82}to{opacity:1}}
+  .dp{position:absolute;z-index:30;left:16px;right:16px;top:50px;border-radius:32px;padding:11px 12px 12px;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(155deg,rgba(255,255,255,.74),rgba(255,255,255,.50) 58%,rgba(217,215,251,.34));
+    -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 0 0 1px rgba(43,44,49,.08),
+      0 22px 46px -24px rgba(43,44,49,.55),0 34px 60px -36px rgba(43,44,49,.45);
+    animation:dialog-in var(--sheet) var(--ease-sheet) both}
+  .dp::before{content:"";position:absolute;right:-40px;top:-64px;width:172px;height:172px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.78),rgba(255,255,255,0) 72%);pointer-events:none}
+  .dp::after{content:"";position:absolute;left:-44px;bottom:-70px;width:160px;height:160px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(247,215,176,.44),rgba(247,215,176,0) 72%);pointer-events:none}
+  .dp > *{position:relative;z-index:1}
+  @keyframes dialog-in{from{transform:translateY(10px) scale(.97)}to{transform:translateY(0) scale(1)}}
+  .dp-top{display:flex;align-items:center;gap:8px;padding:0 2px 0 4px}
+  .dp-eyebrow{flex:1;min-width:0;margin:0;font-size:10px;line-height:13px;font-weight:850;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--purple-ink)}
+  .xbtn{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.12);
+    display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.78);cursor:pointer;
+    padding:0;font-family:inherit;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .xbtn .ic{width:16px;height:16px;stroke-width:2.4}
+  .xbtn:hover{background:var(--paper)}
+  .xbtn:active{transform:scale(.96)}
+  .dp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;
+    padding:6px 8px;border-radius:24px;
+    background:linear-gradient(150deg,rgba(217,215,251,.58),rgba(255,255,255,.9) 62%,var(--paper));
+    border:1px solid rgba(128,127,213,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -22px rgba(43,44,49,.5)}
+  .dp-nav{width:46px;height:46px;border-radius:50%;border:1px solid rgba(128,127,213,.22);cursor:pointer;
+    display:grid;place-items:center;color:var(--purple-ink);background:var(--paper);padding:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .dp-nav .ic{width:18px;height:18px;stroke-width:2.4}
+  .dp-nav:hover{background:var(--lav)}
+  .dp-nav:active{transform:scale(.96)}
+  .dp-month{flex:1;min-width:0;text-align:center}
+  .dp-month b{display:block;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .dp-sub{display:inline-flex;align-items:center;gap:5px;margin-top:4px;height:22px;padding:0 9px;
+    border-radius:999px;font-size:10px;font-weight:850;color:var(--purple-ink);
+    background:rgba(255,255,255,.72);border:1px solid rgba(128,127,213,.16)}
+  .dp-sub .ic{width:12px;height:12px;stroke-width:2.4}
+  .cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 1px;margin-top:8px}
+  .cal-week span{text-align:center;font-size:10px;line-height:14px;font-weight:850;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--sub)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+  .cell{position:relative;min-height:47px;border:1.5px solid rgba(43,44,49,.06);border-radius:14px;
+    background:rgba(244,240,220,.48);cursor:pointer;font-family:inherit;color:var(--ink);
+    display:grid;place-items:center;padding:0;font-size:12.5px;line-height:1;font-weight:750;
+    transition:background var(--state) var(--ease),color var(--state) var(--ease),
+      box-shadow var(--state) var(--ease),transform var(--press) var(--ease)}
+  .cell:hover{background:var(--container)}
+  .cell:active{transform:scale(.96)}
+  .cell.empty{visibility:hidden;cursor:default;pointer-events:none}
+  .cell.sel{background:linear-gradient(155deg,var(--lav-deep) 0%,var(--purple) 62%,var(--purple-deep) 100%);
+    color:#FFFFFF;border-color:transparent;border-radius:999px;font-weight:900;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px var(--paper),
+      0 0 0 4px rgba(128,127,213,.65),0 12px 20px -12px rgba(128,127,213,.85)}
+  .cell.sel:hover{background:linear-gradient(155deg,var(--lav-deep) 0%,var(--purple) 62%,var(--purple-deep) 100%)}
+  .dp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}
+  .dp-actions .btn{min-height:46px;font-size:12.5px;padding:0 10px}
+  .dp-actions .btn .ic{width:20px;height:20px}
+  .dp-note{display:flex;align-items:center;gap:6px;margin:8px 0 0;padding:6px 10px;border-radius:14px;
+    background:rgba(244,240,220,.66);border:1px dashed rgba(43,44,49,.16);
+    font-size:10px;line-height:1.25;font-weight:800;color:var(--sub)}
+  .dp-note .ic{width:14px;height:14px;stroke-width:2.3;color:var(--purple-ink)}
+  .dp-note b{font-weight:900;color:var(--ink)}
+
+  /* ------- botones ------- */
+  .btn{min-height:44px;border-radius:999px;border:1px solid transparent;cursor:pointer;
+    font-family:inherit;font-size:13px;font-weight:850;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;
+    transition:transform var(--press) var(--ease),filter var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  .btn .ic{width:20px;height:20px;padding:2px;border-radius:8px;stroke-width:2.3}
+  .btn:active{transform:scale(.96)}
+  .btn.primary{position:relative;overflow:hidden;color:#FFFFFF;
+    background:linear-gradient(140deg,var(--purple) 0%,var(--purple-deep) 48%,var(--lav-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 22px 34px -22px rgba(102,111,176,.9),
+      0 0 0 1px rgba(128,127,213,.22)}
+  .btn.primary::after{content:"";position:absolute;left:14px;right:14px;top:2px;height:1px;
+    border-radius:999px;background:rgba(255,255,255,.55);pointer-events:none}
+  .btn.tonal{background:var(--paper);color:var(--ink);border-color:rgba(43,44,49,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.35)}
+  .btn.tonal .ic{background:var(--container);color:var(--ink)}
+  .btn.text{background:transparent;color:var(--ink);padding:0 12px}
+  .btn.text .ic{background:var(--container);color:var(--ink);width:22px;height:22px}
+  .btn[disabled]{cursor:default}
+  .btn.text[disabled]{color:rgba(43,44,49,.42)}
+  .btn.text[disabled] .ic{color:rgba(43,44,49,.42)}
+  .btn.primary[disabled]{color:rgba(255,255,255,.94);
+    background:linear-gradient(140deg,rgba(122,131,195,.56),rgba(128,127,213,.5));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+
+  /* ------- footer de vidrio flotante ------- */
+  .foot{position:absolute;left:0;right:0;bottom:0;z-index:40;padding:0 16px 16px}
+  .foot-glass{display:flex;align-items:center;gap:8px;min-height:76px;padding:12px;border-radius:28px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .foot-glass .btn{flex:1;min-height:52px}
+  .foot-glass .btn.text{flex:none;min-height:52px}
+  .dots{display:inline-flex;align-items:center;gap:3px;flex:none}
+  .dots i{width:5px;height:5px;border-radius:50%;background:currentColor;
+    animation:dot-pulse var(--live) var(--ease) infinite}
+  .dots i:nth-child(2){animation-delay:calc(var(--state) * 1)}
+  .dots i:nth-child(3){animation-delay:calc(var(--state) * 2)}
+  @keyframes dot-pulse{0%,100%{transform:scale(.72);opacity:.62}50%{transform:scale(1.16);opacity:1}}
+
+  /* ------- filas de revisión (frame C) ------- */
+  .review{background:linear-gradient(155deg,rgba(253,227,184,.5),rgba(255,255,255,.94) 58%,rgba(249,214,224,.4))}
+  .listo{flex:none;display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;
+    font-size:9px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--pink-ink);background:var(--pink-soft);border:1px solid rgba(184,70,95,.2)}
+  .div{height:0;border:0;border-top:1px dashed rgba(43,44,49,.16);margin:11px 2px}
+  .rrow{display:flex;align-items:center;gap:9px}
+  .rrow + .rrow{margin-top:8px}
+  .r-ico{width:30px;height:30px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:var(--butter);color:var(--face-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .r-ico .ic{width:15px;height:15px;stroke-width:2.2}
+  .r-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .rrow .r-txt{flex:1;min-width:0}
+  .r-lbl{display:block;font-size:9px;line-height:11px;font-weight:850;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--sub)}
+  .r-val{display:block;margin-top:1px;font-size:13px;line-height:1.15;font-weight:750;color:var(--ink)}
+  .rrow.total .r-val{font-size:17px;font-weight:900;letter-spacing:-.02em}
+  .rrow.total .r-ico{width:34px;height:34px;border-radius:12px}
+
+  /* ------- snack de vidrio ------- */
+  .snack{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;max-width:100%;
+    min-height:46px;padding:6px 15px 6px 7px;border-radius:999px;flex:none;
+    font-size:12px;line-height:1.25;font-weight:850;color:var(--ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(165%);backdrop-filter:blur(14px) saturate(165%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  @keyframes snack-in{from{transform:translateY(8px)}to{transform:translateY(0)}}
+  .snack-ico{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:var(--mint);color:var(--mint-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .snack-ico .ic{width:16px;height:16px;stroke-width:2.5;
+    animation:check-bounce var(--bounce) var(--ease-spring) var(--page) both}
+  .snack-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  @keyframes check-bounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .variant{display:flex;align-items:center;gap:9px;margin-top:8px;padding:8px 10px;border-radius:18px;
+    background:rgba(249,214,224,.5);border:1px solid rgba(184,70,95,.24)}
+  .variant .snack-ico{width:30px;height:30px}
+  .variant .snack-ico .ic{animation:none}
+  .variant b{display:block;font-size:11.5px;line-height:1.25;font-weight:850;color:var(--pink-ink)}
+  .variant small{display:block;margin-top:2px;font-size:9.5px;line-height:1.25;font-weight:700;color:var(--sub)}
+
+  /* fallback de vidrio (system.md · Glass) */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .foot-glass,.dp,.snack{background:var(--paper)}
+    .scrim{background:rgba(43,44,49,.42)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .scrim,.dp,.alert,.snack,.field.is-shaking{transform:none;opacity:1}
+    .dots i{opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 4v13M12 5.5c3.6 1.8 5.4 4.8 5.4 8.8H12M12 9c-2 1.4-3.2 3.2-3.6 5.3H12M5 18.4h14l-1.6 1.8H6.6z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.6"/><path d="M5.2 19.4c0-3.3 3-5.6 6.8-5.6s6.8 2.3 6.8 5.6"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 1.9"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="m8.4 12.2 2.6 2.6 4.6-5.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9.4 5.6 6.4 6.4-6.4 6.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.2" width="16.8" height="12.6" rx="3.4"/><path d="M3.6 10.2h16.8"/><circle cx="16.6" cy="14.2" r="1.1"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6v8.8M9.6 10.2h4.8M9.6 13.8h4.8"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.4" y="6" width="17.2" height="12" rx="3.4"/><path d="M3.4 10.4h17.2M7 14.4h3.4"/></symbol>
+  <symbol id="i-certificate" viewBox="0 0 24 24"><rect x="4.6" y="4.4" width="14.8" height="15.2" rx="3.4"/><path d="M8.4 9.4h7.2M8.4 13h4.4"/></symbol>
+  <symbol id="i-cake" viewBox="0 0 24 24"><path d="M5.2 19.8v-5.6a2 2 0 0 1 2-2h9.6a2 2 0 0 1 2 2v5.6z"/><path d="M5.2 16.4h13.6M9.4 12.2V9.6M14.6 12.2V9.6M12 5v1.6"/></symbol>
+</svg>
+
+<main class="board" aria-label="Onboarding · estados, validaciones y modales">
+
+  <!-- ============ A · Validaciones del paso 0 ============ -->
+  <article class="frame" aria-labelledby="cap-a">
+    <header class="cap" id="cap-a">A · Validaciones del paso 0</header>
+    <div class="bg">
+      <section class="mast" aria-labelledby="a-title">
+        <div class="brand">
+          <span class="brand-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+          <span class="brand-name">Vessel</span>
+        </div>
+        <p class="eyebrow">PASO 1 DE 3</p>
+        <h1 id="a-title">Perfil del Capitán</h1>
+        <p class="sub">Comencemos configurando tus credenciales de navegación.</p>
+      </section>
+
+      <ol class="pills" aria-label="Progreso del onboarding">
+        <li class="pill-p is-current" aria-current="step" aria-label="Paso 1 de 3: Perfil"><span class="dot" aria-hidden="true"></span>Perfil</li>
+        <li class="pill-p" aria-label="Paso 2 de 3: Tesorería"><span class="dot" aria-hidden="true"></span>Tesorería</li>
+        <li class="pill-p" aria-label="Paso 3 de 3: Bitácora"><span class="dot" aria-hidden="true"></span>Bitácora</li>
+      </ol>
+
+      <section class="card" aria-labelledby="a-card">
+        <header class="card-head">
+          <span class="card-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+          <div class="ch-txt">
+            <h2 id="a-card">Tus Datos Personales</h2>
+            <p>Ingresá tu nombre y fecha de nacimiento para configurar tu bitácora.</p>
+          </div>
+        </header>
+
+        <div class="field is-invalid is-shaking">
+          <div class="flabel-row">
+            <span class="f-ico err" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+            <label class="flabel" for="a-name">NOMBRE COMPLETO</label>
+          </div>
+          <div class="inputwrap">
+            <input id="a-name" name="fullName" type="text" placeholder="Ej. Alejandro Valdés"
+              aria-label="Nombre completo" aria-invalid="true" aria-describedby="a-alert" autocomplete="off">
+            <span class="err-mark" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="flabel-row">
+            <span class="f-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>
+            <label class="flabel" for="a-age">EDAD (AÑOS)</label>
+          </div>
+          <div class="inputwrap">
+            <input id="a-age" name="age" type="text" inputmode="numeric" placeholder="Ej. 26"
+              aria-label="Edad en años" autocomplete="off">
+          </div>
+        </div>
+
+        <button class="datefield" type="button" aria-label="Seleccionar fecha de nacimiento">
+          <span class="f-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <span class="date-mid">
+            <span class="flabel">FECHA DE NACIMIENTO</span>
+            <span class="date-ph">Seleccionar fecha</span>
+          </span>
+          <svg class="ic date-chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+      </section>
+
+      <div class="alert error" id="a-alert" role="alert" aria-live="assertive">
+        <span class="alert-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+        <p>El nombre no puede estar vacío.</p>
+      </div>
+
+      <aside class="notes" aria-label="Otros mensajes de validación del paso 0">
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Otros mensajes de validación</span>
+        <div class="copycard">
+          <div class="copyrow">
+            <span class="mic err" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+            <div><code>La edad es obligatoria.</code><small>age == null · AppAlert inline aria-live</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic err" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+            <div><code>La edad no puede ser negativa.</code><small>age &lt; 0 · mismo campo con aria-invalid</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic err" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+            <div><code>La fecha de nacimiento es obligatoria.</code><small>birthday == null · date field con anillo rojo</small></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="foot">
+      <div class="foot-glass">
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>Continuar</button>
+      </div>
+    </footer>
+  </article>
+
+  <!-- ============ B · Date picker Faro ============ -->
+  <article class="frame" aria-labelledby="cap-b">
+    <header class="cap" id="cap-b">B · Date picker Faro</header>
+    <div class="bg" aria-hidden="true">
+      <section class="mast">
+        <div class="brand">
+          <span class="brand-ico"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+          <span class="brand-name">Vessel</span>
+        </div>
+        <p class="eyebrow">PASO 1 DE 3</p>
+        <h1>Perfil del Capitán</h1>
+        <p class="sub">Comencemos configurando tus credenciales de navegación.</p>
+      </section>
+
+      <ol class="pills">
+        <li class="pill-p is-current" aria-current="step"><span class="dot"></span>Perfil</li>
+        <li class="pill-p"><span class="dot"></span>Tesorería</li>
+        <li class="pill-p"><span class="dot"></span>Bitácora</li>
+      </ol>
+
+      <section class="card">
+        <header class="card-head">
+          <span class="card-ico"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+          <div class="ch-txt">
+            <h2>Tus Datos Personales</h2>
+            <p>Ingresá tu nombre y fecha de nacimiento para configurar tu bitácora.</p>
+          </div>
+        </header>
+
+        <div class="field">
+          <div class="flabel-row">
+            <span class="f-ico lav"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+            <span class="flabel">NOMBRE COMPLETO</span>
+          </div>
+          <div class="inputwrap"><input type="text" value="Alejandro Valdés" tabindex="-1"></div>
+        </div>
+
+        <div class="field">
+          <div class="flabel-row">
+            <span class="f-ico lav"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>
+            <span class="flabel">EDAD (AÑOS)</span>
+          </div>
+          <div class="inputwrap"><input type="text" value="26" tabindex="-1"></div>
+        </div>
+
+        <div class="datefield is-open">
+          <span class="f-ico lav"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <span class="date-mid">
+            <span class="flabel">FECHA DE NACIMIENTO</span>
+            <span class="date-ph">Seleccionar fecha</span>
+          </span>
+          <svg class="ic date-chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </div>
+      </section>
+    </div>
+
+    <div class="scrim" aria-hidden="true"></div>
+
+    <div class="dp" role="dialog" aria-modal="true" aria-labelledby="b-dp-title" aria-describedby="b-dp-note">
+      <div class="dp-top">
+        <h3 class="dp-eyebrow" id="b-dp-title">Seleccionar fecha de nacimiento</h3>
+        <button class="xbtn" type="button" aria-label="Cerrar selector de fecha">
+          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <div class="dp-head">
+        <button class="dp-nav" type="button" aria-label="Mes anterior">
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+        </button>
+        <div class="dp-month">
+          <b>Junio 2000</b>
+          <span class="dp-sub"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>15/06/2000</span>
+        </div>
+        <button class="dp-nav" type="button" aria-label="Mes siguiente">
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </button>
+      </div>
+
+      <div class="cal-week" aria-hidden="true">
+        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+      </div>
+      <div class="cal-grid" role="group" aria-label="Días de junio de 2000">
+        <span class="cell empty" aria-hidden="true"></span>
+        <span class="cell empty" aria-hidden="true"></span>
+        <span class="cell empty" aria-hidden="true"></span>
+        <button class="cell" type="button" aria-label="1 de junio de 2000">1</button>
+        <button class="cell" type="button" aria-label="2 de junio de 2000">2</button>
+        <button class="cell" type="button" aria-label="3 de junio de 2000">3</button>
+        <button class="cell" type="button" aria-label="4 de junio de 2000">4</button>
+
+        <button class="cell" type="button" aria-label="5 de junio de 2000">5</button>
+        <button class="cell" type="button" aria-label="6 de junio de 2000">6</button>
+        <button class="cell" type="button" aria-label="7 de junio de 2000">7</button>
+        <button class="cell" type="button" aria-label="8 de junio de 2000">8</button>
+        <button class="cell" type="button" aria-label="9 de junio de 2000">9</button>
+        <button class="cell" type="button" aria-label="10 de junio de 2000">10</button>
+        <button class="cell" type="button" aria-label="11 de junio de 2000">11</button>
+
+        <button class="cell" type="button" aria-label="12 de junio de 2000">12</button>
+        <button class="cell" type="button" aria-label="13 de junio de 2000">13</button>
+        <button class="cell" type="button" aria-label="14 de junio de 2000">14</button>
+        <button class="cell sel" type="button" aria-pressed="true" aria-label="15 de junio de 2000">15</button>
+        <button class="cell" type="button" aria-label="16 de junio de 2000">16</button>
+        <button class="cell" type="button" aria-label="17 de junio de 2000">17</button>
+        <button class="cell" type="button" aria-label="18 de junio de 2000">18</button>
+
+        <button class="cell" type="button" aria-label="19 de junio de 2000">19</button>
+        <button class="cell" type="button" aria-label="20 de junio de 2000">20</button>
+        <button class="cell" type="button" aria-label="21 de junio de 2000">21</button>
+        <button class="cell" type="button" aria-label="22 de junio de 2000">22</button>
+        <button class="cell" type="button" aria-label="23 de junio de 2000">23</button>
+        <button class="cell" type="button" aria-label="24 de junio de 2000">24</button>
+        <button class="cell" type="button" aria-label="25 de junio de 2000">25</button>
+
+        <button class="cell" type="button" aria-label="26 de junio de 2000">26</button>
+        <button class="cell" type="button" aria-label="27 de junio de 2000">27</button>
+        <button class="cell" type="button" aria-label="28 de junio de 2000">28</button>
+        <button class="cell" type="button" aria-label="29 de junio de 2000">29</button>
+        <button class="cell" type="button" aria-label="30 de junio de 2000">30</button>
+        <span class="cell empty" aria-hidden="true"></span>
+        <span class="cell empty" aria-hidden="true"></span>
+      </div>
+
+      <div class="dp-actions">
+        <button class="btn tonal" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Aceptar</button>
+      </div>
+
+      <p class="dp-note" id="b-dp-note">
+        <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+        Años permitidos: 1900 → hoy · botón legacy: <b>ACEPTAR</b>
+      </p>
+    </div>
+
+    <aside class="notes" style="position:absolute;z-index:35;left:16px;right:16px;top:568px">
+      <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Date picker Faro · reemplaza showDatePicker</span>
+      <div class="copycard">
+        <div class="copyrow">
+          <span class="mic lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <div><code>Seleccionar fecha de nacimiento</code><small>campo FECHA DE NACIMIENTO · cap de 46 px con anillo lavender al abrir</small></div>
+        </div>
+        <div class="copyrow">
+          <span class="mic ok" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+          <div><code>Cancelar · Aceptar</code><small>el date picker legacy mostraba CANCELAR · ACEPTAR; el picker Faro conserva el literal ACEPTAR</small></div>
+        </div>
+      </div>
+      <div class="tag-row">
+        <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>sheet 420 ms</span>
+        <span class="tchip">scrim 180 ms</span>
+        <span class="tchip">sheet-close 260 ms</span>
+        <span class="tchip">state 180 ms</span>
+        <span class="tchip">press 140 ms</span>
+      </div>
+    </aside>
+  </article>
+
+  <!-- ============ C · Guardando… y bienvenida ============ -->
+  <article class="frame" aria-labelledby="cap-c">
+    <header class="cap" id="cap-c">C · Guardando… y bienvenida</header>
+    <div class="bg">
+      <section class="mast step3" aria-labelledby="c-title">
+        <div class="brand">
+          <span class="brand-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+          <span class="brand-name">Vessel</span>
+        </div>
+        <p class="eyebrow">PASO 3 DE 3</p>
+        <h1 id="c-title">Bitácora de Registro</h1>
+        <p class="sub">Confirmá tus datos antes de zarpar en tu viaje.</p>
+      </section>
+
+      <ol class="pills" aria-label="Progreso del onboarding">
+        <li class="pill-p is-done" aria-label="Paso 1 de 3: Perfil">
+          <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Perfil
+        </li>
+        <li class="pill-p is-done" aria-label="Paso 2 de 3: Tesorería">
+          <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Tesorería
+        </li>
+        <li class="pill-p is-current" aria-current="step" aria-label="Paso 3 de 3: Bitácora">
+          <span class="dot" aria-hidden="true"></span>Bitácora
+        </li>
+      </ol>
+
+      <section class="card review" aria-labelledby="c-card">
+        <header class="card-head">
+          <span class="card-ico butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-certificate"/></svg></span>
+          <div class="ch-txt">
+            <p class="ch-eyebrow" id="c-card">CREDENCIALES DE A BORDO</p>
+            <p>Revisá la información antes de guardar tu perfil definitivo.</p>
+          </div>
+          <span class="listo">LISTO</span>
+        </header>
+
+        <hr class="div" aria-hidden="true">
+
+        <div class="rrow">
+          <span class="r-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+          <div class="r-txt"><span class="r-lbl">NOMBRE</span><span class="r-val">Alejandro Valdés</span></div>
+        </div>
+        <div class="rrow">
+          <span class="r-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>
+          <div class="r-txt"><span class="r-lbl">EDAD</span><span class="r-val">26 años</span></div>
+        </div>
+        <div class="rrow">
+          <span class="r-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cake"/></svg></span>
+          <div class="r-txt"><span class="r-lbl">CUMPLEAÑOS</span><span class="r-val">15/06/2000</span></div>
+        </div>
+
+        <hr class="div" aria-hidden="true">
+
+        <div class="rrow">
+          <span class="r-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>
+          <div class="r-txt"><span class="r-lbl">SALDO EFECTIVO</span><span class="r-val">2500.00 Bs.</span></div>
+        </div>
+        <div class="rrow">
+          <span class="r-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></span>
+          <div class="r-txt"><span class="r-lbl">SALDO TARJETA</span><span class="r-val">12000.00 Bs.</span></div>
+        </div>
+        <div class="rrow total">
+          <span class="r-ico pink" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+          <div class="r-txt"><span class="r-lbl">TOTAL INICIAL</span><span class="r-val">14500.00 Bs.</span></div>
+        </div>
+      </section>
+
+      <div class="snack" role="status" aria-live="polite">
+        <span class="snack-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+        <span>¡Bienvenido a bordo, Alejandro! ⛵</span>
+      </div>
+
+      <aside class="notes" aria-label="Variante de error del snack y receta de guardado">
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Variante de error del snack</span>
+        <div class="variant">
+          <span class="snack-ico pink" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          <div>
+            <b>Error al guardar el perfil</b>
+            <small>completeOnboarding() devuelve false · mismo snack de vidrio, tono error</small>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>dots 1000 ms</span>
+          <span class="tchip">sheet 420 ms</span>
+          <span class="tchip">bounce 420 ms</span>
+          <span class="tchip">aria-live</span>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="foot">
+      <div class="foot-glass">
+        <button class="btn text" type="button" disabled aria-label="Atrás">
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Atrás
+        </button>
+        <button class="btn primary" type="button" disabled aria-label="Guardando...">
+          <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Guardando...
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </footer>
+  </article>
+
+</main>
+</body>
+</html>

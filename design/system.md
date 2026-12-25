@@ -271,3 +271,27 @@ Contrato de animación del feature Ajustes. Cada entrada nombra el gesto, el tok
 | Swipe para cerrar hoja / date picker | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet-close` 260 ms | Hoja cerrada |
 | Scrim / Escape | Cierre `sheet-close` inverso 260 ms | Diálogo cerrado |
 | Scroll de la pantalla | Columna scrollea bajo el masthead de vidrio flotante con `state` 180 ms del blur/sombra | Contenido desplazado, masthead fijo |
+
+## Motion · Onboarding (capa de animación, inspirada en `referencias/video/onboardign.mp4`)
+
+Contrato de animación del feature Onboarding, traducido del video al sistema Faro Pastel claro. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Entrada de paso (cambio de contenido) | FadeThrough: salida 90 ms + entrada 210 ms con `state`; `page` 420 ms opacidad+desplazamiento 8 px | Paso activo visible |
+| Fly-in de la constelación | Cada tarjeta náutica entra desde un offset disperso con `page` 420 ms (escala .82 → 1 + `state` de opacidad) y `stagger` 60 ms por índice; la pill central aparece al último | Constelación ya ensamblada en pose estática |
+| Órbita / flote de la constelación | Rotación y flote lentos en segundos (`s`, p. ej. 14 s y 9 s por tarjeta) con `prefers-reduced-motion` apagado; tarjetas con rotaciones base distintas | Constelación quieta en pose ensamblada |
+| Pill central que brilla (`Analysing`-style) | Sheen 1500 ms + halo pulsando con latido 1000 ms; al completar la escena, `bounce` 420 ms | Pill visible, sin pulso |
+| Zoom-through entre pasos | `page` 420 ms: las tarjetas escalan 1 → 1.9 hacia la cámara con opacidad → 0 y la escena siguiente entra con `state` 180 ms | Paso siguiente completo en su pose |
+| Auto-etiquetas (chips pop) | Chips de vidrio con `spring` 520 ms (escala .6 → 1 con overshoot) y `stagger` 60 ms; icono con `bounce` 420 ms | Chips visibles en su lugar |
+| Nube de tarjetas + barra de búsqueda/filtro | Al entrar, barra con `state` 180 ms (foco `lavender-deep`); el texto se escribe; al filtrar, las tarjetas que quedan se reacomodan con `state` 180 ms y `stagger` 60 ms; las descartadas se atenúan y salen con 210 ms | Nube filtrada con su barra y resultados |
+| Pills de progreso (`Perfil` `Tesorería` `Bitácora`) | `AnimatedContainer` con `state` 180 ms; paso completado con check `bounce` 420 ms | Pills con sus estados finales |
+| Reveal de campos del paso | `page` 420 ms FadeInUp 8 px + `stagger` 60 ms por bloque (header → campo → campo → botón) | Todo visible |
+| Press | `press` 140 ms: `.96` botones de ícono y pills, `.985` filas y chips | Sin escala |
+| Validación de paso (`El nombre no puede estar vacío.`, `La edad es obligatoria.`, `La edad no puede ser negativa.`, `La fecha de nacimiento es obligatoria.`) | ErrorShake 420 ms (8 px → 0) en el campo + `aria-invalid` + alerta `aria-live` con `sheet` 420 ms de entrada | Campo con su error visible |
+| Date picker (`Seleccionar fecha de nacimiento`) | `sheet` 420 ms del diálogo + scrim 180 ms; cierre `sheet-close` 260 ms; valor elegido con `state` 180 ms | Fecha elegida visible |
+| Botón `Continuar` → `Finalizar` | `state` 180 ms de la etiqueta y del ancho; `Guardando...` con dots latiendo 1000 ms y botón deshabilitado | Botón en estado final (`Finalizar` o `Guardando...`) |
+| Snack `¡Bienvenido a bordo, $name! ⛵` | `sheet` 420 ms de la pill de vidrio + check `bounce` 420 ms; `aria-live` | Snack visible |
+| Swipe entre pasos | Arrastre horizontal 1:1, umbral 25 % o 600 px/s, snap `sheet` 420 ms; alternativa `Atrás`/`Continuar` | Paso elegido visible |
+| Arrastre de la constelación | Arrastre 1:1 con leve inercia y vuelta a la pose con `spring` 520 ms; alternativa sin gesto | Constelación en su pose |
+| Scroll con footer de vidrio `extendBody` | La columna scrollea bajo el footer flotante; blur/sombra del footer con `state` 180 ms | Contenido desplazado, footer fijo |

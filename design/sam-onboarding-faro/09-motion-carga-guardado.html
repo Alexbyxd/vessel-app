@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>09 · Motion — validación, guardado y bienvenida — Onboarding · Sam Faro Pastel</title>
+<!-- Onboarding Faro Pastel · lámina 09: validación, guardado y bienvenida (S2, S5, S6, S8, S10–S12, T7).
+     Cuatro demos autocontenidas, cada una con botón «Reproducir» y auto-reproducción al cargar:
+       1 · Validación: ErrorShake 420 ms (8 px → 0) en el campo con aria-invalid + alerta inline
+           aria-live con sheet 420 ms para los cuatro mensajes literales del feature
+       2 · Date picker Faro (Seleccionar fecha de nacimiento): sheet 420 ms de entrada,
+           scrim 180 ms, cierre sheet-close 260 ms y valor elegido con state 180 ms;
+           botones Cancelar / Aceptar
+       3 · Guardado: botón Finalizar → Guardando... con state 180 ms de etiqueta y ancho,
+           dots latiendo 1000 ms y botones deshabilitados
+       4 · Snack de vidrio aria-live con sheet 420 ms + check bounce 420 ms:
+           ¡Bienvenido a bordo, Alejandro! ⛵ y variante de error Error al guardar el perfil
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; errores, diálogo, botón y snacks visibles. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Onboarding / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --shimmer:1400ms; --pulse:1000ms; --shake:420ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input{font-family:inherit}
+  button{cursor:pointer}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:11px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:4px 0 0;font-size:19px;line-height:1.06;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:9.5px;line-height:1.3;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 5px 10px -8px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;padding:7px 16px 8px;display:grid;gap:8px;align-content:start;overflow-y:auto;scrollbar-width:none}
+  main::-webkit-scrollbar{width:0;height:0}
+  .card{padding:8px 10px 9px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 24px -20px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin-bottom:4px}
+  .card-title{display:flex;align-items:center;gap:7px;min-width:0}
+  .chead-ico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .chead-ico .ic{width:13px;height:13px;stroke-width:2.4}
+  .chead-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .chead-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .chead-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .chead-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .card-title>div{display:grid;gap:0;min-width:0}
+  .micro{font-size:8px;line-height:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:11.5px;line-height:14px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;border:0;cursor:pointer;font-size:9.5px;font-weight:850;color:var(--paper);background:var(--ink);box-shadow:0 6px 12px -8px rgba(43,44,49,.8);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4;color:var(--spark)}
+  .spec-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:7.5px;font-weight:800;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{position:relative;margin-top:5px;overflow:hidden;border-radius:18px;background:var(--track);border:1px solid rgba(255,255,255,.9);padding:7px 8px}
+
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  @keyframes alertIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes alertInX{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes dpIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes dpOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(10px) scale(.97)}}
+  @keyframes scrimIn{from{opacity:.35}to{opacity:1}}
+  @keyframes scrimOut{from{opacity:1}to{opacity:.35}}
+  @keyframes valueIn{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes lblIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes dotPulse{0%,100%{opacity:.4;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes checkBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes snackIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ---------- demo 1 · validación con ErrorShake y alerta inline ---------- */
+  .vlist{display:grid;gap:5px}
+  .vlist.run .shake-field{animation:errorShake var(--shake) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .vlist.run .verr{animation:alertIn var(--sheet) var(--ease-sheet) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .vcell{display:grid;gap:2px;min-width:0}
+  .vfield{display:grid;gap:2px;min-width:0}
+  .vfield>label{font-size:7px;line-height:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--meta)}
+  .input-wrap{display:flex;align-items:center;gap:4px;min-height:30px;border-radius:10px;border:1.5px solid var(--hair);background:var(--paper);padding:0 8px;transition:border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .input-wrap.invalid{border-color:var(--pink-ink);background:rgba(249,214,224,.24);box-shadow:0 0 0 2px rgba(249,214,224,.7)}
+  .vinput{width:100%;min-width:0;border:0;background:transparent;padding:0;font-family:inherit;font-size:9.2px;line-height:12px;font-weight:750;color:var(--ink);outline:none}
+  .vinput::placeholder{color:var(--muted);font-weight:650}
+  .date-badge{flex:1;min-width:0;text-align:left;font-size:9.2px;line-height:12px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .input-wrap .ic{width:13px;height:13px;stroke-width:2.3;color:var(--muted)}
+  .input-wrap.datefield{width:100%;cursor:pointer;color:var(--ink)}
+  .input-wrap.datefield .ic{color:var(--purple-ink)}
+  .verr{margin:0;display:flex;align-items:flex-start;gap:4px;padding:4px 6px;border-radius:9px;background:var(--pink-soft);border:1px solid rgba(184,70,95,.22);font-size:7.8px;line-height:10px;font-weight:800;color:var(--pink-ink)}
+  .verr .ic{width:10px;height:10px;stroke-width:2.5;margin-top:0}
+  .val-note{margin:5px 2px 0;font-size:7.2px;line-height:1.25;font-weight:750;color:var(--meta)}
+
+  /* ---------- demo 2 · date picker Faro ---------- */
+  #dpStage{background:var(--paper-pill);padding:8px}
+  .dp-field{display:grid;gap:3px;padding:0 2px}
+  .dp-field>label{font-size:7px;line-height:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--meta)}
+  .datefield.wrap{padding:0 8px;height:32px;border-radius:11px;border:1.5px solid rgba(128,127,213,.32);background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(217,215,251,.62);transition:border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .datefield.wrap.updated .date-badge{animation:valueIn var(--state) var(--ease) both}
+  .dp-layer{position:relative;margin-top:7px;border-radius:16px;overflow:hidden;background:var(--cream);border:1px solid rgba(43,44,49,.08)}
+  .dp-layer[hidden]{display:none}
+  .scrim{position:absolute;inset:0;background:rgba(43,44,49,.12)}
+  .dp-layer.show .scrim{animation:scrimIn var(--state) var(--ease) both}
+  .dp-layer.closing .scrim{animation:scrimOut var(--sheet-close) var(--ease) both}
+  .dp{position:relative;z-index:1;margin:7px;padding:8px 8px 9px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(155deg,rgba(255,255,255,.78),rgba(255,255,255,.58) 58%,rgba(217,215,251,.42));
+    -webkit-backdrop-filter:blur(14px) saturate(165%);backdrop-filter:blur(14px) saturate(165%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 0 0 1px rgba(43,44,49,.06),0 16px 28px -22px rgba(43,44,49,.55)}
+  .dp-layer.show .dp{animation:dpIn var(--sheet) var(--ease-sheet) both}
+  .dp-layer.closing .dp{animation:dpOut var(--sheet-close) var(--ease-sheet) both}
+  .dp-top{display:flex;align-items:center;gap:6px;padding:0 1px}
+  .dp-top h3{margin:0;flex:1;min-width:0;font-size:8.8px;line-height:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .xbtn{position:relative;width:28px;height:28px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.12);display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.8);padding:0;transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .xbtn::after{content:"";position:absolute;inset:-8px}
+  .xbtn:active{transform:scale(.96)}
+  .xbtn .ic{width:12px;height:12px;stroke-width:2.4}
+  .dp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px;padding:4px 6px;border-radius:14px;background:linear-gradient(150deg,rgba(217,215,251,.6),rgba(255,255,255,.92) 62%,var(--paper));border:1px solid rgba(128,127,213,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .dp-nav{width:28px;height:28px;flex:none;border-radius:50%;border:1px solid rgba(128,127,213,.24);display:grid;place-items:center;color:var(--purple-ink);background:var(--paper);padding:0;box-shadow:0 4px 8px -7px rgba(43,44,49,.5);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .dp-nav:active{transform:scale(.96)}
+  .dp-nav .ic{width:13px;height:13px;stroke-width:2.5}
+  .dp-month{flex:1;min-width:0;text-align:center}
+  .dp-month b{display:block;font-size:12px;line-height:14px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .dp-sub{display:inline-flex;align-items:center;gap:3px;margin-top:2px;height:16px;padding:0 6px;border-radius:999px;font-size:7px;font-weight:850;color:var(--purple-ink);background:rgba(255,255,255,.76);border:1px solid rgba(128,127,213,.18)}
+  .dp-sub .ic{width:9px;height:9px;stroke-width:2.5}
+  .cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 1px;margin-top:6px}
+  .cal-week span{text-align:center;font-size:6.6px;line-height:9px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:var(--meta)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:3px}
+  .cell{position:relative;min-height:23px;border:1px solid rgba(43,44,49,.06);border-radius:8px;background:rgba(244,240,220,.55);display:grid;place-items:center;padding:0;font-family:inherit;font-size:7.8px;line-height:1;font-weight:750;color:var(--ink);cursor:pointer;
+    transition:background-color var(--state) var(--ease),color var(--state) var(--ease),box-shadow var(--state) var(--ease),border-color var(--state) var(--ease),transform var(--press) var(--ease)}
+  .cell:active{transform:scale(.96)}
+  .cell.empty{visibility:hidden;cursor:default;pointer-events:none}
+  .cell.sel{background:linear-gradient(155deg,var(--lav-deep) 0%,var(--purple) 62%,var(--purple-deep) 100%);color:var(--paper);border-color:transparent;border-radius:999px;font-weight:900;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px var(--paper),0 0 0 3.5px rgba(128,127,213,.65)}
+  .dp-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+  .dp-btn{position:relative;min-height:32px;border-radius:999px;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-size:8.6px;font-weight:850;letter-spacing:-.01em;padding:0 8px;transition:transform var(--press) var(--ease),filter var(--state) var(--ease),background var(--state) var(--ease)}
+  .dp-btn::after{content:"";position:absolute;inset:-6px 0}
+  .dp-btn:active{transform:scale(.96)}
+  .dp-btn.tonal{background:var(--paper);color:var(--ink);border-color:rgba(43,44,49,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 10px -9px rgba(43,44,49,.35)}
+  .dp-btn.primary{color:var(--paper);background:linear-gradient(140deg,var(--purple) 0%,var(--purple-deep) 48%,var(--lav-deep) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 18px -12px rgba(102,111,176,.95)}
+  .dp-btn .ic{width:11px;height:11px;stroke-width:2.4}
+
+  /* ---------- demo 3 · Guardando... ---------- */
+  .save-ctx{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:13px;background:var(--paper);border:1px solid rgba(43,44,49,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .save-ctx .s-ico{width:25px;height:25px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--butter);color:var(--face-ink)}
+  .save-ctx .s-ico .ic{width:13px;height:13px;stroke-width:2.2}
+  .save-ctx div{min-width:0;display:grid;gap:1px}
+  .save-ctx strong{font-size:9.4px;line-height:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .save-ctx small{font-size:6.9px;line-height:9px;font-weight:700;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foot-glass{margin-top:7px;display:flex;align-items:center;gap:7px;padding:8px;border-radius:16px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55)}
+  .back-btn{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:34px;padding:0 10px;border-radius:999px;border:0;background:transparent;color:var(--ink);font-family:inherit;font-size:8.6px;font-weight:850;transition:transform var(--press) var(--ease),color var(--state) var(--ease)}
+  .back-btn::after{content:"";position:absolute;inset:-6px 0}
+  .back-btn:active{transform:scale(.96)}
+  .back-btn .ic{width:12px;height:12px;stroke-width:2.5}
+  .back-btn[disabled]{color:rgba(43,44,49,.42);cursor:default}
+  .save-btn{position:relative;flex:1;height:34px;min-width:0;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    font-family:inherit;font-size:9px;font-weight:850;color:var(--paper);background:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 16px -12px rgba(43,44,49,.9);
+    width:120px;transition:width var(--state) var(--ease),background-color var(--state) var(--ease),transform var(--press) var(--ease),opacity var(--state) var(--ease)}
+  .save-btn::after{content:"";position:absolute;inset:-6px 0}
+  .save-btn:active{transform:scale(.96)}
+  .save-btn .ic{width:12px;height:12px;stroke-width:2.4}
+  .foot-glass.saving .save-btn{width:168px;background:linear-gradient(140deg,rgba(122,131,195,.7),rgba(128,127,213,.64));box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+  .foot-glass.saving .save-btn:disabled{cursor:default}
+  .save-label{display:inline-block;white-space:nowrap;line-height:1}
+  .save-label.stateIn{animation:lblIn var(--state) var(--ease) both}
+  .dots{display:inline-flex;align-items:center;gap:2.5px;flex:none}
+  .dots i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
+  .foot-glass.saving .dots i{animation:dotPulse var(--pulse) var(--ease) infinite;animation-delay:calc(var(--k,0) * var(--state))}
+  .dots[hidden]{display:none}
+  .save-note{margin:5px 2px 0;font-size:7.2px;line-height:1.25;font-weight:750;color:var(--meta)}
+
+  /* ---------- demo 4 · snacks de vidrio ---------- */
+  #snackStage{padding:8px;background:
+    radial-gradient(140px 95px at 0% 0%, rgba(217,215,251,.95), rgba(217,215,251,0) 78%),
+    radial-gradient(155px 105px at 100% 100%, rgba(253,227,184,.95), rgba(253,227,184,0) 78%),
+    linear-gradient(135deg,var(--mint) 0%,var(--lav) 58%,var(--butter) 100%)}
+  .snacks{display:grid;gap:6px}
+  .snacks.run .snack{animation:snackIn var(--sheet) var(--ease-sheet) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .snacks.run .snack-ico .ic{animation:checkBounce var(--bounce) var(--ease-spring) both;animation-delay:calc(var(--i,0) * var(--stagger) + var(--state))}
+  .snack{display:flex;align-items:center;gap:7px;min-height:36px;padding:5px 10px 5px 5px;border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(165%);backdrop-filter:blur(14px) saturate(165%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -16px rgba(43,44,49,.55);
+    font-size:9px;line-height:1.25;font-weight:850;color:var(--ink)}
+  .snack-ico{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--mint-ink);border:1px solid var(--mint-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .snack-ico.err{background:var(--pink-soft);color:var(--pink-ink);border-color:var(--pink-ink)}
+  .snack-ico .ic{width:13px;height:13px;stroke-width:2.6}
+  .snack strong{flex:1;min-width:0;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .snack-k{flex:none;font-size:6.3px;line-height:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--meta);white-space:nowrap}
+  .snack-variant{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:12px;background:rgba(249,214,224,.5);border:1px solid rgba(184,70,95,.22);font-size:7.2px;line-height:1.25;font-weight:750;color:var(--pink-ink)}
+  .snack-variant b{font-weight:900}
+  .snack-note{margin:6px 2px 0;font-size:7.1px;line-height:1.25;font-weight:750;color:var(--meta)}
+
+  /* fallback de vidrio (system.md · Glass) */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .dp,.foot-glass,.snack{background:var(--paper)}
+    .scrim{background:rgba(43,44,49,.42)}
+  }
+
+  /* ---------- pie de lámina ---------- */
+  .tip{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-radius:20px;color:var(--paper);background:var(--ink);box-shadow:0 14px 24px -20px rgba(43,44,49,.75)}
+  .tip .ti{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--spark)}
+  .tip .ti .ic{width:12px;height:12px;stroke-width:2.2}
+  .tip p{margin:0;font-size:9px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.86)}
+  .tip b{color:var(--paper);font-weight:900}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .shake-field,.verr,.dp,.scrim,.snack,.save-label,.date-badge{opacity:1;transform:none}
+    .cell:active,.dp-btn:active,.xbtn:active,.dp-nav:active,.save-btn:active,.back-btn:active,.replay:active{transform:none}
+    .foot-glass.saving .dots i{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.4 19.2a6.6 6.6 0 0 1 13.2 0"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-checkcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">09 · Motion</span>
+      <span class="tag alt">Validación y guardado</span>
+    </div>
+    <h1>Validación, guardado y bienvenida</h1>
+    <p>ErrorShake con alerta inline, date picker Faro, estado Guardando... con dots y snacks de vidrio aria-live.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">ErrorShake 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">sheet-close 260 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">dots 1000 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Validación con ErrorShake y alerta inline -->
+    <section class="card" aria-labelledby="t-val">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+          <div>
+            <span class="micro">Validación · ErrorShake 420 ms + alerta inline sheet 420 ms</span>
+            <h2 id="t-val">Campos con ErrorShake y alerta inline</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="val" aria-label="Reproducir el ErrorShake de los cuatro campos con su alerta inline">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">ErrorShake 420 ms · 8 px → 0</span>
+        <span class="spec">alerta sheet 420 ms</span>
+        <span class="spec">aria-invalid="true"</span>
+        <span class="spec">aria-live="assertive"</span>
+      </div>
+      <div class="stage">
+        <div class="vlist" id="valList">
+          <div class="vcell" style="--i:0">
+            <div class="shake-field vfield">
+              <label for="onbName">NOMBRE COMPLETO</label>
+              <span class="input-wrap invalid">
+                <input class="vinput" id="onbName" type="text" value="" placeholder="Ej. Alejandro Valdés" autocomplete="off" aria-invalid="true" aria-describedby="errName">
+              </span>
+            </div>
+            <p class="verr" id="errName" role="alert" aria-live="assertive"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>El nombre no puede estar vacío.</p>
+          </div>
+
+          <div class="vcell" style="--i:1">
+            <div class="shake-field vfield">
+              <label for="onbAgeRequired">EDAD (AÑOS)</label>
+              <span class="input-wrap invalid">
+                <input class="vinput" id="onbAgeRequired" type="text" inputmode="numeric" value="" placeholder="Ej. 26" aria-invalid="true" aria-describedby="errAgeRequired">
+              </span>
+            </div>
+            <p class="verr" id="errAgeRequired" role="alert" aria-live="assertive"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>La edad es obligatoria.</p>
+          </div>
+
+          <div class="vcell" style="--i:2">
+            <div class="shake-field vfield">
+              <label for="onbAgeNegative">EDAD (AÑOS)</label>
+              <span class="input-wrap invalid">
+                <input class="vinput" id="onbAgeNegative" type="text" inputmode="numeric" value="-3" aria-invalid="true" aria-describedby="errAgeNegative">
+              </span>
+            </div>
+            <p class="verr" id="errAgeNegative" role="alert" aria-live="assertive"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>La edad no puede ser negativa.</p>
+          </div>
+
+          <div class="vcell" style="--i:3">
+            <div class="shake-field vfield">
+              <label for="onbBirthday">FECHA DE NACIMIENTO</label>
+              <button class="input-wrap datefield invalid" id="onbBirthday" type="button" aria-label="Seleccionar fecha de nacimiento" aria-invalid="true" aria-describedby="errBirthday">
+                <span class="date-badge">Seleccionar fecha</span>
+                <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+              </button>
+            </div>
+            <p class="verr" id="errBirthday" role="alert" aria-live="assertive"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>La fecha de nacimiento es obligatoria.</p>
+          </div>
+        </div>
+        <p class="val-note">Cada campo conserva su valor, se marca con aria-invalid y muestra la alerta inline en rosa pastel; el shake sacude 8 px y vuelve a 0 en 420 ms.</p>
+      </div>
+    </section>
+
+    <!-- 2 · Date picker Faro -->
+    <section class="card" aria-labelledby="t-dp">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+          <div>
+            <span class="micro">Date picker · sheet 420 ms / sheet-close 260 ms · state 180 ms</span>
+            <h2 id="t-dp">Date picker de Faro</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="dp" aria-label="Reproducir la apertura del date picker Seleccionar fecha de nacimiento">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">sheet 420 ms · (.05,.7,.1,1)</span>
+        <span class="spec">sheet-close 260 ms</span>
+        <span class="spec">scrim 180 ms</span>
+        <span class="spec">state 180 ms · valor</span>
+      </div>
+      <div class="stage" id="dpStage">
+        <div class="dp-field">
+          <label id="dpFieldLabel">FECHA DE NACIMIENTO</label>
+          <button class="input-wrap datefield wrap" id="dateField" type="button" aria-label="Seleccionar fecha de nacimiento">
+            <span class="date-badge" id="dateValue">15/06/2000</span>
+            <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+          </button>
+        </div>
+
+        <div class="dp-layer" id="dpLayer">
+          <div class="scrim" aria-hidden="true"></div>
+          <div class="dp" id="dateDialog" role="dialog" aria-modal="true" aria-labelledby="dpTitle" aria-describedby="dpSub">
+            <div class="dp-top">
+              <h3 id="dpTitle">Seleccionar fecha de nacimiento</h3>
+              <button class="xbtn" id="dpCloseX" type="button" aria-label="Cerrar selector de fecha">
+                <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+
+            <div class="dp-head">
+              <button class="dp-nav" type="button" aria-label="Mes anterior">
+                <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+              </button>
+              <div class="dp-month">
+                <b>Junio 2000</b>
+                <span class="dp-sub" id="dpSub"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>15/06/2000</span>
+              </div>
+              <button class="dp-nav" type="button" aria-label="Mes siguiente">
+                <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </button>
+            </div>
+
+            <div class="cal-week" aria-hidden="true">
+              <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+            </div>
+            <div class="cal-grid" id="calGrid" role="group" aria-label="Días de junio de 2000">
+              <span class="cell empty" aria-hidden="true"></span>
+              <span class="cell empty" aria-hidden="true"></span>
+              <span class="cell empty" aria-hidden="true"></span>
+              <button class="cell" type="button" data-day="1" aria-label="1 de junio de 2000">1</button>
+              <button class="cell" type="button" data-day="2" aria-label="2 de junio de 2000">2</button>
+              <button class="cell" type="button" data-day="3" aria-label="3 de junio de 2000">3</button>
+              <button class="cell" type="button" data-day="4" aria-label="4 de junio de 2000">4</button>
+
+              <button class="cell" type="button" data-day="5" aria-label="5 de junio de 2000">5</button>
+              <button class="cell" type="button" data-day="6" aria-label="6 de junio de 2000">6</button>
+              <button class="cell" type="button" data-day="7" aria-label="7 de junio de 2000">7</button>
+              <button class="cell" type="button" data-day="8" aria-label="8 de junio de 2000">8</button>
+              <button class="cell" type="button" data-day="9" aria-label="9 de junio de 2000">9</button>
+              <button class="cell" type="button" data-day="10" aria-label="10 de junio de 2000">10</button>
+              <button class="cell" type="button" data-day="11" aria-label="11 de junio de 2000">11</button>
+
+              <button class="cell" type="button" data-day="12" aria-label="12 de junio de 2000">12</button>
+              <button class="cell" type="button" data-day="13" aria-label="13 de junio de 2000">13</button>
+              <button class="cell" type="button" data-day="14" aria-label="14 de junio de 2000">14</button>
+              <button class="cell sel" type="button" data-day="15" aria-pressed="true" aria-label="15 de junio de 2000">15</button>
+              <button class="cell" type="button" data-day="16" aria-label="16 de junio de 2000">16</button>
+              <button class="cell" type="button" data-day="17" aria-label="17 de junio de 2000">17</button>
+              <button class="cell" type="button" data-day="18" aria-label="18 de junio de 2000">18</button>
+
+              <button class="cell" type="button" data-day="19" aria-label="19 de junio de 2000">19</button>
+              <button class="cell" type="button" data-day="20" aria-label="20 de junio de 2000">20</button>
+              <button class="cell" type="button" data-day="21" aria-label="21 de junio de 2000">21</button>
+              <button class="cell" type="button" data-day="22" aria-label="22 de junio de 2000">22</button>
+              <button class="cell" type="button" data-day="23" aria-label="23 de junio de 2000">23</button>
+              <button class="cell" type="button" data-day="24" aria-label="24 de junio de 2000">24</button>
+              <button class="cell" type="button" data-day="25" aria-label="25 de junio de 2000">25</button>
+
+              <button class="cell" type="button" data-day="26" aria-label="26 de junio de 2000">26</button>
+              <button class="cell" type="button" data-day="27" aria-label="27 de junio de 2000">27</button>
+              <button class="cell" type="button" data-day="28" aria-label="28 de junio de 2000">28</button>
+              <button class="cell" type="button" data-day="29" aria-label="29 de junio de 2000">29</button>
+              <button class="cell" type="button" data-day="30" aria-label="30 de junio de 2000">30</button>
+              <span class="cell empty" aria-hidden="true"></span>
+              <span class="cell empty" aria-hidden="true"></span>
+            </div>
+
+            <div class="dp-actions">
+              <button class="dp-btn tonal" id="dpCancel" type="button">
+                <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar
+              </button>
+              <button class="dp-btn primary" id="dpAccept" type="button">
+                <svg class="ic" aria-hidden="true"><use href="#i-checkcircle"/></svg>Aceptar
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="val-note">Aceptar cierra con sheet-close 260 ms y actualiza la fecha con state 180 ms; Cancelar solo cierra. Tocá la fecha o «Reproducir» para reabrir con sheet 420 ms.</p>
+      </div>
+    </section>
+
+    <!-- 3 · Guardando... -->
+    <section class="card" aria-labelledby="t-save">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-checkcircle"/></svg></span>
+          <div>
+            <span class="micro">Guardado · dots 1000 ms + state 180 ms · botones deshabilitados</span>
+            <h2 id="t-save">Estado Guardando...</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="save" aria-label="Reproducir el paso de Finalizar a Guardando... con dots y botones deshabilitados">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">dots 1000 ms</span>
+        <span class="spec">state 180 ms · etiqueta y ancho</span>
+        <span class="spec">botones deshabilitados</span>
+        <span class="spec">press 140 ms</span>
+      </div>
+      <div class="stage">
+        <div class="save-ctx">
+          <span class="s-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <div>
+            <strong>Bitácora de Registro</strong>
+            <small>Revisá la información antes de guardar tu perfil definitivo.</small>
+          </div>
+        </div>
+        <div class="foot-glass saving" id="saveDemo">
+          <button class="back-btn" id="backBtn" type="button" disabled aria-label="Atrás">
+            <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Atrás
+          </button>
+          <button class="save-btn" id="saveBtn" type="button" disabled aria-label="Guardando...">
+            <svg class="ic" aria-hidden="true"><use href="#i-checkcircle"/></svg>
+            <span class="save-label" id="saveLabel">Guardando...</span>
+            <span class="dots" id="saveDots" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></span>
+          </button>
+        </div>
+        <p class="save-note">Al guardar: la etiqueta pasa de Finalizar a Guardando... con state 180 ms y el botón crece; los dots laten 1000 ms y Atrás queda deshabilitado.</p>
+      </div>
+    </section>
+
+    <!-- 4 · Snacks de vidrio -->
+    <section class="card" aria-labelledby="t-snack">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+          <div>
+            <span class="micro">Snacks · sheet 420 ms + check bounce 420 ms · aria-live</span>
+            <h2 id="t-snack">Snack de bienvenida y variante de error</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="snack" aria-label="Reproducir la entrada del snack de bienvenida y la variante de error">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">sheet 420 ms · (.05,.7,.1,1)</span>
+        <span class="spec">check bounce 420 ms</span>
+        <span class="spec">vidrio + aria-live="polite"</span>
+        <span class="spec">variante de error</span>
+      </div>
+      <div class="stage" id="snackStage">
+        <div class="snacks" id="snacks" role="status" aria-live="polite" aria-label="Snacks de bienvenida y error del Onboarding">
+          <span class="snack" style="--i:0">
+            <span class="snack-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>¡Bienvenido a bordo, Alejandro! ⛵</strong>
+            <span class="snack-k">Éxito</span>
+          </span>
+          <span class="snack" style="--i:1">
+            <span class="snack-ico err" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <strong>Error al guardar el perfil</strong>
+            <span class="snack-k">Error</span>
+          </span>
+        </div>
+        <div class="snack-variant" role="note">
+          <svg class="ic" aria-hidden="true" style="width:12px;height:12px;stroke-width:2.3"><use href="#i-alert"/></svg>
+          <span><b>Variante de error:</b> completeOnboarding() devuelve false → mismo snack de vidrio, tono rosa pastel.</span>
+        </div>
+        <p class="snack-note" style="color:rgba(43,44,49,.72)">El check de la bienvenida rebota en 420 ms; ambos snacks entran con sheet 420 ms y se anuncian por aria-live.</p>
+      </div>
+    </section>
+
+    <aside class="tip" aria-label="Nota de reduced motion">
+      <span class="ti" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+      <p>Con <b>prefers-reduced-motion: reduce</b> no corre ninguna animación y todo queda en su estado final: los cuatro errores visibles con aria-invalid, el date picker abierto con su fecha, el botón en <b>Guardando...</b> y los snacks de vidrio legibles.</p>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function rerun(el, cls){
+    if(!el) return;
+    el.classList.remove(cls || 'run');
+    void el.offsetWidth;
+    el.classList.add(cls || 'run');
+  }
+  function pulse(el, cls, ms){
+    if(!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    window.setTimeout(function(){ el.classList.remove(cls); }, ms);
+  }
+
+  /* ---------- 1 · validación con ErrorShake ---------- */
+  var valList = document.getElementById('valList');
+  function playVal(){
+    if(reduce){ valList.classList.remove('run'); return; }
+    clearKey('val');
+    rerun(valList, 'run');
+    after('val', 1000, function(){ valList.classList.remove('run'); });
+  }
+
+  /* ---------- 2 · date picker Faro ---------- */
+  var dpLayer = document.getElementById('dpLayer');
+  var dateDialog = document.getElementById('dateDialog');
+  var dateField = document.getElementById('dateField');
+  var dateValue = document.getElementById('dateValue');
+  var dpSub = document.getElementById('dpSub');
+  var calGrid = document.getElementById('calGrid');
+  var cellEls = Array.prototype.slice.call(calGrid.querySelectorAll('.cell[data-day]'));
+  var dpAccept = document.getElementById('dpAccept');
+  var dpCancel = document.getElementById('dpCancel');
+  var dpCloseX = document.getElementById('dpCloseX');
+  var selectedDay = 15;
+  var openedDay = 15;
+
+  function pad2(n){ return n < 10 ? '0' + n : String(n); }
+  function formatDate(day){ return pad2(day) + '/06/2000'; }
+  function markSelected(day){
+    cellEls.forEach(function(cell){
+      var active = parseInt(cell.getAttribute('data-day'), 10) === day;
+      cell.classList.toggle('sel', active);
+      if(active){ cell.setAttribute('aria-pressed', 'true'); }
+      else { cell.removeAttribute('aria-pressed'); }
+    });
+  }
+  function showDialog(){
+    clearKey('dp');
+    dpLayer.hidden = false;
+    dpLayer.classList.remove('closing');
+    if(reduce){ dpLayer.classList.remove('show'); return; }
+    rerun(dpLayer, 'show');
+  }
+  function closeDialog(accept){
+    clearKey('dp');
+    if(reduce){
+      dpLayer.hidden = true;
+      dpLayer.classList.remove('show', 'closing');
+      if(accept){ applyDate(); }
+      return;
+    }
+    dpLayer.classList.remove('show');
+    void dpLayer.offsetWidth;
+    dpLayer.classList.add('closing');
+    after('dp', 260, function(){
+      dpLayer.hidden = true;
+      dpLayer.classList.remove('closing');
+      if(accept){ applyDate(); }
+    });
+  }
+  function applyDate(){
+    selectedDay = openedDay;
+    dateValue.textContent = formatDate(selectedDay);
+    dateField.classList.remove('updated');
+    void dateField.offsetWidth;
+    if(!reduce) dateField.classList.add('updated');
+  }
+  cellEls.forEach(function(cell){
+    cell.addEventListener('click', function(){
+      var day = parseInt(cell.getAttribute('data-day'), 10);
+      openedDay = day;
+      markSelected(day);
+      dpSub.lastChild.textContent = formatDate(day);
+    });
+  });
+  dpAccept.addEventListener('click', function(){
+    pulse(dpAccept, 'pressing', 140);
+    closeDialog(true);
+  });
+  dpCancel.addEventListener('click', function(){ closeDialog(false); });
+  dpCloseX.addEventListener('click', function(){ closeDialog(false); });
+  dateField.addEventListener('click', function(){
+    if(dpLayer.hidden){ openedDay = selectedDay; markSelected(selectedDay); dpSub.lastChild.textContent = formatDate(selectedDay); showDialog(); }
+  });
+  function playDp(){
+    if(dpLayer.hidden){
+      openedDay = selectedDay;
+      markSelected(selectedDay);
+      dpSub.lastChild.textContent = formatDate(selectedDay);
+    }
+    showDialog();
+  }
+
+  /* ---------- 3 · Guardando... ---------- */
+  var saveDemo = document.getElementById('saveDemo');
+  var saveBtn = document.getElementById('saveBtn');
+  var backBtn = document.getElementById('backBtn');
+  var saveLabel = document.getElementById('saveLabel');
+  var saveDots = document.getElementById('saveDots');
+  function setSaving(on, animateLabel){
+    saveDemo.classList.toggle('saving', on);
+    saveBtn.disabled = on;
+    backBtn.disabled = on;
+    saveLabel.textContent = on ? 'Guardando...' : 'Finalizar';
+    saveBtn.setAttribute('aria-label', on ? 'Guardando...' : 'Finalizar');
+    saveDots.hidden = !on;
+    if(animateLabel && !reduce){
+      saveLabel.classList.remove('stateIn');
+      void saveLabel.offsetWidth;
+      saveLabel.classList.add('stateIn');
+    }
+  }
+  function playSave(){
+    clearKey('save');
+    if(reduce){ setSaving(true, false); return; }
+    setSaving(false, false);
+    after('save', 620, function(){ setSaving(true, true); });
+  }
+  saveBtn.addEventListener('click', function(){
+    if(!saveBtn.disabled){ setSaving(true, true); }
+  });
+
+  /* ---------- 4 · snacks de vidrio ---------- */
+  var snacks = document.getElementById('snacks');
+  function playSnack(){
+    if(reduce){ snacks.classList.remove('run'); return; }
+    clearKey('snack');
+    rerun(snacks, 'run');
+    after('snack', 1200, function(){ snacks.classList.remove('run'); });
+  }
+
+  /* ---------- botones Reproducir ---------- */
+  var runners = {
+    val: playVal,
+    dp: playDp,
+    save: playSave,
+    snack: playSnack
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    /* estado final visible y estático */
+    setSaving(true, false);
+    dpLayer.classList.remove('show', 'closing');
+  } else {
+    after('auto', 180, playVal);
+    after('auto', 720, playDp);
+    after('auto', 1320, playSave);
+    after('auto', 1900, playSnack);
+  }
+})();
+</script>
+</body>
+</html>

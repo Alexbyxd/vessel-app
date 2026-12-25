@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Escenas del video traducidas a Faro · Onboarding — Sam · Faro Pastel</title>
+<!-- Onboarding Faro Pastel · artboard 05 (T5 · S2/S3/S5/S7/S8/S10/S11/S12).
+     Storyboard de las 3 escenas del video referencias/video/onboardign.mp4
+     traducidas a Faro Pastel claro (crema + washes, nunca fondo oscuro):
+     A · Escena 1 «constelación» → paso 1: tarjetas náuticas SVG inline alrededor
+         de la pill central de vidrio que brilla (sheen 1500 ms + halo 1000 ms) y
+         anotación del zoom-through 4–5 s hacia la card del paso 2.
+     B · Escena 2 «card héroe + auto-etiquetas» → paso 2: card héroe del paso 2
+         con las 7 categorías base haciendo pop (spring 520 ms + stagger 60 ms).
+     C · Escena 3 «nube + búsqueda» → paso 3: nube filtrada + barra de vidrio que
+         escribe NOMBRE → EDAD → TOTAL INICIAL sobre CREDENCIALES DE A BORDO.
+     Los rótulos de storyboard son anotaciones de diseño, no copy de producto.
+     Tres frames 430×932 (ancho total 1354); solo tokens de design/system.md;
+     sin URLs externas; reduced-motion deja todo visible y quieto. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --line:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --sub:rgba(43,44,49,.68);
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --bars:700ms; --shimmer:1400ms; --sheen:1500ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px;margin:0}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;flex:none;
+    isolation:isolate;
+    background:
+      radial-gradient(300px 270px at 100% -4%, rgba(217,215,251,.85), rgba(217,215,251,0) 72%),
+      radial-gradient(280px 250px at 0% 2%, rgba(253,227,184,.70), rgba(253,227,184,0) 72%),
+      radial-gradient(330px 300px at 98% 100%, rgba(205,233,223,.80), rgba(205,233,223,0) 72%),
+      radial-gradient(330px 300px at 0% 96%, rgba(187,184,244,.70), rgba(187,184,244,0) 72%),
+      var(--cream)}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:60;margin:0;padding:8px 14px;
+    font-size:10px;line-height:13px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .stage{position:absolute;inset:0;padding:44px 16px 14px;display:flex;flex-direction:column;
+    gap:9px;overflow:hidden}
+
+  /* ------- escena Faro (crema + washes, panel de vidrio suave) ------- */
+  .scene{position:relative;height:430px;flex:none;border-radius:30px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.9);
+    background:
+      radial-gradient(230px 210px at 50% 18%, rgba(255,255,255,.62), rgba(255,255,255,0) 72%),
+      rgba(255,255,255,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+
+  /* tarjetas náuticas de la constelación */
+  .ncard{position:absolute;display:grid;place-items:center;border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 16px 24px -18px rgba(43,44,49,.5);
+    animation:floaty 14s ease-in-out infinite alternate}
+  .ncard .ic{width:26px;height:26px;stroke-width:1.8}
+  .ncard.mini{gap:3px;border-radius:11px}
+  .ncard.mini i{display:block;width:11px;height:3px;border-radius:999px;background:currentColor;
+    opacity:.45}
+  .ncard.lav{background:linear-gradient(160deg,var(--lav),var(--lav-stream));color:var(--purple-ink)}
+  .ncard.mint{background:linear-gradient(160deg,var(--mint),rgba(205,233,223,.55));color:var(--mint-ink)}
+  .ncard.butter{background:linear-gradient(160deg,var(--butter),var(--butter-soft));color:var(--face-ink)}
+  .ncard.peach{background:linear-gradient(160deg,var(--peach),var(--apricot));color:var(--face-ink)}
+  .ncard.pink{background:linear-gradient(160deg,var(--pink-soft),rgba(249,214,224,.6));color:var(--pink-ink)}
+  .ncard.spark{background:linear-gradient(160deg,var(--spark),var(--butter));color:var(--face-ink)}
+  .d9{animation-duration:9s}
+  .d14{animation-duration:14s}
+  @keyframes floaty{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+
+  /* órbita lenta (bucles en segundos) */
+  .orbit-path{position:absolute;left:2px;top:26px;width:394px;height:380px;border-radius:50%;
+    border:1.5px dashed rgba(128,127,213,.3);animation:spin 60s linear infinite}
+  .orbiter{position:absolute;inset:0;animation:spin 42s linear infinite}
+  .orbiter.b{inset:46px;animation-duration:28s;animation-direction:reverse}
+  .spark-dot{position:absolute;left:50%;top:5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;
+    background:var(--spark);box-shadow:0 0 0 5px rgba(255,213,138,.28)}
+  .orbiter.b .spark-dot{background:var(--pink);width:7px;height:7px;margin-left:-3.5px;
+    box-shadow:0 0 0 4px rgba(236,106,133,.24)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* pill central de vidrio que brilla */
+  .halo{position:absolute;left:57px;top:146px;width:284px;height:96px;border-radius:999px;
+    background:radial-gradient(closest-side,rgba(236,106,133,.46),rgba(236,106,133,0) 72%);
+    animation:halo-pulse var(--live) var(--ease) infinite}
+  @keyframes halo-pulse{0%,100%{transform:scale(.94);opacity:.6}50%{transform:scale(1.06);opacity:1}}
+  .glasspill{position:absolute;left:97px;top:172px;width:204px;height:48px;border-radius:999px;
+    display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;
+    background:rgba(255,255,255,.62);
+    -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);
+    border:1px solid rgba(128,127,213,.32);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 28px -18px rgba(43,44,49,.55),
+      0 0 0 4px rgba(236,106,133,.12)}
+  .gp-sheen{position:absolute;inset:0;border-radius:999px;pointer-events:none;
+    background:linear-gradient(105deg,rgba(255,255,255,0) 34%,rgba(255,255,255,.8) 50%,rgba(255,255,255,0) 66%);
+    background-size:240% 100%;animation:sheen var(--sheen) linear infinite}
+  @keyframes sheen{0%{background-position:140% 0}100%{background-position:-140% 0}}
+  .gp-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--lav),var(--lav-stream));color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .gp-ico .ic{width:15px;height:15px;stroke-width:2.1}
+  .gp-txt{position:relative;z-index:1;font-size:12.5px;font-weight:850;letter-spacing:-.01em;color:var(--ink)}
+
+  /* ------- escena 2: card héroe + chips que hacen pop ------- */
+  .hero-card{position:absolute;left:78px;top:78px;width:244px;padding:12px;
+    border-radius:28px;display:flex;flex-direction:column;gap:9px;
+    background:linear-gradient(155deg,rgba(255,255,255,.9),rgba(253,227,184,.5) 62%,rgba(205,233,223,.42));
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 22px 34px -22px rgba(43,44,49,.6)}
+  .hero-head{display:flex;align-items:flex-start;gap:9px}
+  .card-ico{width:32px;height:32px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:var(--mint);color:var(--mint-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .card-ico .ic{width:17px;height:17px;stroke-width:2.1}
+  .ch-txt{flex:1;min-width:0}
+  .ch-eyebrow{margin:0;font-size:9.5px;line-height:12px;font-weight:850;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--mint-ink)}
+  .hero-head h2{margin:3px 0 0;font-size:15px;line-height:1.1;font-weight:900;letter-spacing:-.025em}
+  .hero-head p{margin:3px 0 0;font-size:9.5px;line-height:1.3;font-weight:700;color:var(--sub)}
+  .balance{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:18px;
+    background:rgba(255,255,255,.72);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .bal-head{display:flex;align-items:center;gap:8px}
+  .b-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center}
+  .b-ico .ic{width:15px;height:15px;stroke-width:2.2}
+  .b-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .b-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .bal-head b{display:block;font-size:10.5px;line-height:1.2;font-weight:850;letter-spacing:-.01em}
+  .bal-head small{display:block;margin-top:1px;font-size:8.5px;line-height:1.2;font-weight:700;color:var(--sub)}
+  .bal-field{display:flex;align-items:center;gap:6px;height:26px;margin:0;padding:0 9px;border-radius:10px;
+    background:rgba(244,240,220,.85);border:1px solid rgba(43,44,49,.06)}
+  .bal-field .p{font-size:10px;font-weight:850;color:var(--sub)}
+  .bal-field .hint{font-size:10.5px;font-weight:750;color:rgba(43,44,49,.52)}
+
+  /* auto-etiquetas (vidrio) */
+  .achip{position:absolute;display:inline-flex;align-items:center;gap:6px;min-height:32px;
+    padding:0 11px 0 5px;border-radius:999px;
+    font-size:11px;line-height:1.15;font-weight:850;color:var(--ink);white-space:nowrap;
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(14px) saturate(165%);backdrop-filter:blur(14px) saturate(165%);
+    border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    animation:chip-pop var(--spring) var(--ease-spring) both}
+  @keyframes chip-pop{0%{transform:scale(.6)}65%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .achip .c-ico{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+    animation:check-bounce var(--bounce) var(--ease-spring) both}
+  .achip .c-ico .ic{width:13px;height:13px;stroke-width:2.3}
+  .c-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .c-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .c-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .c-ico.apricot{background:var(--apricot);color:var(--face-ink)}
+  .c-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .c-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  @keyframes check-bounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ------- escena 3: nube + barra que escribe/filtra ------- */
+  .fbar{position:absolute;left:30px;top:14px;width:338px;height:46px;border-radius:999px;
+    display:flex;align-items:center;gap:9px;padding:0 16px 0 12px;
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);
+    border:1px solid rgba(128,127,213,.34);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 26px -18px rgba(43,44,49,.55),
+      0 0 0 4px rgba(128,127,213,.14)}
+  .fbar .f-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink)}
+  .fbar .f-ico .ic{width:15px;height:15px;stroke-width:2.3}
+  .f-txt{font-size:13px;font-weight:850;letter-spacing:-.01em;color:var(--ink)}
+  .caret{width:2px;height:16px;border-radius:2px;background:var(--purple-ink);
+    animation:caret-blink var(--live) var(--ease) infinite}
+  @keyframes caret-blink{0%,48%{opacity:1}50%,100%{opacity:.22}}
+
+  .hits{position:absolute;left:14px;top:74px;display:flex;gap:8px}
+  .hit{width:118px;padding:8px 9px;border-radius:18px;background:var(--paper);
+    border:1px solid rgba(128,127,213,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 24px -18px rgba(43,44,49,.55);
+    animation:hit-in var(--sheet) var(--ease-sheet) both}
+  .hit:nth-child(2){animation-delay:var(--stagger)}
+  .hit:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+  @keyframes hit-in{from{transform:translateY(8px)}to{transform:translateY(0)}}
+  .hit .h-top{display:flex;align-items:center;gap:5px;font-size:8px;line-height:10px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+  .hit .h-top .ic{width:11px;height:11px;stroke-width:2.6;color:var(--mint-deep)}
+  .hit b{display:block;margin-top:4px;font-size:11.5px;line-height:1.2;font-weight:850;letter-spacing:-.01em}
+  .hit.on{border-color:rgba(128,127,213,.6);background:linear-gradient(155deg,rgba(217,215,251,.6),var(--paper) 72%);
+    box-shadow:0 0 0 3px rgba(128,127,213,.16),inset 0 1px 0 rgba(255,255,255,.95),
+      0 14px 24px -18px rgba(43,44,49,.55)}
+
+  .ccloud{position:absolute;inset:0}
+  .ccard{position:absolute;padding:7px 8px;border-radius:14px;background:var(--paper);
+    border:1px dashed rgba(43,44,49,.2);display:flex;flex-direction:column;gap:4px;
+    opacity:.62;animation:floaty 9s ease-in-out infinite alternate}
+  .ccard b{font-size:7.5px;line-height:9px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--sub)}
+  .ccard i{display:block;height:4px;border-radius:999px;background:rgba(43,44,49,.22)}
+  .ccard i.w70{width:70%}
+  .ccard i.w45{width:45%}
+  .ccard.tint{background:linear-gradient(160deg,rgba(217,215,251,.75),rgba(255,255,255,.9));
+    border-style:solid;border-color:rgba(255,255,255,.9);align-items:center;justify-content:center;
+    animation-duration:14s}
+  .ccard.tint .ic{width:18px;height:18px;stroke-width:1.9;color:var(--purple-ink)}
+  .ccard.tint.mint{background:linear-gradient(160deg,var(--mint),rgba(255,255,255,.9))}
+  .ccard.tint.mint .ic{color:var(--mint-ink)}
+  .ccard.tint.butter{background:linear-gradient(160deg,var(--butter),rgba(255,255,255,.9))}
+  .ccard.tint.butter .ic{color:var(--face-ink)}
+
+  .mast-tag{position:absolute;left:14px;top:152px;display:inline-flex;align-items:center;gap:6px;
+    height:26px;padding:0 10px;border-radius:999px;font-size:9px;font-weight:850;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--face-ink);background:var(--butter);
+    border:1px solid rgba(122,90,46,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+  .mast-tag .ic{width:13px;height:13px;stroke-width:2.2}
+
+  /* ------- rótulo de storyboard (anotación de diseño) ------- */
+  .story{flex:none;padding:9px 11px;border-radius:22px;background:var(--paper);
+    border:1px dashed rgba(43,44,49,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -22px rgba(43,44,49,.5)}
+  .story-tag{display:inline-flex;align-items:center;gap:5px;font-size:9px;line-height:11px;font-weight:850;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--pink-ink)}
+  .story-tag .ic{width:12px;height:12px;stroke-width:2.4}
+  .story p{margin:5px 0 0;font-size:10.5px;line-height:1.38;font-weight:850;color:var(--ink)}
+  .story small{display:block;margin-top:3px;font-size:9px;line-height:1.3;font-weight:700;color:var(--sub)}
+
+  .zoom{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:20px;flex:none;
+    background:rgba(217,215,251,.5);border:1px solid rgba(128,127,213,.26)}
+  .zoom .z-ico{width:26px;height:26px;flex:none;border-radius:9px;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .zoom .z-ico .ic{width:14px;height:14px;stroke-width:2.4}
+  .zoom p{margin:0;font-size:10px;line-height:1.36;font-weight:750;color:var(--ink)}
+  .zoom b{font-weight:900}
+
+  /* ------- barra de etiquetas / notas del artboard ------- */
+  .notes{flex:none;padding:10px 11px;border-radius:24px;background:rgba(255,255,255,.92);
+    border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .ntl{display:flex;align-items:center;gap:6px;font-size:9.5px;line-height:12px;font-weight:800;
+    letter-spacing:.16em;text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .ntl .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .copycard{display:flex;flex-direction:column;gap:5px;margin-top:7px;padding:8px 9px;
+    border-radius:18px;background:var(--container)}
+  .copyrow{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.3;font-weight:750}
+  .copyrow .mic{width:24px;height:24px;border-radius:9px;flex:none;display:grid;place-items:center;
+    margin-top:-1px}
+  .copyrow .mic .ic{width:13px;height:13px;stroke-width:2.3}
+  .copyrow .mic.lav{background:var(--lav);color:var(--purple-ink)}
+  .copyrow .mic.mint{background:var(--mint);color:var(--mint-ink)}
+  .copyrow .mic.butter{background:var(--butter);color:var(--face-ink)}
+  .copyrow .mic.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .copyrow code{display:block;font-family:inherit;font-size:10.5px;line-height:1.3;font-weight:800;color:var(--ink)}
+  .copyrow small{display:block;margin-top:1px;font-size:9.5px;line-height:1.3;font-weight:700;color:var(--sub)}
+  .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .tchip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 9px;border-radius:999px;
+    font-size:9.5px;font-weight:800;color:var(--ink);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .tchip .ic{width:12px;height:12px;stroke-width:2.4;color:var(--lav-deep)}
+
+  /* fallback de vidrio (system.md · Glass) */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .glasspill,.achip,.fbar{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .ncard,.achip,.ccard,.hit,.glasspill{transform:none;opacity:1}
+    .ccard{opacity:.62}
+    .orbiter,.orbit-path{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 4v13M12 5.5c3.6 1.8 5.4 4.8 5.4 8.8H12M12 9c-2 1.4-3.2 3.2-3.6 5.3H12M5 18.4h14l-1.6 1.8H6.6z"/></symbol>
+  <symbol id="i-faro" viewBox="0 0 24 24"><path d="M9.4 20.4 8 9.6h8l-1.4 10.8z"/><path d="M8.4 6.8h7.2l1.4 2.8H7z"/><path d="M7 6.8 3.4 4.8v6l3.6-1.2zM17 6.8l3.6-2v6L17 9.6z"/><path d="M5.6 20.4h12.8"/></symbol>
+  <symbol id="i-bitacora" viewBox="0 0 24 24"><path d="M6.4 4.6h9.2a2.6 2.6 0 0 1 2.6 2.6v12.2H9a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M6.4 16.8a2.6 2.6 0 0 1 2.6-2.6h9.2"/><path d="M10.2 8.4h4.6M10.2 11.4h3"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.6v8.8M9.6 10.2h4.8M9.6 13.8h4.8"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.4" y="6" width="17.2" height="12" rx="3.4"/><path d="M3.4 10.4h17.2M7 14.4h3.4"/></symbol>
+  <symbol id="i-brujula" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="m14.8 9.2-1.4 4.6-4.6 1.4 1.4-4.6z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-animo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M9.2 10h.1M14.8 10h.1M8.8 14.4a4 4 0 0 0 6.4 0"/></symbol>
+  <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M4.2 6.6 9.4 4.6l5.2 2 5.2-2v12.8l-5.2 2-5.2-2-5.2 2z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/></symbol>
+  <symbol id="i-metas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-foco" viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7.2"/><path d="M12 10v3.4l2.4 1.6M9.6 3.6h4.8"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.2" width="16.8" height="12.6" rx="3.4"/><path d="M3.6 10.2h16.8"/><circle cx="16.6" cy="14.2" r="1.1"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.6" r="3.6"/><path d="M5.2 19.4c0-3.3 3-5.6 6.8-5.6s6.8 2.3 6.8 5.6"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 1.9"/></symbol>
+  <symbol id="i-cake" viewBox="0 0 24 24"><path d="M5.2 19.8v-5.6a2 2 0 0 1 2-2h9.6a2 2 0 0 1 2 2v5.6z"/><path d="M5.2 16.4h13.6M9.4 12.2V9.6M14.6 12.2V9.6M12 5v1.6"/></symbol>
+  <symbol id="i-certificate" viewBox="0 0 24 24"><rect x="4.6" y="4.4" width="15.4" height="15.2" rx="3.4"/><path d="M8.4 9.4h7.2M8.4 13h4.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="m15.8 15.8 4 4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="m8.4 12.2 2.6 2.6 4.6-5.4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+  <symbol id="i-comida" viewBox="0 0 24 24"><path d="M7.2 4.6v6.2a2.4 2.4 0 0 0 4.8 0V4.6M9.6 13.2v6.2"/><path d="M16.6 4.6c1.3 1.6 1.3 3.6 0 5.2v9.6"/></symbol>
+  <symbol id="i-transporte" viewBox="0 0 24 24"><path d="M5.6 16.2V9.6L7.4 6h9.2l1.8 3.6v6.6z"/><path d="M5.6 12.4h12.8"/><circle cx="8.6" cy="16.2" r="1.6"/><circle cx="15.4" cy="16.2" r="1.6"/></symbol>
+  <symbol id="i-entretenimiento" viewBox="0 0 24 24"><rect x="3.8" y="6" width="16.4" height="12" rx="3.4"/><path d="M10.2 9.4 14.4 12l-4.2 2.6z"/></symbol>
+  <symbol id="i-servicios" viewBox="0 0 24 24"><path d="M13.6 3.8 6.4 13.8h4.6l-1 6.4 7-10h-4.6z"/></symbol>
+  <symbol id="i-salud" viewBox="0 0 24 24"><path d="M12 19.6S4.6 15.6 4.6 10.6a3.9 3.9 0 0 1 7.4-1.9 3.9 3.9 0 0 1 7.4 1.9c0 5-7.4 9-7.4 9z"/></symbol>
+  <symbol id="i-freelance" viewBox="0 0 24 24"><rect x="3.6" y="7.4" width="16.8" height="11" rx="3.2"/><path d="M9 7.4V5.8a1.8 1.8 0 0 1 1.8-1.8h2.4a1.8 1.8 0 0 1 1.8 1.8v1.6"/></symbol>
+</svg>
+
+<main class="board" aria-label="Escenas del video traducidas a Faro Pastel · storyboard">
+
+  <!-- ============ A · Escena 1 · constelación → paso 1 ============ -->
+  <article class="frame" aria-labelledby="cap-a">
+    <header class="cap" id="cap-a">A · Escena 1 · constelación → paso 1</header>
+    <div class="stage">
+
+      <section class="scene" aria-label="Constelación de tarjetas náuticas alrededor de la pill de vidrio Perfil del Capitán">
+        <span class="orbit-path" aria-hidden="true"></span>
+        <span class="orbiter" aria-hidden="true"><i class="spark-dot"></i></span>
+        <span class="orbiter b" aria-hidden="true"><i class="spark-dot"></i></span>
+
+        <div aria-hidden="true">
+          <span class="ncard lav d14" style="left:22px;top:32px;width:58px;height:66px;rotate:-6deg;animation-delay:-2s"><svg class="ic" aria-hidden="true"><use href="#i-faro"/></svg></span>
+          <span class="ncard mint d9" style="left:112px;top:8px;width:50px;height:56px;rotate:5deg;animation-delay:-5s"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+          <span class="ncard butter d14" style="left:196px;top:20px;width:46px;height:52px;rotate:-3deg;animation-delay:-8s"><svg class="ic" aria-hidden="true"><use href="#i-bitacora"/></svg></span>
+          <span class="ncard spark d9" style="left:288px;top:12px;width:56px;height:62px;rotate:7deg;animation-delay:-3s"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>
+          <span class="ncard mint d14" style="left:352px;top:92px;width:44px;height:50px;rotate:4deg;animation-delay:-6s"><svg class="ic" aria-hidden="true"><use href="#i-brujula"/></svg></span>
+          <span class="ncard lav d9" style="left:344px;top:200px;width:46px;height:52px;rotate:-5deg;animation-delay:-1s"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></span>
+          <span class="ncard butter d14" style="left:316px;top:300px;width:52px;height:58px;rotate:-4deg;animation-delay:-7s"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <span class="ncard mint d9" style="left:240px;top:348px;width:46px;height:52px;rotate:6deg;animation-delay:-4s"><svg class="ic" aria-hidden="true"><use href="#i-animo"/></svg></span>
+          <span class="ncard peach d14" style="left:152px;top:356px;width:50px;height:54px;rotate:-2deg;animation-delay:-9s"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg></span>
+          <span class="ncard pink d9" style="left:74px;top:344px;width:44px;height:50px;rotate:5deg;animation-delay:-2s"><svg class="ic" aria-hidden="true"><use href="#i-metas"/></svg></span>
+          <span class="ncard lav d14" style="left:12px;top:250px;width:46px;height:52px;rotate:-7deg;animation-delay:-6s"><svg class="ic" aria-hidden="true"><use href="#i-foco"/></svg></span>
+          <span class="ncard butter d9" style="left:10px;top:136px;width:44px;height:50px;rotate:3deg;animation-delay:-5s"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+          <span class="ncard mini peach d14" style="left:72px;top:100px;width:32px;height:36px;animation-delay:-3s"><i></i><i></i></span>
+          <span class="ncard mini pink d9" style="left:250px;top:96px;width:32px;height:36px;animation-delay:-7s"><i></i><i></i></span>
+          <span class="ncard mini mint d14" style="left:150px;top:256px;width:32px;height:36px;animation-delay:-1s"><i></i><i></i></span>
+          <span class="ncard mini lav d9" style="left:322px;top:152px;width:32px;height:36px;animation-delay:-4s"><i></i><i></i></span>
+        </div>
+
+        <span class="halo" aria-hidden="true"></span>
+        <div class="glasspill">
+          <span class="gp-sheen" aria-hidden="true"></span>
+          <span class="gp-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+          <span class="gp-txt">Perfil del Capitán</span>
+        </div>
+      </section>
+
+      <div class="story" role="note" aria-label="Rótulo de storyboard · escena 1">
+        <span class="story-tag"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Rótulo de storyboard</span>
+        <p>VIDEO 0–4 s: constelación + Analysing → SAM: constelación + Perfil de vidrio</p>
+        <small>Anotación de diseño, no es copy de producto.</small>
+      </div>
+
+      <div class="zoom" role="note" aria-label="Anotación del zoom-through">
+        <span class="z-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+        <p><b>Zoom-through 4–5 s:</b> las tarjetas escalan 1 → 1.9 hacia la cámara y se desvanecen; la escena siguiente entra con <b>state 180 ms</b> y aterriza en la card del paso 2.</p>
+      </div>
+
+      <aside class="notes" aria-label="Traducción Faro de la escena 1">
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-faro"/></svg>Traducción · escena 1</span>
+        <div class="copycard">
+          <div class="copyrow">
+            <span class="mic lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-faro"/></svg></span>
+            <div><code>Fondo crema + washes</code><small>lavender, butter, mint y lavender-stream en lugar del degradado noche.</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+            <div><code>Tarjetas náuticas SVG inline</code><small>faro, velero, bitácora, monedas, tarjeta, brújula, agenda, ánimo, mapa, metas y enfoque; fly-in 420 ms + stagger 60 ms.</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span>
+            <div><code>Pill central de vidrio</code><small>sheen 1500 ms + halo con latido 1000 ms; copy real del paso: Perfil del Capitán.</small></div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>page 420 ms</span>
+          <span class="tchip">stagger 60 ms</span>
+          <span class="tchip">sheen 1500 ms</span>
+          <span class="tchip">latido 1000 ms</span>
+          <span class="tchip">órbita en s</span>
+        </div>
+      </aside>
+    </div>
+  </article>
+
+  <!-- ============ B · Escena 2 · card héroe + auto-etiquetas → paso 2 ============ -->
+  <article class="frame" aria-labelledby="cap-b">
+    <header class="cap" id="cap-b">B · Escena 2 · card héroe + auto-etiquetas → paso 2</header>
+    <div class="stage">
+
+      <section class="scene" aria-label="Card héroe del paso 2 con las siete categorías base alrededor">
+        <section class="hero-card" aria-labelledby="b-hero-title">
+          <header class="hero-head">
+            <span class="card-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+            <div class="ch-txt">
+              <p class="ch-eyebrow">PASO 2 DE 3</p>
+              <h2 id="b-hero-title">Fondos de Apertura</h2>
+              <p>Definí los saldos iniciales de tesorería para tus registros diarios.</p>
+            </div>
+          </header>
+          <div class="balance">
+            <div class="bal-head">
+              <span class="b-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>
+              <span><b>Efectivo en Mano</b><small>Billetes y monedas físicas</small></span>
+            </div>
+            <p class="bal-field"><span class="p">Bs.</span><span class="hint">0.00</span></p>
+          </div>
+          <div class="balance">
+            <div class="bal-head">
+              <span class="b-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></span>
+              <span><b>Cuentas y Tarjetas</b><small>Bancos, débito y billeteras</small></span>
+            </div>
+            <p class="bal-field"><span class="p">Bs.</span><span class="hint">0.00</span></p>
+          </div>
+        </section>
+
+        <span class="achip" style="left:8px;top:40px;animation-delay:calc(var(--stagger) * 1)">
+          <span class="c-ico peach" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 1)"><svg class="ic" aria-hidden="true"><use href="#i-comida"/></svg></span>Comida
+        </span>
+        <span class="achip" style="left:2px;top:150px;animation-delay:calc(var(--stagger) * 2)">
+          <span class="c-ico lav" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 2)"><svg class="ic" aria-hidden="true"><use href="#i-transporte"/></svg></span>Transporte
+        </span>
+        <span class="achip" style="left:4px;top:346px;animation-delay:calc(var(--stagger) * 3)">
+          <span class="c-ico butter" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 3)"><svg class="ic" aria-hidden="true"><use href="#i-entretenimiento"/></svg></span>Entretenimiento
+        </span>
+        <span class="achip" style="left:298px;top:40px;animation-delay:calc(var(--stagger) * 4)">
+          <span class="c-ico apricot" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 4)"><svg class="ic" aria-hidden="true"><use href="#i-servicios"/></svg></span>Servicios
+        </span>
+        <span class="achip" style="left:314px;top:146px;animation-delay:calc(var(--stagger) * 5)">
+          <span class="c-ico pink" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 5)"><svg class="ic" aria-hidden="true"><use href="#i-salud"/></svg></span>Salud
+        </span>
+        <span class="achip" style="left:302px;top:244px;animation-delay:calc(var(--stagger) * 6)">
+          <span class="c-ico mint" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 6)"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>Salario
+        </span>
+        <span class="achip" style="left:242px;top:346px;animation-delay:calc(var(--stagger) * 7)">
+          <span class="c-ico mint" aria-hidden="true" style="animation-delay:calc(var(--stagger) * 7)"><svg class="ic" aria-hidden="true"><use href="#i-freelance"/></svg></span>Freelance
+        </span>
+      </section>
+
+      <div class="story" role="note" aria-label="Rótulo de storyboard · escena 2">
+        <span class="story-tag"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Rótulo de storyboard</span>
+        <p>VIDEO 5–8.5 s: Yellow · Eyecandy · Editorial → SAM: categorías base</p>
+        <small>Anotación de diseño, no es copy de producto.</small>
+      </div>
+
+      <aside class="notes" aria-label="Traducción Faro de la escena 2">
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>Traducción · escena 2</span>
+        <div class="copycard">
+          <div class="copyrow">
+            <span class="mic mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+            <div><code>Card héroe</code><small>la card Fondos de Apertura del paso 2 queda al centro; el fondo sigue siendo crema + washes, no oscuro.</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span>
+            <div><code>Auto-etiquetas → categorías base</code><small>las 3 etiquetas de vidrio del video se traducen a las 7 categorías que siembra el guardado: Comida, Transporte, Entretenimiento, Servicios, Salud, Salario, Freelance.</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic pink" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+            <div><code>Pop de chip</code><small>spring 520 ms (escala .6 → 1 con overshoot) + stagger 60 ms; icono con bounce 420 ms. Ingresos en mint y gastos en su pastel.</small></div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>spring 520 ms</span>
+          <span class="tchip">stagger 60 ms</span>
+          <span class="tchip">bounce 420 ms</span>
+          <span class="tchip">press 140 ms</span>
+        </div>
+      </aside>
+    </div>
+  </article>
+
+  <!-- ============ C · Escena 3 · nube + búsqueda → paso 3 ============ -->
+  <article class="frame" aria-labelledby="cap-c">
+    <header class="cap" id="cap-c">C · Escena 3 · nube + búsqueda → paso 3</header>
+    <div class="stage">
+
+      <section class="scene" aria-label="Nube filtrada y barra que escribe sobre las credenciales de a bordo">
+        <div class="ccloud" aria-hidden="true">
+          <span class="ccard tint" style="left:16px;top:196px;width:64px;height:52px;animation-delay:-2s"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span>
+          <span class="ccard tint mint" style="left:96px;top:186px;width:56px;height:46px;animation-delay:-4s"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>
+          <span class="ccard tint butter" style="left:170px;top:200px;width:62px;height:50px;animation-delay:-6s"><svg class="ic" aria-hidden="true"><use href="#i-cake"/></svg></span>
+          <span class="ccard tint" style="left:248px;top:188px;width:56px;height:46px;animation-delay:-3s"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>
+          <span class="ccard tint mint" style="left:320px;top:202px;width:60px;height:50px;animation-delay:-5s"><svg class="ic" aria-hidden="true"><use href="#i-card"/></svg></span>
+
+          <span class="ccard" style="left:14px;top:272px;width:104px;height:48px;animation-delay:-1s"><b>CUMPLEAÑOS</b><i class="w70"></i></span>
+          <span class="ccard" style="left:132px;top:264px;width:112px;height:48px;animation-delay:-4s"><b>SALDO EFECTIVO</b><i class="w45"></i></span>
+          <span class="ccard" style="left:260px;top:276px;width:120px;height:48px;animation-delay:-7s"><b>SALDO TARJETA</b><i class="w70"></i></span>
+          <span class="ccard" style="left:44px;top:336px;width:92px;height:44px;animation-delay:-2s"><b>BITÁCORA</b><i class="w45"></i></span>
+          <span class="ccard" style="left:160px;top:340px;width:104px;height:44px;animation-delay:-5s"><b>TESORERÍA</b><i class="w70"></i></span>
+          <span class="ccard" style="left:286px;top:344px;width:92px;height:44px;animation-delay:-3s"><b>PERFIL</b><i class="w45"></i></span>
+        </div>
+
+        <div class="fbar" role="group" aria-label="Barra de búsqueda que filtra las filas del paso 3">
+          <span class="f-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
+          <span class="f-txt">TOTAL INICIAL</span>
+          <span class="caret" aria-hidden="true"></span>
+        </div>
+
+        <div class="hits">
+          <div class="hit">
+            <span class="h-top"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>NOMBRE</span>
+            <b>Alejandro Valdés</b>
+          </div>
+          <div class="hit">
+            <span class="h-top"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>EDAD</span>
+            <b>26 años</b>
+          </div>
+          <div class="hit on">
+            <span class="h-top"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>TOTAL INICIAL</span>
+            <b>14500.00 Bs.</b>
+          </div>
+        </div>
+
+        <p class="mast-tag">
+          <svg class="ic" aria-hidden="true"><use href="#i-certificate"/></svg>CREDENCIALES DE A BORDO
+        </p>
+      </section>
+
+      <div class="story" role="note" aria-label="Rótulo de storyboard · escena 3">
+        <span class="story-tag"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Rótulo de storyboard</span>
+        <p>VIDEO 9–15 s: Typography → Illustration → Editorial → SAM: CREDENCIALES DE A BORDO · NOMBRE → EDAD → TOTAL INICIAL</p>
+        <small>Anotación de diseño, no es copy de producto.</small>
+      </div>
+
+      <aside class="notes" aria-label="Traducción Faro de la escena 3">
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Traducción · escena 3</span>
+        <div class="copycard">
+          <div class="copyrow">
+            <span class="mic lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span>
+            <div><code>Barra de vidrio que escribe</code><small>recorre NOMBRE → EDAD → TOTAL INICIAL con foco lavender-deep y caret latiendo 1000 ms.</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+            <div><code>Nube que se reacomoda</code><small>las filas que coinciden se reacomodan con state 180 ms + stagger 60 ms; las descartadas se atenúan y salen con 210 ms.</small></div>
+          </div>
+          <div class="copyrow">
+            <span class="mic butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-certificate"/></svg></span>
+            <div><code>Resultados reales</code><small>las filas son las de CREDENCIALES DE A BORDO del paso 3: Alejandro Valdés, 26 años y 14500.00 Bs.</small></div>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>state 180 ms</span>
+          <span class="tchip">stagger 60 ms</span>
+          <span class="tchip">210 ms</span>
+          <span class="tchip">latido 1000 ms</span>
+          <span class="tchip">reduced motion · nube filtrada</span>
+        </div>
+      </aside>
+    </div>
+  </article>
+
+</main>
+</body>
+</html>

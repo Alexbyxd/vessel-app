@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Perfil del Capitán — Onboarding · Sam · Faro Pastel</title>
+<!-- Mockup paso 0 del Onboarding dentro de Faro Pastel (design/system.md),
+     inspirado en la escena de constelación del video references/video/onboardign.mp4:
+     base crema Faro + washes radiales pastel, masthead Vessel + PASO 1 DE 3,
+     pills de progreso (Perfil activa con check, Tesorería y Bitácora pendientes),
+     escena protagonista de tarjetas náuticas en órbita alrededor de una pill
+     central de vidrio que brilla (Perfil), título Perfil del Capitán + subtítulo,
+     tarjeta Tus Datos Personales con los 3 campos reales y footer fijo de vidrio
+     con Continuar. Artboard 430×932 exacto, sin scroll interno.
+     Solo tokens de design/system.md; SVG inline; 0 URLs externas; reduced motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:#8a8a7f;
+    --container:#f2f0e0; --container-high:#f4f0dc; --container-highest:#e7e5cb;
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6; --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --spark:#ffd58a; --face-ink:#7a5a2e; --paper-warm:#f2f1da; --paper-pill:#f4f0dc;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms; --bounce:420ms; --spring:520ms;
+    --sheen:1500ms; --live:1000ms; --twinkle:2500ms;
+    --ease:cubic-bezier(.2,0,0,1); --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    padding:8px 16px 0;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(250px 230px at 100% 0%, rgba(217,215,251,.92), rgba(217,215,251,.30) 48%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 6%, rgba(249,214,224,.58), rgba(249,214,224,0) 72%),
+      radial-gradient(280px 250px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.5) 42%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 250px at 100% 100%, rgba(247,215,176,.92), rgba(247,215,176,.5) 44%, rgba(247,215,176,0) 78%),
+      radial-gradient(210px 190px at 88% 44%, rgba(253,227,184,.55), rgba(253,227,184,0) 76%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--purple-ink);outline-offset:2px}
+  button,input{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ---------- motion (recetas de design/system.md · tabla Onboarding) ---------- */
+  /* Reveal por desplazamiento, sin opacidad inicial en cero: la captura instantánea
+     ya muestra todo visible y el stagger sigue siendo de 60 ms por bloque. */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{translate:0 8px}to{translate:0 0}}
+  @keyframes flyIn{
+    from{translate:var(--fx,0px) var(--fy,0px);scale:.82;opacity:.35}
+    to{translate:0 0;scale:1;opacity:1}
+  }
+  @keyframes orbit{
+    from{transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)))}
+    to{transform:rotate(calc(var(--a) + 360deg)) translateX(var(--r)) rotate(calc(var(--a) * -1 - 360deg))}
+  }
+  @keyframes bob{from{translate:0 calc(var(--bd,4px) * -1)}to{translate:0 var(--bd,4px)}}
+  @keyframes corePop{from{scale:.86}to{scale:1}}
+  @keyframes haloPulse{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:.92;transform:scale(1.05)}}
+  @keyframes livePulse{0%,100%{opacity:.5;transform:scale(.84)}50%{opacity:1;transform:scale(1.1)}}
+  @keyframes sheenMove{
+    0%{transform:translateX(-75%) rotate(16deg);opacity:.2}
+    50%{opacity:.85}
+    100%{transform:translateX(75%) rotate(16deg);opacity:.2}
+  }
+  @keyframes textSheen{from{background-position:0% 0}to{background-position:100% 0}}
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes twinkle{0%,100%{opacity:.55;transform:scale(.86)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes ringSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+  /* ---------- masthead + pills de progreso ---------- */
+  .top{flex:none}
+  .masthead{height:36px; display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .brand{display:inline-flex; align-items:center; gap:7px; min-width:0}
+  .brand-ico{
+    width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--purple) 0%, var(--lav-deep) 100%);
+    color:var(--paper); border:1px solid rgba(255,255,255,.72);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 0 0 3px rgba(217,215,251,.5), 0 10px 16px -12px rgba(102,111,176,.95);
+  }
+  .brand-ico .ic{width:19px; height:19px}
+  .brand-name{font-size:17px; line-height:20px; font-weight:900; letter-spacing:-.03em; color:var(--ink)}
+  .step-chip{
+    height:28px; flex:none; display:inline-flex; align-items:center; gap:6px; padding:0 10px 0 8px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(217,215,251,.72));
+    border:1px solid rgba(128,127,213,.26); color:var(--purple-ink);
+    font-size:9px; line-height:12px; font-weight:800; letter-spacing:.13em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 7px 12px -11px rgba(128,127,213,.85);
+  }
+  .step-chip .chip-dot{width:6px; height:6px; flex:none; border-radius:50%; background:var(--lav-deep); box-shadow:0 0 0 2px rgba(128,127,213,.2)}
+  .steps{
+    list-style:none; margin:6px 0 0; padding:0;
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;
+  }
+  .step{
+    min-height:44px; display:flex; align-items:center; justify-content:center; gap:5px;
+    padding:0 6px; border-radius:999px; white-space:nowrap;
+    font-size:10.5px; line-height:13px; font-weight:800; letter-spacing:.01em;
+  }
+  .step.is-current{
+    background:linear-gradient(150deg, var(--purple) 0%, var(--lav-deep) 100%);
+    color:var(--paper); border:1px solid rgba(255,255,255,.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 0 0 3px rgba(217,215,251,.55), 0 12px 20px -12px rgba(102,111,176,.95);
+  }
+  .step.is-pending{
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(242,240,224,.78));
+    color:rgba(43,44,49,.62); border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(43,44,49,.35);
+  }
+  .step-check{width:14px; height:14px; flex:none; animation:iconBounce var(--bounce) var(--ease) 420ms both}
+  .step-pdot{
+    width:8px; height:8px; flex:none; border-radius:50%;
+    background:rgba(255,255,255,.72); border:1.5px solid rgba(43,44,49,.26);
+  }
+
+  /* ---------- escena constelación ---------- */
+  main{display:flex; flex-direction:column; flex:1; min-height:0; padding-bottom:86px}
+  .scene{position:relative; flex:1; min-height:0; margin-top:4px}
+  .orbit-ring{
+    position:absolute; left:50%; top:50%; border-radius:50%; pointer-events:none;
+    transform:translate(-50%,-50%); z-index:0;
+  }
+  .ring-a{width:308px; height:308px; border:1.5px dashed rgba(128,127,213,.26); animation:ringSpin 60s linear infinite}
+  .ring-b{width:372px; height:372px; border:1px solid rgba(217,215,251,.62)}
+  .ring-glow{width:250px; height:250px; background:radial-gradient(closest-side, rgba(217,215,251,.58), rgba(217,215,251,0) 74%)}
+
+  .orb{
+    position:absolute; left:50%; top:50%; width:0; height:0; z-index:2;
+    transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)));
+    animation:orbit var(--dur,38s) linear infinite;
+    animation-direction:var(--dir,normal);
+    will-change:transform;
+  }
+  .bob{animation:bob var(--bob,9s) ease-in-out infinite alternate}
+  .ncard{
+    position:absolute; left:0; top:0;
+    width:var(--w); height:var(--h);
+    margin-left:calc(var(--w) / -2); margin-top:calc(var(--h) / -2);
+    display:grid; place-items:center;
+    border-radius:var(--rad,18px);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.95),
+      var(--ring, 0 0 0 0 rgba(255,255,255,0)),
+      0 10px 18px -12px rgba(43,44,49,.42),
+      0 8px 16px -12px rgba(102,111,176,.55);
+    rotate:var(--rot,0deg);
+    scale:1;
+    animation:flyIn var(--page) var(--ease) both;
+    animation-delay:calc(var(--i,0) * 60ms + 180ms);
+  }
+  .ncard .art{width:var(--aw,24px); height:var(--aw,24px); flex:none}
+  .ncard .art .m{fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+  .c-lav{background:linear-gradient(150deg, var(--paper) 0%, rgba(217,215,251,.9) 58%, rgba(221,224,255,.95) 100%); color:var(--purple-ink)}
+  .c-butter{background:linear-gradient(150deg, var(--paper) 0%, rgba(253,227,184,.94) 60%, rgba(247,215,176,.95) 100%); color:var(--face-ink)}
+  .c-mint{background:linear-gradient(150deg, var(--paper) 0%, rgba(205,233,223,.94) 60%, rgba(205,233,223,.98) 100%); color:var(--mint-ink)}
+  .c-pink{background:linear-gradient(150deg, var(--paper) 0%, rgba(249,214,224,.94) 60%, rgba(249,214,224,.98) 100%); color:var(--pink-ink)}
+  .c-peach{background:linear-gradient(150deg, var(--paper) 0%, rgba(247,215,176,.94) 60%, rgba(247,201,166,.95) 100%); color:var(--face-ink)}
+  .ring-purple{--ring:0 0 0 2.5px rgba(128,127,213,.85)}
+  .ring-apricot{--ring:0 0 0 2.5px rgba(247,201,166,.95)}
+  .c-dot{position:absolute; top:5px; right:5px; width:6px; height:6px; border-radius:50%; box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+  .dot-pink{background:var(--pink)}
+  .dot-spark{background:var(--spark)}
+  .dot-mint{background:var(--mint-deep)}
+  .dot-lav{background:var(--lav-deep)}
+  .c-star{position:absolute; top:4px; right:4px; width:11px; height:11px; fill:var(--spark); filter:drop-shadow(0 2px 3px rgba(238,141,63,.55))}
+
+  .spark-s{
+    position:absolute; width:18px; height:18px; z-index:1; pointer-events:none;
+    fill:var(--spark); filter:drop-shadow(0 3px 5px rgba(238,141,63,.45));
+    animation:twinkle var(--twinkle) ease-in-out infinite;
+    animation-delay:calc(var(--i,0) * 90ms);
+  }
+  .float-dot{
+    position:absolute; z-index:1; width:7px; height:7px; border-radius:50%; pointer-events:none;
+    animation:twinkle var(--twinkle) ease-in-out infinite;
+    animation-delay:calc(var(--i,0) * 90ms);
+  }
+  .fd-pink{background:var(--pink); box-shadow:0 0 0 3px rgba(236,106,133,.16)}
+  .fd-mint{background:var(--mint-deep); box-shadow:0 0 0 3px rgba(47,143,115,.16)}
+  .fd-lav{background:var(--lav-deep); box-shadow:0 0 0 3px rgba(128,127,213,.18)}
+
+  /* pill central de vidrio que brilla */
+  .core-wrap{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:8; display:grid; place-items:center}
+  .core-halo{
+    position:absolute; width:256px; height:156px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(closest-side, rgba(217,215,251,.98), rgba(141,149,214,.5) 52%, rgba(128,127,213,0) 78%);
+    filter:blur(8px); opacity:.72;
+    animation:haloPulse var(--live) ease-in-out infinite;
+  }
+  .core{
+    position:relative; display:inline-flex; align-items:center; gap:9px;
+    min-height:54px; padding:0 17px 0 10px; border-radius:999px; overflow:hidden;
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.95),
+      0 0 0 1px rgba(128,127,213,.2),
+      0 0 0 4px rgba(255,255,255,.35),
+      0 18px 30px -16px rgba(102,111,176,.95),
+      0 0 26px rgba(128,127,213,.45);
+    scale:1;
+    animation:corePop var(--spring) var(--spring-ease) 420ms both;
+  }
+  .core > *:not(.core-sheen){position:relative; z-index:1}
+  .core-sheen{
+    position:absolute; inset:-45% -60%; z-index:0; pointer-events:none; opacity:.3;
+    transform:translateX(-30%) rotate(16deg);
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.3) 42%, rgba(255,255,255,.62) 50%, rgba(255,255,255,.3) 58%, rgba(255,255,255,0) 100%);
+    animation:sheenMove var(--sheen) var(--ease) 420ms infinite;
+  }
+  .core-ico{
+    width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--lav), var(--paper) 56%, var(--lav-deep));
+    color:var(--purple-ink); border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(128,127,213,.9);
+  }
+  .core-ico .ic{width:16px; height:16px; stroke-width:2.3}
+  .core-label{font-size:17px; line-height:20px; font-weight:900; letter-spacing:-.02em; color:var(--purple-ink)}
+  .core-dot{
+    width:9px; height:9px; flex:none; border-radius:50%; background:var(--lav-deep);
+    box-shadow:0 0 0 3px rgba(128,127,213,.2);
+    animation:livePulse var(--live) ease-in-out infinite;
+  }
+
+  /* ---------- título ---------- */
+  .hero-copy{flex:none; margin-top:4px}
+  .title{margin:0; font-size:30px; line-height:31px; font-weight:900; letter-spacing:-.035em; color:var(--ink)}
+  .sheen-text{
+    display:inline-block; color:transparent;
+    background-image:linear-gradient(100deg, var(--sheen-base, var(--ink)) 0%, var(--sheen-base, var(--ink)) 40%, var(--sheen-hi, var(--purple-deep)) 48%, var(--sheen-hi, var(--purple-deep)) 52%, var(--sheen-base, var(--ink)) 60%, var(--sheen-base, var(--ink)) 100%);
+    background-size:300% 100%; background-repeat:no-repeat; background-position:100% 0;
+    -webkit-background-clip:text; background-clip:text;
+    animation:textSheen var(--sheen) var(--ease) 260ms both;
+  }
+  .title .sheen-text{--sheen-base:var(--ink); --sheen-hi:var(--purple-deep)}
+  .subtitle{margin:4px 0 0; max-width:260px; font-size:12.5px; line-height:17px; font-weight:700; letter-spacing:-.005em; color:rgba(43,44,49,.68)}
+
+  /* ---------- tarjeta Tus Datos Personales ---------- */
+  .card{
+    position:relative; flex:none; margin-top:6px; padding:9px 12px 10px; border-radius:30px; overflow:hidden;
+    background:
+      radial-gradient(180px 130px at 94% -10%, rgba(255,213,138,.42), rgba(255,213,138,0) 72%),
+      radial-gradient(170px 130px at 0% 110%, rgba(205,233,223,.42), rgba(205,233,223,0) 74%),
+      linear-gradient(148deg, var(--paper) 0%, rgba(255,255,255,.96) 52%, rgba(217,215,251,.4) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 32px -24px rgba(102,111,176,.72), 0 10px 18px -18px rgba(43,44,49,.42);
+  }
+  .card > *:not(.card-halo):not(.card-doodle){position:relative; z-index:1}
+  .card-halo{
+    position:absolute; left:-30px; top:-42px; width:150px; height:124px; border-radius:50%; pointer-events:none; z-index:0;
+    background:radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,0) 72%);
+  }
+  .card-doodle{position:absolute; right:-12px; bottom:-18px; width:174px; height:112px; opacity:.34; pointer-events:none; z-index:0}
+  .card-head{display:flex; align-items:center; gap:9px; min-height:34px}
+  .section-ico{
+    width:34px; height:34px; flex:none; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--paper) 0%, var(--lav) 62%, var(--mint) 100%);
+    color:var(--purple-ink); border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(255,255,255,.42), 0 8px 14px -12px rgba(102,111,176,.85);
+  }
+  .section-ico .ic{width:17px; height:17px; stroke-width:2.3}
+  .card-copy{flex:1; min-width:0}
+  .card-copy h2{margin:0; font-size:15px; line-height:18px; font-weight:900; letter-spacing:-.02em; color:var(--ink)}
+  .card-copy p{margin:2px 0 0; font-size:9.8px; line-height:12.5px; font-weight:700; letter-spacing:-.002em; color:rgba(43,44,49,.62)}
+
+  .form-grid{display:grid; grid-template-columns:112px 1fr; gap:6px 8px; margin-top:8px}
+  .name-block{grid-column:1 / -1}
+  .flabel{
+    display:flex; align-items:center; gap:4px; height:18px; margin:0 1px 3px;
+    font-size:9.5px; line-height:13px; font-weight:800; letter-spacing:.09em;
+    color:rgba(43,44,49,.62); white-space:nowrap;
+  }
+  .fico{
+    width:18px; height:18px; flex:none; border-radius:6px; display:grid; place-items:center;
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 4px 7px -6px rgba(43,44,49,.45);
+  }
+  .fico .ic{width:10px; height:10px; stroke-width:2.5}
+  .fico.lav{background:linear-gradient(150deg, var(--lav), var(--paper)); color:var(--purple-ink)}
+  .fico.butter{background:linear-gradient(150deg, var(--butter), var(--apricot)); color:var(--face-ink)}
+  .fico.mint{background:linear-gradient(150deg, var(--mint), var(--paper)); color:var(--mint-ink)}
+  .field{
+    height:44px; display:flex; align-items:center; gap:6px; padding:0 10px; border-radius:14px;
+    background:linear-gradient(180deg, var(--paper), rgba(242,240,224,.72));
+    border:1.5px solid rgba(43,44,49,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -12px rgba(43,44,49,.42);
+    transition:border-color var(--state) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .field:focus-within{
+    border-color:var(--lav-deep);
+    box-shadow:0 0 0 3px rgba(128,127,213,.22), inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -12px rgba(43,44,49,.42);
+  }
+  .field input{
+    flex:1; min-width:0; height:100%; border:0; outline:0; background:rgba(0,0,0,0);
+    font-size:13px; line-height:18px; font-weight:750; letter-spacing:-.01em; color:var(--ink);
+  }
+  .field input:focus-visible{outline:none}
+  .field input::placeholder{color:rgba(43,44,49,.42); font-weight:700; opacity:1}
+  .date-btn{
+    width:100%; justify-content:space-between; padding:0 6px 0 10px; cursor:pointer; color:var(--ink);
+    background:linear-gradient(180deg, var(--paper), rgba(242,240,224,.72));
+    transition:border-color var(--state) var(--ease), box-shadow var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .date-btn:hover{border-color:rgba(128,127,213,.4)}
+  .date-btn:active{transform:scale(.985)}
+  .date-txt{font-size:12px; line-height:16px; font-weight:700; letter-spacing:-.005em; color:rgba(43,44,49,.52); white-space:nowrap}
+  .date-ico{
+    width:28px; height:28px; flex:none; border-radius:9px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--lav), var(--paper)); color:var(--purple-ink);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 5px 8px -7px rgba(128,127,213,.8);
+  }
+  .date-ico .ic{width:14px; height:14px; stroke-width:2.3}
+
+  /* ---------- footer fijo de vidrio ---------- */
+  .footer{position:absolute; left:16px; right:16px; bottom:6px; z-index:20}
+  .footer-glass{
+    position:relative; padding:9px; border-radius:32px;
+    background:rgba(255,255,255,.62);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -18px rgba(102,111,176,.65), 0 10px 20px -14px rgba(43,44,49,.4);
+  }
+  .btn-primary{
+    width:100%; min-height:48px; padding:0 16px 0 10px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; gap:9px;
+    background:linear-gradient(150deg, var(--purple) 0%, var(--purple-deep) 55%, var(--lav-deep) 100%);
+    color:var(--paper); border:1px solid rgba(255,255,255,.4);
+    font-size:14px; line-height:18px; font-weight:900; letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 12px 22px -14px rgba(102,111,176,.95);
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .btn-primary:focus-visible{outline:2px solid var(--paper); outline-offset:2px}
+  .btn-ico{
+    width:30px; height:30px; flex:none; border-radius:10px; display:grid; place-items:center;
+    background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3); color:var(--paper);
+  }
+  .btn-ico .ic{width:16px; height:16px; stroke-width:2.5}
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-primary:active{transform:scale(.96)}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .core{background:var(--paper)}
+    .footer-glass{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{translate:0 0}
+    .orb{transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)))}
+    .bob{translate:0 0}
+    .ncard{translate:0 0; scale:1; opacity:1}
+    .core{scale:1}
+    .core-sheen{transform:none; opacity:.3}
+    .core-halo{opacity:.72; transform:none}
+    .spark-s,.float-dot,.core-dot,.step-check{opacity:1; transform:none}
+    .ring-a{transform:translate(-50%,-50%) rotate(0deg)}
+    .sheen-text{background-position:100% 0}
+    .date-btn:active,.btn-primary:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-sailfill" data-mgc="mgc_sailboat_fill" viewBox="0 0 24 24">
+    <path d="M11.4 3.4 4.6 15h6.8zM12.6 6.2V15H19.4zM3.8 16.9h16.4l-2.3 3.3H6.1z" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-user3" data-mgc="mgc_user_3_line" viewBox="0 0 24 24">
+    <circle cx="10.2" cy="8.4" r="3.2"/>
+    <path d="M4.4 19c.5-3.3 2.8-5.2 5.8-5.2s5.3 1.9 5.8 5.2"/>
+    <path d="M15.6 5.6a3 3 0 0 1 0 5.6M17.4 14.2c1.6.8 2.6 2.3 3 4.8"/>
+  </symbol>
+  <symbol id="i-cake" data-mgc="mgc_cake_line" viewBox="0 0 24 24">
+    <path d="M4.4 20h15.2M5.6 20v-5.4a2 2 0 0 1 2-2h8.8a2 2 0 0 1 2 2V20"/>
+    <path d="M5.6 16c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0M12 12.6V9.8"/>
+    <path d="M12 7.6c.9-.9.9-1.8 0-2.8-.9 1-.9 1.9 0 2.8z"/>
+  </symbol>
+  <symbol id="i-calendar" data-mgc="mgc_calendar_line" viewBox="0 0 24 24">
+    <rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/>
+    <path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/>
+  </symbol>
+  <symbol id="i-arrow-right" data-mgc="mgc_arrow_right_line" viewBox="0 0 24 24">
+    <path d="M5 12h14M13 6l6 6-6 6"/>
+  </symbol>
+  <symbol id="i-check-circle-fill" data-mgc="mgc_check_circle_fill" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.6" fill="var(--paper)" stroke="none"/>
+    <path d="M8.2 12.3 10.8 14.9 15.8 9.5" fill="none" stroke="var(--purple-deep)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="m-faro" viewBox="0 0 24 24">
+    <path d="M9.6 20h4.8M10.4 20l-.8-8h4.8l-.8 8M9.2 12h5.6M9.8 8.6h4.4l.8 3.4H9.2zM9.8 8.6l2.2-2.4 2.2 2.4M8.2 6.4 5 4.6M15.8 6.4 19 4.6M12 3v1.2"/>
+  </symbol>
+  <symbol id="m-velero" viewBox="0 0 24 24">
+    <path d="M12 4v11.2M12 5.2 6.2 14.4H12M12 7l5.4 7.4H12M4.6 16.4h14.8l-2.1 3H6.7z"/>
+  </symbol>
+  <symbol id="m-bitacora" viewBox="0 0 24 24">
+    <path d="M4.4 6.4c2.6-.9 5-.9 7.6.3 2.6-1.2 5-1.2 7.6-.3v11c-2.6-.9-5-.9-7.6.3-2.6-1.2-5-1.2-7.6-.3z"/>
+    <path d="M12 6.7v11M7 9.4h2.6M7 12.4h2.6M14.4 9.4H17M14.4 12.4H17"/>
+  </symbol>
+  <symbol id="m-monedas" viewBox="0 0 24 24">
+    <ellipse cx="9.6" cy="9" rx="5.2" ry="3.1"/>
+    <path d="M4.4 9v3.2c0 1.7 2.3 3.1 5.2 3.1s5.2-1.4 5.2-3.1V9"/>
+    <path d="M14.8 10.6c2.8.2 4.8 1.4 4.8 2.9v2.4c0 1.7-2.3 3.1-5.2 3.1-2.4 0-4.4-1-5-2.4"/>
+  </symbol>
+  <symbol id="m-tarjeta" viewBox="0 0 24 24">
+    <rect x="3.4" y="6.4" width="17.2" height="11.6" rx="3.4"/>
+    <path d="M3.4 10.2h17.2M7 14.4h3.2"/>
+  </symbol>
+  <symbol id="m-brujula" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8"/>
+    <path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/>
+  </symbol>
+  <symbol id="m-agenda" viewBox="0 0 24 24">
+    <rect x="4" y="5.4" width="16" height="14.4" rx="3.8"/>
+    <path d="M4 10.2h16M8.6 3.4v3.6M15.4 3.4v3.6"/>
+    <path d="M7.8 13.4h2M11.8 13.4h2M15.8 13.4h.2M7.8 16.6h2M11.8 16.6h2"/>
+  </symbol>
+  <symbol id="m-animo" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8"/>
+    <path d="M9 9.8v.4M15 9.8v.4M8.8 13.8c1 1.6 2.2 2.4 3.2 2.4s2.2-.8 3.2-2.4"/>
+  </symbol>
+  <symbol id="m-mapa" viewBox="0 0 24 24">
+    <path d="M3.8 6.6 9 5l6 1.8 5.2-1.8v11.4L15 18.2 9 16.4l-5.2 1.8z"/>
+    <path d="M9 5v11.4M15 6.8v11.4"/>
+    <circle cx="12" cy="11" r="1.4"/>
+  </symbol>
+  <symbol id="m-meta" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8"/>
+    <circle cx="12" cy="12" r="3.4"/>
+    <path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2"/>
+  </symbol>
+  <symbol id="m-enfoque" viewBox="0 0 24 24">
+    <circle cx="12" cy="13" r="7.4"/>
+    <path d="M12 9v4l2.6 1.6M9.4 3.4h5.2M12 3.4v2.4"/>
+  </symbol>
+  <symbol id="m-categorias" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="6.4" height="6.4" rx="2"/>
+    <rect x="13.6" y="4" width="6.4" height="6.4" rx="2"/>
+    <rect x="4" y="13.6" width="6.4" height="6.4" rx="2"/>
+    <rect x="13.6" y="13.6" width="6.4" height="6.4" rx="2"/>
+  </symbol>
+  <symbol id="m-spark" viewBox="0 0 24 24">
+    <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/>
+  </symbol>
+</svg>
+
+<div class="stage">
+  <header class="top">
+    <div class="masthead reveal" style="--i:0">
+      <span class="brand">
+        <span class="brand-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sailfill"/></svg></span>
+        <span class="brand-name">Vessel</span>
+      </span>
+      <span class="step-chip"><span class="chip-dot" aria-hidden="true"></span>PASO 1 DE 3</span>
+    </div>
+    <ol class="steps reveal" style="--i:0" role="list" aria-label="Progreso del registro">
+      <li class="step is-current" role="listitem" aria-label="Paso 1 de 3: Perfil" aria-current="step">
+        <svg class="step-check" aria-hidden="true"><use href="#i-check-circle-fill"/></svg>
+        <span aria-hidden="true">Perfil</span>
+      </li>
+      <li class="step is-pending" role="listitem" aria-label="Paso 2 de 3: Tesorería">
+        <span class="step-pdot" aria-hidden="true"></span>
+        <span aria-hidden="true">Tesorería</span>
+      </li>
+      <li class="step is-pending" role="listitem" aria-label="Paso 3 de 3: Bitácora">
+        <span class="step-pdot" aria-hidden="true"></span>
+        <span aria-hidden="true">Bitácora</span>
+      </li>
+    </ol>
+  </header>
+
+  <main>
+    <!-- ============ escena constelación (protagonista) ============ -->
+    <section class="scene reveal" style="--i:1" aria-label="Constelación de tarjetas alrededor del paso Perfil">
+      <span class="orbit-ring ring-glow" aria-hidden="true"></span>
+      <span class="orbit-ring ring-b" aria-hidden="true"></span>
+      <span class="orbit-ring ring-a" aria-hidden="true"></span>
+
+      <svg class="spark-s" style="left:24px; top:46px; --i:0" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+      <svg class="spark-s" style="right:32px; top:80px; width:14px; height:14px; --i:1" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+      <svg class="spark-s" style="left:48px; bottom:86px; width:14px; height:14px; --i:2" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+      <svg class="spark-s" style="right:52px; bottom:60px; --i:3" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+      <span class="float-dot fd-pink" style="left:78px; top:28px; --i:1" aria-hidden="true"></span>
+      <span class="float-dot fd-mint" style="right:78px; top:34px; width:6px; height:6px; --i:2" aria-hidden="true"></span>
+      <span class="float-dot fd-lav" style="left:30px; top:48%; --i:0" aria-hidden="true"></span>
+      <span class="float-dot fd-pink" style="right:20px; bottom:38%; width:6px; height:6px; --i:3" aria-hidden="true"></span>
+
+      <div class="orb" style="--a:-152deg; --r:148px; --dur:38s; --dir:normal">
+        <div class="bob" style="--bob:14s; --bd:4px">
+          <div class="ncard c-lav" style="--w:50px; --h:46px; --rad:18px; --rot:-9deg; --i:0; --fx:-46px; --fy:-30px; --aw:22px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-brujula" class="m"/></svg>
+            <span class="c-dot dot-spark" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-124deg; --r:160px; --dur:44s; --dir:reverse">
+        <div class="bob" style="--bob:9s; --bd:5px">
+          <div class="ncard c-butter ring-apricot" style="--w:52px; --h:44px; --rad:19px; --rot:7deg; --i:1; --fx:-28px; --fy:-42px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-faro" class="m"/></svg>
+            <svg class="c-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-104deg; --r:152px; --dur:34s; --dir:normal">
+        <div class="bob" style="--bob:14s; --bd:3px">
+          <div class="ncard c-mint" style="--w:46px; --h:52px; --rad:18px; --rot:-6deg; --i:2; --fx:-18px; --fy:-44px; --aw:23px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-bitacora" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-80deg; --r:158px; --dur:40s; --dir:reverse">
+        <div class="bob" style="--bob:9s; --bd:4px">
+          <div class="ncard c-pink" style="--w:52px; --h:44px; --rad:17px; --rot:8deg; --i:3; --fx:8px; --fy:-46px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-monedas" class="m"/></svg>
+            <span class="c-dot dot-pink" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-56deg; --r:150px; --dur:42s; --dir:normal">
+        <div class="bob" style="--bob:14s; --bd:5px">
+          <div class="ncard c-lav ring-purple" style="--w:56px; --h:46px; --rad:20px; --rot:-7deg; --i:4; --fx:30px; --fy:-38px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-tarjeta" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-30deg; --r:162px; --dur:36s; --dir:reverse">
+        <div class="bob" style="--bob:9s; --bd:3px">
+          <div class="ncard c-peach" style="--w:50px; --h:46px; --rad:18px; --rot:6deg; --i:5; --fx:44px; --fy:-24px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-velero" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-6deg; --r:150px; --dur:46s; --dir:normal">
+        <div class="bob" style="--bob:14s; --bd:4px">
+          <div class="ncard c-butter" style="--w:48px; --h:50px; --rad:18px; --rot:-8deg; --i:6; --fx:48px; --fy:-8px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-agenda" class="m"/></svg>
+            <svg class="c-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:18deg; --r:158px; --dur:32s; --dir:reverse">
+        <div class="bob" style="--bob:9s; --bd:5px">
+          <div class="ncard c-mint" style="--w:54px; --h:44px; --rad:17px; --rot:5deg; --i:7; --fx:48px; --fy:10px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-animo" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:42deg; --r:150px; --dur:40s; --dir:normal">
+        <div class="bob" style="--bob:14s; --bd:3px">
+          <div class="ncard c-lav" style="--w:48px; --h:52px; --rad:19px; --rot:9deg; --i:8; --fx:36px; --fy:30px; --aw:23px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-mapa" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:66deg; --r:160px; --dur:44s; --dir:reverse">
+        <div class="bob" style="--bob:9s; --bd:4px">
+          <div class="ncard c-pink ring-apricot" style="--w:52px; --h:44px; --rad:18px; --rot:-6deg; --i:9; --fx:24px; --fy:40px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-meta" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:90deg; --r:148px; --dur:34s; --dir:normal">
+        <div class="bob" style="--bob:14s; --bd:4px">
+          <div class="ncard c-butter" style="--w:46px; --h:48px; --rad:17px; --rot:7deg; --i:10; --fx:2px; --fy:48px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-enfoque" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:114deg; --r:158px; --dur:38s; --dir:reverse">
+        <div class="bob" style="--bob:9s; --bd:5px">
+          <div class="ncard c-lav ring-purple" style="--w:54px; --h:44px; --rad:19px; --rot:-8deg; --i:11; --fx:-20px; --fy:42px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-categorias" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:138deg; --r:152px; --dur:42s; --dir:normal">
+        <div class="bob" style="--bob:9s; --bd:4px">
+          <div class="ncard c-mint" style="--w:48px; --h:48px; --rad:18px; --rot:5deg; --i:12; --fx:-38px; --fy:32px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-monedas" class="m"/></svg>
+            <span class="c-dot dot-mint" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:160deg; --r:160px; --dur:36s; --dir:reverse">
+        <div class="bob" style="--bob:14s; --bd:3px">
+          <div class="ncard c-peach" style="--w:54px; --h:44px; --rad:18px; --rot:-6deg; --i:13; --fx:-46px; --fy:18px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-faro" class="m"/></svg>
+            <svg class="c-star" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-spark"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:182deg; --r:146px; --dur:40s; --dir:normal">
+        <div class="bob" style="--bob:9s; --bd:4px">
+          <div class="ncard c-pink" style="--w:48px; --h:46px; --rad:17px; --rot:8deg; --i:14; --fx:-50px; --fy:-4px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-velero" class="m"/></svg>
+            <span class="c-dot dot-pink" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-172deg; --r:112px; --dur:44s; --dir:reverse">
+        <div class="bob" style="--bob:14s; --bd:3px">
+          <div class="ncard c-butter" style="--w:44px; --h:44px; --rad:16px; --rot:-7deg; --i:15; --fx:-30px; --fy:-12px; --aw:21px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-brujula" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:30deg; --r:110px; --dur:38s; --dir:normal">
+        <div class="bob" style="--bob:9s; --bd:3px">
+          <div class="ncard c-mint" style="--w:44px; --h:44px; --rad:16px; --rot:6deg; --i:16; --fx:28px; --fy:14px; --aw:21px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-bitacora" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="orb" style="--a:-112deg; --r:110px; --dur:42s; --dir:reverse">
+        <div class="bob" style="--bob:14s; --bd:4px">
+          <div class="ncard c-lav" style="--w:44px; --h:44px; --rad:16px; --rot:-4deg; --i:17; --fx:-20px; --fy:-22px; --aw:21px">
+            <svg class="art" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-agenda" class="m"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="core-wrap">
+        <span class="core-halo" aria-hidden="true"></span>
+        <div class="core" role="img" aria-label="Paso 1 de 3: Perfil">
+          <span class="core-sheen" aria-hidden="true"></span>
+          <span class="core-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#m-brujula"/></svg></span>
+          <span class="core-label" aria-hidden="true">Perfil</span>
+          <span class="core-dot" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ título del paso ============ -->
+    <section class="hero-copy reveal" style="--i:2" aria-labelledby="step-title">
+      <h1 class="title" id="step-title"><span class="sheen-text">Perfil del Capitán</span></h1>
+      <p class="subtitle">Comencemos configurando tus credenciales de navegación.</p>
+    </section>
+
+    <!-- ============ tarjeta Tus Datos Personales ============ -->
+    <section class="card reveal" style="--i:3" aria-labelledby="datos-title">
+      <span class="card-halo" aria-hidden="true"></span>
+      <svg class="card-doodle" viewBox="0 0 174 112" aria-hidden="true" focusable="false">
+        <path d="M10 82c18-8 36-8 54 0s36 8 54 0 26-6 44-2" fill="none" stroke="var(--mint-deep)" stroke-width="4" stroke-linecap="round" opacity=".32"/>
+        <path d="M0 98c20-7 40-7 60 0s40 7 60 0 28-6 50-2" fill="none" stroke="var(--lav-deep)" stroke-width="3" stroke-linecap="round" opacity=".3"/>
+        <path d="M136 22v40" stroke="var(--purple-ink)" stroke-width="3" stroke-linecap="round" opacity=".32"/>
+        <path d="M136 24 108 62h28z" fill="var(--paper)" opacity=".72"/>
+        <path d="M140 34l22 28h-22z" fill="var(--orange)" opacity=".4"/>
+        <path d="M108 64h60l-8 12h-44z" fill="var(--purple-deep)" opacity=".26"/>
+        <path d="M46 16c.9 5.6 2.8 7.5 8.4 8.4-5.6.9-7.5 2.8-8.4 8.4-.9-5.6-2.8-7.5-8.4-8.4 5.6-.9 7.5-2.8 8.4-8.4z" fill="var(--spark)" opacity=".86"/>
+      </svg>
+      <div class="card-head">
+        <span class="section-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user3"/></svg></span>
+        <div class="card-copy">
+          <h2 id="datos-title">Tus Datos Personales</h2>
+          <p>Ingresá tu nombre y fecha de nacimiento para configurar tu bitácora.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field-block name-block">
+          <label class="flabel" for="f-name">
+            <span class="fico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user3"/></svg></span>
+            NOMBRE COMPLETO
+          </label>
+          <div class="field">
+            <input id="f-name" type="text" placeholder="Ej. Alejandro Valdés" aria-label="Nombre completo" autocomplete="name">
+          </div>
+        </div>
+        <div class="field-block age-block">
+          <label class="flabel" for="f-age">
+            <span class="fico butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cake"/></svg></span>
+            EDAD (AÑOS)
+          </label>
+          <div class="field">
+            <input id="f-age" type="text" inputmode="numeric" placeholder="Ej. 26" aria-label="Edad en años" autocomplete="off">
+          </div>
+        </div>
+        <div class="field-block date-block">
+          <span class="flabel">
+            <span class="fico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+            FECHA DE NACIMIENTO
+          </span>
+          <button class="field date-btn" type="button" aria-label="Seleccionar fecha de nacimiento">
+            <span class="date-txt">Seleccionar fecha</span>
+            <span class="date-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer reveal" style="--i:4" aria-label="Acciones del paso">
+    <div class="footer-glass">
+      <button class="btn-primary" type="button">
+        <span class="btn-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+        <span>Continuar</span>
+      </button>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
