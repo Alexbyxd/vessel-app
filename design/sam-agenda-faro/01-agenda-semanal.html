@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Agenda · Semanal — Sam · Faro Pastel</title>
+<!-- Mockup Agenda / vista semanal dentro de Faro Pastel (design/system.md).
+     Anatomía real de lib/features/calendar/view/calendar_screen.dart:
+     backdrop de olas pastel + masthead (avatar, eyebrow AGENDA, Agenda,
+     Buenas noches, Capitán, Organizá tu día de manera consciente.,
+     Elegir fecha y Ajustes de vidrio); tarjeta de semana Diciembre 2026 /
+     SEMANA 51 / 7 días / domingo 20 seleccionado; Progreso de Hoy 50% /
+     2 de 4 logradas / Paz Mental · 78% / 2 pendientes · 4 hoy + barra;
+     encabezado 4 ACTIVIDADES / Actividades de Hoy / Ver agenda diaria;
+     4 filas reales con rail de color, hora, icono, Lugar y tick bounce;
+     variante vacía _EmptyAgenda; FAB de vidrio lavanda; dock oscuro con
+     Agenda activo. Artboard 430×alto desplegado, sin scroll interno.
+     Solo tokens de design/system.md; sin URLs externas; reduced-motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container-motion:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; min-height:100%; overflow-x:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; overflow:hidden; isolation:isolate;
+    padding:14px 16px 16px;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 26%, rgba(249,214,224,.48), transparent 72%),
+      radial-gradient(200px 180px at 100% 46%, rgba(249,214,224,.34), transparent 74%),
+      var(--cream);
+  }
+  .backdrop-waves{position:absolute; left:0; width:430px; pointer-events:none; z-index:0}
+  .wave-top{top:0; height:230px; opacity:.6}
+  .wave-bottom{bottom:0; height:290px; opacity:.62}
+  .stage > *:not(.backdrop-waves){position:relative; z-index:1}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button,a{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ---------- motion (recetas de design/system.md) ---------- */
+  /* Reveal por desplazamiento (sin opacity:0 inicial): la captura instantánea
+     ya muestra la pantalla completa y el stagger sigue siendo de 60 ms. */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{translate:0 8px}to{translate:0 0}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:translateX(-70%) rotate(16deg)}
+    22%{opacity:.9}
+    100%{opacity:0;transform:translateX(70%) rotate(16deg)}
+  }
+  @keyframes livePulse{0%,100%{opacity:.5;transform:scale(.84)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes barGrow{from{transform:scaleX(.72)}to{transform:scaleX(1)}}
+  @keyframes tickBounce{
+    0%{transform:scale(1)}
+    30%{transform:scale(1.18)}
+    62%{transform:scale(.94)}
+    100%{transform:scale(1)}
+  }
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes ringSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes haloPulse{0%,100%{opacity:.5;transform:scale(.94)}50%{opacity:.9;transform:scale(1.05)}}
+  @keyframes waveDrift{0%{transform:translateX(0)}100%{transform:translateX(-28px)}}
+  @keyframes waveDriftAlt{0%{transform:translateX(-16px)}100%{transform:translateX(14px)}}
+  @keyframes faroGlow{0%,100%{opacity:.5;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes faroBeam{0%,100%{opacity:.26}50%{opacity:.52}}
+  @keyframes textSheen{from{background-position:0% 0}to{background-position:100% 0}}
+  @keyframes todayPulse{
+    0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 0 0 1.5px var(--paper), 0 0 0 3px var(--apricot), 0 10px 18px -10px rgba(102,111,176,.85)}
+    50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 0 0 1.5px var(--paper), 0 0 0 3px var(--lav), 0 12px 22px -8px rgba(102,111,176,1)}
+  }
+  @keyframes miniGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes ringPop{
+    0%{transform:rotate(-90deg) scale(.94)}
+    60%{transform:rotate(-90deg) scale(1.04)}
+    100%{transform:rotate(-90deg) scale(1)}
+  }
+  @keyframes numPop{
+    0%{transform:scale(.92)}
+    60%{transform:scale(1.045)}
+    100%{transform:scale(1)}
+  }
+  @keyframes stampIn{from{transform:scale(.9)}to{transform:scale(1)}}
+  .sheen-sweep{
+    position:absolute; inset:-40% -60%; z-index:0; pointer-events:none; opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 44%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.26) 56%, rgba(255,255,255,0) 100%);
+    transform:translateX(-70%) rotate(16deg);
+    animation:sheenSweep 1500ms var(--ease) var(--sheen-delay,.45s) both;
+  }
+  /* Sheen de texto con gradiente recortado: en reposo (0% y 100%) siempre es color base */
+  .sheen-text{
+    display:inline-block; color:transparent;
+    background-image:linear-gradient(100deg, var(--sheen-base, var(--ink)) 0%, var(--sheen-base, var(--ink)) 40%, var(--sheen-hi, var(--lav-deep)) 48%, var(--sheen-hi, var(--lav-deep)) 52%, var(--sheen-base, var(--ink)) 60%, var(--sheen-base, var(--ink)) 100%);
+    background-size:300% 100%; background-repeat:no-repeat; background-position:100% 0;
+    -webkit-background-clip:text; background-clip:text;
+    animation:textSheen 1500ms var(--ease) var(--text-sheen-delay,140ms) both;
+  }
+
+  /* ---------- masthead (siempre visible: animaciones sin opacity:0) ---------- */
+  .head{
+    position:relative; overflow:hidden; display:flex; align-items:flex-start; gap:12px;
+    padding:16px 14px 16px 15px; min-height:138px; border-radius:32px;
+    background:
+      radial-gradient(175px 125px at 88% 10%, rgba(255,213,138,.62), rgba(255,213,138,0) 72%),
+      radial-gradient(150px 130px at 4% 106%, rgba(205,233,223,.62), rgba(205,233,223,0) 72%),
+      linear-gradient(138deg, var(--lav) 0%, rgba(217,215,251,.64) 36%, var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 20px 34px -22px rgba(102,111,176,.78);
+  }
+  .head-waves{position:absolute; left:-15px; bottom:-2px; width:460px; height:54px; z-index:0; pointer-events:none}
+  .head-waves .hw{transform-box:fill-box; transform-origin:center}
+  .head-waves .hw-a{animation:waveDrift 2500ms ease-in-out infinite alternate}
+  .head-waves .hw-b{animation:waveDriftAlt 1400ms ease-in-out infinite alternate}
+  .head-waves .hw-c{animation:waveDrift 1500ms ease-in-out infinite alternate-reverse}
+  .head-mark{position:absolute; right:-10px; bottom:-16px; width:170px; height:142px; opacity:.92; pointer-events:none; z-index:0}
+  .faro-halo{transform-box:fill-box; transform-origin:center; filter:blur(6px); animation:faroGlow 2500ms ease-in-out infinite}
+  .faro-beam{transform-box:fill-box; transform-origin:center; animation:faroBeam 1500ms ease-in-out infinite}
+  .faro-lamp{transform-box:fill-box; transform-origin:center; animation:livePulse 1000ms ease-in-out infinite}
+  .head-buoy{transform-box:fill-box; transform-origin:center; animation:livePulse 1000ms ease-in-out infinite}
+  .head-wave{transform-box:fill-box; transform-origin:center; animation:waveDriftAlt 2500ms ease-in-out infinite alternate}
+  .ava-wrap{position:relative; z-index:1; width:52px; height:52px; flex:none; display:grid; place-items:center}
+  .ava-halo{
+    position:absolute; inset:-9px; border-radius:50%; pointer-events:none;
+    background:conic-gradient(from 30deg, rgba(247,201,166,.95), rgba(217,215,251,.95), rgba(247,201,166,.95));
+    filter:blur(7px); opacity:.68; animation:haloPulse 1400ms ease-in-out infinite;
+  }
+  .ava-ring{
+    position:absolute; inset:-5px; border-radius:50%; pointer-events:none;
+    background:conic-gradient(from 0deg, var(--apricot) 0 38%, var(--lav) 38% 74%, var(--apricot-deep) 74% 100%);
+    box-shadow:0 8px 16px -12px rgba(102,111,176,.85);
+    animation:ringSpin 2500ms linear infinite;
+  }
+  .ava{
+    position:relative; z-index:1; width:52px; height:52px; border-radius:50%;
+    display:grid; place-items:center; color:var(--purple-ink);
+    background:linear-gradient(150deg, var(--paper) 0%, var(--lav) 58%, var(--mint) 100%);
+    border:2px solid rgba(255,255,255,.96);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 12px 20px -14px rgba(128,127,213,.9);
+  }
+  .ava .ic{width:26px;height:26px;stroke-width:2.1}
+  .ava::after{
+    content:""; position:absolute; right:1px; top:1px; width:11px; height:11px; border-radius:50%;
+    background:var(--spark); border:2px solid var(--paper); box-shadow:0 3px 6px -4px rgba(238,141,63,.75);
+    animation:livePulse 1000ms ease-in-out infinite;
+  }
+  .who{position:relative; z-index:1; flex:1; min-width:0; padding-top:1px}
+  .eyebrow{display:inline-flex; align-items:center; gap:6px; font-size:10px; line-height:13px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--purple-ink)}
+  .eyebrow-txt{letter-spacing:.18em; --sheen-base:var(--purple-ink); --sheen-hi:var(--paper); --text-sheen-delay:60ms}
+  .mini-sq{
+    width:26px; height:26px; flex:none; border-radius:9px; display:grid; place-items:center;
+    background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.92); color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 10px -8px rgba(102,111,176,.75);
+  }
+  .mini-sq .ic{width:13px;height:13px;stroke-width:2.4}
+  .who h1{margin:4px 0 0; font-size:30px; line-height:1.05; font-weight:900; letter-spacing:-.04em; color:var(--ink)}
+  .who h1 .title-sheen{--sheen-base:var(--ink); --sheen-hi:var(--purple-deep); --text-sheen-delay:260ms}
+  .who .greet{margin:6px 0 0; font-size:12.5px; line-height:15px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .who .sub{margin:2px 0 0; font-size:11.5px; line-height:15px; font-weight:700; color:rgba(43,44,49,.68)}
+  .head-actions{position:relative; z-index:1; display:flex; flex-direction:column; gap:8px; flex:none}
+  .glass-btn{
+    width:44px; height:44px; flex:none; border-radius:50%; border:1px solid rgba(43,44,49,.08);
+    display:grid; place-items:center; color:var(--ink);
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .glass-btn .ic{width:20px;height:20px;stroke-width:2.2}
+  .glass-btn:hover{background:rgba(255,255,255,.76)}
+  .glass-btn:active{transform:scale(.96)}
+
+  /* ---------- section scaffold ---------- */
+  main{display:flex; flex-direction:column}
+
+  /* ---------- semana (card pastel con halo, pills y doodle náutico) ---------- */
+  .week-card{
+    position:relative; overflow:hidden; margin-top:12px; padding:12px 12px 13px; border-radius:32px;
+    background:
+      radial-gradient(190px 130px at 92% -10%, rgba(255,213,138,.55), rgba(255,213,138,0) 72%),
+      radial-gradient(170px 140px at 0% 110%, rgba(205,233,223,.62), rgba(205,233,223,0) 74%),
+      linear-gradient(148deg, var(--paper) 0%, rgba(217,215,251,.52) 48%, rgba(205,233,223,.58) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 20px 34px -24px rgba(102,111,176,.72);
+  }
+  .week-card>*:not(.week-doodle):not(.week-halo){position:relative; z-index:1}
+  .week-halo{position:absolute; left:-26px; top:-32px; width:150px; height:124px; border-radius:50%; background:radial-gradient(closest-side, rgba(255,255,255,.88), rgba(255,255,255,0) 72%); pointer-events:none; z-index:0}
+  .week-doodle{position:absolute; right:-8px; bottom:-12px; width:210px; height:130px; z-index:0; pointer-events:none}
+  .week-top{display:flex; align-items:center; gap:6px; min-height:44px}
+  .week-title-ico{
+    width:28px; height:28px; flex:none; border-radius:10px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--paper), rgba(217,215,251,.86));
+    border:1px solid rgba(255,255,255,.95); color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(102,111,176,.85);
+  }
+  .week-title-ico .ic{width:15px;height:15px;stroke-width:2.3}
+  .week-month{margin:0; font-size:16.5px; line-height:20px; font-weight:900; letter-spacing:-.025em; color:var(--ink); white-space:nowrap}
+  .week-num{
+    height:26px; display:inline-flex; align-items:center; gap:5px; padding:0 9px 0 7px; border-radius:999px; white-space:nowrap;
+    background:linear-gradient(180deg, var(--paper), rgba(217,215,251,.9));
+    border:1px solid rgba(128,127,213,.28); color:var(--purple-ink);
+    font-size:9px; line-height:12px; font-weight:800; letter-spacing:.1em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(128,127,213,.85);
+  }
+  .week-num::before{content:""; width:5px; height:5px; flex:none; border-radius:50%; background:var(--lav-deep); box-shadow:0 0 0 2px rgba(128,127,213,.18)}
+  .week-spacer{flex:1}
+  .month-nav{
+    width:44px; height:44px; flex:none; border-radius:50%; padding:0; cursor:pointer;
+    display:grid; place-items:center; color:var(--ink);
+    background:rgba(255,255,255,.55); border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease), color var(--state) var(--ease);
+  }
+  .month-nav .ic{width:17px;height:17px;stroke-width:2.3}
+  .month-nav:hover{background:rgba(255,255,255,.8); color:var(--purple-ink)}
+  .month-nav:active{transform:scale(.96)}
+  .week-days{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:8px}
+  .day-btn{
+    position:relative; min-width:0; height:68px; padding:6px 2px 5px; border-radius:18px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.62));
+    border:1px solid rgba(255,255,255,.95); color:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -14px rgba(43,44,49,.4);
+    transition:background var(--state) var(--ease), transform var(--press) var(--ease), box-shadow var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .day-btn .dow{font-size:9px; line-height:11px; font-weight:800; letter-spacing:.06em; color:var(--muted); text-transform:uppercase}
+  .day-btn .num{font-size:15px; line-height:17px; font-weight:800; letter-spacing:-.02em; color:var(--ink)}
+  .day-btn .dots{height:5px; display:flex; align-items:center; justify-content:center; gap:2px; margin-top:1px}
+  .day-btn .dot{width:4px; height:4px; flex:none; border-radius:50%; background:var(--lav-deep); display:block}
+  .day-btn .dot.d-orange{background:var(--orange-deep)}
+  .day-btn .dot.d-mint{background:var(--mint-deep)}
+  .day-btn .dot.d-pink{background:var(--pink)}
+  .day-btn .dot.d-spark{background:var(--spark)}
+  .day-btn .dot.d-paper{background:var(--paper)}
+  .day-btn .mini-track{width:26px; height:3px; margin-top:2px; border-radius:999px; background:rgba(43,44,49,.1); overflow:hidden; display:block}
+  .day-btn .mini-fill{
+    display:block; height:100%; width:calc(var(--p,0)*100%); border-radius:999px;
+    background:linear-gradient(90deg, var(--orange-deep), var(--lav-deep));
+    transform-origin:left center; animation:miniGrow 700ms var(--ease-bars) calc(var(--pi,0)*70ms) both;
+  }
+  .day-btn:hover{background:linear-gradient(180deg, var(--paper), rgba(217,215,251,.72)); border-color:rgba(128,127,213,.35); transform:translateY(-1px)}
+  .day-btn:active{transform:scale(.96)}
+  .day-btn[aria-current="date"]{
+    background:linear-gradient(180deg, var(--purple) 0%, var(--purple-deep) 58%, var(--purple-deepest) 100%);
+    border-color:rgba(255,255,255,.5); z-index:2;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 0 0 1.5px var(--paper), 0 0 0 3px var(--apricot), 0 12px 22px -10px rgba(102,111,176,.9);
+    animation:todayPulse 1400ms ease-in-out infinite;
+  }
+  .day-btn[aria-current="date"]:hover{transform:translateY(-1px)}
+  .day-btn[aria-current="date"] .dow{color:rgba(255,255,255,.88)}
+  .day-btn[aria-current="date"] .num{color:var(--paper)}
+  .day-btn[aria-current="date"] .mini-track{background:rgba(255,255,255,.28)}
+  .day-btn[aria-current="date"] .mini-fill{background:linear-gradient(90deg, var(--butter), var(--spark))}
+
+  /* ---------- progreso de hoy (hero morado con arco, score y chips) ---------- */
+  .progress-card{
+    position:relative; overflow:hidden; margin-top:12px; padding:14px 15px 14px; border-radius:34px;
+    background:
+      radial-gradient(190px 150px at 90% -8%, rgba(255,213,138,.45), rgba(255,213,138,0) 72%),
+      radial-gradient(170px 140px at -4% 112%, rgba(249,214,224,.34), rgba(249,214,224,0) 72%),
+      linear-gradient(142deg, var(--purple) 0%, var(--purple-deep) 56%, var(--purple-deepest) 100%);
+    color:var(--paper);
+    border:1px solid rgba(255,255,255,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 22px 34px -22px rgba(102,111,176,.9);
+  }
+  .progress-card .sheen-sweep{--sheen-delay:.85s}
+  .progress-card > *:not(.sheen-sweep):not(.progress-doodle){position:relative; z-index:1}
+  .progress-doodle{position:absolute; right:-14px; top:-18px; width:150px; height:150px; z-index:0; pointer-events:none}
+  .progress-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .card-eyebrow{
+    display:inline-flex; align-items:center; gap:7px; margin:0;
+    font-size:10px; line-height:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--purple-ink);
+  }
+  .progress-card .card-eyebrow{color:rgba(255,255,255,.88)}
+  .progress-card .card-eyebrow .mini-sq{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .done-chip{
+    height:28px; display:inline-flex; align-items:center; gap:5px; padding:0 10px 0 8px; border-radius:999px; white-space:nowrap;
+    background:var(--paper); color:var(--purple-ink);
+    font-size:10px; line-height:13px; font-weight:800;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -10px rgba(43,44,49,.55);
+  }
+  .done-chip .ic{width:12px;height:12px;stroke-width:2.6;color:var(--orange-deep)}
+  .progress-main{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px}
+  .progress-score{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0}
+  .progress-score strong{
+    display:flex; align-items:baseline; font-size:64px; line-height:58px; font-weight:900; letter-spacing:-.055em;
+    color:var(--paper); text-shadow:0 10px 22px rgba(102,111,176,.55); transform-origin:left center;
+    animation:numPop 520ms var(--spring-ease) both;
+  }
+  .progress-score .done-label{
+    height:24px; display:inline-flex; align-items:center; gap:5px; padding:0 10px; border-radius:999px;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:var(--paper);
+    font-size:10.5px; line-height:13px; font-weight:800; letter-spacing:.02em;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .progress-ring{position:relative; width:88px; height:88px; flex:none; display:grid; place-items:center}
+  .progress-ring svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+  .ring-track{fill:none; stroke:rgba(221,224,255,.24); stroke-width:8}
+  .ring-arc{
+    fill:none; stroke:var(--orange-deep); stroke-width:8; stroke-linecap:round;
+    stroke-dasharray:100; stroke-dashoffset:50; transform:rotate(-90deg); transform-origin:50% 50%;
+    filter:drop-shadow(0 4px 8px rgba(238,141,63,.5));
+    animation:ringPop 700ms var(--ease-bars) both;
+  }
+  .ring-center{
+    position:relative; width:48px; height:48px; border-radius:50%; display:grid; place-items:center;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  }
+  .ring-center svg{position:static; width:32px; height:32px; overflow:visible}
+  .progress-track{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:5px; height:12px; margin-top:11px;
+    background:transparent; box-shadow:none;
+  }
+  .p-seg{position:relative; border-radius:999px; overflow:hidden; background:rgba(221,224,255,.22); border:1px solid rgba(255,255,255,.14)}
+  .p-seg.on{background:rgba(221,224,255,.16); border-color:rgba(255,255,255,.2); box-shadow:inset 0 1px 2px rgba(43,44,49,.14)}
+  .p-seg .p-fill{
+    display:block; width:100%; height:100%; border-radius:999px; transform-origin:left center;
+    background:linear-gradient(90deg, var(--orange-deep) 0%, var(--orange-hot) 62%, var(--orange) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 0 10px rgba(238,141,63,.65);
+    animation:barGrow 700ms var(--ease-bars) calc(var(--bi,0)*70ms + 700ms) both;
+  }
+  .progress-chips{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:10px}
+  .stat-pill{
+    height:28px; display:inline-flex; align-items:center; gap:6px; padding:0 10px 0 5px; border-radius:999px; white-space:nowrap;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:var(--paper);
+    font-size:9.5px; line-height:12px; font-weight:800;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .stat-pill .pill-ico{width:19px; height:19px; flex:none; border-radius:7px; display:grid; place-items:center; box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .stat-pill .pill-ico .ic{width:11px; height:11px; stroke-width:2.5}
+  .stat-pill.pill-mind .pill-ico{background:var(--mint); color:var(--mint-ink)}
+  .stat-pill.pill-pending .pill-ico{background:var(--butter); color:var(--face-ink)}
+  .stat-pill .pill-dot{width:6px; height:6px; flex:none; border-radius:50%; background:var(--pink); box-shadow:0 0 0 2px rgba(236,106,133,.25); animation:livePulse 1000ms ease-in-out infinite}
+
+  /* ---------- encabezado de actividades ---------- */
+  .activities{margin-top:13px}
+  .act-head{display:flex; align-items:center; gap:8px; padding:0 2px; min-height:44px; flex-wrap:wrap}
+  .section-ico{
+    width:32px; height:32px; flex:none; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--lav), var(--mint)); color:var(--purple-ink);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(102,111,176,.85);
+  }
+  .section-ico .ic{width:16px;height:16px;stroke-width:2.3}
+  .act-head h2{margin:0; font-size:18px; line-height:22px; font-weight:900; letter-spacing:-.025em; color:var(--ink); white-space:nowrap}
+  .count-chip{
+    height:26px; display:inline-flex; align-items:center; gap:4px; padding:0 9px 0 5px; border-radius:999px; white-space:nowrap;
+    background:linear-gradient(180deg, var(--paper), rgba(217,215,251,.82));
+    border:1px solid rgba(128,127,213,.22); color:var(--purple-ink);
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.08em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -11px rgba(128,127,213,.85);
+  }
+  .count-chip .tag-ico{width:17px; height:17px; flex:none; border-radius:6px; display:grid; place-items:center; background:var(--lav); color:var(--purple-ink)}
+  .count-chip .tag-ico .ic{width:10px;height:10px;stroke-width:2.6}
+  .timeline-link{
+    margin-left:auto; min-height:44px; display:inline-flex; align-items:center; gap:6px; padding:0 11px 0 7px; border-radius:999px;
+    text-decoration:none; color:var(--ink); font-size:10.5px; font-weight:800; white-space:nowrap;
+    background:rgba(255,255,255,.58); border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .timeline-link .link-ico{width:26px; height:26px; flex:none; border-radius:9px; display:grid; place-items:center; background:var(--container); color:var(--purple-ink)}
+  .timeline-link .link-ico .ic{width:14px;height:14px;stroke-width:2.2}
+  .timeline-link:hover{background:rgba(255,255,255,.78)}
+  .timeline-link:active{transform:scale(.96)}
+
+  /* ---------- filas de actividad (gradiente, rail, pill, squircle y tick) ---------- */
+  .act-list{display:grid; gap:8px; margin-top:9px}
+  .act-row{
+    --act:var(--purple-deep); --act-soft:rgba(122,131,195,.2);
+    --act-wash:rgba(217,215,251,.42); --act-ink:var(--purple-ink);
+    position:relative; overflow:hidden; display:flex; align-items:center; min-height:68px;
+    border-radius:24px;
+    background:
+      radial-gradient(130px 84px at 6% 0%, var(--act-wash), rgba(255,255,255,0) 74%),
+      linear-gradient(102deg, var(--act-wash) 0%, rgba(255,255,255,.74) 44%, var(--paper) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 28px -24px rgba(43,44,49,.55), 0 10px 18px -18px var(--act);
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .act-row::after{
+    content:""; position:absolute; right:-26px; top:-34px; width:120px; height:88px; border-radius:50%; z-index:0; pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,255,255,.8), rgba(255,255,255,0) 72%);
+  }
+  .act-row>*:not(.rail){position:relative; z-index:1}
+  .act-row:hover{border-color:var(--act-soft); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -22px rgba(43,44,49,.58), 0 12px 20px -16px var(--act)}
+  .act-row:active{transform:scale(.985)}
+  .act-row .rail{
+    position:absolute; left:0; top:0; bottom:0; width:5px; border-radius:0 5px 5px 0;
+    background:linear-gradient(180deg, var(--act) 0%, var(--act-soft) 100%);
+    box-shadow:2px 0 10px -3px var(--act);
+  }
+  .act-main{
+    flex:1; min-width:0; min-height:66px; border:0; background:transparent; color:var(--ink); text-align:left;
+    display:flex; align-items:center; gap:9px; padding:10px 2px 10px 14px;
+  }
+  .time-box{
+    height:30px; min-width:52px; padding:0 8px; flex:none; border-radius:999px; display:grid; place-items:center;
+    background:linear-gradient(180deg, var(--paper), var(--act-wash));
+    border:1px solid var(--act-soft); color:var(--act-ink);
+    font-size:11px; line-height:14px; font-weight:800; letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 6px 12px -10px rgba(43,44,49,.45);
+  }
+  .act-ico{
+    width:38px; height:38px; flex:none; border-radius:13px; display:grid; place-items:center;
+    color:var(--act-ink);
+    background:linear-gradient(150deg, var(--act-soft), rgba(255,255,255,.92) 70%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 10px 16px -10px var(--act), 0 4px 8px -6px rgba(43,44,49,.35);
+  }
+  .act-ico .ic{width:19px;height:19px;stroke-width:2.2}
+  .act-txt{flex:1; min-width:0; display:grid; gap:4px}
+  .act-txt strong{
+    font-size:12.5px; line-height:16px; font-weight:800; letter-spacing:-.01em; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .act-txt strong.done{color:var(--muted); text-decoration:line-through; text-decoration-thickness:1.5px; text-decoration-color:var(--muted)}
+  .act-meta{display:flex; align-items:center; gap:6px; min-width:0}
+  .act-loc{
+    height:20px; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 5px; border-radius:999px; min-width:0;
+    background:rgba(242,240,224,.86); border:1px solid rgba(43,44,49,.06);
+    font-size:9.5px; line-height:12px; font-weight:750; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
+  }
+  .act-loc .ic{width:11px;height:11px;stroke-width:2.3;color:var(--act-ink)}
+  .stamp-chip{
+    height:20px; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 5px; border-radius:999px;
+    background:linear-gradient(180deg, var(--paper), var(--act-wash));
+    border:1px solid var(--act-soft); color:var(--act-ink);
+    font-size:9px; line-height:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 10px -9px rgba(43,44,49,.4);
+    transform-origin:left center; animation:stampIn 420ms var(--spring-ease) both;
+  }
+  .stamp-chip .ic{width:10px;height:10px;stroke-width:2.6}
+  .tick{
+    width:44px; height:44px; flex:none; margin-right:4px; padding:0; border:0;
+    display:grid; place-items:center; border-radius:50%; background:transparent;
+    transition:transform var(--press) var(--ease);
+  }
+  .tick .tick-dot{
+    width:32px; height:32px; border-radius:50%; display:grid; place-items:center;
+    border:2px solid rgba(43,44,49,.14);
+    background:linear-gradient(180deg, rgba(255,255,255,.94), rgba(242,240,224,.82));
+    color:rgba(122,131,195,0);
+    box-shadow:inset 0 0 0 2px var(--act-wash), inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.45);
+    transition:background var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .tick .tick-dot .ic{width:15px;height:15px;stroke-width:2.8}
+  .tick.done .tick-dot{
+    background:linear-gradient(160deg, var(--mint-deep) 0%, var(--mint-ink) 100%);
+    border-color:rgba(255,255,255,.88); color:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 3px rgba(205,233,223,.72), 0 10px 16px -10px rgba(47,143,115,.9);
+  }
+  .tick.bounce .tick-dot{animation:tickBounce var(--bounce) var(--ease) both}
+  .tick:active{transform:scale(.96)}
+  .a-purple{--act:var(--purple-deep); --act-soft:rgba(122,131,195,.2); --act-wash:rgba(217,215,251,.42); --act-ink:var(--purple-ink)}
+  .a-orange{--act:var(--orange-deep); --act-soft:rgba(238,141,63,.2); --act-wash:rgba(247,215,176,.42); --act-ink:var(--face-ink)}
+  .a-mint{--act:var(--mint-deep); --act-soft:rgba(47,143,115,.18); --act-wash:rgba(205,233,223,.45); --act-ink:var(--mint-ink)}
+  .a-pink{--act:var(--pink); --act-soft:rgba(236,106,133,.18); --act-wash:rgba(249,214,224,.5); --act-ink:var(--pink-ink)}
+
+  /* ---------- variante vacía _EmptyAgenda ---------- */
+  .empty-wrap{margin-top:14px}
+  .variant-label{
+    display:flex; align-items:center; gap:6px; margin:0 2px 6px;
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
+  }
+  .variant-label .v-dot{width:6px; height:6px; border-radius:50%; background:var(--muted); opacity:.65}
+  .empty-card{
+    position:relative; overflow:hidden; padding:18px 16px 16px; border-radius:30px;
+    background:
+      radial-gradient(140px 110px at 92% 10%, rgba(255,213,138,.55), rgba(255,213,138,0) 70%),
+      linear-gradient(142deg, var(--lav) 0%, rgba(217,215,251,.74) 42%, rgba(255,255,255,.84) 100%);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -24px rgba(102,111,176,.68);
+  }
+  .empty-main{display:flex; align-items:center; gap:12px}
+  .empty-art{
+    width:64px; height:64px; flex:none; border-radius:22px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--paper) 0%, var(--lav) 68%, var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.92); color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(255,255,255,.45), 0 12px 20px -14px rgba(102,111,176,.85);
+  }
+  .empty-art .ic{width:32px;height:32px;stroke-width:2}
+  .empty-copy{min-width:0; flex:1}
+  .empty-copy p{margin:0; font-size:12.5px; line-height:17px; font-weight:700; color:rgba(43,44,49,.78)}
+  .empty-cta{
+    width:100%; min-height:48px; margin-top:14px; border-radius:999px; padding:0 12px;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:linear-gradient(180deg, rgba(255,255,255,.82), rgba(217,215,251,.92));
+    color:var(--purple-ink); border:1px solid rgba(255,255,255,.92);
+    -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%);
+    font-size:13px; font-weight:900; letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 12px 20px -14px rgba(128,127,213,.8);
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .empty-cta .cta-ico{
+    width:28px; height:28px; flex:none; border-radius:10px; display:grid; place-items:center;
+    background:rgba(128,127,213,.18); border:1px solid rgba(128,127,213,.24); color:var(--purple-ink);
+  }
+  .empty-cta .cta-ico .ic{width:16px;height:16px;stroke-width:2.5}
+  .empty-cta:hover{filter:brightness(1.03)}
+  .empty-cta:active{transform:scale(.96)}
+
+  /* ---------- FAB de vidrio lavanda ---------- */
+  .fab-row{display:flex; justify-content:flex-end; margin-top:14px}
+  .fab{
+    width:56px; height:56px; flex:none; border-radius:20px; padding:0; border:1px solid rgba(255,255,255,.28);
+    display:grid; place-items:center; color:var(--paper);
+    background:rgba(128,127,213,.78);
+    -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 18px 28px -18px rgba(43,44,49,.75);
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .fab .ic{width:25px;height:25px;stroke-width:2.4}
+  .fab:hover{filter:brightness(1.05)}
+  .fab:active{transform:scale(.96)}
+
+  /* ---------- dock de vidrio oscuro ---------- */
+  .nav{
+    position:relative; z-index:10; flex:none; margin-top:16px; display:grid; grid-template-columns:repeat(5,1fr); align-items:center; gap:2px;
+    height:64px; padding:0 8px; border-radius:999px; background:rgba(43,44,49,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.06), 0 18px 28px -18px rgba(43,44,49,.75);
+  }
+  .nav-ind{
+    --dock-i:4;
+    position:absolute; left:calc(8px + (100% - 16px) / 5 * var(--dock-i) + ((100% - 16px) / 5 - 42px) / 2); top:11px;
+    width:42px; height:42px; border-radius:50%; z-index:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 55%), var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 4px rgba(43,44,49,.18), 0 8px 16px -8px rgba(128,127,213,.9);
+    transition:left var(--container-motion) var(--ease); will-change:left;
+  }
+  .nav a{
+    position:relative; z-index:1; display:grid; place-items:center; height:48px; border-radius:999px; text-decoration:none;
+    color:rgba(255,255,255,.62);
+    transition:color var(--state) var(--ease), transform var(--press) var(--ease);
+  }
+  .nav a .ic{width:21px;height:21px;stroke-width:2}
+  .nav a.on{color:#FFFFFF}
+  .nav a:active{transform:scale(.96)}
+  .nav a:focus-visible{outline:2px solid #FFFFFF;outline-offset:-2px}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .nav{background:var(--ink)}
+    .glass-btn,.timeline-link{background:var(--paper)}
+    .fab{background:var(--lav-deep)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .sheen-sweep{opacity:0}
+    .p-fill,.mini-fill,.progress-score strong,.stamp-chip{transform:none}
+    .tick .tick-dot{transform:none}
+    .glass-btn:active,.month-nav:active,.day-btn:active,.day-btn:hover,.day-btn[aria-current="date"]:hover,.act-row:active,.tick:active,.timeline-link:active,.empty-cta:active,.fab:active,.nav a:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-caladd" viewBox="0 0 24 24"><rect x="3.6" y="5.2" width="16.8" height="14.2" rx="4"/><path d="M3.6 10h16.8M8 3.2v3.6M15.6 3.2v3.6M12 12.2v5M9.5 14.7h5"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.4 6.2c2.6-.9 5.1-.9 7.6.4 2.5-1.3 5-1.3 7.6-.4v11.2c-2.6-.9-5.1-.9-7.6.4-2.5-1.3-5-1.3-7.6-.4z"/><path d="M12 6.6v11.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></symbol>
+  <symbol id="i-sailfill" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s6.5-5.4 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.4"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M12 21.2c4.5-4.4 6.8-7.9 6.8-11a6.8 6.8 0 1 0-13.6 0c0 3.1 2.3 6.6 6.8 11z"/><circle cx="12" cy="10.2" r="2.3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2c.8 5 2.8 7 7.8 7.8-5 .8-7 2.8-7.8 7.8-.8-5-2.8-7-7.8-7.8 5-.8 7-2.8 7.8-7.8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+</svg>
+
+<div class="stage">
+  <svg class="backdrop-waves wave-top" viewBox="0 0 430 230" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 0h430v92c-62 26-132 26-198 4S98 70 0 96z" fill="var(--lav)" opacity=".45"/>
+    <path d="M0 0h430v58c-70 20-142 16-210-2S92 42 0 66z" fill="var(--mint)" opacity=".4"/>
+    <path d="M0 80c78-24 148-22 214 2s138 24 216-2v26c-72 24-142 24-208 0S78 82 0 106z" fill="var(--pink-soft)" opacity=".34"/>
+  </svg>
+  <svg class="backdrop-waves wave-bottom" viewBox="0 0 430 290" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 290h430v-96c-68-26-140-26-206-2s-138 22-224-6z" fill="var(--mint)" opacity=".55"/>
+    <path d="M0 290h430v-58c-74-22-146-20-212 4s-134 24-218-4z" fill="var(--peach)" opacity=".45"/>
+    <path d="M0 248c72 22 140 22 206 0s138-22 224 4v38H0z" fill="var(--lav)" opacity=".38"/>
+  </svg>
+
+  <!-- ============ masthead ============ -->
+  <header class="head reveal" style="--i:0">
+    <span class="sheen-sweep" aria-hidden="true"></span>
+    <svg class="head-waves" viewBox="0 0 460 54" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="hw hw-a" d="M0 30c38-14 76-14 114 0s76 14 114 0 76-14 114 0 76 14 114 0v24H0z" fill="var(--lav)" opacity=".55"/>
+      <path class="hw hw-b" d="M-20 40c40-12 80-12 120 0s80 12 120 0 80-12 120 0 80 12 120 0v14H-20z" fill="var(--mint)" opacity=".62"/>
+      <path class="hw hw-c" d="M0 46c44-10 88-10 132 0s88 10 132 0 88-10 132 0 44 8 64 4v4H0z" fill="var(--pink-soft)" opacity=".46"/>
+    </svg>
+    <svg class="head-mark" viewBox="0 0 170 142" aria-hidden="true" focusable="false">
+      <circle class="faro-halo" cx="118" cy="50" r="40" fill="var(--spark)" opacity=".34"/>
+      <circle class="faro-halo" cx="118" cy="50" r="19" fill="var(--butter)" opacity=".62"/>
+      <path class="faro-beam" d="M118 50 L58 24 L68 68 Z" fill="var(--spark)" opacity=".36"/>
+      <path class="faro-beam" d="M118 50 L164 20 L168 54 Z" fill="var(--spark)" opacity=".28"/>
+      <path d="M104 100 L110 58 H126 L132 100 Z" fill="var(--paper)" opacity=".9"/>
+      <path d="M106.4 76 H129.6 M105.4 88 H130.6" stroke="var(--orange-deep)" stroke-width="5" opacity=".72"/>
+      <rect class="faro-lamp" x="109" y="46" width="18" height="12" rx="4" fill="var(--butter)"/>
+      <path d="M106 46 L118 33 L130 46 Z" fill="var(--pink)" opacity=".88"/>
+      <path d="M115 100 V90 a3 3 0 0 1 6 0 V100" fill="var(--purple-ink)" opacity=".6"/>
+      <path d="M88 102 Q104 94 121 98 Q140 102 158 94 L157 106 Q138 113 118 109 Q102 106 88 108 Z" fill="var(--butter)" opacity=".72"/>
+      <path class="head-wave" d="M14 118c16-7 32-7 48 0s32 7 48 0 32-7 48 0" fill="none" stroke="var(--mint-deep)" stroke-width="4" stroke-linecap="round" opacity=".46"/>
+      <path class="head-wave" d="M8 132c16-6 32-6 48 0s32 6 48 0 32-6 48 0" fill="none" stroke="var(--lav-deep)" stroke-width="3" stroke-linecap="round" opacity=".4"/>
+      <circle class="head-buoy" cx="38" cy="94" r="4.5" fill="var(--pink)" opacity=".72"/>
+      <path d="M148 26c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9z" fill="var(--spark)" opacity=".95"/>
+      <circle cx="34" cy="52" r="3.6" fill="var(--lav-deep)" opacity=".45"/>
+    </svg>
+    <span class="ava-wrap" aria-hidden="true">
+      <span class="ava-halo"></span>
+      <span class="ava-ring"></span>
+      <span class="ava"><svg class="ic"><use href="#i-cal"/></svg></span>
+    </span>
+    <div class="who">
+      <span class="eyebrow"><span class="mini-sq" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span><span class="eyebrow-txt sheen-text">AGENDA</span></span>
+      <h1><span class="title-sheen sheen-text">Agenda</span></h1>
+      <p class="greet">Buenas noches, Capitán</p>
+      <p class="sub">Organizá tu día de manera consciente.</p>
+    </div>
+    <div class="head-actions">
+      <button class="glass-btn" type="button" aria-label="Elegir fecha" title="Elegir fecha"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></button>
+      <button class="glass-btn" type="button" aria-label="Ajustes" title="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ tarjeta de semana ============ -->
+    <section class="week-card reveal" style="--i:1" aria-labelledby="week-month">
+      <span class="week-halo" aria-hidden="true"></span>
+      <svg class="week-doodle" viewBox="0 0 210 130" aria-hidden="true" focusable="false">
+        <path d="M8 108c18-8 36-8 54 0s36 8 54 0 36-8 54 0 26-6 34-4" fill="none" stroke="var(--mint-deep)" stroke-width="4" stroke-linecap="round" opacity=".32"/>
+        <path d="M0 120c20-7 40-7 60 0s40 7 60 0 40-7 60 0 24 4 34 2" fill="none" stroke="var(--lav-deep)" stroke-width="3" stroke-linecap="round" opacity=".3"/>
+        <path d="M150 36v44" stroke="var(--purple-ink)" stroke-width="3" stroke-linecap="round" opacity=".32"/>
+        <path d="M150 38 118 80h32z" fill="var(--paper)" opacity=".72"/>
+        <path d="M154 48l24 32h-24z" fill="var(--orange)" opacity=".4"/>
+        <path d="M118 82h68l-9 15h-50z" fill="var(--purple-deep)" opacity=".28"/>
+        <path d="M182 24c.8 5 2.5 6.7 7.5 7.5-5 .8-6.7 2.5-7.5 7.5-.8-5-2.5-6.7-7.5-7.5 5-.8 6.7-2.5 7.5-7.5z" fill="var(--spark)" opacity=".85"/>
+        <circle cx="96" cy="34" r="4" fill="var(--pink)" opacity=".35"/>
+      </svg>
+      <div class="week-top">
+        <span class="week-title-ico" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+        <h2 class="week-month" id="week-month">Diciembre 2026</h2>
+        <span class="week-num">SEMANA 51</span>
+        <span class="week-spacer"></span>
+        <button class="month-nav" type="button" aria-label="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+        <button class="month-nav" type="button" aria-label="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+      </div>
+      <div class="week-days" role="group" aria-label="Días de la semana del 14 al 20 de diciembre de 2026">
+        <button class="day-btn" type="button" aria-label="Lunes 14 de diciembre">
+          <span class="dow" aria-hidden="true">Lun</span>
+          <span class="num" aria-hidden="true">14</span>
+          <span class="dots" aria-hidden="true"><span class="dot"></span><span class="dot d-orange"></span></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:.75;--pi:0"></span></span>
+        </button>
+        <button class="day-btn" type="button" aria-label="Martes 15 de diciembre">
+          <span class="dow" aria-hidden="true">Mar</span>
+          <span class="num" aria-hidden="true">15</span>
+          <span class="dots" aria-hidden="true"><span class="dot d-mint"></span></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:.5;--pi:1"></span></span>
+        </button>
+        <button class="day-btn" type="button" aria-label="Miércoles 16 de diciembre">
+          <span class="dow" aria-hidden="true">Mié</span>
+          <span class="num" aria-hidden="true">16</span>
+          <span class="dots" aria-hidden="true"><span class="dot d-orange"></span><span class="dot d-pink"></span></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:1;--pi:2"></span></span>
+        </button>
+        <button class="day-btn" type="button" aria-label="Jueves 17 de diciembre">
+          <span class="dow" aria-hidden="true">Jue</span>
+          <span class="num" aria-hidden="true">17</span>
+          <span class="dots" aria-hidden="true"><span class="dot"></span></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:.25;--pi:3"></span></span>
+        </button>
+        <button class="day-btn" type="button" aria-label="Viernes 18 de diciembre">
+          <span class="dow" aria-hidden="true">Vie</span>
+          <span class="num" aria-hidden="true">18</span>
+          <span class="dots" aria-hidden="true"><span class="dot d-mint"></span><span class="dot"></span></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:.6;--pi:4"></span></span>
+        </button>
+        <button class="day-btn" type="button" aria-label="Sábado 19 de diciembre">
+          <span class="dow" aria-hidden="true">Sáb</span>
+          <span class="num" aria-hidden="true">19</span>
+          <span class="dots" aria-hidden="true"></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:0;--pi:5"></span></span>
+        </button>
+        <button class="day-btn" type="button" aria-current="date" aria-label="Domingo 20 de diciembre, hoy, 4 actividades">
+          <span class="dow" aria-hidden="true">Dom</span>
+          <span class="num" aria-hidden="true">20</span>
+          <span class="dots" aria-hidden="true"><span class="dot d-paper"></span><span class="dot d-orange"></span><span class="dot d-mint"></span><span class="dot d-pink"></span></span>
+          <span class="mini-track" aria-hidden="true"><span class="mini-fill" style="--p:.5;--pi:6"></span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ progreso de hoy ============ -->
+    <section class="progress-card reveal" style="--i:2" aria-labelledby="progress-title">
+      <span class="sheen-sweep" aria-hidden="true"></span>
+      <svg class="progress-doodle" viewBox="0 0 150 150" aria-hidden="true" focusable="false">
+        <circle cx="108" cy="44" r="46" fill="rgba(255,255,255,.06)"/>
+        <path d="M10 112c18-8 36-8 54 0s36 8 54 0 24-6 32-4" fill="none" stroke="var(--purple-soft)" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+        <path d="M0 128c20-7 40-7 60 0s40 7 60 0 20-4 30-2" fill="none" stroke="var(--purple-tint)" stroke-width="2.4" stroke-linecap="round" opacity=".4"/>
+        <path d="M118 16c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9z" fill="var(--spark)" opacity=".8"/>
+        <circle cx="132" cy="66" r="3.5" fill="var(--pink)" opacity=".5"/>
+      </svg>
+      <div class="progress-top">
+        <h2 class="card-eyebrow" id="progress-title"><span class="mini-sq" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>Progreso de Hoy</h2>
+        <span class="done-chip"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>2 de 4 logradas</span>
+      </div>
+      <div class="progress-main">
+        <div class="progress-score">
+          <strong>50%</strong>
+          <span class="done-label">completado</span>
+        </div>
+        <div class="progress-ring" role="img" aria-label="Anillo de progreso: 50 por ciento">
+          <svg viewBox="0 0 88 88" aria-hidden="true" focusable="false">
+            <circle class="ring-track" cx="44" cy="44" r="36"/>
+            <circle class="ring-arc" cx="44" cy="44" r="36" pathLength="100"/>
+          </svg>
+          <span class="ring-center" aria-hidden="true">
+            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <path d="M16 5 6 10l1 6 9-4z" fill="var(--spark)" opacity=".82"/>
+              <path d="M16 5l10 5-1 6-9-4z" fill="var(--spark)" opacity=".46"/>
+              <path d="M12 27l1.4-11h5.2L20 27z" fill="var(--paper)" stroke="rgba(43,44,49,.55)" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M13 20h6" stroke="var(--orange-deep)" stroke-width="3"/>
+              <rect x="13.4" y="11" width="5.2" height="4" rx="1.2" fill="var(--butter)" stroke="rgba(43,44,49,.55)" stroke-width="1.4"/>
+              <path d="M12.4 11 16 7l3.6 4z" fill="var(--pink)" stroke="rgba(43,44,49,.55)" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M8 27c5-2.4 11 2.4 16 0" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Progreso de Hoy: 50 por ciento completado" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100">
+        <span class="p-seg on" style="--bi:0"><span class="p-fill"></span></span>
+        <span class="p-seg on" style="--bi:1"><span class="p-fill"></span></span>
+        <span class="p-seg" style="--bi:2"></span>
+        <span class="p-seg" style="--bi:3"></span>
+      </div>
+      <div class="progress-chips">
+        <span class="stat-pill pill-mind"><span class="pill-ico" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span><span class="pill-dot" aria-hidden="true"></span>Paz Mental · 78%</span>
+        <span class="stat-pill pill-pending"><span class="pill-ico" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>2 pendientes · 4 hoy</span>
+      </div>
+    </section>
+
+    <!-- ============ encabezado + filas de actividades ============ -->
+    <section class="activities reveal" style="--i:3" aria-labelledby="activities-title">
+      <div class="act-head">
+        <span class="section-ico" aria-hidden="true"><svg class="ic"><use href="#i-caladd"/></svg></span>
+        <h2 id="activities-title">Actividades de Hoy</h2>
+        <span class="count-chip"><span class="tag-ico" aria-hidden="true"><svg class="ic"><use href="#i-check-circle"/></svg></span>4 ACTIVIDADES</span>
+        <a class="timeline-link" href="#agenda-diaria" aria-label="Ver agenda diaria">
+          <span class="link-ico" aria-hidden="true"><svg class="ic"><use href="#i-caladd"/></svg></span>Ver agenda diaria
+        </a>
+      </div>
+
+      <div class="act-list" role="list" aria-label="Actividades de hoy">
+        <article class="act-row a-purple reveal" style="--i:4" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="act-main" type="button" aria-label="Abrir actividad: Revisar gastos del día">
+            <span class="time-box">08:00</span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic"><use href="#i-book"/></svg></span>
+            <span class="act-txt">
+              <strong class="done">Revisar gastos del día</strong>
+              <span class="act-meta">
+                <span class="act-loc"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg>Lugar: Escritorio</span>
+              </span>
+            </span>
+          </button>
+          <button class="tick done bounce" type="button" aria-label="Marcar Revisar gastos del día como pendiente" aria-pressed="true"><span class="tick-dot" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+        </article>
+
+        <article class="act-row a-orange reveal" style="--i:5" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="act-main" type="button" aria-label="Abrir actividad: Bloque de enfoque">
+            <span class="time-box">10:30</span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic"><use href="#i-target"/></svg></span>
+            <span class="act-txt">
+              <strong>Bloque de enfoque</strong>
+              <span class="act-meta">
+                <span class="stamp-chip"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Próxima</span>
+              </span>
+            </span>
+          </button>
+          <button class="tick" type="button" aria-label="Marcar Bloque de enfoque como completada" aria-pressed="false"><span class="tick-dot" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+        </article>
+
+        <article class="act-row a-mint reveal" style="--i:6" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="act-main" type="button" aria-label="Abrir actividad: Caminata por la costanera">
+            <span class="time-box">14:00</span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+            <span class="act-txt">
+              <strong class="done">Caminata por la costanera</strong>
+              <span class="act-meta">
+                <span class="act-loc"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg>Lugar: Costanera</span>
+              </span>
+            </span>
+          </button>
+          <button class="tick done bounce" type="button" aria-label="Marcar Caminata por la costanera como pendiente" aria-pressed="true"><span class="tick-dot" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+        </article>
+
+        <article class="act-row a-pink reveal" style="--i:7" role="listitem">
+          <span class="rail" aria-hidden="true"></span>
+          <button class="act-main" type="button" aria-label="Abrir actividad: Cena y bitácora">
+            <span class="time-box">19:30</span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic"><use href="#i-sailfill"/></svg></span>
+            <span class="act-txt">
+              <strong>Cena y bitácora</strong>
+              <span class="act-meta">
+                <span class="stamp-chip"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Más tarde</span>
+              </span>
+            </span>
+          </button>
+          <button class="tick" type="button" aria-label="Marcar Cena y bitácora como completada" aria-pressed="false"><span class="tick-dot" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ variante vacía _EmptyAgenda ============ -->
+    <section class="empty-wrap reveal" style="--i:8" data-variant="_EmptyAgenda" aria-labelledby="empty-copy-title">
+      <p class="variant-label"><span class="v-dot" aria-hidden="true"></span>Variante vacía · _EmptyAgenda</p>
+      <div class="empty-card">
+        <div class="empty-main">
+          <span class="empty-art" aria-hidden="true"><svg class="ic"><use href="#i-sailfill"/></svg></span>
+          <div class="empty-copy">
+            <p id="empty-copy-title">No hay actividades para mostrar.</p>
+          </div>
+        </div>
+        <button class="empty-cta" type="button">
+          <span class="cta-ico" aria-hidden="true"><svg class="ic"><use href="#i-add"/></svg></span>Agregar actividad
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ FAB de vidrio lavanda ============ -->
+    <div class="fab-row reveal" style="--i:9">
+      <button class="fab" type="button" aria-label="Nueva actividad">
+        <svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- ============ dock de vidrio oscuro ============ -->
+  <nav class="nav reveal" style="--i:10" aria-label="Navegación principal">
+    <span class="nav-ind" aria-hidden="true"></span>
+    <a href="#inicio" aria-label="Inicio"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></a>
+    <a href="#finanzas" aria-label="Finanzas"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></a>
+    <a href="#enfoque" aria-label="Enfoque"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></a>
+    <a href="#diario" aria-label="Diario"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></a>
+    <a href="#agenda" class="on" aria-current="page" aria-label="Agenda"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></a>
+  </nav>
+</div>
+
+<script>
+  (function(){
+    var days = document.querySelectorAll('.day-btn');
+    days.forEach(function(day){
+      day.addEventListener('click', function(){
+        days.forEach(function(other){ other.removeAttribute('aria-current'); });
+        day.setAttribute('aria-current', 'date');
+      });
+    });
+
+    var ticks = document.querySelectorAll('.tick');
+    ticks.forEach(function(tick){
+      tick.addEventListener('click', function(){
+        var done = tick.classList.toggle('done');
+        tick.setAttribute('aria-pressed', done ? 'true' : 'false');
+        var label = tick.getAttribute('aria-label') || '';
+        if (done) {
+          label = label.replace('como completada', 'como pendiente');
+        } else {
+          label = label.replace('como pendiente', 'como completada');
+        }
+        tick.setAttribute('aria-label', label);
+        tick.classList.remove('bounce');
+        void tick.offsetWidth;
+        tick.classList.add('bounce');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

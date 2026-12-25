@@ -1,0 +1,77 @@
+{
+  "title": "Sam · Agenda Faro Pastel (semanal + agenda diaria + formulario + modales + motion)",
+  "brief": "Mockup del rediseño de Agenda de Sam dentro del sistema Faro Pastel (DESIGN.md + design/system.md), siguiendo la anatomía real de lib/features/calendar/**: pantalla semanal (masthead AGENDA, tarjeta de semana, Progreso de Hoy, actividades, FAB y dock con Agenda activo), Agenda Diaria (header de vidrio, tira de días, timeline y vacío), formulario Nueva/Editar Actividad (campos, ubicación con chip de coordenadas, carrusel de medias horas, fecha, alarmas, Color de etiqueta, Ícono de la actividad), LocationPickerDialog en modo picker y viewer con mapa náutico SVG, hoja de detalle, modal Elegir día, confirmación ¿Eliminar actividad?, estados de carga/error/vacío/snacks y la capa de animación completa en cinco láminas de motion.",
+  "feature": "odd/tasks/faro-pastel-agenda.md",
+  "artboards": [
+    {
+      "file": "01-agenda-semanal.html",
+      "title": "01 · Agenda — pantalla semanal",
+      "tradeoff": "Pantalla completa desplegada a 430×1298 (sin scroll) para revisar todas las secciones de una; en la app real la columna scrollea y el dock queda flotante. Incluye la variante vacía _EmptyAgenda como bloque rotulado.",
+      "width": 430,
+      "height": 1298
+    },
+    {
+      "file": "02-agenda-diaria.html",
+      "title": "02 · Agenda Diaria — timeline del día",
+      "tradeoff": "Desplegada a 430×866; ruta empujada, sin dock ni FAB, con la tira de días, el timeline de 4 actividades y el estado vacío como bloque rotulado aparte.",
+      "width": 430,
+      "height": 866
+    },
+    {
+      "file": "03-formulario-actividad.html",
+      "title": "03 · Formulario: Nueva Actividad, Editar Actividad, validación y guardado",
+      "tradeoff": "Tres frames de 430 px: dos formularios desplegados completos (2107 y 2407 de alto, sin scroll interno) y el frame de validación/guardado (430×1100, el más corto del board); el alto total crece para no esconder campos.",
+      "width": 1354,
+      "height": 2439
+    },
+    {
+      "file": "04-pickers-modales.html",
+      "title": "04 · LocationPicker (picker y viewer), hoja de detalle, Elegir día y ¿Eliminar actividad?",
+      "tradeoff": "Grilla 3×2 de frames 430×932: cinco estados reales más una tarjeta de copy, leyendas de a11y y motion que no caben dentro de los frames.",
+      "width": 1354,
+      "height": 1912
+    },
+    {
+      "file": "05-estados.html",
+      "title": "05 · Estados: carga (shimmer), error con Reintentar, vacíos y snacks",
+      "tradeoff": "Tres frames 430×932: skeletons con shimmer, error con ErrorShake y validación, y vacíos con la pila de snacks de vidrio aria-live.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "06-motion-transiciones.html",
+      "title": "06 · Motion — transiciones y superficies (entrada semanal, dock, SharedAxis a Agenda Diaria y Ajustes, día/semana, hoja, picker, diálogo, vidrio)",
+      "tradeoff": "Lámina 430×932 con demos compactas: se ve el gesto y la especificación, no la pantalla completa.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-iconos-color.html",
+      "title": "07 · Motion — iconos, color y micro-interacciones (press, tick de completado, barra de progreso, pill Paz Mental, swatch de color, ícono, grilla de iconos, dots, dropdown de alarma)",
+      "tradeoff": "Demos compactas con reproducción individual; el detalle de cada gesto cabe en 430×932.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-listas.html",
+      "title": "08 · Motion — entrada de listas y contenido (secciones, filas, swipe-to-dismiss, timeline, grilla de Elegir día)",
+      "tradeoff": "Frame fijo 430×932 con columna de demos que scrollea internamente: las 5 demos no entran apiladas.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-carga-guardado.html",
+      "title": "09 · Motion — carga, error, validación y guardado (shimmer, ErrorShake, Guardando…, snacks)",
+      "tradeoff": "Cinco demos apiladas en 430×932; con reduced motion el error espera a Reintentar y los snacks quedan visibles.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-gestos.html",
+      "title": "10 · Motion — gestos y física (swipe de día/semana, mapa del picker, swipe de cierre, scrim/Escape, scroll con dock)",
+      "tradeoff": "Gestos reales con pointer events, rueda y teclado en 430×932; cada gesto trae alternativa de botón o teclado.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

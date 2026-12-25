@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Nueva / Editar Actividad · Agenda — Sam · Faro Pastel</title>
+<!-- Agenda Faro Pastel · artboard 03 (T4 · S2/S4/S5/S6/S7/S8/S10/S11/S12).
+     A · Nueva Actividad (formulario desplegado, medias horas 09:30, color purple, ícono sailboat fill)
+     B · Editar Actividad (Caminata por la costanera, 14:00, alarma 15 minutos antes, dropdown abierto)
+     C · Guardado y validación (nombre vacío + ErrorShake 420 ms, Guardando…, snacks de vidrio)
+     Tres frames de 430 px de ancho; solo tokens de design/system.md; 0 URLs externas. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --lav:#D9D7FB; --lav-stream:#C9C6F6; --lav-deep:#807FD5; --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --spark:#FFD58A;
+    --apricot:#F7C9A6; --apex:#F3C9A9; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --line:#E7E5CB; --warm:#F2F1DA;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --spring:520ms; --bars:700ms; --container:480ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:2439px;overflow:hidden;background:var(--pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px;align-items:flex-start}
+  .frame{position:relative;width:430px;border-radius:26px;overflow:hidden;flex:none;
+    background:var(--cream);isolation:isolate}
+  .frame.f1{height:2107px}
+  .frame.f2{height:2407px}
+  .frame.f3{height:1100px}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;height:30px;display:flex;align-items:center;padding:0 14px;
+    font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  button{font-family:inherit}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- pantalla de formulario: crema Faro con lavados pastel ------- */
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;
+    background:
+      radial-gradient(300px 260px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(300px 260px at 100% 0%, rgba(247,215,176,.72), rgba(247,215,176,0) 76%),
+      radial-gradient(260px 220px at 100% 100%, rgba(249,214,224,.48), rgba(249,214,224,0) 72%),
+      var(--cream)}
+  .frame.is-open .screen{animation:screen-in var(--page) var(--ease-sheet) both}
+  @keyframes screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ------- header de vidrio ------- */
+  .fh{position:relative;z-index:6;display:flex;align-items:center;gap:10px;min-height:64px;margin-top:30px;
+    padding:10px 12px 10px 8px;background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border-bottom:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .fh h1{flex:1;min-width:0;margin:0;text-align:center;font-size:18px;line-height:1.15;
+    font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .iconbtn{width:44px;height:44px;flex:none;border-radius:20px;border:1px solid rgba(43,44,49,.10);
+    padding:0;display:grid;place-items:center;color:var(--ink);cursor:pointer;
+    background:rgba(255,255,255,.78);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .iconbtn .ic{width:21px;height:21px;stroke-width:2.2}
+  .iconbtn:hover{background:var(--paper)}
+  .iconbtn:active{transform:scale(.96)}
+  .txtbtn{min-width:44px;min-height:44px;flex:none;padding:0 10px;border:0;border-radius:999px;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;
+    background:transparent;color:var(--purple-ink);font-size:13.5px;font-weight:850;letter-spacing:-.01em;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .txtbtn .ic{width:15px;height:15px;stroke-width:2.5}
+  .txtbtn:hover{background:rgba(128,127,213,.10)}
+  .txtbtn:active{transform:scale(.96)}
+
+  /* ------- cuerpo desplazado ------- */
+  .fbody{position:relative;z-index:2;flex:1;min-height:0;overflow:hidden;
+    padding:14px 16px 116px;display:flex;flex-direction:column;gap:12px}
+  .frame.f3 .fbody{padding-bottom:0}
+  .frame.is-open .fbody > *{animation:revealUp var(--page) var(--ease-sheet) both}
+  .frame.is-open .fbody > *:nth-child(1){animation-delay:0s}
+  .frame.is-open .fbody > *:nth-child(2){animation-delay:calc(var(--stagger) * 1)}
+  .frame.is-open .fbody > *:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+  .frame.is-open .fbody > *:nth-child(4){animation-delay:calc(var(--stagger) * 3)}
+  .frame.is-open .fbody > *:nth-child(5){animation-delay:calc(var(--stagger) * 4)}
+  .frame.is-open .fbody > *:nth-child(6){animation-delay:calc(var(--stagger) * 5)}
+  .frame.is-open .fbody > *:nth-child(7){animation-delay:calc(var(--stagger) * 6)}
+  .frame.is-open .fbody > *:nth-child(8){animation-delay:calc(var(--stagger) * 7)}
+  .frame.is-open .fbody > *:nth-child(9){animation-delay:calc(var(--stagger) * 8)}
+  .frame.is-open .fbody > *:nth-child(10){animation-delay:calc(var(--stagger) * 9)}
+  .frame.is-open .fbody > *:nth-child(11){animation-delay:calc(var(--stagger) * 10)}
+  .frame.is-open .fbody > *:nth-child(12){animation-delay:calc(var(--stagger) * 11)}
+  @keyframes revealUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  .card{padding:14px;border-radius:28px;background:var(--paper);
+    border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .card > * + *{margin-top:13px}
+  .div{height:1px;margin:0;border:0;background:rgba(231,229,203,.9)}
+
+  /* ------- campos ------- */
+  .field{display:flex;flex-direction:column}
+  .flabel{display:inline-flex;align-items:center;gap:6px;margin-bottom:7px;
+    font-size:12px;line-height:15px;font-weight:850;color:rgba(43,44,49,.86)}
+  .flabel .ic{width:14px;height:14px;stroke-width:2.3;color:var(--purple-ink)}
+  .flabel-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .flabel-row .flabel{margin-bottom:0}
+  .inputwrap{position:relative;display:flex;align-items:center}
+  .fico{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+    padding:7px;border-radius:12px;display:block;pointer-events:none;color:var(--purple-ink);
+    background:rgba(128,127,213,.10);border:1px solid rgba(128,127,213,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .fico.top{top:10px;transform:none}
+  input[type="text"],textarea{width:100%;font-family:inherit;font-size:13.5px;line-height:1.45;
+    font-weight:700;color:var(--ink);background:var(--paper);border:1.5px solid rgba(43,44,49,.12);
+    border-radius:20px;padding:0 14px 0 52px;outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 16px -16px rgba(43,44,49,.4);
+    transition:border-color var(--state) var(--ease),background var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  input[type="text"]{height:52px}
+  textarea{display:block;min-height:86px;padding:11px 14px 11px 52px;resize:none;line-height:1.5}
+  input[type="text"]::placeholder,textarea::placeholder{color:rgba(43,44,49,.62);font-weight:650;opacity:1}
+  input[type="text"]:focus-visible,textarea:focus-visible{border-color:var(--lav-deep);
+    outline:3px solid rgba(128,127,213,.28);outline-offset:1px}
+
+  /* acción en pill (Fijar en mapa · Otro horario · Agregar) */
+  .pillbtn{min-height:44px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;
+    cursor:pointer;font-size:11.5px;font-weight:850;letter-spacing:-.005em;white-space:nowrap;
+    color:var(--purple-ink);background:rgba(128,127,213,.10);border:1px solid rgba(128,127,213,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .pillbtn .ic{width:14px;height:14px;stroke-width:2.4}
+  .pillbtn:hover{background:rgba(128,127,213,.16)}
+  .pillbtn:active{transform:scale(.96)}
+  .pillbtn.warm{color:var(--face-ink);background:rgba(253,227,184,.42);border-color:rgba(238,141,63,.30)}
+
+  /* chip de coordenadas + enlace quitar */
+  .coordrow{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .coordchip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:12px;
+    font-size:11px;font-weight:750;color:var(--purple-ink);
+    background:rgba(221,224,255,.85);border:1px solid rgba(128,127,213,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .coordchip .ic{width:13px;height:13px;stroke-width:2.4}
+  .linkbtn{min-height:44px;padding:0 4px;border:0;background:transparent;cursor:pointer;
+    display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;color:var(--muted);
+    text-decoration:underline;text-underline-offset:2px;
+    transition:color var(--state) var(--ease)}
+  .linkbtn:hover{color:var(--ink)}
+
+  /* ------- títulos de sección ------- */
+  .sec{display:flex;flex-direction:column}
+  .sechead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .sectitle{margin:0;display:inline-flex;align-items:center;gap:8px;font-size:15px;line-height:20px;
+    font-weight:850;letter-spacing:-.015em;color:var(--ink)}
+  .sectitle .ic{width:16px;height:16px;stroke-width:2.3;color:var(--purple-ink)}
+  .secsq{width:32px;height:32px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--sq-bg,var(--lav));
+    color:var(--sq-ink,var(--purple-ink));border:1px solid var(--sq-bd,rgba(128,127,213,.22));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 14px -12px rgba(43,44,49,.5)}
+  .sectitle .secsq .ic{width:17px;height:17px;stroke-width:2.2;color:var(--sq-ink,var(--purple-ink))}
+  .secsq.butter{--sq-bg:var(--butter);--sq-ink:var(--face-ink);--sq-bd:rgba(238,141,63,.30)}
+  .secsq.lav{--sq-bg:var(--lav);--sq-ink:var(--purple-ink);--sq-bd:rgba(128,127,213,.26)}
+  .secsq.mint{--sq-bg:var(--mint);--sq-ink:var(--mint-ink);--sq-bd:rgba(47,143,115,.24)}
+
+  /* ------- carrusel de medias horas (48 slots) ------- */
+  .timecard{padding:10px 8px 11px;border-radius:24px;background:var(--paper);
+    border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 16px 30px -24px rgba(43,44,49,.55)}
+  .slots{display:flex;align-items:stretch;gap:6px}
+  .slot{flex:1 1 0;min-height:52px;padding:0 2px;border-radius:16px;border:1.5px solid transparent;
+    background:transparent;cursor:pointer;font-size:12px;font-weight:750;color:var(--muted);
+    display:grid;place-items:center;white-space:nowrap;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      border-color var(--state) var(--ease),color var(--state) var(--ease)}
+  .slot:active{transform:scale(.96)}
+  .slot.on{background:var(--lav);border-color:var(--lav-deep);color:var(--purple-ink);
+    font-size:14.5px;font-weight:850;
+    box-shadow:0 0 0 2px rgba(128,127,213,.20),0 10px 16px -14px rgba(43,44,49,.5);
+    animation:icon-bounce var(--bounce) var(--ease-spring) both}
+  @keyframes icon-bounce{0%{transform:scale(1)}45%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .ruler{position:relative;height:16px;margin:9px 8px 0;border-radius:999px;overflow:hidden}
+  .ruler::before{content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 2.0833%)}
+  .ruler i{position:absolute;top:0;width:4px;height:16px;border-radius:999px;background:var(--lav-deep);
+    box-shadow:0 0 0 2px rgba(128,127,213,.22)}
+
+  /* ------- fila de fecha ------- */
+  .datefield{display:flex;align-items:center;gap:11px;width:100%;min-height:64px;
+    padding:9px 14px 9px 10px;border-radius:24px;border:1.5px solid rgba(231,229,203,.9);
+    cursor:pointer;text-align:left;color:var(--ink);background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease),border-color var(--state) var(--ease)}
+  .datefield:active{transform:scale(.985)}
+  .date-ico{width:36px;height:36px;border-radius:13px;flex:none;display:grid;place-items:center;
+    background:rgba(221,224,255,.85);color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .date-ico .ic{width:18px;height:18px;stroke-width:2.2}
+  .date-txt{flex:1;min-width:0}
+  .date-txt small{display:block;font-size:9.5px;line-height:12px;font-weight:800;
+    letter-spacing:.15em;text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .date-txt b{display:block;margin-top:3px;font-size:13.5px;line-height:17px;font-weight:850;letter-spacing:-.01em}
+  .datefield .chev{width:16px;height:16px;color:var(--muted);stroke-width:2.3}
+
+  /* ------- alarmas ------- */
+  .emptyalarm{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border-radius:22px;
+    background:rgba(255,255,255,.72);border:1px dashed rgba(43,44,49,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .emptyalarm .eico{width:32px;height:32px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:var(--butter);color:var(--face-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .emptyalarm .eico .ic{width:17px;height:17px;stroke-width:2.2}
+  .emptyalarm p{margin:0;font-size:12px;line-height:1.45;font-weight:700;color:var(--muted)}
+  .alarmcard{position:relative;padding:12px;border-radius:28px;
+    background:linear-gradient(155deg,rgba(253,227,184,.34),rgba(255,255,255,0) 56%),var(--paper);
+    border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .alarmcard > * + *{margin-top:10px}
+  .alarmtop{display:flex;align-items:flex-start;gap:10px}
+  .alarmcard .aico{width:44px;height:44px;border-radius:16px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,0) 55%),var(--butter);
+    color:var(--face-ink);border:1px solid rgba(238,141,63,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 14px -12px rgba(43,44,49,.55)}
+  .alarmcard .aico .ic{width:22px;height:22px;stroke-width:2.2}
+  .alarmbody{flex:1;min-width:0}
+  .alarmrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .sel{min-height:44px;padding:0 10px;border-radius:14px;cursor:pointer;display:inline-flex;
+    align-items:center;gap:6px;font-size:13px;font-weight:850;color:var(--ink);font-family:inherit;
+    background:linear-gradient(180deg,rgba(255,255,255,.88),var(--track));
+    border:1.5px solid rgba(231,229,203,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 10px -10px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .sel:hover{border-color:rgba(128,127,213,.34);background:var(--paper)}
+  .sel:active{transform:scale(.96)}
+  .sel .ic{width:14px;height:14px;stroke-width:2.6;color:var(--muted);flex:none;
+    transition:transform var(--state) var(--ease),color var(--state) var(--ease)}
+  .sel.on{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(128,127,213,.13));
+    border-color:rgba(128,127,213,.40);color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(128,127,213,.12)}
+  .sel.on .ic{color:var(--purple-ink);transform:rotate(180deg)}
+  .antes{margin:0 1px;font-size:11.5px;font-weight:800;color:var(--muted)}
+  .xcircle{margin-left:auto;width:44px;height:44px;flex:none;border:1px solid transparent;border-radius:999px;
+    background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--muted);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      color var(--state) var(--ease),border-color var(--state) var(--ease)}
+  .xcircle .ic{width:21px;height:21px;stroke-width:2.2}
+  .xcircle:hover{background:rgba(249,214,224,.62);color:var(--pink-ink);border-color:rgba(236,106,133,.24)}
+  .xcircle:active{transform:scale(.96)}
+  .alarmsum{display:inline-flex;align-items:center;gap:6px;margin:9px 0 0;padding:6px 11px;border-radius:999px;
+    font-size:11.5px;font-weight:850;letter-spacing:-.005em;color:var(--face-ink);
+    background:linear-gradient(135deg,var(--butter),rgba(255,213,138,.72));
+    border:1px solid rgba(238,141,63,.32);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 6px 12px -10px rgba(238,141,63,.65)}
+  .alarmsum .ic{width:14px;height:14px;stroke-width:2.4;color:var(--orange-deep)}
+  .menu{margin:9px 0 0 66px;width:208px;padding:7px;border-radius:20px;
+    background:rgba(255,255,255,.72);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);display:flex;flex-direction:column;gap:2px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 30px -20px rgba(43,44,49,.6);
+    transform-origin:top right;
+    animation:menu-in var(--sheet) var(--ease-sheet) both}
+  @keyframes menu-in{from{opacity:0;transform:translateY(-6px) scale(.94)}to{opacity:1;transform:none}}
+  .menu [role="option"]{min-height:44px;padding:0 10px;border-radius:13px;display:flex;align-items:center;
+    justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;color:var(--muted);
+    transition:background var(--state) var(--ease),color var(--state) var(--ease)}
+  .menu [role="option"]:hover{background:rgba(128,127,213,.08);color:var(--ink)}
+  .menu [role="option"][aria-selected="true"]{
+    background:linear-gradient(135deg,rgba(128,127,213,.16),rgba(217,215,251,.42));
+    color:var(--purple-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .menu [role="option"] .ic{width:15px;height:15px;stroke-width:2.7;color:var(--purple-ink)}
+
+  /* ------- color de etiqueta ------- */
+  .colorcard{padding:13px;border-radius:28px;
+    background:linear-gradient(160deg,rgba(255,255,255,.96),var(--paper) 58%);
+    border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .cpreview{position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;
+    border-radius:24px;overflow:hidden;
+    background:linear-gradient(135deg,var(--sel-soft,rgba(128,127,213,.16)),rgba(255,255,255,0) 58%),var(--paper);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -20px rgba(43,44,49,.5)}
+  .cpreview::after{content:"";position:absolute;right:-28px;top:-46px;width:120px;height:120px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.62),rgba(255,255,255,0) 72%);pointer-events:none}
+  .cp-bar{position:relative;z-index:1;width:7px;align-self:stretch;min-height:52px;border-radius:999px;flex:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 45%),var(--sel-bg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 8px -6px rgba(43,44,49,.65)}
+  .cp-sq{position:relative;z-index:1;width:52px;height:52px;border-radius:18px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(255,255,255,.40),rgba(255,255,255,0) 55%),var(--sel-bg);
+    color:var(--sel-ink);border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 12px 18px -14px rgba(43,44,49,.7)}
+  .cp-sq .ic{width:26px;height:26px;stroke-width:2.1}
+  .cp-txt{position:relative;z-index:1;flex:1;min-width:0}
+  .cp-txt small{display:block;font-size:9.5px;line-height:12px;font-weight:850;letter-spacing:.15em;
+    text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .cp-txt b{display:block;margin-top:4px;font-size:13.5px;line-height:1.2;font-weight:900;letter-spacing:-.015em;
+    color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cp-dot{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:var(--paper);color:var(--sel-bg);border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -10px rgba(43,44,49,.55)}
+  .cp-dot .ic{width:15px;height:15px;stroke-width:2.8}
+  .cpreview + .cgroup{margin-top:14px}
+  .cgroup + .cgroup{margin-top:13px;padding-top:12px;border-top:1px solid rgba(231,229,203,.85)}
+  .chead{margin:0 0 9px;font-size:9.5px;line-height:12px;font-weight:850;letter-spacing:.16em;
+    text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .colorgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 6px;justify-items:center}
+  .colorgrid.base{padding:2px 0 1px}
+  .tonerow{display:flex;align-items:center;gap:10px}
+  .tonerow .chead{flex:none;width:88px;margin:0;line-height:12px}
+  .swline{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:4px}
+  .sw{position:relative;width:48px;height:48px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;
+    background:transparent;display:grid;place-items:center;cursor:pointer;
+    transition:transform var(--press) var(--ease)}
+  .sw:active{transform:scale(.94)}
+  .sw i{width:38px;height:38px;border-radius:50%;display:block;position:relative;
+    background-color:var(--c,var(--base));
+    background-image:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,0) 50%);
+    border:1.5px solid rgba(255,255,255,.75);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72),inset 0 -2px 4px rgba(43,44,49,.10),
+      0 7px 12px -8px rgba(43,44,49,.55)}
+  .sw i::after{content:"";position:absolute;left:9px;top:7px;width:12px;height:7px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.72),rgba(255,255,255,0) 75%);pointer-events:none}
+  .sw .swcheck{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:19px;height:19px;
+    padding:3px;border-radius:50%;display:none;background:var(--paper);color:var(--ink);stroke-width:3;
+    box-shadow:0 2px 5px rgba(43,44,49,.28)}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink),0 8px 14px -10px rgba(43,44,49,.55);
+    animation:swatch-ring var(--spring) var(--ease-spring) both}
+  .sw[aria-pressed="true"] .swcheck{display:block}
+  @keyframes swatch-ring{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
+  /* tonos: variantes alfa de la base elegida */
+  .t1{background-color:var(--base);
+    background-image:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,0) 46%),linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.62))}
+  .t2{background-color:var(--base);
+    background-image:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,0) 46%),linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,.32))}
+  .t3{background-color:var(--base);
+    background-image:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,0) 46%)}
+  .t4{background-color:var(--base);
+    background-image:linear-gradient(145deg,rgba(255,255,255,.32),rgba(255,255,255,0) 46%),linear-gradient(rgba(43,44,49,.18),rgba(43,44,49,.18))}
+  .t5{background-color:var(--base);
+    background-image:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,0) 46%),linear-gradient(rgba(43,44,49,.38),rgba(43,44,49,.38))}
+
+  /* ------- ícono de la actividad ------- */
+  .searchwrap{position:relative;display:flex;align-items:center}
+  .searchwrap .fico{left:10px;border-radius:12px;padding:7px;
+    background:linear-gradient(145deg,rgba(255,255,255,.52),rgba(255,255,255,0) 55%),rgba(128,127,213,.10);
+    border:1px solid rgba(128,127,213,.18);color:var(--purple-ink);
+    transition:background var(--state) var(--ease),color var(--state) var(--ease)}
+  .searchwrap input{height:50px;padding-left:52px;
+    background:linear-gradient(180deg,rgba(255,255,255,.95),var(--paper));
+    border-color:rgba(231,229,203,.95)}
+  .searchwrap:focus-within .fico{background:var(--lav);color:var(--purple-ink)}
+  .searchwrap input:focus-visible{border-color:var(--lav-deep);outline:3px solid rgba(128,127,213,.28);
+    outline-offset:1px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 4px rgba(128,127,213,.10)}
+  .iconpreview{position:relative;display:flex;align-items:center;gap:12px;margin-top:12px;padding:11px 12px;
+    border-radius:24px;overflow:hidden;
+    background:linear-gradient(135deg,var(--sel-soft,rgba(128,127,213,.16)),rgba(255,255,255,0) 58%),var(--paper);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -20px rgba(43,44,49,.55)}
+  .iconpreview::after{content:"";position:absolute;right:-28px;top:-46px;width:120px;height:120px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.62),rgba(255,255,255,0) 72%);pointer-events:none}
+  .prevsq{position:relative;z-index:1;width:62px;height:62px;border-radius:20px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(255,255,255,.40),rgba(255,255,255,0) 55%),var(--sel-bg);
+    color:var(--sel-ink);border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 14px 20px -14px rgba(43,44,49,.7)}
+  .prevsq .ic{width:32px;height:32px;stroke-width:2.05}
+  .prevtxt{position:relative;z-index:1;flex:1;min-width:0}
+  .prevtxt b{display:block;font-size:14.5px;line-height:1.15;font-weight:900;letter-spacing:-.02em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prevtxt small{display:block;margin-top:4px;font-size:9.5px;line-height:12px;font-weight:850;
+    letter-spacing:.15em;text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .prevcheck{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:var(--paper);color:var(--sel-bg);border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -10px rgba(43,44,49,.55)}
+  .prevcheck .ic{width:15px;height:15px;stroke-width:2.8}
+  .iconcard{margin-top:12px;padding:10px;border-radius:26px;
+    background:linear-gradient(160deg,rgba(255,255,255,.96),var(--paper) 60%);
+    border:1px solid rgba(231,229,203,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .icongrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .iconcell{position:relative;width:100%;aspect-ratio:1;min-height:44px;border-radius:18px;padding:0;cursor:pointer;
+    border:1px solid rgba(255,255,255,.72);
+    background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,0) 55%),var(--tint,var(--track));
+    color:var(--tink,var(--muted));display:grid;place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 14px -12px rgba(43,44,49,.42);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      border-color var(--state) var(--ease),color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .iconcell .ic{width:21px;height:21px;stroke-width:2.1}
+  .iconcell:hover{transform:translateY(-1px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 12px 18px -12px rgba(43,44,49,.5)}
+  .iconcell:active{transform:scale(.96)}
+  .iconcell:nth-child(6n+1){--tint:rgba(217,215,251,.58);--tink:var(--purple-ink)}
+  .iconcell:nth-child(6n+2){--tint:rgba(253,227,184,.58);--tink:var(--face-ink)}
+  .iconcell:nth-child(6n+3){--tint:rgba(205,233,223,.58);--tink:var(--mint-ink)}
+  .iconcell:nth-child(6n+4){--tint:rgba(249,214,224,.58);--tink:var(--pink-ink)}
+  .iconcell:nth-child(6n+5){--tint:rgba(247,215,176,.58);--tink:var(--face-ink)}
+  .iconcell:nth-child(6n+6){--tint:rgba(221,224,255,.72);--tink:var(--purple-ink)}
+  .iconcell[aria-pressed="true"]{background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,0) 55%),var(--sel-bg);
+    border-color:var(--sel-bg);color:var(--sel-ink);
+    box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--sel-bg),0 10px 16px -12px rgba(43,44,49,.6);
+    animation:icon-ring var(--bounce) var(--ease-spring) both}
+  .iconcell[aria-pressed="true"] .ic{animation:icon-bounce var(--bounce) var(--ease-spring) both}
+  @keyframes icon-ring{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  /* ------- barra fija de guardado ------- */
+  .savebar{position:absolute;left:0;right:0;bottom:0;z-index:7;padding:36px 16px 16px;
+    background:linear-gradient(180deg,rgba(252,254,232,0) 0%,rgba(252,254,232,.88) 42%,var(--cream) 66%)}
+  .frame.is-open .savebar{animation:revealUp var(--page) var(--ease-sheet) both;
+    animation-delay:calc(var(--stagger) * 6)}
+  .btnsave{width:100%;min-height:56px;border:0;border-radius:999px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    background:var(--ink);color:#FFFFFF;font-size:14px;font-weight:900;letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 26px -16px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),filter var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  .btnsave .ic{width:19px;height:19px;stroke-width:2.3}
+  .btnsave:active{transform:scale(.96)}
+  .btnsave[disabled]{background:rgba(43,44,49,.70);cursor:default;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 20px -16px rgba(43,44,49,.7)}
+  .dots{display:inline-flex;align-items:center;gap:4px}
+  .dots i{width:6px;height:6px;border-radius:50%;background:#FFFFFF;
+    animation:dot-pulse 1000ms var(--ease) infinite}
+  .dots i:nth-child(2){animation-delay:210ms}
+  .dots i:nth-child(3){animation-delay:420ms}
+  @keyframes dot-pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+
+  /* ------- validación del nombre ------- */
+  .field-name.has-error input[type="text"]{border-color:var(--pink-ink);background:rgba(249,214,224,.32);
+    padding-right:46px}
+  .field-name.has-error .fico{background:rgba(249,214,224,.75);color:var(--pink-ink);
+    border-color:rgba(184,70,95,.28)}
+  .err-mark{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;
+    display:none;place-items:center;border-radius:50%;background:var(--pink-soft);color:var(--pink-ink)}
+  .err-mark .ic{width:15px;height:15px;stroke-width:2.5}
+  .field-name.has-error .err-mark{display:grid}
+  .ferr{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:5px 10px 5px 8px;
+    border-radius:12px;font-size:11.5px;line-height:15px;font-weight:800;color:var(--pink-ink);
+    background:rgba(249,214,224,.55);border:1px solid rgba(184,70,95,.22);width:max-content;max-width:100%}
+  .ferr .ic{width:14px;height:14px;stroke-width:2.4}
+  .field-name.is-shaking{animation:error-shake var(--bounce) var(--ease) both}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)}20%{transform:translateX(7px)}40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)}80%{transform:translateX(-2px)}100%{transform:translateX(0)}}
+
+  /* ------- snacks de vidrio ------- */
+  .snacks{position:absolute;left:16px;right:16px;bottom:126px;z-index:8;
+    display:flex;flex-direction:column;gap:10px}
+  .snack{display:flex;align-items:flex-start;gap:10px;min-height:56px;padding:11px 14px 11px 11px;
+    border-radius:22px;background:rgba(255,255,255,.72);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 30px -20px rgba(43,44,49,.6);
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .snack.warn{animation-delay:calc(var(--stagger) * 2)}
+  @keyframes snack-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .snack .sico{width:34px;height:34px;border-radius:12px;flex:none;display:grid;place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .snack .sico .ic{width:18px;height:18px;stroke-width:2.3}
+  .snack.ok .sico{background:var(--mint);color:var(--mint-ink);
+    animation:bounce-check var(--bounce) var(--ease-spring) both}
+  .snack.warn .sico{background:var(--butter);color:var(--face-ink)}
+  @keyframes bounce-check{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .snack p{margin:2px 0 0;font-size:12px;line-height:1.45;font-weight:750;color:var(--ink)}
+
+  /* ------- ronda 2 · tarjeta de campos y carrusel (A, B y C) ------- */
+  :is(.f1,.f2,.f3) .card{position:relative;padding:16px 15px;border-radius:32px;
+    background:
+      radial-gradient(230px 180px at 100% 0%, rgba(247,215,176,.40), rgba(247,215,176,0) 72%),
+      radial-gradient(240px 200px at 0% 100%, rgba(217,215,251,.46), rgba(217,215,251,0) 74%),
+      linear-gradient(155deg,rgba(255,255,255,.96),var(--paper) 58%);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 0 0 5px rgba(217,215,251,.26),0 0 26px -8px rgba(128,127,213,.42)}
+  :is(.f1,.f2,.f3) .card > * + *{margin-top:14px}
+  :is(.f1,.f2,.f3) .div{height:0;border:0;border-top:1.5px dotted rgba(43,44,49,.20);background:transparent}
+  :is(.f1,.f2,.f3) .field{--ftone:rgba(217,215,251,.90);--fink:var(--purple-ink);--fbd:rgba(128,127,213,.26)}
+  :is(.f1,.f2,.f3) .field:nth-of-type(2){--ftone:rgba(205,233,223,.90);--fink:var(--mint-ink);--fbd:rgba(47,143,115,.24)}
+  :is(.f1,.f2,.f3) .field:nth-of-type(3){--ftone:rgba(253,227,184,.92);--fink:var(--face-ink);--fbd:rgba(238,141,63,.28)}
+  :is(.f1,.f2,.f3) .card > .field + .field{margin-top:10px;padding-top:12px;
+    border-top:1.5px dotted rgba(43,44,49,.18)}
+  :is(.f1,.f2,.f3) .flabel{display:inline-flex;align-items:center;gap:8px;margin-bottom:9px;
+    font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(43,44,49,.72)}
+  :is(.f1,.f2,.f3) .flabel > .ic{width:28px;height:28px;padding:6px;border-radius:10px;flex:none;
+    color:var(--fink,var(--purple-ink));
+    background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--ftone,var(--lav));
+    border:1px solid var(--fbd,rgba(128,127,213,.26));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 10px -8px rgba(43,44,49,.55);
+    stroke-width:2.2}
+  :is(.f1,.f2,.f3) .flabel-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  :is(.f1,.f2,.f3) .flabel-row .flabel{margin-bottom:0}
+  :is(.f1,.f2,.f3) .fico{left:8px;width:34px;height:34px;padding:7px;border-radius:12px;
+    color:var(--fink,var(--purple-ink));
+    background:linear-gradient(145deg,rgba(255,255,255,.65),rgba(255,255,255,0) 55%),var(--ftone,var(--lav));
+    border:1px solid var(--fbd,rgba(128,127,213,.26));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 10px -8px rgba(43,44,49,.5)}
+  :is(.f1,.f2,.f3) .fico.top{top:12px;transform:none}
+  :is(.f1,.f2,.f3) .searchwrap .fico{left:10px;padding:7px;border-radius:12px;color:var(--purple-ink);
+    background:linear-gradient(145deg,rgba(255,255,255,.52),rgba(255,255,255,0) 55%),rgba(128,127,213,.10);
+    border:1px solid rgba(128,127,213,.18)}
+  :is(.f1,.f2,.f3) .searchwrap:focus-within .fico{background:var(--lav);color:var(--purple-ink)}
+  :is(.f1,.f2,.f3) input[type="text"],:is(.f1,.f2,.f3) textarea{font-size:13.5px;
+    background:linear-gradient(180deg,var(--track) 0%,var(--paper) 46%);
+    border:1.5px solid rgba(231,229,203,.95);
+    box-shadow:inset 0 2px 4px rgba(43,44,49,.07),inset 0 1px 0 rgba(255,255,255,.95),
+      0 8px 16px -16px rgba(43,44,49,.4)}
+  :is(.f1,.f2,.f3) input[type="text"]{height:54px;padding-left:52px}
+  :is(.f1,.f2,.f3) textarea{min-height:118px;padding:13px 14px 13px 52px;line-height:1.55}
+  :is(.f1,.f2,.f3) input[type="text"]:focus-visible,:is(.f1,.f2,.f3) textarea:focus-visible{
+    border-color:var(--lav-deep);outline:3px solid rgba(128,127,213,.32);outline-offset:1px;
+    background:linear-gradient(180deg,var(--paper) 0%,var(--paper) 60%);
+    box-shadow:0 0 0 3px rgba(128,127,213,.18),inset 0 2px 4px rgba(43,44,49,.06),
+      inset 0 1px 0 rgba(255,255,255,.95)}
+  :is(.f1,.f2,.f3) .mapbtn{min-height:44px;padding:5px 14px 5px 5px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-family:inherit;
+    font-size:11px;font-weight:850;letter-spacing:-.005em;white-space:nowrap;color:var(--purple-ink);
+    background:linear-gradient(140deg,rgba(255,255,255,.88) 0%,rgba(217,215,251,.82) 48%,rgba(221,224,255,.74) 100%);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -10px rgba(128,127,213,.85),
+      0 0 0 3px rgba(217,215,251,.30);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  :is(.f1,.f2,.f3) .mapbtn .pin-sq{width:32px;height:32px;border-radius:11px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--purple),var(--purple-deep));color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 10px -6px rgba(43,44,49,.55)}
+  :is(.f1,.f2,.f3) .mapbtn .pin-sq .ic{width:17px;height:17px;stroke-width:2.2}
+  :is(.f1,.f2,.f3) .mapbtn:hover{background:linear-gradient(140deg,rgba(255,255,255,.95),rgba(217,215,251,.95)),var(--lav)}
+  :is(.f1,.f2,.f3) .mapbtn:active{transform:scale(.96)}
+  :is(.f1,.f2,.f3) .coordrow{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  :is(.f1,.f2,.f3) .coordchip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px 0 5px;
+    border-radius:12px;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;
+    color:var(--purple-ink);
+    background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(221,224,255,.80));
+    border:1px solid rgba(128,127,213,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -10px rgba(43,44,49,.5)}
+  :is(.f1,.f2,.f3) .coordchip > .ic{width:24px;height:24px;padding:5px;border-radius:8px;flex:none;
+    background:linear-gradient(145deg,var(--purple),var(--purple-deep));color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35);stroke-width:2.2}
+  :is(.f1,.f2,.f3) .linkbtn{min-height:44px;min-width:44px;padding:0 11px 0 8px;border-radius:999px;
+    border:1px solid rgba(43,44,49,.10);display:inline-flex;align-items:center;gap:5px;
+    text-decoration:none;font-family:inherit;font-size:11px;font-weight:800;color:rgba(43,44,49,.72);
+    background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.48));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),color var(--state) var(--ease),
+      background var(--state) var(--ease),border-color var(--state) var(--ease)}
+  :is(.f1,.f2,.f3) .linkbtn .ic{width:16px;height:16px;stroke-width:2.2;color:var(--pink-ink)}
+  :is(.f1,.f2,.f3) .linkbtn:hover{color:var(--pink-ink);background:rgba(249,214,224,.48);
+    border-color:rgba(184,70,95,.24)}
+  :is(.f1,.f2,.f3) .linkbtn:active{transform:scale(.96)}
+
+  :is(.f1,.f2,.f3) .pillbtn.glass{min-height:44px;padding:0 13px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;
+    font-size:11.5px;font-weight:850;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    border:1px solid rgba(255,255,255,.90);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  :is(.f1,.f2,.f3) .pillbtn.glass:hover{background:rgba(255,255,255,.78)}
+  :is(.f1,.f2,.f3) .pillbtn.glass:active{transform:scale(.96)}
+
+  :is(.f1,.f2,.f3) .timecard{position:relative;padding:12px 11px 13px;border-radius:28px;overflow:hidden;
+    background:
+      radial-gradient(190px 130px at 100% 0%, rgba(247,215,176,.32), rgba(247,215,176,0) 72%),
+      radial-gradient(200px 140px at 0% 100%, rgba(217,215,251,.40), rgba(217,215,251,0) 74%),
+      linear-gradient(160deg,rgba(255,255,255,.98),var(--paper) 62%);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 0 0 4px rgba(217,215,251,.20),0 0 22px -10px rgba(128,127,213,.35)}
+  :is(.f1,.f2,.f3) .time-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  :is(.f1,.f2,.f3) .timechip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px 0 5px;
+    border-radius:999px;font-size:11.5px;font-weight:900;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums;color:var(--purple-ink);
+    background:linear-gradient(135deg,rgba(221,224,255,.90),rgba(255,255,255,.86));
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.55)}
+  :is(.f1,.f2,.f3) .timechip .tc-sq{width:24px;height:24px;border-radius:9px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(145deg,var(--purple),var(--purple-deep));color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  :is(.f1,.f2,.f3) .timechip .tc-sq .ic{width:14px;height:14px;stroke-width:2.2}
+  :is(.f1,.f2,.f3) .slots{display:flex;align-items:center;gap:6px}
+  :is(.f1,.f2,.f3) .slot{position:relative;flex:.85 1 0;min-height:44px;padding:0 2px;border-radius:16px;
+    border:1.5px solid rgba(255,255,255,.90);cursor:pointer;font-family:inherit;
+    font-size:10.5px;font-weight:800;letter-spacing:-.01em;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;white-space:nowrap;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 12px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      border-color var(--state) var(--ease),color var(--state) var(--ease),
+      box-shadow var(--state) var(--ease),font-size var(--state) var(--ease)}
+  :is(.f1,.f2,.f3) .slot:hover{background:rgba(255,255,255,.80);color:var(--purple-ink)}
+  :is(.f1,.f2,.f3) .slot:active{transform:scale(.96)}
+  :is(.f1,.f2,.f3) .slot .s-sq{display:none}
+  :is(.f1,.f2,.f3) .slot.on{flex:1.6 1 0;min-height:60px;padding:0 8px;border-radius:20px;
+    font-size:13.5px;font-weight:900;color:#FFFFFF;
+    background:
+      radial-gradient(120% 150% at 15% 0%, rgba(255,255,255,.32), rgba(255,255,255,0) 50%),
+      linear-gradient(135deg,rgba(43,44,49,.22),rgba(43,44,49,.22)),
+      linear-gradient(135deg,var(--purple) 0%,var(--lav-deep) 100%);
+    border-color:rgba(255,255,255,.75);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 5px rgba(43,44,49,.16),
+      0 0 0 3px rgba(217,215,251,.55),0 14px 24px -12px rgba(128,127,213,.95),
+      0 0 22px rgba(128,127,213,.55);
+    animation:slot-in var(--bounce) var(--ease-spring) both}
+  :is(.f1,.f2,.f3) .slot.on .s-sq{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;flex:none;
+    background:rgba(255,255,255,.92);color:var(--purple-ink);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 4px 8px -4px rgba(43,44,49,.45)}
+  :is(.f1,.f2,.f3) .slot.on .s-sq .ic{width:16px;height:16px;stroke-width:2.3}
+  :is(.f1,.f2,.f3) .slot.on .s-t{margin-left:6px}
+  @keyframes slot-in{0%{transform:scale(1)}45%{transform:scale(1.045)}100%{transform:scale(1)}}
+  :is(.f1,.f2,.f3) .ruler{position:relative;height:18px;margin:10px 4px 0;border-radius:999px;overflow:visible;
+    background-image:linear-gradient(90deg,rgba(231,229,203,.95) 0 2px,rgba(231,229,203,0) 2px);
+    background-size:calc(100% / 48) 8px;background-position:0 50%;background-repeat:repeat-x}
+  :is(.f1,.f2,.f3) .ruler::before{content:none;display:none}
+  :is(.f1,.f2,.f3) .ruler .tk{position:absolute;top:50%;left:0;width:3px;height:12px;border-radius:999px;
+    transform:translate(-50%,-50%);
+    background:linear-gradient(180deg,var(--lav-deep),rgba(128,127,213,.55));
+    box-shadow:0 0 0 2px rgba(217,215,251,.55)}
+  :is(.f1,.f2,.f3) .ruler .tk.on{width:4px;height:18px;
+    background:linear-gradient(180deg,var(--purple),var(--lav-deep));
+    box-shadow:0 0 0 3px rgba(217,215,251,.75),0 0 12px rgba(128,127,213,.75)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .screen{opacity:1;transform:none}
+    .frame .fbody > *{opacity:1;transform:none}
+    .field-name.is-shaking{transform:none}
+    .menu,.snack{opacity:1;transform:none}
+    .dots i{opacity:.8;transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <!-- acciones y navegación -->
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="m8.4 12.4 2.6 2.6 4.6-5.4"/></symbol>
+  <symbol id="i-close-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.4 5.6 6.4 6.4-6.4 6.4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6.4 9.6 5.6 5.6 5.6-5.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4 4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4M12 7.8v.1"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17.2 4.6l2.2 2.2-9.8 9.8-3 1 1-3z"/><path d="M4.6 19.4h6.4"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3.4v2.4M12 18.2v2.4M3.4 12h2.4M18.2 12h2.4"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 3.4 20 20.2l-8-3.8-8 3.8z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.6 7.4h14.8M9.4 7.4V5.6h5.2v1.8M6.8 7.4l1 11.4a1.6 1.6 0 0 0 1.6 1.4h5.2a1.6 1.6 0 0 0 1.6-1.4l1-11.4M10.4 11v6M13.6 11v6"/></symbol>
+  <symbol id="i-settings3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.8v2M12 18.2v2M3.8 12h2M18.2 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 5 4 12l7 7"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></symbol>
+
+  <!-- dominio de agenda -->
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-cal-add" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6M12 13.2v4.4M9.8 15.4h4.4"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13.4" r="7"/><path d="M12 10v3.4l2.4 1.6M5.4 7.6 7.6 5.8M18.6 7.6 16.4 5.8"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 1.8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.2c3.8-3.6 5.8-6.6 5.8-9.8a5.8 5.8 0 1 0-11.6 0c0 3.2 2 6.2 5.8 9.8z"/><circle cx="12" cy="11.2" r="2.2"/></symbol>
+  <symbol id="i-pin-fill" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 21.2c3.8-3.6 5.8-6.6 5.8-9.8a5.8 5.8 0 1 0-11.6 0c0 3.2 2 6.2 5.8 9.8z"/><circle cx="12" cy="11.2" r="2.4" fill="none"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M12 21c4-3.6 6-6.6 6-9.6a6 6 0 1 0-12 0c0 3 2 6 6 9.6z"/><path d="M9.8 11.6h4.4"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M4.6 6.6h14.8M4.6 11.4h11.2M4.6 16.2h8.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 20.4a8.4 8.4 0 1 1 8.4-8.4c0 2.8-2 4-4 4h-1.4a2 2 0 0 0-1.4 3.4 1.4 1.4 0 0 1-1.6 1z"/><circle cx="8.4" cy="10.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.6" cy="10.4" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-star-fill" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 3.6 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17.1l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+  <symbol id="i-star-line" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17.1l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.6 3.4v13.2h5.6c-.4-3.4-2.2-6.4-5.6-8.6zm-.8 3.2C9.4 8 8 10.6 7.6 13.4h4.2zM4.6 18.2h14.8l-1.6 2.2H6.2z"/></symbol>
+
+  <!-- grilla de íconos (ming_cute_icons_map real) -->
+  <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="2"/><path d="M12 7.4v12M5.6 12.4c0 4.4 3 7.6 6.4 7.6s6.4-3.2 6.4-7.6M4.6 12.4h2M17.4 12.4h2"/></symbol>
+  <symbol id="i-lighthouse" viewBox="0 0 24 24"><path d="M9.4 8.4h5.2l1 11.6H8.4z"/><path d="M8.6 8.4h6.8M12 3.6v2.6M9.6 5.4h4.8l.6 3H9z"/></symbol>
+  <symbol id="i-basketball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M4.4 9.6c4.6 1 8.6 4.4 10 10M19.6 9.6c-4.6 1-8.6 4.4-10 10M12 3.6v16.8"/></symbol>
+  <symbol id="i-movie" viewBox="0 0 24 24"><rect x="3.8" y="6.4" width="16.4" height="11.2" rx="3"/><path d="M8.4 6.4v11.2M15.6 6.4v11.2M3.8 12h16.4"/></symbol>
+  <symbol id="i-drink" viewBox="0 0 24 24"><path d="M6.4 6.6h11.2l-1 11.4a1.6 1.6 0 0 1-1.6 1.4H9a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M6.8 10.4h10.4M13.4 6.6l2.4-3.2"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9.4" cy="9" r="3"/><path d="M4.6 18.4a4.8 4.8 0 0 1 9.6 0M16.6 6.6a3 3 0 0 1 0 5.6M19.6 18.4a4.4 4.4 0 0 0-2.6-4"/></symbol>
+  <symbol id="i-flight" viewBox="0 0 24 24"><path d="M12 3.6c1.4 0 2 2 2 3.6v1.6l5.4 3.4v1.8L14 12.6V16l2.4 1.6v1.4L12 17.6l-4.4 1.4v-1.4L10 16v-3.4l-5.4 1.4v-1.8L10 8.8V7.2c0-1.6.6-3.6 2-3.6z"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="M3.4 18.4 9.6 7.8l3.4 5.6 1.8-2.6 5.8 7.6z"/><path d="M11 11.4 9.6 13.4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.4A7.6 7.6 0 1 1 9.6 5a6 6 0 0 0 9.4 9.4z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 16.6a3.8 3.8 0 0 1 .6-7.5 4.8 4.8 0 0 1 9.1 1.6 3 3 0 0 1-.3 5.9z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4.6 8.6a2 2 0 0 1 2-2h9.4M4.6 8.6v9a1.8 1.8 0 0 0 1.8 1.8h11.2a1.8 1.8 0 0 0 1.8-1.8v-2.4M4.6 8.6h14.6a1.8 1.8 0 0 1 1.8 1.8v1.4h-4.6a1.8 1.8 0 0 0 0 3.6h4.6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.4S4.6 15.4 4.6 10.2A3.8 3.8 0 0 1 12 8.4a3.8 3.8 0 0 1 7.4 1.8c0 5.2-7.4 9.2-7.4 9.2z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.6 9.4a2 2 0 0 1 2-2h1.6l1-1.6h5.6l1 1.6h1.6a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2H6.6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><circle cx="8" cy="16.4" r="2.6"/><path d="M10.6 16.4V5.8l7.8-1.6v3.4l-7.8 1.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3.8" y="8" width="16.4" height="11.4" rx="3"/><path d="M9 8V6.4a1.6 1.6 0 0 1 1.6-1.6h2.8A1.6 1.6 0 0 1 15 6.4V8"/></symbol>
+</svg>
+
+<div class="board" role="group" aria-label="Formulario de actividad · tres estados">
+
+  <!-- ============ A · Nueva Actividad ============ -->
+  <div class="frame f1" style="--sel-bg:var(--purple);--sel-ink:#FFFFFF;--sel-soft:rgba(122,131,195,.20)">
+    <header class="cap">A · Nueva Actividad</header>
+    <div class="screen">
+      <header class="fh">
+        <button class="iconbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <h1>Nueva Actividad</h1>
+        <button class="txtbtn" type="button" aria-label="Guardar"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Guardar</button>
+      </header>
+
+      <main class="fbody">
+        <div class="card">
+          <div class="field">
+            <label class="flabel" for="na-name"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Nombre de la actividad</label>
+            <div class="inputwrap">
+              <svg class="ic fico" aria-hidden="true"><use href="#i-edit"/></svg>
+              <input id="na-name" name="name" type="text" placeholder="ej. Carrera matutina, Reunión..." autocomplete="off">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="flabel-row">
+              <label class="flabel" for="na-loc"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg>Ubicación</label>
+              <button class="mapbtn" type="button" aria-label="Fijar en mapa"><span class="pin-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></span>Fijar en mapa</button>
+            </div>
+            <div class="inputwrap">
+              <svg class="ic fico" aria-hidden="true"><use href="#i-loc"/></svg>
+              <input id="na-loc" name="location" type="text" placeholder="Añadir ubicación o fijar en mapa..." autocomplete="off">
+            </div>
+            <div class="coordrow">
+              <span class="coordchip"><svg class="ic" aria-hidden="true"><use href="#i-pin-fill"/></svg>Lat: 39.4600, Lng: -0.3700</span>
+              <button class="linkbtn" type="button" aria-label="Quitar coordenadas"><svg class="ic" aria-hidden="true"><use href="#i-close-circle"/></svg>Quitar coordenadas</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="flabel" for="na-notes"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg>Notas</label>
+            <div class="inputwrap">
+              <svg class="ic fico top" aria-hidden="true"><use href="#i-notes"/></svg>
+              <textarea id="na-notes" rows="2" placeholder="Añadir notas o detalles..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="na-time-h">
+          <div class="sechead">
+            <h2 class="sectitle" id="na-time-h"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Seleccionar Hora</h2>
+            <button class="pillbtn glass" type="button" aria-label="Otro horario"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>Otro horario</button>
+          </div>
+          <div class="timecard">
+            <div class="time-top">
+              <span class="timechip"><span class="tc-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>09:30 AM</span>
+            </div>
+            <div class="slots" role="group" aria-label="Horarios de media hora (48)">
+              <button class="slot" type="button" aria-pressed="false" aria-label="08:30 AM">08:30 AM</button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="09:00 AM">09:00 AM</button>
+              <button class="slot on" type="button" aria-pressed="true" aria-label="09:30 AM"><span class="s-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span><span class="s-t">09:30 AM</span></button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="10:00 AM">10:00 AM</button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="10:30 AM">10:30 AM</button>
+            </div>
+            <div class="ruler" aria-hidden="true"><span class="tk" style="left:8.5%"></span><span class="tk" style="left:25.5%"></span><span class="tk on" style="left:50%"></span><span class="tk" style="left:74.5%"></span><span class="tk" style="left:91.5%"></span></div>
+          </div>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="na-date-h">
+          <h2 class="sectitle" id="na-date-h" style="margin-bottom:10px"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Fecha</h2>
+          <button class="datefield" type="button" aria-label="Elegir fecha">
+            <span class="date-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+            <span class="date-txt"><small>Elegir fecha</small><b>Dom, 20 de Dic 2026</b></span>
+            <svg class="ic chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="na-alarm-h">
+          <div class="sechead">
+            <h2 class="sectitle" id="na-alarm-h"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>Alarmas y Recordatorios</h2>
+            <button class="pillbtn" type="button" aria-label="Agregar alarma"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>Agregar</button>
+          </div>
+          <div class="emptyalarm">
+            <span class="eico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg></span>
+            <p>Sin alarmas programadas. Tocá "Agregar" para recibir notificaciones.</p>
+          </div>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="na-color-h">
+          <h2 class="sectitle" id="na-color-h" style="margin-bottom:10px"><span class="secsq lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></span>Color de etiqueta</h2>
+          <div class="colorcard" style="--base:var(--purple)">
+            <div class="cpreview">
+              <span class="cp-bar" aria-hidden="true"></span>
+              <span class="cp-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg></span>
+              <span class="cp-txt"><small>Color de etiqueta</small><b>Nueva Actividad</b></span>
+              <span class="cp-dot" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+            </div>
+            <div class="cgroup">
+              <h3 class="chead">Color base</h3>
+              <div class="colorgrid base" role="group" aria-label="Color base">
+                <button class="sw" type="button" aria-pressed="true" aria-label="Color base purple"><i style="--c:var(--purple)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base lavender"><i style="--c:var(--lav)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base pink"><i style="--c:var(--pink)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base orange"><i style="--c:var(--orange)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base mint"><i style="--c:var(--mint)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base butter"><i style="--c:var(--butter)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base peach"><i style="--c:var(--peach)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base apricot"><i style="--c:var(--apricot)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base rose"><i style="--c:var(--rose)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base green"><i style="--c:var(--green)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </div>
+            </div>
+            <div class="cgroup">
+              <div class="tonerow">
+                <h3 class="chead">Tonos</h3>
+                <div class="swline" role="group" aria-label="Tonos">
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono purple 1"><i class="t1"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono purple 2"><i class="t2"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono purple 3"><i class="t3"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono purple 4"><i class="t4"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono purple 5"><i class="t5"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="cgroup">
+              <div class="tonerow">
+                <h3 class="chead">Tonalidades</h3>
+                <div class="swline" role="group" aria-label="Tonalidades">
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad purple-tint"><i style="--c:var(--purple-tint)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad lavender"><i style="--c:var(--lav)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad purple-soft"><i style="--c:var(--purple-soft)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="true" aria-label="Tonalidad purple"><i style="--c:var(--purple)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad purple-ink"><i style="--c:var(--purple-ink)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="na-icon-h">
+          <h2 class="sectitle" id="na-icon-h" style="margin-bottom:10px"><span class="secsq mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-star-fill"/></svg></span>Ícono de la actividad</h2>
+          <div class="searchwrap">
+            <svg class="ic fico" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="text" name="icon-search" aria-label="Buscar ícono" placeholder="Buscar ícono..." autocomplete="off">
+          </div>
+          <div class="iconpreview">
+            <span class="prevsq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg></span>
+            <span class="prevtxt"><b>sailboat fill</b><small>Ícono de la actividad</small></span>
+            <span class="prevcheck" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+          </div>
+          <div class="iconcard">
+            <div class="icongrid" role="group" aria-label="Elegir ícono">
+              <button class="iconcell" type="button" aria-pressed="true" aria-label="Elegir ícono sailboat fill"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono calendar time add line"><svg class="ic" aria-hidden="true"><use href="#i-cal-add"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono alarm 2 line"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono time line"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono location line"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono mountain line"><svg class="ic" aria-hidden="true"><use href="#i-mountain"/></svg></button>
+
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono sun line"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono moon line"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono cloud line"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono anchor line"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono lighthouse line"><svg class="ic" aria-hidden="true"><use href="#i-lighthouse"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono basketball line"><svg class="ic" aria-hidden="true"><use href="#i-basketball"/></svg></button>
+
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono drink line"><svg class="ic" aria-hidden="true"><use href="#i-drink"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono movie line"><svg class="ic" aria-hidden="true"><use href="#i-movie"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono group line"><svg class="ic" aria-hidden="true"><use href="#i-group"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono flight takeoff line"><svg class="ic" aria-hidden="true"><use href="#i-flight"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono wallet line"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono heart line"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="savebar">
+        <button class="btnsave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Guardar Actividad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ B · Editar Actividad ============ -->
+  <div class="frame f2" style="--sel-bg:var(--orange);--sel-ink:var(--ink);--sel-soft:rgba(248,166,95,.24)">
+    <header class="cap">B · Editar Actividad</header>
+    <div class="screen">
+      <header class="fh">
+        <button class="iconbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <h1>Editar Actividad</h1>
+        <button class="txtbtn" type="button" aria-label="Guardar"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Guardar</button>
+      </header>
+
+      <main class="fbody">
+        <div class="card">
+          <div class="field">
+            <label class="flabel" for="ed-name"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Nombre de la actividad</label>
+            <div class="inputwrap">
+              <svg class="ic fico" aria-hidden="true"><use href="#i-edit"/></svg>
+              <input id="ed-name" name="name" type="text" value="Caminata por la costanera" placeholder="ej. Carrera matutina, Reunión..." autocomplete="off">
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="flabel-row">
+              <label class="flabel" for="ed-loc"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg>Ubicación</label>
+              <button class="mapbtn" type="button" aria-label="Fijar en mapa"><span class="pin-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-pin-fill"/></svg></span>Fijar en mapa</button>
+            </div>
+            <div class="inputwrap">
+              <svg class="ic fico" aria-hidden="true"><use href="#i-loc"/></svg>
+              <input id="ed-loc" name="location" type="text" value="Costanera" placeholder="Añadir ubicación o fijar en mapa..." autocomplete="off">
+            </div>
+            <div class="coordrow">
+              <span class="coordchip"><svg class="ic" aria-hidden="true"><use href="#i-pin-fill"/></svg>Lat: 39.4600, Lng: -0.3700</span>
+              <button class="linkbtn" type="button" aria-label="Quitar coordenadas"><svg class="ic" aria-hidden="true"><use href="#i-close-circle"/></svg>Quitar coordenadas</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="flabel" for="ed-notes"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg>Notas</label>
+            <div class="inputwrap">
+              <svg class="ic fico top" aria-hidden="true"><use href="#i-notes"/></svg>
+              <textarea id="ed-notes" rows="2" placeholder="Añadir notas o detalles...">Caminata tranquila por la costanera antes de volver a casa. Llevar agua y la bitácora.</textarea>
+            </div>
+          </div>
+        </div>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="ed-time-h">
+          <div class="sechead">
+            <h2 class="sectitle" id="ed-time-h"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Seleccionar Hora</h2>
+            <button class="pillbtn glass" type="button" aria-label="Otro horario"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>Otro horario</button>
+          </div>
+          <div class="timecard">
+            <div class="time-top">
+              <span class="timechip"><span class="tc-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>02:00 PM</span>
+            </div>
+            <div class="slots" role="group" aria-label="Horarios de media hora (48)">
+              <button class="slot" type="button" aria-pressed="false" aria-label="01:00 PM">01:00 PM</button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="01:30 PM">01:30 PM</button>
+              <button class="slot on" type="button" aria-pressed="true" aria-label="02:00 PM"><span class="s-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span><span class="s-t">02:00 PM</span></button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="02:30 PM">02:30 PM</button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="03:00 PM">03:00 PM</button>
+            </div>
+            <div class="ruler" aria-hidden="true"><span class="tk" style="left:8.5%"></span><span class="tk" style="left:25.5%"></span><span class="tk on" style="left:50%"></span><span class="tk" style="left:74.5%"></span><span class="tk" style="left:91.5%"></span></div>
+          </div>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="ed-date-h">
+          <h2 class="sectitle" id="ed-date-h" style="margin-bottom:10px"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Fecha</h2>
+          <button class="datefield" type="button" aria-label="Elegir fecha">
+            <span class="date-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+            <span class="date-txt"><small>Elegir fecha</small><b>Dom, 20 de Dic 2026</b></span>
+            <svg class="ic chev" aria-hidden="true"><use href="#i-right"/></svg>
+          </button>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="ed-alarm-h">
+          <div class="sechead">
+            <h2 class="sectitle" id="ed-alarm-h"><span class="secsq butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg></span>Alarmas y Recordatorios</h2>
+            <button class="pillbtn" type="button" aria-label="Agregar alarma"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>Agregar</button>
+          </div>
+          <div class="alarmcard">
+            <div class="alarmtop">
+              <span class="aico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg></span>
+              <div class="alarmbody">
+                <div class="alarmrow">
+                  <button class="sel" type="button" aria-label="Valor de la alarma"><span>15</span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+                  <button class="sel on" type="button" aria-label="Unidad de la alarma" aria-expanded="true"><span>minutos</span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+                  <span class="antes">antes</span>
+                  <button class="xcircle" type="button" aria-label="Quitar alarma"><svg class="ic" aria-hidden="true"><use href="#i-close-circle"/></svg></button>
+                </div>
+                <p class="alarmsum"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>15 minutos antes</p>
+              </div>
+            </div>
+          </div>
+          <div class="menu" role="listbox" aria-label="Unidad de la alarma">
+            <div role="option" aria-selected="true">minutos<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></div>
+            <div role="option" aria-selected="false">horas</div>
+            <div role="option" aria-selected="false">días</div>
+            <div role="option" aria-selected="false">semanas</div>
+            <div role="option" aria-selected="false">meses</div>
+          </div>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="ed-color-h">
+          <h2 class="sectitle" id="ed-color-h" style="margin-bottom:10px"><span class="secsq lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></span>Color de etiqueta</h2>
+          <div class="colorcard" style="--base:var(--orange)">
+            <div class="cpreview">
+              <span class="cp-bar" aria-hidden="true"></span>
+              <span class="cp-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-mountain"/></svg></span>
+              <span class="cp-txt"><small>Color de etiqueta</small><b>Caminata por la costanera</b></span>
+              <span class="cp-dot" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+            </div>
+            <div class="cgroup">
+              <h3 class="chead">Color base</h3>
+              <div class="colorgrid base" role="group" aria-label="Color base">
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base purple"><i style="--c:var(--purple)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base lavender"><i style="--c:var(--lav)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base pink"><i style="--c:var(--pink)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="true" aria-label="Color base orange"><i style="--c:var(--orange)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base mint"><i style="--c:var(--mint)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base butter"><i style="--c:var(--butter)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base peach"><i style="--c:var(--peach)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base apricot"><i style="--c:var(--apricot)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base rose"><i style="--c:var(--rose)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button class="sw" type="button" aria-pressed="false" aria-label="Color base green"><i style="--c:var(--green)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </div>
+            </div>
+            <div class="cgroup">
+              <div class="tonerow">
+                <h3 class="chead">Tonos</h3>
+                <div class="swline" role="group" aria-label="Tonos">
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono orange 1"><i class="t1"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono orange 2"><i class="t2"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono orange 3"><i class="t3"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono orange 4"><i class="t4"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tono orange 5"><i class="t5"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="cgroup">
+              <div class="tonerow">
+                <h3 class="chead">Tonalidades</h3>
+                <div class="swline" role="group" aria-label="Tonalidades">
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad peach"><i style="--c:var(--peach)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="true" aria-label="Tonalidad orange"><i style="--c:var(--orange)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad orange-hot"><i style="--c:var(--orange-hot)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad orange-deep"><i style="--c:var(--orange-deep)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                  <button class="sw" type="button" aria-pressed="false" aria-label="Tonalidad face-ink"><i style="--c:var(--face-ink)"></i><svg class="ic swcheck" aria-hidden="true"><use href="#i-check"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="ed-icon-h">
+          <h2 class="sectitle" id="ed-icon-h" style="margin-bottom:10px"><span class="secsq mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-star-fill"/></svg></span>Ícono de la actividad</h2>
+          <div class="searchwrap">
+            <svg class="ic fico" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="text" name="icon-search" aria-label="Buscar ícono" placeholder="Buscar ícono..." autocomplete="off">
+          </div>
+          <div class="iconpreview">
+            <span class="prevsq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-mountain"/></svg></span>
+            <span class="prevtxt"><b>mountain line</b><small>Ícono de la actividad</small></span>
+            <span class="prevcheck" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+          </div>
+          <div class="iconcard">
+            <div class="icongrid" role="group" aria-label="Elegir ícono">
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono sailboat fill"><svg class="ic" aria-hidden="true"><use href="#i-sail"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono calendar time add line"><svg class="ic" aria-hidden="true"><use href="#i-cal-add"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono alarm 2 line"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono time line"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono location line"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="true" aria-label="Elegir ícono mountain line"><svg class="ic" aria-hidden="true"><use href="#i-mountain"/></svg></button>
+
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono sun line"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono moon line"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono cloud line"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono anchor line"><svg class="ic" aria-hidden="true"><use href="#i-anchor"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono lighthouse line"><svg class="ic" aria-hidden="true"><use href="#i-lighthouse"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono basketball line"><svg class="ic" aria-hidden="true"><use href="#i-basketball"/></svg></button>
+
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono drink line"><svg class="ic" aria-hidden="true"><use href="#i-drink"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono movie line"><svg class="ic" aria-hidden="true"><use href="#i-movie"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono group line"><svg class="ic" aria-hidden="true"><use href="#i-group"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono flight takeoff line"><svg class="ic" aria-hidden="true"><use href="#i-flight"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono wallet line"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></button>
+              <button class="iconcell" type="button" aria-pressed="false" aria-label="Elegir ícono heart line"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="savebar">
+        <button class="btnsave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Actualizar Actividad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ C · Guardado y validación ============ -->
+  <div class="frame f3" style="--sel-bg:var(--purple);--sel-ink:#FFFFFF">
+    <header class="cap">C · Guardado y validación · ErrorShake 420 ms</header>
+    <div class="screen">
+      <header class="fh">
+        <button class="iconbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <h1>Nueva Actividad</h1>
+        <button class="txtbtn" type="button" aria-label="Guardar"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Guardar</button>
+      </header>
+
+      <main class="fbody">
+        <div class="card">
+          <div class="field field-name has-error is-shaking">
+            <label class="flabel" for="va-name"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Nombre de la actividad</label>
+            <div class="inputwrap">
+              <svg class="ic fico" aria-hidden="true"><use href="#i-edit"/></svg>
+              <input id="va-name" name="name" type="text" value="" placeholder="ej. Carrera matutina, Reunión..." autocomplete="off" aria-invalid="true" aria-describedby="va-name-error">
+              <span class="err-mark" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span>
+            </div>
+            <p class="ferr" id="va-name-error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>El nombre de la actividad es obligatorio.</p>
+          </div>
+
+          <div class="field">
+            <label class="flabel" for="va-loc"><svg class="ic" aria-hidden="true"><use href="#i-loc"/></svg>Ubicación</label>
+            <div class="inputwrap">
+              <svg class="ic fico" aria-hidden="true"><use href="#i-loc"/></svg>
+              <input id="va-loc" name="location" type="text" placeholder="Añadir ubicación o fijar en mapa..." autocomplete="off">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="flabel" for="va-notes"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg>Notas</label>
+            <div class="inputwrap">
+              <svg class="ic fico top" aria-hidden="true"><use href="#i-notes"/></svg>
+              <textarea id="va-notes" rows="2" placeholder="Añadir notas o detalles..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <hr class="div">
+
+        <section class="sec" aria-labelledby="va-time-h">
+          <div class="sechead">
+            <h2 class="sectitle" id="va-time-h"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Seleccionar Hora</h2>
+            <button class="pillbtn glass" type="button" aria-label="Otro horario"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>Otro horario</button>
+          </div>
+          <div class="timecard">
+            <div class="time-top">
+              <span class="timechip"><span class="tc-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span>09:30 AM</span>
+            </div>
+            <div class="slots" role="group" aria-label="Horarios de media hora (48)">
+              <button class="slot" type="button" aria-pressed="false" aria-label="09:00 AM">09:00 AM</button>
+              <button class="slot on" type="button" aria-pressed="true" aria-label="09:30 AM"><span class="s-sq" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg></span><span class="s-t">09:30 AM</span></button>
+              <button class="slot" type="button" aria-pressed="false" aria-label="10:00 AM">10:00 AM</button>
+            </div>
+            <div class="ruler" aria-hidden="true"><span class="tk" style="left:13%"></span><span class="tk on" style="left:50%"></span><span class="tk" style="left:87%"></span></div>
+          </div>
+        </section>
+      </main>
+
+      <div class="snacks" role="status" aria-live="polite">
+        <div class="snack ok">
+          <span class="sico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+          <p>Actividad creada exitosamente.</p>
+        </div>
+        <div class="snack warn">
+          <span class="sico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span>
+          <p>Actividad guardada, pero sin permiso de notificaciones la alarma puede no sonar. Activalo en Ajustes.</p>
+        </div>
+      </div>
+
+      <div class="savebar">
+        <button class="btnsave" type="button" disabled aria-busy="true">
+          Guardando…
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+  // Entrada Faro: la pantalla del formulario hace --page 420 ms y las secciones
+  // se escalonan con --stagger 60 ms (equivalente a FadeInUp de Flutter).
+  document.querySelectorAll('.frame').forEach(function(frame){
+    requestAnimationFrame(function(){ void frame.offsetWidth; frame.classList.add('is-open'); });
+  });
+})();
+</script>
+</body>
+</html>

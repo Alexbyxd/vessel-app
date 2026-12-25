@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>10 · Motion — gestos y física — Agenda · Sam Faro Pastel</title>
+<!-- Agenda Faro Pastel · lámina 10: gestos reales con pointer events + alternativa de botón/teclado (S8, S10–S12, T7).
+     Cinco demos apiladas, autocontenidas, cada una con botón «Reproducir» y su spec-row:
+       1. Swipe de día / semana   → tira de días: arrastre horizontal 1:1, umbral 25 % o 600 px/s, snap sheet 420 ms,
+                                    pill activa con state 180 ms, flechas «Mes anterior» / «Mes siguiente» + teclado
+       2. Mapa del LocationPicker → paneo 1:1 con inercia, pinch zoom (dos punteros) y rueda; botones Acercar / Alejar /
+                                    Centrar en marcador con state 180 ms; pin que cae con bounce 420 ms; sugerencias sheet 420 ms
+       3. Swipe para cerrar hoja  → detalle de actividad / Elegir día: arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre sheet 260 ms
+       4. Scrim / Escape          → cierre sheet inverso 260 ms; la tecla Escape cierra de verdad
+       5. Scroll con dock         → columna scrolleable interna bajo el dock de vidrio (extendBody) que se oculta y
+                                    reaparece con state 180 ms
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; cada demo reposa en su estado final visible (semana 51 con el
+     domingo 20 elegido, mapa con el pin puesto, hoja cerrada, diálogo cerrado, dock visible). -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Agenda / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input{font-family:inherit}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:8px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:19px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);background:rgba(217,215,251,.72)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:3px 0 0;font-size:19px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:9.5px;line-height:1.25;font-weight:650;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.02em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;padding:6px 12px 6px;display:grid;gap:4px;align-content:start;overflow:hidden}
+  .card{padding:4px 7px 5px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;margin-bottom:2px}
+  .card-title{display:grid;gap:0;min-width:0}
+  .micro{font-size:7.5px;line-height:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10.5px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 8px;border-radius:999px;border:0;cursor:pointer;font-size:9px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);box-shadow:0 8px 16px -12px rgba(43,44,49,.9);transition:transform var(--press) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-9px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:11px;height:11px;stroke-width:2.2;color:var(--spark)}
+  .spec-row{display:flex;flex-wrap:nowrap;gap:4px;margin-top:2px;height:15px;overflow:hidden;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;font-size:7px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{position:relative;border-radius:17px;overflow:hidden;background:var(--track);border:1px solid rgba(43,44,49,.08)}
+
+  /* ---------- piezas compartidas ---------- */
+  .arrow{position:relative;width:20px;height:20px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--paper);color:var(--ink);box-shadow:0 6px 10px -9px rgba(43,44,49,.5);transition:transform var(--press) var(--ease),opacity var(--state) var(--ease)}
+  .arrow::after{content:"";position:absolute;inset:-11px}
+  .arrow:active{transform:scale(.94)}
+  .arrow[disabled]{opacity:.35;cursor:default}
+  .arrow .ic{width:11px;height:11px;stroke-width:2.4}
+  .xbtn{position:relative;width:20px;height:20px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--paper-pill);color:var(--ink);transition:transform var(--press) var(--ease)}
+  .xbtn::after{content:"";position:absolute;inset:-11px}
+  .xbtn:active{transform:scale(.96)}
+  .xbtn .ic{width:11px;height:11px;stroke-width:2.4}
+  .ov-chip{display:inline-flex;align-items:center;height:14px;padding:0 5px;border-radius:999px;background:var(--paper-pill);font-size:6.5px;font-weight:800;color:var(--meta);white-space:nowrap}
+
+  /* ---------- 1 · swipe de día / semana ---------- */
+  #weekStage{height:92px;padding:3px 6px 4px;background:var(--paper-pill)}
+  .wkhead{display:flex;align-items:center;gap:4px;height:20px}
+  .wkhead strong{font-size:9px;font-weight:900;letter-spacing:-.015em;white-space:nowrap}
+  .wknum{display:inline-flex;align-items:center;height:14px;padding:0 5px;border-radius:999px;background:var(--lav);color:var(--purple-ink);font-size:6.4px;font-weight:850;letter-spacing:.08em;white-space:nowrap}
+  .wkhead .wkpush{margin-left:auto}
+  .wkview{position:relative;height:50px;margin-top:2px;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .wkview.dragging{cursor:grabbing}
+  .wkview:focus-visible{outline-offset:-2px}
+  .wktrack{display:flex;width:300%;height:100%;will-change:transform;transition:transform var(--sheet) var(--ease-sheet)}
+  .wkview.dragging .wktrack{transition:none}
+  .wkpanel{width:33.3333%;height:100%;flex:none;padding:0 1px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .wkday{position:relative;display:grid;grid-template-rows:8px 12px 5px;justify-items:center;align-content:center;gap:1px;border:0;border-radius:12px;padding:0;background:transparent;color:var(--ink);font-family:inherit;cursor:pointer;transition:background var(--state) var(--ease),color var(--state) var(--ease),box-shadow var(--state) var(--ease),transform var(--press) var(--ease)}
+  .wkday:active{transform:scale(.985)}
+  .wkday .dow{font-size:6.2px;line-height:8px;font-weight:850;letter-spacing:.02em;color:var(--meta);transition:color var(--state) var(--ease)}
+  .wkday .dn{font-size:9.5px;line-height:12px;font-weight:900;letter-spacing:-.02em}
+  .wkday .dots{display:flex;align-items:center;gap:1.5px;height:5px}
+  .wdot{display:block;width:4px;height:4px;border-radius:50%;background:var(--dot,var(--lav-deep));animation:dotIn var(--bounce) var(--spring-ease) both}
+  .wkday[aria-pressed="true"]{background:var(--ink);color:#FFFFFF;box-shadow:0 8px 16px -12px rgba(43,44,49,.85)}
+  .wkday[aria-pressed="true"] .dow{color:rgba(255,255,255,.72)}
+  .wkday[aria-pressed="true"] .wdot{background:rgba(255,255,255,.9)}
+  @keyframes dotIn{0%{transform:scale(.6)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .wkhint{margin:2px 0 0;font-size:6.6px;line-height:8px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- 2 · mapa del LocationPicker ---------- */
+  #mapStage{height:178px;padding:4px 6px 5px;background:var(--paper-pill);display:flex;flex-direction:column;gap:3px}
+  .maphead{display:flex;align-items:center;gap:5px;height:22px;flex:none}
+  .mapico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .mapico .ic{width:11px;height:11px;stroke-width:2.2}
+  .mapwho{flex:1;min-width:0;display:grid}
+  .mapwho strong{font-size:9.5px;line-height:11px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mapwho span{font-size:6.6px;line-height:8px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .maprow{flex:none;height:22px;display:flex;align-items:center;gap:4px;padding:0 4px 0 6px;border-radius:999px;background:var(--paper);border:1px solid rgba(43,44,49,.08);box-shadow:0 6px 10px -9px rgba(43,44,49,.45)}
+  .maprow .mic{width:11px;height:11px;stroke-width:2.2;color:var(--lav-deep)}
+  .maprow input{flex:1;min-width:0;height:16px;border:0;background:transparent;font-family:inherit;font-size:7.4px;font-weight:750;color:var(--ink);outline:none;padding:0}
+  .maprow input::placeholder{color:var(--muted)}
+  .mapgo{position:relative;flex:none;height:18px;padding:0 7px;border:0;border-radius:999px;cursor:pointer;background:var(--paper-pill);color:var(--ink);font-size:6.6px;font-weight:850;white-space:nowrap;transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .mapgo::after{content:"";position:absolute;inset:-6px -2px}
+  .mapgo:active{transform:scale(.96)}
+  .mapview{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:var(--mint);border:1px solid rgba(43,44,49,.08);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+  .mapview.dragging{cursor:grabbing}
+  .mapview:focus-visible{outline-offset:-2px}
+  .mapworld{position:absolute;left:0;top:0;width:760px;height:420px;transform-origin:0 0;transition:transform var(--state) var(--ease);will-change:transform}
+  .mapview.dragging .mapworld{transition:none}
+  .mapsvg{display:block;width:760px;height:420px}
+  .pinwrap{position:absolute;left:430px;top:250px;opacity:0;transform-origin:0 0;transform:scale(var(--inv,1));transition:opacity var(--state) var(--ease)}
+  .pinwrap.show{opacity:1}
+  .pin{position:absolute;left:0;top:0;display:block;width:24px;height:26px;transform:translate(-50%,-100%)}
+  .pin .ic{width:24px;height:24px;stroke-width:1.8;color:var(--pink);filter:drop-shadow(0 5px 7px rgba(43,44,49,.35))}
+  .pin .pin-dot{position:absolute;left:50%;top:8px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--paper)}
+  .pin.drop{animation:pinDrop var(--bounce) var(--spring-ease)}
+  @keyframes pinDrop{
+    0%{transform:translate(-50%,-124%) scale(1);opacity:0}
+    45%{transform:translate(-50%,-100%) scale(1.16);opacity:1}
+    72%{transform:translate(-50%,-100%) scale(.94)}
+    100%{transform:translate(-50%,-100%) scale(1)}
+  }
+  .maphint{position:absolute;left:5px;top:5px;right:56px;display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:9px;background:rgba(255,255,255,.92);border:1px solid rgba(43,44,49,.08);box-shadow:0 6px 12px -10px rgba(43,44,49,.5);font-size:6.6px;font-weight:750;color:var(--meta);transition:opacity var(--state) var(--ease)}
+  .maphint .ic{width:11px;height:11px;stroke-width:2.2;color:var(--lav-deep)}
+  .mapstage.has-pin .maphint{opacity:0;pointer-events:none}
+  .mapctrls{position:absolute;top:5px;right:5px;display:grid;gap:3px}
+  .mapbtn{position:relative;width:22px;height:22px;border:0;border-radius:8px;display:grid;place-items:center;cursor:pointer;background:var(--paper);color:var(--ink);box-shadow:0 6px 12px -10px rgba(43,44,49,.55);transition:transform var(--press) var(--ease),background var(--state) var(--ease),color var(--state) var(--ease)}
+  .mapbtn::after{content:"";position:absolute;inset:-4px}
+  .mapbtn:active{transform:scale(.96)}
+  .mapbtn .ic{width:11px;height:11px;stroke-width:2.4}
+  .mapbtn.flash{background:var(--lav);color:var(--purple-ink)}
+  .sug{position:absolute;left:0;right:0;bottom:0;z-index:4;display:grid;gap:1px;padding:4px 5px 5px;border-radius:12px 12px 0 0;background:var(--paper);box-shadow:0 -12px 22px -18px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95);
+    transform:translateY(102%);visibility:hidden;
+    transition:transform var(--sheet-close) var(--ease-sheet),visibility 0s linear var(--sheet-close)}
+  .sug.show{transform:translateY(0);visibility:visible;
+    transition:transform var(--sheet) var(--ease-sheet),visibility 0s}
+  .suglabel{font-size:6px;line-height:8px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);padding:0 3px}
+  .sugrow{display:flex;align-items:center;gap:4px;border:0;background:transparent;padding:3px 3px;border-radius:8px;font-size:6.8px;line-height:9px;font-weight:800;color:var(--ink);text-align:left;cursor:pointer;transition:background var(--state) var(--ease),transform var(--press) var(--ease)}
+  .sugrow:hover{background:var(--paper-pill)}
+  .sugrow:active{transform:scale(.985)}
+  .sugrow .ic{width:10px;height:10px;stroke-width:2.2;color:var(--lav-deep)}
+  .mapactions{flex:none;display:flex;align-items:center;gap:3px;height:22px}
+  .mact{position:relative;flex:none;height:22px;padding:0 8px;border:0;border-radius:999px;cursor:pointer;font-size:7px;font-weight:850;transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .mact::after{content:"";position:absolute;inset:-8px -2px}
+  .mact:active{transform:scale(.96)}
+  .mact.ghost{background:var(--paper-pill);color:var(--ink)}
+  .mact.primary{margin-left:auto;background:var(--ink);color:#FFFFFF}
+
+  /* ---------- 3 · swipe para cerrar hoja ---------- */
+  #sheetStage{height:112px;background:var(--cream)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:4px 8px 6px;border-radius:16px 16px 0 0;background:var(--paper);
+    box-shadow:0 -14px 26px -20px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95);
+    transform:translateY(100%);transition:transform var(--sheet-close) var(--ease-sheet)}
+  .sheet.open{transform:translateY(0);transition:transform var(--sheet) var(--ease-sheet)}
+  .sheet.dragging{transition:none}
+  .grabber{display:block;width:32px;height:3px;margin:0 auto 3px;border-radius:999px;background:var(--hair)}
+  .sheet-head{display:flex;align-items:center;gap:5px;height:22px}
+  .sheet-ico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;background:var(--mint);color:var(--mint-ink)}
+  .sheet-ico .ic{width:11px;height:11px;stroke-width:2.2}
+  .sheet-head strong{flex:1;min-width:0;font-size:9.5px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-meta{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+  .sheet-actions{display:flex;gap:4px;margin-top:4px}
+  .sheet-actions button{flex:1;min-height:22px;border:0;border-radius:999px;cursor:pointer;font-size:7px;font-weight:850;padding:0 5px;transition:transform var(--press) var(--ease)}
+  .sheet-actions button:active{transform:scale(.96)}
+  .sheet-actions .ghost{background:var(--paper-pill);color:var(--ink)}
+  .sheet-actions .primary{background:var(--ink);color:#FFFFFF}
+
+  /* ---------- fondos mini compartidos (hoja y scrim) ---------- */
+  .mini-bg{position:absolute;inset:0;padding:5px 8px;display:grid;gap:3px;align-content:start;
+    background:
+      radial-gradient(130px 100px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(130px 100px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .mini-bg .mb-mast{display:flex;align-items:center;gap:5px;height:15px}
+  .mini-bg .mb-doll{width:13px;height:13px;border-radius:50%;background:var(--peach);border:1.5px solid var(--apricot);flex:none}
+  .mini-bg .mb-mast small{display:block;font-size:5px;line-height:6px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .mini-bg .mb-mast b{display:block;font-size:8px;line-height:9px;font-weight:900;letter-spacing:-.03em}
+  .mini-bg .mb-week{height:20px;border-radius:9px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .mini-bg .mb-hero{height:18px;border-radius:9px;background:linear-gradient(135deg,var(--lav) 0%,var(--purple-tint) 100%);border:1px solid rgba(128,127,213,.22)}
+  .mini-bg .mb-row{height:14px;border-radius:8px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .openers{position:absolute;left:0;right:0;bottom:5px;z-index:2;display:flex;justify-content:center;gap:4px;transition:opacity var(--state) var(--ease)}
+  .is-open .openers{opacity:0;pointer-events:none}
+  .opener{position:relative;height:23px;padding:0 8px;border:0;border-radius:999px;cursor:pointer;font-size:7.2px;font-weight:850;color:var(--ink);background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5);transition:transform var(--press) var(--ease)}
+  .opener::after{content:"";position:absolute;inset:-9px -2px}
+  .opener:active{transform:scale(.96)}
+  .opener.primary{background:var(--ink);color:#FFFFFF}
+  .scrim{position:absolute;inset:0;z-index:3;border:0;padding:0;background:rgba(43,44,49,.42);opacity:0;pointer-events:none;cursor:pointer;transition:opacity var(--state) var(--ease)}
+  .is-open .scrim{opacity:1;pointer-events:auto}
+
+  /* ---------- 4 · scrim / Escape ---------- */
+  #scrimStage{height:88px;background:var(--cream);outline:none}
+  #scrimStage:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .ov-card{position:absolute;left:50%;top:50%;z-index:5;width:278px;max-height:calc(100% - 8px);overflow:hidden;padding:5px 8px;border-radius:15px;background:var(--paper);
+    box-shadow:0 16px 30px -18px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95);
+    transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;
+    transition:transform var(--sheet-close) var(--ease-sheet),opacity var(--state) var(--ease),visibility 0s linear var(--sheet-close)}
+  .ov-card.show{transform:translate(-50%,-50%) scale(1);opacity:1;visibility:visible;pointer-events:auto;
+    transition:transform var(--sheet) var(--ease-sheet),opacity var(--state) var(--ease),visibility 0s}
+  .ov-head{display:flex;align-items:center;gap:5px;height:22px}
+  .ovico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .ovico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .ovico.mint{background:var(--mint);color:var(--mint-ink)}
+  .ovico .ic{width:11px;height:11px;stroke-width:2.2}
+  .ov-head strong{flex:1;min-width:0;font-size:9.5px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ov-body{margin:3px 0 0;font-size:7px;line-height:1.25;font-weight:700;color:var(--meta)}
+  .ov-meta{margin-top:3px;display:flex;flex-wrap:wrap;gap:3px}
+  .ov-actions{display:flex;gap:4px;margin-top:4px}
+  .ov-actions button{flex:1;min-height:22px;border:0;border-radius:999px;cursor:pointer;font-size:7px;font-weight:850;padding:0 5px;transition:transform var(--press) var(--ease)}
+  .ov-actions button:active{transform:scale(.96)}
+  .ov-actions .ghost{background:var(--paper-pill);color:var(--ink)}
+  .ov-actions .primary{background:var(--ink);color:#FFFFFF}
+  .ov-actions .danger{background:var(--pink-soft);color:var(--pink-ink)}
+
+  /* ---------- 5 · scroll con dock flotante ---------- */
+  #scrollStage{height:84px;background:var(--cream)}
+  .avport{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;touch-action:pan-y;outline:none;
+    background:
+      radial-gradient(130px 100px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(130px 100px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .avport::-webkit-scrollbar{width:0;height:0}
+  .avport:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .acontent{padding:4px 8px 40px;display:grid;gap:3px}
+  .a-mast{display:flex;align-items:center;gap:5px;height:17px}
+  .a-mast .adoll{width:13px;height:13px;border-radius:50%;background:var(--peach);border:1.5px solid var(--apricot);flex:none}
+  .a-mast .atitle{display:grid;gap:0;min-width:0}
+  .a-mast small{display:block;font-size:5px;line-height:6px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .a-mast b{display:block;font-size:8.5px;line-height:10px;font-weight:900;letter-spacing:-.03em}
+  .a-mast .aglass{margin-left:auto;display:flex;gap:3px}
+  .a-mast .aglass i{width:14px;height:14px;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--ink);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .a-mast .aglass .ic{width:8px;height:8px;stroke-width:2.4}
+  .a-chips{display:flex;gap:3px;height:13px}
+  .a-chip{display:inline-flex;align-items:center;gap:3px;height:13px;padding:0 5px;border-radius:999px;font-size:5.6px;font-weight:850}
+  .a-chip.lav{background:var(--lav);color:var(--purple-ink)}
+  .a-chip.paper{background:var(--paper);color:var(--meta)}
+  .a-chip .dot{width:4px;height:4px;border-radius:50%;background:var(--mint-deep)}
+  .a-week{display:grid;gap:2px;padding:4px 6px;border-radius:11px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .a-week small{font-size:5px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .a-week b{font-size:8px;line-height:11px;font-weight:900;letter-spacing:-.02em}
+  .a-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .a-days i{display:grid;place-items:center;height:13px;border-radius:6px;background:var(--paper-pill);font-size:5.4px;font-weight:850;color:var(--meta)}
+  .a-days i.on{background:var(--ink);color:#FFFFFF}
+  .a-progress{padding:4px 6px;border-radius:11px;background:linear-gradient(135deg,var(--lav) 0%,var(--purple-tint) 100%);border:1px solid rgba(128,127,213,.22)}
+  .a-progress small{display:block;font-size:5px;font-weight:850;letter-spacing:.12em;color:var(--purple-ink)}
+  .a-progress b{display:block;font-size:8.5px;line-height:11px;font-weight:900;letter-spacing:-.02em}
+  .a-progress span{display:block;font-size:6px;font-weight:750;color:var(--meta)}
+  .a-bar{margin-top:2px;height:4px;border-radius:999px;background:rgba(255,255,255,.7);overflow:hidden}
+  .a-bar i{display:block;height:100%;width:50%;border-radius:999px;background:linear-gradient(90deg,var(--lav-deep) 0%,var(--lav-stream-deep) 100%)}
+  .a-row{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:10px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .a-row .aico{width:17px;height:17px;flex:none;border-radius:6px;display:grid;place-items:center;background:var(--butter);color:var(--face-ink)}
+  .a-row .aico.mint{background:var(--mint);color:var(--mint-ink)}
+  .a-row .aico.lav{background:var(--lav);color:var(--purple-ink)}
+  .a-row .aico .ic{width:10px;height:10px;stroke-width:2.4}
+  .a-row .atxt{min-width:0;display:grid;gap:0}
+  .a-row strong{font-size:7.4px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .a-row span{font-size:5.6px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .a-row b{margin-left:auto;font-size:6.4px;font-weight:900;white-space:nowrap}
+  .adock{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:196px;height:26px;border-radius:999px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:rgba(43,44,49,.86);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 20px -14px rgba(43,44,49,.8),inset 0 1px 0 rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%);z-index:4;transition:transform var(--state) var(--ease),opacity var(--state) var(--ease)}
+  .adock.hidden{transform:translateX(-50%) translateY(42px);opacity:0}
+  @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    .adock{background:var(--ink)}
+  }
+  .adock .adi{width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+  .adock .adi .ic{width:11px;height:11px;stroke-width:2.1}
+  .adock .adi.on{background:var(--lav-deep);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+  .art.no-trans *,.art.no-trans *::before,.art.no-trans *::after{transition:none!important}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .adock.hidden{transform:translateX(-50%);opacity:1}
+    .sug{visibility:hidden}
+    .sug.show{visibility:visible}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.4 6.6 8.4 12l6 5.4"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.6 6.6 15.6 12l-6 5.4"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M12 21.2s6.4-5.4 6.4-10.2A6.4 6.4 0 0 0 5.6 11c0 4.8 6.4 10.2 6.4 10.2z"/><circle cx="12" cy="10.8" r="2.3"/></symbol>
+  <symbol id="i-map-pin-fill" viewBox="0 0 24 24"><path d="M12 21.6c4.7-5.3 7-8.8 7-11.9A7 7 0 1 0 5 9.7c0 3.1 2.3 6.6 7 11.9z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.4 12h13.2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.8"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></symbol>
+  <symbol id="i-navigation" viewBox="0 0 24 24"><path d="M12 3.4 19.4 20 12 16.4 4.6 20z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6 20.4 20.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-close-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M5.4 7.4h13.2M9.4 7.4V5.2h5.2v2.2M7.4 7.4l.9 11.4h7.4l.9-11.4"/><path d="M10.4 10.6v5.4M13.6 10.6v5.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-sailfill" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-journal" viewBox="0 0 24 24"><rect x="5" y="4.4" width="14" height="15.2" rx="3.4"/><path d="M8.8 9h6.4M8.8 12.6h6.4M8.8 16.2h3.8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5.4M12 7.8h.01"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6l1-4.2L16.8 4a2.2 2.2 0 0 1 3.2 3.2L9.6 17.6z"/><path d="M14.8 6l3.4 3.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">10 · Motion</span>
+      <span class="tag alt">Pointer · Touch</span>
+    </div>
+    <h1>Gestos y física</h1>
+    <p>Arrastrá, pellizcá o usá el teclado en cada gesto de Agenda.</p>
+    <div class="caps" aria-label="Gestos de esta lámina">
+      <span class="cap">Swipe día/semana</span>
+      <span class="cap">Mapa + pin</span>
+      <span class="cap">Cerrar hoja</span>
+      <span class="cap">Scrim + Esc</span>
+      <span class="cap">Scroll + dock</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ 1 · Swipe de día / semana ============ -->
+    <section class="card" aria-labelledby="t-week">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Swipe día / semana · snap sheet 420 ms</span>
+          <h2 id="t-week">Pasá de semana y elegí el día en la tira</h2>
+        </div>
+        <button class="replay" type="button" data-run="week" aria-label="Reproducir el swipe de semana y la selección de día en la tira de días">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="weekStage">
+        <div class="wkhead">
+          <strong id="wkMonth">Diciembre 2026</strong>
+          <span class="wknum" id="wkNum">SEMANA 51</span>
+          <span class="wkpush"></span>
+          <button class="arrow" id="wkPrev" type="button" aria-label="Mes anterior" title="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+          <button class="arrow" id="wkNext" type="button" aria-label="Mes siguiente" title="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+        </div>
+        <div class="wkview" id="wkView" role="group" tabindex="0"
+             aria-label="Tira de días de la semana: arrastrá al costado o usá las flechas izquierda y derecha para cambiar de semana; tocá un día para elegirlo.">
+          <div class="wktrack" id="wkTrack"></div>
+        </div>
+        <p class="wkhint" id="wkStatus" aria-live="polite">Domingo 20 de diciembre · 4 actividades</p>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Arrastre 1:1 · umbral 25 % · 600 px/s</span>
+        <span class="spec">Snap sheet 420 ms</span>
+        <span class="spec">Pill state 180 ms</span>
+        <span class="spec">Flechas · teclado</span>
+      </div>
+    </section>
+
+    <!-- ============ 2 · Mapa del LocationPicker ============ -->
+    <section class="card" aria-labelledby="t-map">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Mapa · paneo + pinch · pin bounce 420 ms</span>
+          <h2 id="t-map">Mapa del LocationPicker con sugerencias</h2>
+        </div>
+        <button class="replay" type="button" data-run="map" aria-label="Reproducir el paneo, el zoom, el pin y las sugerencias del mapa del LocationPicker">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage mapstage" id="mapStage">
+        <div class="maphead">
+          <span class="mapico" aria-hidden="true"><svg class="ic"><use href="#i-map-pin"/></svg></span>
+          <span class="mapwho">
+            <strong>Seleccionar Ubicación</strong>
+            <span>Buscá una dirección o tocá un punto en el mapa</span>
+          </span>
+          <button class="xbtn" type="button" aria-label="Cerrar" title="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="maprow">
+          <svg class="ic mic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="mapInput" type="text" readonly placeholder="Buscar lugar o ingresar nombre..." aria-label="Buscar lugar">
+          <button class="mapgo" id="mapGo" type="button" aria-label="Buscar lugar">Buscar lugar</button>
+        </div>
+        <div class="mapview" id="mapView" role="group" tabindex="0"
+             aria-label="Mapa del LocationPicker: arrastrá para panear, pellizcá o usá la rueda para el zoom; con el teclado, las flechas panean y más y menos acercan o alejan.">
+          <div class="mapworld" id="mapWorld">
+            <svg class="mapsvg" viewBox="0 0 760 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <rect x="0" y="0" width="760" height="420" fill="var(--mint)"/>
+              <g stroke="var(--mint-deep)" stroke-width="1" opacity=".16">
+                <path d="M0 40h760M0 80h760M0 120h760M0 160h760M0 200h760M0 240h760M0 280h760M0 320h760M0 360h760M0 400h760"/>
+                <path d="M40 0v420M80 0v420M120 0v420M160 0v420M200 0v420M240 0v420M280 0v420M320 0v420M360 0v420M400 0v420M440 0v420M480 0v420M520 0v420M560 0v420M600 0v420M640 0v420M680 0v420M720 0v420"/>
+              </g>
+              <g fill="none" stroke="var(--mint-deep)" stroke-width="1.4" opacity=".28">
+                <path d="M40 226c56 18 104 18 152 4s112-10 168 6"/>
+                <path d="M12 306c64-20 118-18 176 2s126 18 196-4"/>
+              </g>
+              <path d="M306 420c6-60 16-100 38-134 22-34 44-62 52-96 8-34 28-68 74-98 50-34 130-58 210-70l80-6v404z" fill="var(--paper-warm)"/>
+              <path d="M306 420c6-60 16-100 38-134 22-34 44-62 52-96 8-34 28-68 74-98 50-34 130-58 210-70l80-6" fill="none" stroke="var(--apricot-deep)" stroke-width="3" stroke-linecap="round"/>
+              <g fill="var(--paper)">
+                <rect x="470" y="214" width="34" height="26" rx="7"/>
+                <rect x="516" y="216" width="40" height="30" rx="7"/>
+                <rect x="470" y="262" width="38" height="28" rx="7"/>
+                <rect x="524" y="256" width="46" height="30" rx="7"/>
+                <rect x="584" y="222" width="36" height="26" rx="7"/>
+                <rect x="586" y="268" width="44" height="28" rx="7"/>
+                <rect x="470" y="168" width="42" height="28" rx="7"/>
+                <rect x="530" y="164" width="38" height="30" rx="7"/>
+              </g>
+              <rect x="408" y="226" width="48" height="38" rx="9" fill="var(--butter)" opacity=".9"/>
+              <circle cx="620" cy="246" r="16" fill="var(--mint)" opacity=".7"/>
+              <g stroke="var(--container-highest)" stroke-width="5" stroke-linecap="round" opacity=".95">
+                <path d="M396 208h300M400 252h290M404 298h286"/>
+                <path d="M462 182v140M512 178v156M572 190v140M634 178v150"/>
+              </g>
+              <text x="414" y="250" font-size="11" font-weight="900" fill="var(--face-ink)" font-family="system-ui, sans-serif">Sol</text>
+              <text x="532" y="280" font-size="10" font-weight="800" fill="var(--muted)" font-family="system-ui, sans-serif">Centro</text>
+              <g transform="translate(292 262)" opacity=".5">
+                <circle cx="0" cy="0" r="26" fill="none" stroke="var(--lav-deep)" stroke-width="1.6"/>
+                <path d="M0-30 5-5 30 0 5 5 0 30-5 5-30 0-5-5z" fill="var(--lav-deep)"/>
+                <circle cx="0" cy="0" r="3.6" fill="var(--paper)"/>
+              </g>
+              <g fill="var(--orange-deep)" opacity=".5">
+                <circle cx="248" cy="222" r="4"/>
+                <circle cx="264" cy="330" r="3.4"/>
+                <circle cx="350" cy="352" r="4"/>
+              </g>
+              <g fill="none" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round" opacity=".75">
+                <path d="M40 168c16-8 32-8 48 0s32 8 48 0"/>
+                <path d="M96 300c16-8 32-8 48 0s32 8 48 0"/>
+              </g>
+            </svg>
+            <span class="pinwrap" id="pinWrap" aria-hidden="true">
+              <span class="pin" id="pin">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-map-pin-fill"/></svg>
+                <span class="pin-dot"></span>
+              </span>
+            </span>
+          </div>
+          <span class="maphint" id="mapHint" aria-hidden="true"><svg class="ic"><use href="#i-info"/></svg>Tocá el mapa o buscá una dirección</span>
+          <div class="mapctrls" role="group" aria-label="Controles del mapa">
+            <button class="mapbtn" type="button" data-map="in" aria-label="Acercar" title="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <button class="mapbtn" type="button" data-map="out" aria-label="Alejar" title="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <button class="mapbtn" type="button" data-map="center" aria-label="Centrar en marcador" title="Centrar en marcador"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></button>
+          </div>
+          <div class="sug" id="mapSug" role="group" aria-label="Sugerencias de búsqueda" aria-hidden="true">
+            <span class="suglabel">Sugerencias</span>
+            <button class="sugrow" type="button" data-sug aria-label="Elegir Plaza Mayor, Sol, Centro, Madrid, España"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg>Plaza Mayor, Sol, Centro, Madrid, España</button>
+            <button class="sugrow" type="button" data-sug aria-label="Elegir Sol, Centro, Madrid, España"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg>Sol, Centro, Madrid, España</button>
+            <button class="sugrow" type="button" data-sug aria-label="Elegir Centro, Madrid, España"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg>Centro, Madrid, España</button>
+          </div>
+        </div>
+        <div class="mapactions">
+          <button class="mact ghost" id="mapClear" type="button">Limpiar</button>
+          <button class="mact ghost" type="button">Cancelar</button>
+          <button class="mact primary" type="button">Aceptar</button>
+        </div>
+        <span class="sr-only" id="mapStatus" aria-live="polite">Mapa en su pose con el pin puesto</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Paneo 1:1 + inercia · pinch zoom</span>
+        <span class="spec">Botones state 180 ms</span>
+        <span class="spec">Pin bounce 420 ms</span>
+        <span class="spec">Sugerencias sheet 420 ms</span>
+      </div>
+    </section>
+
+    <!-- ============ 3 · Swipe para cerrar hoja ============ -->
+    <section class="card" aria-labelledby="t-sheet">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Cerrar hoja · arrastre 1:1 · cierre sheet 260 ms</span>
+          <h2 id="t-sheet">Arrastrá la hoja hacia abajo para cerrarla</h2>
+        </div>
+        <button class="replay" type="button" data-run="sheet" aria-label="Reproducir la apertura y el cierre por arrastre de la hoja de detalle">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="sheetStage">
+        <div class="mini-bg" aria-hidden="true">
+          <div class="mb-mast"><span class="mb-doll"></span><span><small>AGENDA</small><b>Agenda</b></span></div>
+          <span class="mb-week"></span>
+          <span class="mb-hero"></span>
+          <span class="mb-row"></span>
+        </div>
+        <div class="openers">
+          <button class="opener primary" type="button" data-open-sheet="detail" aria-label="Abrir la hoja de detalle de Cena y bitácora">Detalle</button>
+          <button class="opener" type="button" data-open-sheet="day" aria-label="Abrir la hoja Elegir día">Elegir día</button>
+        </div>
+        <button class="scrim" id="sheetScrim" type="button" aria-label="Cerrar la hoja (scrim)"></button>
+        <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+          <span class="grabber" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <span class="sheet-ico" aria-hidden="true"><svg class="ic"><use href="#i-sailfill"/></svg></span>
+            <strong id="sheetTitle">Cena y bitácora</strong>
+            <button class="xbtn" type="button" data-close-sheet aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="sheet-meta" id="sheetMeta"><span class="ov-chip">19:30</span><span class="ov-chip">Costanera</span><span class="ov-chip">Pendiente</span></div>
+          <div class="sheet-actions">
+            <button class="ghost" type="button" data-close-sheet>Cerrar</button>
+            <button class="primary" type="button">Editar</button>
+          </div>
+        </div>
+        <span class="sr-only" id="sheetStatus" aria-live="polite">Hoja cerrada</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Arrastre 1:1 · umbral 30 % alto · 900 px/s</span>
+        <span class="spec">Cierre sheet 260 ms</span>
+        <span class="spec">Cerrar · Escape</span>
+      </div>
+    </section>
+
+    <!-- ============ 4 · Scrim / Escape ============ -->
+    <section class="card" aria-labelledby="t-scrim">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Scrim + Escape · sheet inverso 260 ms</span>
+          <h2 id="t-scrim">Cerrá detalle, Elegir día y confirmación</h2>
+        </div>
+        <button class="replay" type="button" data-run="scrim" aria-label="Reproducir el cierre de detalle, Elegir día y confirmación con scrim y Escape">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="scrimStage" tabindex="0"
+           aria-label="Superficies de Agenda: tocá el fondo para cerrar o presioná Escape.">
+        <div class="mini-bg" aria-hidden="true">
+          <div class="mb-mast"><span class="mb-doll"></span><span><small>AGENDA</small><b>Agenda</b></span></div>
+          <span class="mb-week"></span>
+          <span class="mb-row"></span>
+        </div>
+        <div class="openers">
+          <button class="opener primary" type="button" data-open-ov="detail" aria-label="Abrir la hoja de detalle de Cena y bitácora">Detalle</button>
+          <button class="opener" type="button" data-open-ov="day" aria-label="Abrir el modal Elegir día">Elegir día</button>
+          <button class="opener" type="button" data-open-ov="confirm" aria-label="Abrir el diálogo ¿Eliminar actividad?">Eliminar</button>
+        </div>
+        <button class="scrim" id="ovScrim" type="button" aria-label="Cerrar superficie (scrim)"></button>
+
+        <div class="ov-card" id="ovDetail" role="dialog" aria-modal="true" aria-labelledby="ovDetailTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico mint" aria-hidden="true"><svg class="ic"><use href="#i-sailfill"/></svg></span>
+            <strong id="ovDetailTitle">Cena y bitácora</strong>
+            <button class="xbtn" type="button" data-close-ov aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="ov-meta"><span class="ov-chip">Fecha y Hora</span><span class="ov-chip">19:30</span><span class="ov-chip">Ubicación</span><span class="ov-chip">Costanera</span></div>
+          <p class="ov-body">Descripción · Cenar y cerrar el día con la bitácora.</p>
+          <div class="ov-actions">
+            <button class="ghost" type="button" data-close-ov>Cerrar</button>
+            <button class="primary" type="button" data-close-ov>Editar</button>
+          </div>
+        </div>
+
+        <div class="ov-card" id="ovDay" role="dialog" aria-modal="true" aria-labelledby="ovDayTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+            <strong id="ovDayTitle">Elegir día</strong>
+            <button class="xbtn" type="button" data-close-ov aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="ov-meta"><span class="ov-chip">Diciembre 2026</span><span class="ov-chip">Domingo 20</span><span class="ov-chip">4 actividades</span></div>
+          <div class="ov-actions">
+            <button class="ghost" type="button" data-close-ov>Cancelar</button>
+            <button class="primary" type="button" data-close-ov>Elegir día</button>
+          </div>
+        </div>
+
+        <div class="ov-card" id="ovConfirm" role="dialog" aria-modal="true" aria-labelledby="ovConfirmTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico pink" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <strong id="ovConfirmTitle">¿Eliminar actividad?</strong>
+            <button class="xbtn" type="button" data-close-ov aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <p class="ov-body">¿Estás seguro de que querés eliminar esta actividad?</p>
+          <div class="ov-actions">
+            <button class="ghost" type="button" data-close-ov>Cancelar</button>
+            <button class="danger" type="button" data-close-ov>Eliminar</button>
+          </div>
+        </div>
+        <span class="sr-only" id="ovStatus" aria-live="polite">Superficie cerrada</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Scrim 180 ms</span>
+        <span class="spec">Entrada sheet 420 ms</span>
+        <span class="spec">Cierre inverso 260 ms</span>
+        <span class="spec">Escape cierra</span>
+      </div>
+    </section>
+
+    <!-- ============ 5 · Scroll con dock flotante ============ -->
+    <section class="card" aria-labelledby="t-scroll">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Scroll + extendBody · dock se oculta y reaparece</span>
+          <h2 id="t-scroll">Scrolleá la agenda con el dock de vidrio</h2>
+        </div>
+        <button class="replay" type="button" data-run="scroll" aria-label="Reproducir el scroll de Agenda con el dock que se oculta y reaparece">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="scrollStage">
+        <div class="avport" id="avport" tabindex="0" role="region"
+             aria-label="Pantalla de Agenda con scroll: la columna se desplaza bajo el dock de vidrio flotante. Usá la rueda, el arrastre o las flechas.">
+          <div class="acontent">
+            <div class="a-mast">
+              <span class="adoll" aria-hidden="true"></span>
+              <span class="atitle"><small>AGENDA</small><b>Agenda</b></span>
+              <span class="aglass" aria-hidden="true">
+                <i><svg class="ic"><use href="#i-cal"/></svg></i>
+                <i><svg class="ic"><use href="#i-settings"/></svg></i>
+              </span>
+            </div>
+            <div class="a-chips">
+              <span class="a-chip lav">SEMANA 51</span>
+              <span class="a-chip paper"><span class="dot" aria-hidden="true"></span>2 de 4 logradas</span>
+            </div>
+            <div class="a-week">
+              <small>DICIEMBRE 2026</small>
+              <b>SEMANA 51</b>
+              <div class="a-days" aria-hidden="true">
+                <i>14</i><i>15</i><i>16</i><i>17</i><i>18</i><i>19</i><i class="on">20</i>
+              </div>
+            </div>
+            <div class="a-progress">
+              <small>PROGRESO DE HOY</small>
+              <b>50%</b>
+              <span>2 de 4 logradas · 2 pendientes · 4 hoy</span>
+              <span class="a-bar" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="a-row">
+              <span class="aico" aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg></span>
+              <span class="atxt"><strong>Revisar gastos del día</strong><span>08:00 · Escritorio</span></span>
+              <b>08:00</b>
+            </div>
+            <div class="a-row">
+              <span class="aico lav" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+              <span class="atxt"><strong>Bloque de enfoque</strong><span>10:30 · Sin ubicación</span></span>
+              <b>10:30</b>
+            </div>
+            <div class="a-row">
+              <span class="aico mint" aria-hidden="true"><svg class="ic"><use href="#i-sailfill"/></svg></span>
+              <span class="atxt"><strong>Caminata por la costanera</strong><span>14:00 · Costanera</span></span>
+              <b>14:00</b>
+            </div>
+            <div class="a-row">
+              <span class="aico" aria-hidden="true"><svg class="ic"><use href="#i-journal"/></svg></span>
+              <span class="atxt"><strong>Cena y bitácora</strong><span>19:30 · Costanera</span></span>
+              <b>19:30</b>
+            </div>
+          </div>
+        </div>
+        <div class="adock" id="adock" aria-hidden="true">
+          <span class="adi"><svg class="ic"><use href="#i-home"/></svg></span>
+          <span class="adi"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <span class="adi"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <span class="adi"><svg class="ic"><use href="#i-journal"/></svg></span>
+          <span class="adi on"><svg class="ic"><use href="#i-cal"/></svg></span>
+        </div>
+        <span class="sr-only" id="adockStatus" aria-live="polite">Dock visible</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">extendBody · dock flotante</span>
+        <span class="spec">Ocultar/reaparecer state 180 ms</span>
+        <span class="spec">Scroll nativo + flechas</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  var runners = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function tween(dur, fn, done){
+    var steps = Math.max(1, Math.round(dur / 16));
+    var n = 0, stopped = false, id = 0;
+    function step(){
+      if(stopped) return;
+      n++;
+      var t = Math.min(1, n / steps);
+      fn(t);
+      if(t < 1) id = window.setTimeout(step, 16);
+      else if(done) done();
+    }
+    id = window.setTimeout(step, 16);
+    return function(){ stopped = true; window.clearTimeout(id); };
+  }
+  function settleTransitions(){
+    var art = document.querySelector('.art');
+    if(!art) return;
+    art.classList.add('no-trans');
+    void art.offsetWidth;
+    art.classList.remove('no-trans');
+  }
+  function outQuad(t){ return 1 - (1 - t) * (1 - t); }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function isMainButton(e){ return e.button === undefined || e.button === 0; }
+  function capture(el, id){ try { el.setPointerCapture(id); } catch(err){} }
+
+  /* ===================== 1 · Swipe de día / semana ===================== */
+  (function(){
+    var view = document.getElementById('wkView');
+    var track = document.getElementById('wkTrack');
+    var monthEl = document.getElementById('wkMonth');
+    var numEl = document.getElementById('wkNum');
+    var prevBtn = document.getElementById('wkPrev');
+    var nextBtn = document.getElementById('wkNext');
+    var statusEl = document.getElementById('wkStatus');
+    var dows = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    var dowFull = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+    var weeks = [
+      {num:'SEMANA 50', month:'Diciembre 2026', days:[7,8,9,10,11,12,13], acts:[0,2,0,1,0,3,0]},
+      {num:'SEMANA 51', month:'Diciembre 2026', days:[14,15,16,17,18,19,20], acts:[0,1,0,2,1,2,4]},
+      {num:'SEMANA 52', month:'Diciembre 2026', days:[21,22,23,24,25,26,27], acts:[2,0,1,0,0,1,0]}
+    ];
+    var selected = {0: 10, 1: 20, 2: 23};
+    var wi = 1, p = 1;
+    var dragging = false, startX = 0, baseP = 1, lastX = 0, lastT = 0, vel = 0;
+    var suppressClick = false;
+    var cancelTween = null;
+
+    (function build(){
+      weeks.forEach(function(w, idx){
+        var panel = document.createElement('div');
+        panel.className = 'wkpanel';
+        panel.setAttribute('role', 'group');
+        panel.setAttribute('aria-label', w.num + ' del ' + w.days[0] + ' al ' + w.days[6] + ' de diciembre');
+        w.days.forEach(function(day, di){
+          var acts = w.acts[di];
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wkday';
+          btn.setAttribute('data-wk', String(idx));
+          btn.setAttribute('data-day', String(day));
+          btn.setAttribute('aria-pressed', selected[idx] === day ? 'true' : 'false');
+          btn.setAttribute('aria-label', dowFull[di] + ' ' + day + ' de diciembre' + (acts ? ', ' + acts + (acts === 1 ? ' actividad' : ' actividades') : ', sin actividades'));
+          var dowEl = document.createElement('span');
+          dowEl.className = 'dow';
+          dowEl.setAttribute('aria-hidden', 'true');
+          dowEl.textContent = dows[di];
+          var dnEl = document.createElement('span');
+          dnEl.className = 'dn';
+          dnEl.setAttribute('aria-hidden', 'true');
+          dnEl.textContent = String(day);
+          var dots = document.createElement('span');
+          dots.className = 'dots';
+          dots.setAttribute('aria-hidden', 'true');
+          for(var k = 0; k < Math.min(acts, 2); k++){
+            var dot = document.createElement('span');
+            dot.className = 'wdot';
+            dot.style.setProperty('--dot', acts >= 3 ? 'var(--orange-deep)' : (k === 0 ? 'var(--lav-deep)' : 'var(--mint-deep)'));
+            if(k > 0) dot.style.animationDelay = '70ms';
+            dots.appendChild(dot);
+          }
+          btn.appendChild(dowEl);
+          btn.appendChild(dnEl);
+          btn.appendChild(dots);
+          panel.appendChild(btn);
+        });
+        track.appendChild(panel);
+      });
+    })();
+
+    function paint(){
+      var q = clamp(p, 0, 2);
+      track.style.transform = 'translateX(' + (-q * 33.3333).toFixed(4) + '%)';
+    }
+    function announce(){
+      var w = weeks[wi];
+      var di = w.days.indexOf(selected[wi]);
+      var acts = di >= 0 ? w.acts[di] : 0;
+      statusEl.textContent = (di >= 0 ? dowFull[di] + ' ' + selected[wi] + ' de diciembre' : 'Sin día elegido') +
+        ' · ' + (acts ? acts + (acts === 1 ? ' actividad' : ' actividades') : 'Sin actividades');
+    }
+    function syncWeek(){
+      var w = weeks[wi];
+      monthEl.textContent = w.month;
+      numEl.textContent = w.num;
+      prevBtn.disabled = wi === 0;
+      nextBtn.disabled = wi === 2;
+      view.setAttribute('aria-label', 'Tira de días del ' + w.days[0] + ' al ' + w.days[6] + ' de diciembre: arrastrá al costado o usá las flechas para cambiar de semana; tocá un día para elegirlo.');
+      announce();
+    }
+    function goWeek(idx, animate){
+      idx = clamp(idx, 0, 2);
+      clearKey('week');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      var doAnim = animate && !reduce;
+      dragging = false;
+      view.classList.remove('dragging');
+      if(!doAnim) track.style.transition = 'none';
+      else track.style.transition = '';
+      wi = idx;
+      p = idx;
+      paint();
+      syncWeek();
+      if(!doAnim){
+        void track.offsetWidth;
+        track.style.transition = '';
+      }
+    }
+    function selectDay(btn){
+      if(!btn) return;
+      var w = parseInt(btn.getAttribute('data-wk'), 10);
+      var day = parseInt(btn.getAttribute('data-day'), 10);
+      var panel = btn.parentNode;
+      Array.prototype.forEach.call(panel.querySelectorAll('.wkday'), function(el){
+        el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+      });
+      selected[w] = day;
+      announce();
+    }
+    view.addEventListener('pointerdown', function(e){
+      if(reduce || !isMainButton(e)) return;
+      clearKey('week');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startX = e.clientX; baseP = wi; p = wi;
+      lastX = e.clientX; lastT = performance.now(); vel = 0;
+      suppressClick = false;
+      view.classList.add('dragging');
+      capture(view, e.pointerId);
+    });
+    view.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      var dx = e.clientX - startX;
+      if(Math.abs(dx) > 6) suppressClick = true;
+      if(!suppressClick) return;
+      var w = view.clientWidth || 380;
+      p = clamp(baseP + dx / w, 0, 2);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientX - lastX) / dt) * 1000;
+      lastX = e.clientX; lastT = now;
+      paint();
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      view.classList.remove('dragging');
+      if(!suppressClick){
+        p = wi;
+        paint();
+        return;
+      }
+      var target = wi;
+      if(vel <= -600) target = wi + 1;
+      else if(vel >= 600) target = wi - 1;
+      else if(Math.abs(p - wi) >= 0.25) target = p > wi ? wi + 1 : wi - 1;
+      vel = 0;
+      goWeek(target, true);
+      window.setTimeout(function(){ suppressClick = false; }, 30);
+    }
+    view.addEventListener('pointerup', endDrag);
+    view.addEventListener('pointercancel', endDrag);
+    view.addEventListener('click', function(e){
+      if(suppressClick){ e.preventDefault(); e.stopPropagation(); return; }
+      var btn = e.target && e.target.closest ? e.target.closest('.wkday') : null;
+      if(btn) selectDay(btn);
+    }, true);
+    prevBtn.addEventListener('click', function(){ goWeek(wi - 1, true); });
+    nextBtn.addEventListener('click', function(){ goWeek(wi + 1, true); });
+    view.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowLeft'){ e.preventDefault(); goWeek(wi - 1, true); }
+      else if(e.key === 'ArrowRight'){ e.preventDefault(); goWeek(wi + 1, true); }
+      else if(e.key === 'Home'){ e.preventDefault(); goWeek(0, true); }
+      else if(e.key === 'End'){ e.preventDefault(); goWeek(2, true); }
+    });
+    function playWeek(){
+      clearKey('week');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      selected = {0: 10, 1: 20, 2: 23};
+      Array.prototype.forEach.call(track.querySelectorAll('.wkday'), function(el){
+        var w = parseInt(el.getAttribute('data-wk'), 10);
+        var d = parseInt(el.getAttribute('data-day'), 10);
+        el.setAttribute('aria-pressed', selected[w] === d ? 'true' : 'false');
+      });
+      goWeek(1, false);
+      if(reduce) return;
+      after('week', 240, function(){
+        view.classList.add('dragging');
+        cancelTween = tween(420, function(t){
+          p = 1 + 0.7 * outQuad(t);
+          paint();
+        }, function(){
+          cancelTween = null;
+          view.classList.remove('dragging');
+          vel = 0;
+          goWeek(2, true);
+          after('week', 620, function(){
+            selectDay(track.children[2].querySelector('[data-day="23"]'));
+            after('week', 520, function(){ goWeek(1, true); });
+          });
+        });
+      });
+    }
+    goWeek(1, false);
+    runners.week = playWeek;
+  })();
+
+  /* ===================== 2 · Mapa del LocationPicker ===================== */
+  (function(){
+    var stage = document.getElementById('mapStage');
+    var view = document.getElementById('mapView');
+    var world = document.getElementById('mapWorld');
+    var pinWrap = document.getElementById('pinWrap');
+    var pinEl = document.getElementById('pin');
+    var sug = document.getElementById('mapSug');
+    var input = document.getElementById('mapInput');
+    var goBtn = document.getElementById('mapGo');
+    var clearBtn = document.getElementById('mapClear');
+    var statusEl = document.getElementById('mapStatus');
+    var W = 760, H = 420, MINZ = 0.7, MAXZ = 2.6;
+    var pin = {x: 430, y: 250};
+    var st = {x: 0, y: 0, z: 1};
+    var vw = 380, vh = 94;
+    var pointers = {};
+    var dragging = false, pinch = null;
+    var last = {x: 0, y: 0, t: 0, vx: 0, vy: 0};
+    var cancelTween = null;
+
+    function measure(){
+      vw = view.clientWidth || 380;
+      vh = view.clientHeight || 94;
+    }
+    function clampPose(){
+      var minX = Math.min(0, vw - W * st.z);
+      var minY = Math.min(0, vh - H * st.z);
+      st.x = clamp(st.x, minX, 0);
+      st.y = clamp(st.y, minY, 0);
+    }
+    function paint(){
+      world.style.transform = 'translate(' + st.x.toFixed(2) + 'px,' + st.y.toFixed(2) + 'px) scale(' + st.z.toFixed(3) + ')';
+      world.style.setProperty('--inv', String(1 / st.z));
+    }
+    function homePose(){
+      measure();
+      st.z = 1;
+      st.x = vw / 2 - pin.x;
+      st.y = vh / 2 - pin.y;
+      clampPose();
+      paint();
+    }
+    function zoomAround(cx, cy, z2){
+      z2 = clamp(z2, MINZ, MAXZ);
+      var wx = (cx - st.x) / st.z;
+      var wy = (cy - st.y) / st.z;
+      st.z = z2;
+      st.x = cx - wx * z2;
+      st.y = cy - wy * z2;
+      clampPose();
+    }
+    function zoomStep(f){
+      measure();
+      zoomAround(vw / 2, vh / 2, st.z * f);
+      paint();
+    }
+    function centerOnPin(){
+      measure();
+      st.x = vw / 2 - pin.x * st.z;
+      st.y = vh / 2 - pin.y * st.z;
+      clampPose();
+      paint();
+    }
+    function openSug(){
+      sug.classList.add('show');
+      sug.setAttribute('aria-hidden', 'false');
+      statusEl.textContent = 'Sugerencias abiertas';
+    }
+    function closeSug(){
+      sug.classList.remove('show');
+      sug.setAttribute('aria-hidden', 'true');
+    }
+    function showPin(){
+      stage.classList.add('has-pin');
+      pinWrap.classList.add('show');
+      if(!reduce){
+        pinEl.classList.remove('drop');
+        void pinEl.offsetWidth;
+        pinEl.classList.add('drop');
+      }
+    }
+    function hidePin(){
+      stage.classList.remove('has-pin');
+      pinWrap.classList.remove('show');
+      pinEl.classList.remove('drop');
+    }
+    function pick(btn){
+      if(!btn) return;
+      var name = btn.textContent.trim();
+      closeSug();
+      showPin();
+      centerOnPin();
+      input.value = name;
+      statusEl.textContent = 'Ubicación seleccionada: ' + name;
+    }
+    function flash(btn){
+      if(!btn) return;
+      btn.classList.add('flash');
+      window.setTimeout(function(){ btn.classList.remove('flash'); }, 180);
+    }
+    (function wire(){
+      var rect;
+      view.addEventListener('pointerdown', function(e){
+        if(!isMainButton(e)) return;
+        if(cancelTween){ cancelTween(); cancelTween = null; }
+        clearKey('map');
+        pointers[e.pointerId] = {x: e.clientX, y: e.clientY};
+        capture(view, e.pointerId);
+        var ids = Object.keys(pointers);
+        if(ids.length === 1){
+          dragging = true;
+          view.classList.add('dragging');
+          last.x = e.clientX; last.y = e.clientY; last.t = performance.now();
+          last.vx = 0; last.vy = 0;
+          pinch = null;
+        } else if(ids.length === 2){
+          var a = pointers[ids[0]], b = pointers[ids[1]];
+          pinch = {
+            dist: Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) || 1,
+            z: st.z
+          };
+        }
+      });
+      view.addEventListener('pointermove', function(e){
+        if(!pointers[e.pointerId]) return;
+        pointers[e.pointerId] = {x: e.clientX, y: e.clientY};
+        var ids = Object.keys(pointers);
+        if(ids.length >= 2 && pinch){
+          var a = pointers[ids[0]], b = pointers[ids[1]];
+          var d = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) || 1;
+          rect = view.getBoundingClientRect();
+          zoomAround((a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top, pinch.z * (d / pinch.dist));
+          paint();
+          return;
+        }
+        if(!dragging) return;
+        var dx = e.clientX - last.x, dy = e.clientY - last.y;
+        var now = performance.now();
+        var dt = now - last.t;
+        if(dt > 0){ last.vx = dx / dt; last.vy = dy / dt; }
+        st.x += dx; st.y += dy;
+        clampPose();
+        paint();
+        last.x = e.clientX; last.y = e.clientY; last.t = now;
+      });
+      function endPointer(e){
+        if(!pointers[e.pointerId]) return;
+        delete pointers[e.pointerId];
+        var ids = Object.keys(pointers);
+        if(ids.length < 2) pinch = null;
+        if(ids.length === 0 && dragging){
+          dragging = false;
+          view.classList.remove('dragging');
+          if(reduce) return;
+          var vx = last.vx, vy = last.vy;
+          if(Math.sqrt(vx * vx + vy * vy) > 0.08){
+            var x0 = st.x, y0 = st.y;
+            var dxT = clamp(vx * 220, -140, 140);
+            var dyT = clamp(vy * 220, -140, 140);
+            cancelTween = tween(520, function(t){
+              st.x = x0 + dxT * outQuad(t);
+              st.y = y0 + dyT * outQuad(t);
+              clampPose();
+              paint();
+            }, function(){ cancelTween = null; });
+          }
+        }
+      }
+      view.addEventListener('pointerup', endPointer);
+      view.addEventListener('pointercancel', endPointer);
+      view.addEventListener('wheel', function(e){
+        e.preventDefault();
+        clearKey('map');
+        if(cancelTween){ cancelTween(); cancelTween = null; }
+        measure();
+        var f = Math.exp(-e.deltaY * 0.0015);
+        zoomAround(vw / 2, vh / 2, st.z * f);
+        paint();
+        statusEl.textContent = 'Zoom ' + Math.round(st.z * 100) + ' %';
+      }, {passive: false});
+      view.addEventListener('keydown', function(e){
+        var step = 28;
+        if(e.key === 'ArrowLeft'){ st.x += step; }
+        else if(e.key === 'ArrowRight'){ st.x -= step; }
+        else if(e.key === 'ArrowUp'){ st.y += step; }
+        else if(e.key === 'ArrowDown'){ st.y -= step; }
+        else if(e.key === '+' || e.key === '='){ zoomStep(1.35); e.preventDefault(); return; }
+        else if(e.key === '-'){ zoomStep(1 / 1.35); e.preventDefault(); return; }
+        else if(e.key === 'Home'){ centerOnPin(); e.preventDefault(); return; }
+        else return;
+        e.preventDefault();
+        clampPose();
+        paint();
+      });
+      Array.prototype.forEach.call(stage.querySelectorAll('[data-map]'), function(btn){
+        btn.addEventListener('click', function(){
+          clearKey('map');
+          if(cancelTween){ cancelTween(); cancelTween = null; }
+          flash(btn);
+          var kind = btn.getAttribute('data-map');
+          if(kind === 'in') zoomStep(1.35);
+          else if(kind === 'out') zoomStep(1 / 1.35);
+          else centerOnPin();
+          statusEl.textContent = kind === 'center' ? 'Centrado en marcador' : (kind === 'in' ? 'Acercar' : 'Alejar');
+        });
+      });
+      Array.prototype.forEach.call(sug.querySelectorAll('[data-sug]'), function(btn){
+        btn.addEventListener('click', function(){ pick(btn); });
+      });
+      goBtn.addEventListener('click', function(){
+        if(sug.classList.contains('show')){ closeSug(); statusEl.textContent = 'Sugerencias cerradas'; }
+        else openSug();
+      });
+      clearBtn.addEventListener('click', function(){
+        clearKey('map');
+        closeSug();
+        hidePin();
+        input.value = '';
+        homePose();
+        statusEl.textContent = 'Punto quitado';
+      });
+    })();
+
+    function playMap(){
+      clearKey('map');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      closeSug();
+      hidePin();
+      input.value = '';
+      homePose();
+      if(reduce){ showPin(); centerOnPin(); statusEl.textContent = 'Mapa en su pose con el pin puesto'; return; }
+      after('map', 240, openSug);
+      after('map', 900, function(){ pick(sug.querySelectorAll('[data-sug]')[0]); });
+      after('map', 1500, function(){
+        flash(stage.querySelector('[data-map="in"]'));
+        zoomStep(1.35);
+      });
+      after('map', 1900, function(){
+        flash(stage.querySelector('[data-map="out"]'));
+        zoomStep(1 / 1.35);
+      });
+      after('map', 2260, function(){
+        flash(stage.querySelector('[data-map="center"]'));
+        centerOnPin();
+      });
+      after('map', 2600, function(){
+        view.classList.add('dragging');
+        var x0 = st.x, y0 = st.y;
+        cancelTween = tween(420, function(t){
+          st.x = x0 + 56 * t;
+          st.y = y0 - 14 * t;
+          clampPose();
+          paint();
+        }, function(){
+          cancelTween = null;
+          var x1 = st.x, y1 = st.y;
+          cancelTween = tween(520, function(t){
+            st.x = x1 + 36 * outQuad(t);
+            st.y = y1 - 8 * outQuad(t);
+            clampPose();
+            paint();
+          }, function(){
+            cancelTween = null;
+            view.classList.remove('dragging');
+            after('map', 220, function(){
+              centerOnPin();
+              statusEl.textContent = 'Mapa en su pose con el pin puesto';
+            });
+          });
+        });
+      });
+    }
+    homePose();
+    runners.map = playMap;
+  })();
+
+  /* ===================== 3 · Swipe para cerrar hoja ===================== */
+  (function(){
+    var stage = document.getElementById('sheetStage');
+    var sheet = document.getElementById('sheet');
+    var titleEl = document.getElementById('sheetTitle');
+    var metaEl = document.getElementById('sheetMeta');
+    var statusEl = document.getElementById('sheetStatus');
+    var scrim = document.getElementById('sheetScrim');
+    var kinds = {
+      detail: {title:'Cena y bitácora', meta:['19:30','Costanera','Pendiente'], status:'Hoja de detalle abierta'},
+      day: {title:'Elegir día', meta:['Diciembre 2026','Domingo 20','4 actividades'], status:'Hoja Elegir día abierta'}
+    };
+    var open = false, dragging = false;
+    var startY = 0, curY = 0, lastY = 0, lastT = 0, vel = 0;
+    var cancelTween = null;
+
+    function openSheet(kind){
+      var k = kinds[kind] || kinds.detail;
+      titleEl.textContent = k.title;
+      metaEl.innerHTML = k.meta.map(function(m){ return '<span class="ov-chip">' + m + '</span>'; }).join('');
+      sheet.style.transform = '';
+      sheet.classList.remove('dragging');
+      sheet.classList.add('open');
+      stage.classList.add('is-open');
+      sheet.setAttribute('aria-hidden', 'false');
+      open = true;
+      statusEl.textContent = k.status;
+    }
+    function closeSheet(){
+      open = false;
+      dragging = false;
+      sheet.style.transform = '';
+      sheet.classList.remove('dragging');
+      sheet.classList.remove('open');
+      stage.classList.remove('is-open');
+      sheet.setAttribute('aria-hidden', 'true');
+      statusEl.textContent = 'Hoja cerrada';
+    }
+    sheet.addEventListener('pointerdown', function(e){
+      if(!open || reduce || !isMainButton(e)) return;
+      if(e.target && e.target.closest && e.target.closest('button')) return;
+      clearKey('sheet');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startY = e.clientY; curY = 0;
+      lastY = e.clientY; lastT = performance.now(); vel = 0;
+      sheet.classList.add('dragging');
+      capture(sheet, e.pointerId);
+    });
+    sheet.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      curY = clamp(e.clientY - startY, 0, sheet.offsetHeight + 24);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientY - lastY) / dt) * 1000;
+      lastY = e.clientY; lastT = now;
+      sheet.style.transform = 'translateY(' + curY.toFixed(1) + 'px)';
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      sheet.classList.remove('dragging');
+      var h = sheet.offsetHeight || 1;
+      if(curY >= h * 0.3 || vel >= 900){
+        closeSheet();
+      } else {
+        sheet.style.transform = '';
+        void sheet.offsetWidth;
+      }
+      curY = 0; vel = 0;
+    }
+    sheet.addEventListener('pointerup', endDrag);
+    sheet.addEventListener('pointercancel', endDrag);
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-open-sheet]'), function(btn){
+      btn.addEventListener('click', function(){ openSheet(btn.getAttribute('data-open-sheet')); });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-close-sheet]'), function(btn){
+      btn.addEventListener('click', function(){ closeSheet(); });
+    });
+    scrim.addEventListener('click', function(){ closeSheet(); });
+    stage.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && open){ e.preventDefault(); closeSheet(); }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && open){
+        if(stage.contains(document.activeElement) || document.activeElement === document.body){
+          e.preventDefault();
+          closeSheet();
+        }
+      }
+    });
+    function playSheet(){
+      clearKey('sheet');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      closeSheet();
+      if(reduce) return;
+      after('sheet', 220, function(){ openSheet('detail'); });
+      after('sheet', 900, function(){
+        var h = sheet.offsetHeight || 84;
+        dragging = true;
+        sheet.classList.add('dragging');
+        cancelTween = tween(420, function(t){
+          curY = h * 0.34 * outQuad(t);
+          sheet.style.transform = 'translateY(' + curY.toFixed(1) + 'px)';
+        }, function(){
+          cancelTween = null;
+          dragging = false;
+          curY = 0;
+          closeSheet();
+          after('sheet', 460, function(){ openSheet('day'); });
+          after('sheet', 1180, function(){ closeSheet(); });
+        });
+      });
+    }
+    closeSheet();
+    runners.sheet = playSheet;
+  })();
+
+  /* ===================== 4 · Scrim / Escape ===================== */
+  (function(){
+    var stage = document.getElementById('scrimStage');
+    var scrim = document.getElementById('ovScrim');
+    var statusEl = document.getElementById('ovStatus');
+    var cards = {
+      detail: document.getElementById('ovDetail'),
+      day: document.getElementById('ovDay'),
+      confirm: document.getElementById('ovConfirm')
+    };
+    var names = {
+      detail: 'Detalle de Cena y bitácora abierto',
+      day: 'Modal Elegir día abierto',
+      confirm: 'Confirmación ¿Eliminar actividad? abierta'
+    };
+    var current = null;
+    function openSurface(mode){
+      current = mode;
+      stage.classList.add('is-open');
+      Object.keys(cards).forEach(function(key){
+        var on = key === mode;
+        cards[key].classList.toggle('show', on);
+        cards[key].setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      statusEl.textContent = names[mode];
+    }
+    function closeSurface(){
+      current = null;
+      stage.classList.remove('is-open');
+      Object.keys(cards).forEach(function(key){
+        cards[key].classList.remove('show');
+        cards[key].setAttribute('aria-hidden', 'true');
+      });
+      statusEl.textContent = 'Superficie cerrada';
+    }
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-open-ov]'), function(btn){
+      btn.addEventListener('click', function(){ openSurface(btn.getAttribute('data-open-ov')); });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-close-ov]'), function(btn){
+      btn.addEventListener('click', function(){ closeSurface(); });
+    });
+    scrim.addEventListener('click', function(){ closeSurface(); });
+    stage.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && current){ e.preventDefault(); closeSurface(); }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && current){
+        if(stage.contains(document.activeElement) || document.activeElement === document.body){
+          e.preventDefault();
+          closeSurface();
+        }
+      }
+    });
+    function playScrim(){
+      clearKey('scrim');
+      if(reduce){ closeSurface(); return; }
+      closeSurface();
+      after('scrim', 260, function(){ openSurface('detail'); });
+      after('scrim', 900, closeSurface);
+      after('scrim', 1300, function(){ openSurface('day'); });
+      after('scrim', 1900, closeSurface);
+      after('scrim', 2300, function(){ openSurface('confirm'); });
+      after('scrim', 3000, closeSurface);
+    }
+    closeSurface();
+    runners.scrim = playScrim;
+  })();
+
+  /* ===================== 5 · Scroll con dock flotante ===================== */
+  (function(){
+    var vport = document.getElementById('avport');
+    var dock = document.getElementById('adock');
+    var statusEl = document.getElementById('adockStatus');
+    var lastTop = 0;
+    var cancelTween = null;
+    var hidden = false;
+
+    function setDock(hide){
+      if(hide === hidden) return;
+      hidden = hide;
+      dock.classList.toggle('hidden', hide);
+      statusEl.textContent = hide ? 'Dock oculto' : 'Dock visible';
+    }
+    function onScroll(){
+      var top = vport.scrollTop;
+      if(reduce){ setDock(false); lastTop = top; return; }
+      if(top > 10 && top > lastTop + 0.5) setDock(true);
+      else if(top < lastTop - 0.5 || top <= 2) setDock(false);
+      lastTop = top;
+    }
+    vport.addEventListener('scroll', onScroll, {passive: true});
+    vport.addEventListener('keydown', function(e){
+      var moved = false;
+      if(e.key === 'ArrowDown'){ vport.scrollTop += 16; moved = true; }
+      else if(e.key === 'ArrowUp'){ vport.scrollTop -= 16; moved = true; }
+      else if(e.key === 'PageDown'){ vport.scrollTop += 52; moved = true; }
+      else if(e.key === 'PageUp'){ vport.scrollTop -= 52; moved = true; }
+      else if(e.key === 'Home'){ vport.scrollTop = 0; moved = true; }
+      else if(e.key === 'End'){ vport.scrollTop = vport.scrollHeight; moved = true; }
+      if(moved) e.preventDefault();
+    });
+    function playScroll(){
+      clearKey('scroll');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      vport.scrollTop = 0;
+      setDock(false);
+      lastTop = 0;
+      if(reduce) return;
+      after('scroll', 240, function(){
+        cancelTween = tween(520, function(t){
+          vport.scrollTop = 86 * outQuad(t);
+          onScroll();
+        }, function(){
+          cancelTween = null;
+          onScroll();
+          after('scroll', 380, function(){
+            cancelTween = tween(480, function(t){
+              vport.scrollTop = 86 * (1 - outQuad(t));
+              onScroll();
+            }, function(){ cancelTween = null; onScroll(); });
+          });
+        });
+      });
+    }
+    runners.scroll = playScroll;
+  })();
+
+  /* ---------- botones Reproducir ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    runners.week();
+    runners.map();
+    runners.sheet();
+    runners.scrim();
+    runners.scroll();
+  } else {
+    runners.week();
+    after('auto', 1100, runners.map);
+    after('auto', 3500, runners.sheet);
+    after('auto', 5400, runners.scrim);
+    after('auto', 7200, runners.scroll);
+    after('auto', 8600, settleTransitions);
+  }
+})();
+</script>
+</body>
+</html>

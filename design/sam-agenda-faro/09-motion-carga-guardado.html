@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>09 · Motion — carga, error, validación y guardado — Agenda · Sam Faro Pastel</title>
+<!-- Agenda Faro Pastel · lámina 09: carga, error, validación, Guardando… y snacks (S2, S4, S6, S8, S10–S12, T7).
+     Cinco demos autocontenidas, cada una se reproduce al cargar y tiene botón «Reproducir»:
+       1. Carga → Shimmer 1400 ms lineal en skeletons de la Agenda semanal (masthead, semana, progreso, filas)
+          y de la Agenda Diaria (Cargando agenda), aria-busy
+       2. Error de carga → ErrorShake 420 ms (8 px → 0) en «Error al cargar la agenda: …» y
+          «Error al cargar la agenda diaria: …» + Reintentar con press 140 ms
+       3. Validación → ErrorShake 420 ms (8 px → 0), «El nombre de la actividad es obligatorio.», aria-invalid
+       4. Guardando… → dots 1000 ms + state 180 ms del botón + barra fija con sheet 420 ms
+       5. Snacks de vidrio → sheet 420 ms + check bounce 420 ms + aria-live con los 6 mensajes literales
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; skeletons quietos, errores visibles,
+     validación con su error visible, botón en Guardando… y snacks visibles. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Agenda / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --shimmer:1400ms; --spin:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input{font-family:inherit}
+  button{cursor:pointer}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:11px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:4px 0 0;font-size:19px;line-height:1.06;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:9.5px;line-height:1.3;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 5px 10px -8px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;padding:7px 16px 8px;display:grid;gap:6px;align-content:start;overflow-y:auto;scrollbar-width:none}
+  main::-webkit-scrollbar{width:0;height:0}
+  .card{padding:8px 10px 8px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 24px -20px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;margin-bottom:4px}
+  .card-title{display:flex;align-items:center;gap:7px;min-width:0}
+  .chead-ico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .chead-ico .ic{width:13px;height:13px;stroke-width:2.4}
+  .chead-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .chead-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .chead-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .chead-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .card-title>div{display:grid;gap:0;min-width:0}
+  .micro{font-size:8px;line-height:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:11.5px;line-height:14px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;border:0;cursor:pointer;font-size:9.5px;font-weight:850;color:#FFFFFF;background:var(--ink);box-shadow:0 6px 12px -8px rgba(43,44,49,.8);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4;color:var(--spark)}
+  .spec-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:7.5px;font-weight:800;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{position:relative;margin-top:5px;overflow:hidden;border-radius:18px;background:var(--track);border:1px solid rgba(255,255,255,.9);padding:6px 8px}
+
+  @keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  @keyframes pressBtn{0%{transform:scale(1)}50%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes dotPulse{0%,100%{opacity:.4;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes snackIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes bounceIn{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ---------- 1 · carga con shimmer ---------- */
+  .shimmer-region{display:grid;gap:6px}
+  .sk-group{display:grid;gap:3px}
+  .sk-title{font-size:6.5px;line-height:8px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--purple-ink)}
+  .sk-line{display:grid;grid-template-columns:minmax(80px,1fr) auto;align-items:center;gap:7px}
+  .sk{position:relative;display:block;overflow:hidden;background:var(--hair);border-radius:8px}
+  .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 12%,rgba(255,255,255,.86) 50%,transparent 88%);transform:translateX(-100%);animation:shimmer var(--shimmer) linear infinite}
+  .sk-mast{height:20px;border-radius:10px;background:var(--lav)}
+  .sk-week{height:14px;border-radius:8px}
+  .sk-prog{height:16px;border-radius:8px;background:rgba(217,215,251,.7)}
+  .sk-act{height:11px;border-radius:6px}
+  .sk-day{height:13px;border-radius:7px;background:rgba(205,233,223,.9)}
+  .sk-cap{font-size:6.5px;line-height:1.1;font-weight:800;color:var(--meta);white-space:nowrap}
+  .is-reset .sk::after{animation:none!important}
+
+  /* ---------- 2 · error de carga ---------- */
+  #stage-error{display:grid;gap:5px;padding:6px 7px;background:var(--paper-pill)}
+  .err-panel{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:14px;background:var(--paper);border:1px solid rgba(43,44,49,.06);box-shadow:0 8px 14px -12px rgba(43,44,49,.5)}
+  .err-panel.shake{animation:errorShake 420ms var(--ease) both}
+  .err-top{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+  .err-ico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--pink-soft);color:var(--pink-ink)}
+  .err-ico .ic{width:13px;height:13px;stroke-width:2.2}
+  .err-txt{min-width:0}
+  .err-txt p{margin:0;font-size:8.5px;line-height:1.22;font-weight:800;color:var(--ink)}
+  .err-txt p b{font-weight:900}
+  .retry{position:relative;flex:none;height:28px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;cursor:pointer;padding:0 9px;font-family:inherit;font-size:8.5px;font-weight:850;color:var(--paper);background:var(--ink);box-shadow:0 8px 14px -10px rgba(43,44,49,.8);transition:transform var(--press) var(--ease)}
+  .retry::after{content:"";position:absolute;inset:-8px 0}
+  .retry:active{transform:scale(.96)}
+  .retry.pressing{animation:pressBtn 140ms var(--ease)}
+  .retry .ic{width:11px;height:11px;stroke-width:2.4;color:var(--spark)}
+
+  /* ---------- 3 · validación del formulario ---------- */
+  #stage-validation{padding:7px 8px;background:var(--paper-pill)}
+  .vform{display:grid;gap:4px}
+  .vfield{display:grid;gap:2px}
+  .vfield label{font-size:7.5px;line-height:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--meta)}
+  .vinput{width:100%;height:30px;border-radius:10px;border:1.5px solid var(--hair);background:var(--paper);padding:0 8px;font-family:inherit;font-size:9.5px;font-weight:700;color:var(--ink);outline:none;transition:border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .vinput::placeholder{color:var(--muted);font-weight:650}
+  .vinput:focus-visible{border-color:var(--purple);box-shadow:0 0 0 2px rgba(217,215,251,.8)}
+  .vinput[aria-invalid="true"]{border-color:var(--pink-ink);background:rgba(249,214,224,.24)}
+  .vfield.shake,.vfield.shake .vinput{animation:errorShake 420ms var(--ease) both}
+  .vrow{display:flex;align-items:center;gap:7px}
+  .verr{margin:0;flex:1;min-width:0;font-size:8px;line-height:11px;font-weight:800;color:var(--pink-ink)}
+  .verr[hidden]{display:none}
+  .savebtn{position:relative;flex:none;height:28px;margin-left:auto;padding:0 11px;border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-size:8.5px;font-weight:850;color:var(--paper);background:var(--ink);box-shadow:0 8px 14px -10px rgba(43,44,49,.8);transition:transform var(--press) var(--ease)}
+  .savebtn::after{content:"";position:absolute;inset:-8px -4px}
+  .savebtn:active{transform:scale(.96)}
+  .savebtn.pressing{animation:pressBtn 140ms var(--ease)}
+
+  /* ---------- 4 · Guardando… ---------- */
+  #stage-saving{padding:9px 11px;background:var(--paper-pill);min-height:94px;display:grid;align-content:center}
+  .save-bar{display:grid;gap:6px;padding:7px;border-radius:18px;background:linear-gradient(180deg,rgba(252,254,232,0),var(--paper) 38%);border:1px solid rgba(43,44,49,.06);box-shadow:0 12px 22px -18px rgba(43,44,49,.55)}
+  .save-bar.run{animation:sheetIn var(--sheet) var(--ease-sheet) both}
+  .save-state-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:38px;border:0;border-radius:999px;padding:0 14px;font-family:inherit;font-size:10px;font-weight:900;color:var(--paper);background:var(--purple-deep);box-shadow:0 10px 18px -12px rgba(102,111,176,.9);transition:background var(--state) var(--ease),color var(--state) var(--ease),transform var(--press) var(--ease)}
+  .save-state-btn:active{transform:scale(.96)}
+  .save-state-btn.pressing{animation:pressBtn 140ms var(--ease)}
+  .save-state-btn.saving{background:var(--ink)}
+  .spinner{display:none;align-items:center;gap:4px}
+  .save-state-btn.saving .spinner{display:inline-flex}
+  .spinner i{display:block;width:6px;height:6px;border-radius:50%;background:var(--paper);opacity:.55;animation:dotPulse var(--spin) var(--ease) infinite;animation-delay:calc(var(--i,0) * .16s)}
+  .save-note{margin:0;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:7.5px;line-height:1.2;font-weight:750;color:var(--meta)}
+  .save-note .sn-note-k{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;background:var(--paper);border:1px solid rgba(43,44,49,.06);font-size:7px;font-weight:850;color:var(--purple-ink);white-space:nowrap}
+
+  /* ---------- 5 · snacks de vidrio ---------- */
+  #stage-snacks{padding:7px 8px;background:
+    radial-gradient(130px 90px at 0% 0%, rgba(217,215,251,.95), rgba(217,215,251,0) 78%),
+    radial-gradient(150px 100px at 100% 100%, rgba(253,227,184,.95), rgba(253,227,184,0) 78%),
+    linear-gradient(135deg,var(--mint) 0%,var(--lav) 58%,var(--butter) 100%)}
+  .snacks{display:grid;gap:5px}
+  .snack{display:flex;align-items:center;gap:6px;min-height:22px;padding:4px 8px;border-radius:14px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(165%);backdrop-filter:blur(14px) saturate(165%);
+    font-size:8px;line-height:1.25;font-weight:800;color:var(--ink)}
+  .snacks.run .snack{animation:snackIn var(--sheet) var(--ease-sheet) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .snack-check{width:16px;height:16px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--mint-ink);border:1px solid var(--mint-deep)}
+  .snack-check.err{background:var(--pink-soft);color:var(--pink-ink);border-color:var(--pink-ink)}
+  .snack-check.warn{background:var(--butter);color:var(--face-ink);border-color:var(--orange-deep)}
+  .snack-check .ic{width:9px;height:9px;stroke-width:2.8}
+  .snacks.run .snack-check{animation:bounceIn var(--bounce) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger) + 180ms)}
+  .snack strong{flex:1;min-width:0;font-weight:900}
+  .snack-k{flex:none;font-size:6.5px;line-height:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--meta);white-space:nowrap}
+  @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    .snack{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .sk::after{transform:translateX(-100%)}
+    .err-panel.shake,.vfield.shake,.vfield.shake .vinput{transform:none}
+    .save-bar.run{opacity:1;transform:none}
+    .save-state-btn.pressing,.retry.pressing,.savebtn.pressing{transform:none}
+    .snack{opacity:1;transform:none}
+    .snack-check{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.4 14.6a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.4 3.2 3.2 0 0 1 .2 6.6z"/><path d="M8.8 17.4l-.8 2.2M12.4 17.4l-.8 2.2M16 17.4l-.8 2.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.4-5.4M19.4 5.4v4.2h-4.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6l4.2 4.2 9-9.4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5.4 18.6l1-4.2L16.8 4a2.2 2.2 0 0 1 3.2 3.2L9.6 17.6z"/><path d="M14.8 6l3.4 3.4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.4V13l2.6 1.6M9.4 3.6h5.2M12 3.6v2.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.6 5.4 6v5.4c0 4.2 2.8 7 6.6 8.8 3.8-1.8 6.6-4.6 6.6-8.8V6z"/><path d="M9 12.2l2.2 2.2 4-4.2"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">09 · Motion</span>
+      <span class="tag alt">Carga y guardado</span>
+    </div>
+    <h1>Carga, error, validación y guardado</h1>
+    <p>Shimmer de la Agenda, ErrorShake con Reintentar, validación del formulario, Guardando… y snacks de vidrio.</p>
+    <div class="caps" aria-label="Animaciones de esta lámina">
+      <span class="cap">Shimmer 1400 ms</span>
+      <span class="cap">ErrorShake 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">state 180 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Carga (shimmer semanal + diaria) -->
+    <section class="card" aria-labelledby="t-shimmer">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-cloud"/></svg></span>
+          <div>
+            <span class="micro">Carga · Shimmer 1400 ms lineal · aria-busy</span>
+            <h2 id="t-shimmer">Carga de la Agenda semanal y diaria</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="shimmer" aria-label="Reproducir el shimmer de carga de la Agenda semanal y de la Agenda Diaria">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Shimmer 1400 ms linear</span>
+        <span class="spec">masthead + semana + progreso + filas</span>
+        <span class="spec">Cargando agenda</span>
+        <span class="spec">aria-busy="true"</span>
+      </div>
+      <div class="stage">
+        <div class="shimmer-region" id="shimmerRegion" role="status" aria-busy="true" aria-label="Cargando Agenda">
+          <div class="sk-group">
+            <span class="sk-title">Agenda semanal</span>
+            <div class="sk-line"><span class="sk sk-mast" aria-hidden="true"></span><span class="sk-cap">Cargando encabezado de agenda</span></div>
+            <div class="sk-line"><span class="sk sk-week" aria-hidden="true"></span><span class="sk-cap">Cargando semana</span></div>
+            <div class="sk-line"><span class="sk sk-prog" aria-hidden="true"></span><span class="sk-cap">Cargando progreso de hoy</span></div>
+            <div class="sk-line"><span class="sk sk-act" aria-hidden="true"></span><span class="sk-cap">Cargando actividades</span></div>
+            <div class="sk-line"><span class="sk sk-act" aria-hidden="true"></span><span class="sk-cap">Cargando actividades</span></div>
+          </div>
+          <div class="sk-group">
+            <span class="sk-title">Agenda Diaria</span>
+            <div class="sk-line"><span class="sk sk-day" aria-hidden="true"></span><span class="sk-cap">Cargando agenda</span></div>
+            <div class="sk-line"><span class="sk sk-day" aria-hidden="true"></span><span class="sk-cap">Cargando agenda</span></div>
+            <div class="sk-line"><span class="sk sk-day" aria-hidden="true"></span><span class="sk-cap">Cargando agenda</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Error de carga (semanal + diaria) -->
+    <section class="card" aria-labelledby="t-error">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+          <div>
+            <span class="micro">Error · ErrorShake 420 ms + Reintentar press</span>
+            <h2 id="t-error">Error al cargar la Agenda</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="error" aria-label="Reproducir el ErrorShake y el botón Reintentar de los errores de carga">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">ErrorShake 420 ms · 8 px → 0</span>
+        <span class="spec">press 140 ms · .96</span>
+        <span class="spec">role="alert"</span>
+        <span class="spec">2 variantes de copy</span>
+      </div>
+      <div class="stage" id="stage-error">
+        <div class="err-panel" id="errWeekly" role="alert">
+          <div class="err-top">
+            <span class="err-ico" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <div class="err-txt">
+              <p><b>Error al cargar la agenda:</b> conexión interrumpida</p>
+            </div>
+          </div>
+          <button class="retry" id="retryWeekly" type="button" aria-label="Reintentar carga de la agenda">
+            <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar
+          </button>
+        </div>
+        <div class="err-panel" id="errDaily" role="alert">
+          <div class="err-top">
+            <span class="err-ico" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <div class="err-txt">
+              <p><b>Error al cargar la agenda diaria:</b> conexión interrumpida</p>
+            </div>
+          </div>
+          <button class="retry" id="retryDaily" type="button" aria-label="Reintentar carga de la agenda diaria">
+            <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Validación del formulario -->
+    <section class="card" aria-labelledby="t-validation">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-pencil"/></svg></span>
+          <div>
+            <span class="micro">Validación · ErrorShake + aria-invalid</span>
+            <h2 id="t-validation">Validación del formulario</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="validation" aria-label="Reproducir la validación del nombre de la actividad vacío al guardar">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">ErrorShake 420 ms · 8 px → 0</span>
+        <span class="spec">press 140 ms · .96</span>
+        <span class="spec">aria-invalid="true"</span>
+        <span class="spec">Guardar Actividad</span>
+      </div>
+      <div class="stage" id="stage-validation">
+        <div class="vform">
+          <div class="vfield" id="nameField">
+            <label for="nameInput">Nombre de la actividad</label>
+            <input class="vinput" id="nameInput" type="text" placeholder="ej. Carrera matutina, Reunión..." autocomplete="off" aria-invalid="false" aria-describedby="nameError">
+          </div>
+          <div class="vrow">
+            <p class="verr" id="nameError" role="alert" hidden>El nombre de la actividad es obligatorio.</p>
+            <button class="savebtn" id="saveBtn" type="button">Guardar Actividad</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Guardando… -->
+    <section class="card" aria-labelledby="t-saving">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-timer"/></svg></span>
+          <div>
+            <span class="micro">Guardado · dots 1000 ms + state 180 ms + sheet 420 ms</span>
+            <h2 id="t-saving">Botón Guardando… y barra fija</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="saving" aria-label="Reproducir la entrada de la barra fija y el estado Guardando…">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">dots 1000 ms</span>
+        <span class="spec">state 180 ms · botón</span>
+        <span class="spec">sheet 420 ms · barra fija</span>
+        <span class="spec">press 140 ms · .96</span>
+      </div>
+      <div class="stage" id="stage-saving">
+        <div class="save-bar" id="saveBar">
+          <button class="save-state-btn saving" id="savingBtn" type="button" aria-busy="true">
+            <span class="spinner" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></span>
+            <span id="savingLabel">Guardando…</span>
+          </button>
+          <p class="save-note">
+            <span>Barra fija de guardado</span>
+            <span class="sn-note-k">state 180 ms</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Snacks de vidrio -->
+    <section class="card" aria-labelledby="t-snacks">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+          <div>
+            <span class="micro">Snacks · sheet 420 ms + check bounce 420 ms</span>
+            <h2 id="t-snacks">Snacks de vidrio</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="snacks" aria-label="Reproducir la entrada de los snacks de guardado y borrado">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">sheet 420 ms · (.05,.7,.1,1)</span>
+        <span class="spec">check bounce 420 ms</span>
+        <span class="spec">vidrio + aria-live</span>
+        <span class="spec">6 mensajes literales</span>
+      </div>
+      <div class="stage" id="stage-snacks">
+        <div class="snacks" id="snacks" role="status" aria-live="polite" aria-label="Mensajes de guardado de actividades">
+          <span class="snack" style="--i:0">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Actividad creada exitosamente.</strong>
+            <span class="snack-k">Nueva</span>
+          </span>
+          <span class="snack" style="--i:1">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Actividad actualizada.</strong>
+            <span class="snack-k">Edición</span>
+          </span>
+          <span class="snack" style="--i:2">
+            <span class="snack-check" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Actividad eliminada.</strong>
+            <span class="snack-k">Borrado</span>
+          </span>
+          <span class="snack" style="--i:3">
+            <span class="snack-check err" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <strong>Ocurrió un error al guardar.</strong>
+            <span class="snack-k">Error</span>
+          </span>
+          <span class="snack" style="--i:4">
+            <span class="snack-check warn" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span>
+            <strong>Actividad guardada, pero sin permiso de notificaciones la alarma puede no sonar. Activalo en Ajustes.</strong>
+            <span class="snack-k">Sin permiso</span>
+          </span>
+          <span class="snack" style="--i:5">
+            <span class="snack-check warn" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            <strong>Actividad guardada, pero todas las alarmas ya quedaron en el pasado y no se programó ningún aviso.</strong>
+            <span class="snack-k">Sin aviso</span>
+          </span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function rerun(el, cls){
+    if(!el) return;
+    el.classList.remove(cls || 'run');
+    void el.offsetWidth;
+    el.classList.add(cls || 'run');
+  }
+  function once(el, cls){
+    if(!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  /* ---------- 1 · shimmer ---------- */
+  var shimmerRegion = document.getElementById('shimmerRegion');
+  function playShimmer(){
+    clearKey('shimmer');
+    shimmerRegion.setAttribute('aria-busy', 'true');
+    shimmerRegion.classList.add('is-reset');
+    void shimmerRegion.offsetWidth;
+    shimmerRegion.classList.remove('is-reset');
+  }
+
+  /* ---------- 2 · error de carga + Reintentar ---------- */
+  var errWeekly = document.getElementById('errWeekly');
+  var errDaily = document.getElementById('errDaily');
+  var retryWeekly = document.getElementById('retryWeekly');
+  var retryDaily = document.getElementById('retryDaily');
+  function playError(){
+    if(reduce) return;
+    clearKey('error');
+    errWeekly.classList.remove('shake');
+    errDaily.classList.remove('shake');
+    retryWeekly.classList.remove('pressing');
+    retryDaily.classList.remove('pressing');
+    void errWeekly.offsetWidth;
+    errWeekly.classList.add('shake');
+    errDaily.classList.add('shake');
+    after('error', 420, function(){
+      once(retryWeekly, 'pressing');
+      once(retryDaily, 'pressing');
+    });
+    after('error', 680, function(){
+      errWeekly.classList.remove('shake');
+      errDaily.classList.remove('shake');
+    });
+  }
+  function bindRetry(btn, panel){
+    btn.addEventListener('click', function(){
+      if(reduce) return;
+      clearKey('error');
+      once(btn, 'pressing');
+      after('error', 180, function(){ once(panel, 'shake'); });
+      after('error', 620, function(){ panel.classList.remove('shake'); });
+    });
+  }
+  bindRetry(retryWeekly, errWeekly);
+  bindRetry(retryDaily, errDaily);
+
+  /* ---------- 3 · validación ---------- */
+  var nameField = document.getElementById('nameField');
+  var nameInput = document.getElementById('nameInput');
+  var nameError = document.getElementById('nameError');
+  var saveBtn = document.getElementById('saveBtn');
+  function setNameError(show){
+    nameInput.setAttribute('aria-invalid', show ? 'true' : 'false');
+    nameError.hidden = !show;
+  }
+  function shakeName(){
+    if(reduce) return;
+    nameField.classList.remove('shake');
+    void nameField.offsetWidth;
+    nameField.classList.add('shake');
+  }
+  function playValidation(resetField){
+    clearKey('validation');
+    if(resetField){ nameInput.value = ''; }
+    setNameError(false);
+    nameField.classList.remove('shake');
+    if(reduce){
+      setNameError(true);
+      return;
+    }
+    once(saveBtn, 'pressing');
+    after('validation', 170, function(){
+      if(!nameInput.value.trim()){
+        setNameError(true);
+        shakeName();
+      }
+    });
+  }
+  saveBtn.addEventListener('click', function(){
+    clearKey('validation');
+    if(reduce){
+      if(!nameInput.value.trim()) setNameError(true);
+      return;
+    }
+    once(saveBtn, 'pressing');
+    after('validation', 170, function(){
+      if(!nameInput.value.trim()){
+        setNameError(true);
+        shakeName();
+      } else {
+        setNameError(false);
+      }
+    });
+  });
+  nameInput.addEventListener('input', function(){
+    if(nameInput.value.trim()){
+      setNameError(false);
+      nameField.classList.remove('shake');
+    }
+  });
+
+  /* ---------- 4 · Guardando… ---------- */
+  var saveBar = document.getElementById('saveBar');
+  var savingBtn = document.getElementById('savingBtn');
+  var savingLabel = document.getElementById('savingLabel');
+  function setSaving(on){
+    savingBtn.classList.toggle('saving', on);
+    savingBtn.setAttribute('aria-busy', on ? 'true' : 'false');
+    savingLabel.textContent = on ? 'Guardando…' : 'Guardar Actividad';
+  }
+  function playSaving(){
+    clearKey('saving');
+    setSaving(true);
+    if(reduce){
+      saveBar.classList.remove('run');
+      return;
+    }
+    setSaving(false);
+    saveBar.classList.remove('run');
+    savingBtn.classList.remove('pressing');
+    void saveBar.offsetWidth;
+    saveBar.classList.add('run');
+    once(savingBtn, 'pressing');
+    after('saving', 180, function(){
+      setSaving(true);
+    });
+    after('saving', 700, function(){
+      saveBar.classList.remove('run');
+    });
+  }
+
+  /* ---------- 5 · snacks ---------- */
+  var snacks = document.getElementById('snacks');
+  function playSnacks(){
+    if(reduce){ snacks.classList.remove('run'); return; }
+    clearKey('snacks');
+    rerun(snacks, 'run');
+    after('snacks', 1300, function(){ snacks.classList.remove('run'); });
+  }
+
+  /* ---------- botones Reproducir ---------- */
+  var runners = {
+    shimmer: playShimmer,
+    error: playError,
+    validation: function(){ playValidation(true); },
+    saving: playSaving,
+    snacks: playSnacks
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    /* estado final visible y estático */
+    shimmerRegion.setAttribute('aria-busy', 'true');
+    setNameError(true);
+    setSaving(true);
+  } else {
+    playShimmer();
+    after('auto', 260, playError);
+    after('auto', 720, playSnacks);
+    after('auto', 1200, function(){ playValidation(true); });
+    after('auto', 1800, playSaving);
+  }
+})();
+</script>
+</body>
+</html>

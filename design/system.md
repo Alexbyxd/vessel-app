@@ -201,3 +201,43 @@ Contrato de animación del feature Enfoque. Cada entrada nombra el gesto, el tok
 | Arrastre de slider | Drag con snap a divisiones (5–60 paso 5 / 1–20) y value indicator; alternativa con flechas | Valor elegido aplicado |
 | Dock | `container` 480 ms del indicador circular; íconos `state` | Indicador en el destino activo |
 | Scroll con dock flotante | Columna scrollea bajo el dock de vidrio (`extendBody`) con `state` | Contenido desplazado, dock fijo |
+
+## Motion · Agenda (capa de animación)
+
+Contrato de animación del feature Agenda. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Entrada de la pantalla semanal | `page` FadeInUp 8 px + `stagger` 60 ms por sección (masthead → semana → progreso → encabezado → filas → FAB → dock) | Todo visible, sin desplazamiento |
+| Dock | `container` 480 ms del indicador circular al destino `Agenda`; íconos `state` 180 ms | Indicador en Agenda |
+| Push a Agenda Diaria | SharedAxis X `page` 420 ms: Agenda sale a la izquierda, Agenda Diaria entra desde la derecha; al volver se invierte | Pantalla destino activa |
+| Push a Ajustes | SharedAxis X `page` 420 ms; `Volver` invierte con `page` | Pantalla destino activa |
+| Cambio de día (tira de días) | Pill activa `AnimatedContainer` con `state` 180 ms; contenido FadeThrough salida 90 ms + entrada 210 ms | Día elegido con su pill y contenido |
+| Cambio de semana / mes | `state` 180 ms del bloque de semana y re-`stagger` 60 ms de las filas con `page` | Semana/mes elegido visible con sus filas |
+| Hoja de detalle · Elegir día · LocationPicker | `sheet` 420 ms `cubic-bezier(.05,.7,.1,1)` translateY 100 % → 0 o scale .94 → 1 + fade; scrim 180 ms; cierre inverso `sheet` 260 ms | Hoja/diálogo visible y centrado |
+| Diálogo `¿Eliminar actividad?` | `sheet` 420 ms + `spring` 520 ms en el botón `Eliminar` | Diálogo visible |
+| Vidrio al abrir hoja/diálogo | Blur y saturación del fondo profundizan con `state` 180 ms | Fondo atenuado y difuso |
+| Press | `press` 140 ms: `.96` FAB, botones y checks; `.985` filas de actividad y días | Sin escala |
+| Check de completado | `bounce` 420 ms con `TweenSequence` 1 → 1.18 → .94 → 1 y re-`stagger` de la barra de progreso (`bars` 700 ms) | Check en 1 y barra en su valor |
+| Barra de Progreso de Hoy | `bars` 700 ms (`scaleX` desde la izquierda) con `stagger` 70 ms | Barra al 100 % de su valor |
+| Pill `Paz Mental · 78%` | Sheen diagonal 1500 ms + dot `live` latiendo 1000 ms | Pill y dot quietos, encendidos |
+| Selección de color de etiqueta | Chip seleccionado con `spring` 520 ms (anillo que expande, squish 1 → .94 → 1); barra lateral de la fila y squircle morph con `state` 180 ms | Swatch con su anillo y color aplicado |
+| Selección de ícono | Icono `bounce` 420 ms 1 → 1.16 → 1; squircle `press` `.96` + `state` 180 ms | Icono elegido en su squircle |
+| Grilla de iconos 6 columnas | `stagger` 60 ms por celda al entrar (`page` FadeInUp 8 px) | Grilla completa |
+| Tira de días y dots de actividad | Dot con `bounce` 420 ms al entrar; números `state` 180 ms | Días y dots visibles |
+| Filas de actividad | `stagger` 60 ms por fila + press `.985` + `state` 180 ms del aria-check | Filas visibles y en reposo |
+| Swipe-to-dismiss de fila | Arrastre 1:1; umbral 30 % del ancho o 900 px/s → colapso `sheet` 420 ms → diálogo de confirmación | Fila colapsada o diálogo visible |
+| Timeline de Agenda Diaria | Tarjetas con `stagger` 60 ms (`page`), nodos de la regla que escalan con `state` 180 ms, columna de horas `state` | Timeline completa con sus nodos |
+| Grilla de `Elegir día` | `stagger` 60 ms por celda; día seleccionado con anillo `state` 180 ms | Grilla completa, día seleccionado |
+| Dropdown de alarma (`minutos`…`meses`) | `sheet` 420 ms del menú + `state` 180 ms del valor elegido | Menú cerrado con el valor nuevo |
+| Snacks (`Actividad creada exitosamente.` etc.) | `sheet` 420 ms de la pill de vidrio + check con `bounce` 420 ms; `aria-live` | Snack visible |
+| Validación (`El nombre de la actividad es obligatorio.`) | ErrorShake 420 ms (8 px → 0) en el campo y `aria-invalid` | Campo con su error visible |
+| Guardando… | Spinner/dots 1000 ms + `state` 180 ms del botón; barra fija con `sheet` | Botón en estado de guardado |
+| Carga | Shimmer 1400 ms lineal en skeletons de masthead, semana, progreso, filas y timeline | Skeletons quietos |
+| Error de carga | ErrorShake 420 ms (8 px → 0) + `Reintentar` con `press` | Tarjeta de error visible |
+| Swipe de día / semana | Arrastre horizontal 1:1, umbral 25 % o 600 px/s, snap `sheet` 420 ms; flechas y teclado como alternativa | Día/semana elegido visible |
+| Mapa del LocationPicker | Paneo 1:1 con inercia y pinch zoom; botones `Acercar`/`Alejar`/`Centrar` con `state` 180 ms; pin que cae con `bounce` 420 ms; sugerencias `sheet` 420 ms | Mapa en su pose con el pin puesto |
+| Swipe para cerrar hoja (detalle, `Elegir día`, picker) | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet` 260 ms | Hoja cerrada |
+| Scrim / Escape | Cierre `sheet` inverso 260 ms | Diálogo cerrado |
+| Scroll con dock flotante | Dock se oculta/reaparece con `state` 180 ms (`extendBody`) | Contenido desplazado, dock visible |
+| Alarma del sistema (planner) | Sin animación nueva: ids `activityId*10+i` hasta 10 alarmas, hasta 10 cancelaciones por actividad | — |
