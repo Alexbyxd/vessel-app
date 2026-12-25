@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -8,12 +9,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/shared/ui/app_alert.dart';
-import 'package:vessel_app/shared/ui/app_button.dart';
 import 'package:vessel_app/shared/ui/app_snack_bar.dart';
-import 'package:vessel_app/shared/ui/app_text_field.dart';
-import 'package:vessel_app/shared/ui/glass_surface.dart';
-import 'package:vessel_app/shared/ui/press_scale.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 import '../models/activity_location.dart';
 
@@ -69,12 +66,19 @@ class LocationPickerDialog extends StatefulWidget {
     ActivityLocation? initialLocation,
     LocationPickerMode mode = LocationPickerMode.picker,
   }) {
-    return showDialog<ActivityLocation>(
-      context: context,
-      barrierDismissible: true,
-      builder: (ctx) => LocationPickerDialog(
-        initialLocation: initialLocation,
-        mode: mode,
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Navigator.of(context, rootNavigator: true).push<ActivityLocation>(
+      _FaroLocationDialogRoute<ActivityLocation>(
+        reduceMotion: reduceMotion,
+        barrierDismissible: true,
+        barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        barrierColor: FaroColors.ink.withValues(alpha: 0.32),
+        pageBuilder: (ctx, animation, secondaryAnimation) =>
+            LocationPickerDialog(
+              initialLocation: initialLocation,
+              mode: mode,
+            ),
       ),
     );
   }
@@ -385,243 +389,50 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   Widget build(BuildContext context) {
     final isViewer = widget.mode == LocationPickerMode.viewer;
     final initialCenter = _selectedPoint ?? _defaultCenter;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final radius = BorderRadius.circular(FaroRadii.card);
 
     return Dialog(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0),
-      surfaceTintColor: AppColors.surfaceContainerLowest.withValues(alpha: 0),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 720),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(AppRadii.standard.xl),
-          border: Border.all(
-            color: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
-          ),
-          boxShadow: AppShadows.standard.dock,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadii.standard.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _buildHeader(isViewer),
-              if (!isViewer) _buildNameInput(),
-              Expanded(
-                child: Stack(
-                  children: <Widget>[
-                    FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: initialCenter,
-                        initialZoom: _currentZoom,
-                        onTap: _onMapTap,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all,
-                        ),
-                      ),
-                      children: <Widget>[
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.example.sam_app/1.0',
-                        ),
-                        if (_selectedPoint != null)
-                          MarkerLayer(
-                            markers: <Marker>[
-                              Marker(
-                                point: _selectedPoint!,
-                                width: 48,
-                                height: 48,
-                                alignment: Alignment.topCenter,
-                                child: _buildNauticalPin(),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                    Positioned(
-                      top: 14,
-                      right: 14,
-                      child: Column(
-                        children: <Widget>[
-                          _buildMapControlButton(
-                            icon: MingCuteIcons.mgc_add_line,
-                            onPressed: _zoomIn,
-                            tooltip: 'Acercar',
-                          ),
-                          const SizedBox(height: 8),
-                          _buildMapControlButton(
-                            icon: MingCuteIcons.mgc_minimize_line,
-                            onPressed: _zoomOut,
-                            tooltip: 'Alejar',
-                          ),
-                          if (!isViewer) ...<Widget>[
-                            const SizedBox(height: 8),
-                            _buildMapControlButton(
-                              icon: MingCuteIcons.mgc_navigation_fill,
-                              onPressed: _getCurrentLocation,
-                              tooltip: 'Usar mi ubicación real',
-                              isLoading: _isLocating,
-                            ),
-                          ],
-                          if (_selectedPoint != null) ...<Widget>[
-                            const SizedBox(height: 8),
-                            _buildMapControlButton(
-                              icon: MingCuteIcons.mgc_target_line,
-                              onPressed: _centerOnMarker,
-                              tooltip: 'Centrar en marcador',
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (!isViewer &&
-                        _selectedPoint == null &&
-                        _suggestions.isEmpty)
-                      Positioned(
-                        top: 14,
-                        left: 14,
-                        right: 70,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLowest.withValues(
-                              alpha: 0.92,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              AppRadii.standard.md,
-                            ),
-                            border: Border.all(
-                              color: AppColors.outlineVariant.withValues(
-                                alpha: 0.6,
-                              ),
-                            ),
-                            boxShadow: AppShadows.standard.card,
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              const Icon(
-                                MingCuteIcons.mgc_information_line,
-                                size: 16,
-                                color: AppColors.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Tocá el mapa o buscá una dirección',
-                                  style: AppTypography.bodyMd.copyWith(
-                                    fontSize: 12,
-                                    height: 15 / 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (_suggestions.isNotEmpty)
-                      Positioned(
-                        top: 8,
-                        left: 14,
-                        right: 70,
-                        child: Container(
-                          constraints: const BoxConstraints(maxHeight: 220),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(
-                              AppRadii.standard.lg,
-                            ),
-                            border: Border.all(
-                              color: AppColors.outlineVariant.withValues(
-                                alpha: 0.6,
-                              ),
-                            ),
-                            boxShadow: AppShadows.standard.card,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                              AppRadii.standard.lg,
-                            ),
-                            child: ListView.separated(
-                              shrinkWrap: true,
-                              padding: EdgeInsets.zero,
-                              itemCount: _suggestions.length,
-                              separatorBuilder: (context, index) => Container(
-                                height: 1,
-                                color: AppColors.outlineVariant.withValues(
-                                  alpha: 0.4,
-                                ),
-                              ),
-                              itemBuilder: (context, index) {
-                                final item = _suggestions[index];
-                                return Material(
-                                  type: MaterialType.transparency,
-                                  child: ListTile(
-                                    dense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    leading: Container(
-                                      padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.secondaryContainer,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        MingCuteIcons.mgc_map_pin_line,
-                                        size: 16,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    title: Text(
-                                      item.name,
-                                      style: AppTypography.bodyMd.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.onSurface,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    subtitle: Text(
-                                      item.displayName,
-                                      style: AppTypography.bodyMd.copyWith(
-                                        fontSize: 11,
-                                        color: AppColors.onSurfaceVariant,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    onTap: () => _selectSuggestion(item),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (_selectedPoint != null ||
-                        (isViewer &&
-                            widget.initialLocation?.name != null &&
-                            widget.initialLocation!.name!.isNotEmpty))
-                      Positioned(
-                        bottom: 14,
-                        left: 14,
-                        right: 14,
-                        child: _buildLocationSummaryBadge(isViewer),
-                      ),
-                  ],
-                ),
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 22),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        namesRoute: true,
+        label: isViewer ? 'Ubicación en el Mapa' : 'Seleccionar Ubicación',
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 720),
+          decoration: BoxDecoration(
+            color: FaroColors.paper,
+            borderRadius: radius,
+            border: Border.all(color: FaroGlass.borderLight),
+            boxShadow: <BoxShadow>[
+              ...FaroShadows.card,
+              BoxShadow(
+                color: FaroColors.ink.withValues(alpha: 0.22),
+                blurRadius: 64,
+                spreadRadius: -32,
+                offset: const Offset(0, 34),
               ),
-              _buildBottomActions(isViewer),
             ],
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _buildHeader(isViewer),
+                if (!isViewer) _buildSearchBar(reduceMotion),
+                Expanded(
+                  child: _buildMap(isViewer, initialCenter, reduceMotion),
+                ),
+                _buildBottomActions(isViewer, reduceMotion),
+              ],
+            ),
           ),
         ),
       ),
@@ -629,76 +440,110 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
   }
 
   Widget _buildHeader(bool isViewer) {
-    return GlassSurface(
-      borderRadius: 0,
-      padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+      decoration: BoxDecoration(
+        color: FaroColors.paper.withValues(alpha: 0.72),
+        border: Border(
+          bottom: BorderSide(color: FaroColors.ink.withValues(alpha: 0.08)),
+        ),
+      ),
       child: Row(
         children: <Widget>[
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: AppColors.primaryFixed,
-              shape: BoxShape.circle,
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: FaroColors.lavender,
+              borderRadius: BorderRadius.circular(FaroRadii.md),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: FaroColors.paper.withValues(alpha: 0.95),
+                  offset: const Offset(0, 1),
+                  blurRadius: 0,
+                ),
+              ],
             ),
-            child: const Icon(
-              MingCuteIcons.mgc_map_pin_line,
-              size: 20,
-              color: AppColors.onPrimaryContainer,
+            child: const Center(
+              child: Icon(
+                MingCuteIcons.mgc_map_pin_line,
+                size: 21,
+                color: FaroColors.purpleInk,
+              ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
                   isViewer ? 'Ubicación en el Mapa' : 'Seleccionar Ubicación',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headlineSm.copyWith(
-                    fontSize: 18,
-                    color: AppColors.onSurface,
+                  style: FaroText.titleScreen.copyWith(
+                    fontSize: 19,
+                    height: 21 / 19,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.665,
+                    color: FaroColors.ink,
                   ),
                 ),
+                const SizedBox(height: 3),
                 Text(
                   isViewer
                       ? 'Vista detallada de la coordenada'
                       : 'Buscá una dirección o tocá un punto en el mapa',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodyMd.copyWith(
-                    fontSize: 12,
-                    height: 15 / 12,
-                    color: AppColors.onSurfaceVariant,
+                  style: FaroText.bodyMd.copyWith(
+                    fontSize: 11.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: FaroColors.muted,
                   ),
                 ),
               ],
             ),
           ),
-          PressScale(
-            semanticLabel: 'Cerrar',
-            onTap: () => Navigator.of(context).pop(),
-            scale: 0.96,
-            child: ExcludeSemantics(
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest.withValues(
-                    alpha: 0.72,
-                  ),
-                  borderRadius: BorderRadius.circular(AppRadii.standard.md),
-                  border: Border.all(
-                    color: AppColors.surfaceContainerLowest.withValues(
-                      alpha: 0.9,
+          const SizedBox(width: 8),
+          Tooltip(
+            message: 'Cerrar',
+            child: _FaroPressable(
+              semanticLabel: 'Cerrar',
+              onTap: () => Navigator.of(context).pop(),
+              scale: 0.96,
+              child: ExcludeSemantics(
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: FaroColors.paper,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: FaroColors.ink.withValues(alpha: 0.12),
                     ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: FaroColors.paper.withValues(alpha: 0.95),
+                        offset: const Offset(0, 1),
+                        blurRadius: 0,
+                      ),
+                      BoxShadow(
+                        color: FaroColors.ink.withValues(alpha: 0.16),
+                        blurRadius: 14,
+                        spreadRadius: -12,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
-                ),
-                child: const Center(
-                  child: Icon(
-                    MingCuteIcons.mgc_close_line,
-                    size: 20,
-                    color: AppColors.onSurfaceVariant,
+                  child: const Center(
+                    child: Icon(
+                      MingCuteIcons.mgc_close_line,
+                      size: 19,
+                      color: FaroColors.ink,
+                    ),
                   ),
                 ),
               ),
@@ -709,61 +554,315 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     );
   }
 
-  Widget _buildNameInput() {
+  Widget _buildSearchBar(bool reduceMotion) {
+    final isLoading = _isSearching || _isGeocoding;
+    final hasText = _nameController.text.isNotEmpty;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: AppColors.surfaceContainerLow,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      color: FaroColors.surfaceContainer,
       child: Row(
         children: <Widget>[
           const Icon(
             MingCuteIcons.mgc_search_line,
             size: 18,
-            color: AppColors.primary,
+            color: FaroColors.lavenderDeep,
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: AppTextField(
+            child: _FaroSearchField(
               controller: _nameController,
               focusNode: _searchFocusNode,
               onChanged: _onSearchChanged,
               hint: 'Buscar lugar o ingresar nombre...',
               semanticLabel: 'Buscar lugar',
+              reduceMotion: reduceMotion,
+              trailing: isLoading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: FaroColors.lavenderDeep,
+                      ),
+                    )
+                  : (hasText
+                      ? _FaroPressable(
+                          semanticLabel: 'Limpiar búsqueda',
+                          onTap: () {
+                            setState(() {
+                              _nameController.clear();
+                              _suggestions = <NominatimResult>[];
+                              _isSearching = false;
+                            });
+                          },
+                          scale: 0.96,
+                          child: const ExcludeSemantics(
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: Icon(
+                                  MingCuteIcons.mgc_close_circle_line,
+                                  size: 18,
+                                  color: FaroColors.ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : null),
             ),
           ),
-          if (_isSearching || _isGeocoding) ...<Widget>[
-            const SizedBox(width: 8),
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.primary,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMap(
+    bool isViewer,
+    LatLng initialCenter,
+    bool reduceMotion,
+  ) {
+    final showSummary = _selectedPoint != null ||
+        (isViewer &&
+            widget.initialLocation?.name != null &&
+            widget.initialLocation!.name!.isNotEmpty);
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: ColoredBox(
+            color: FaroColors.surfaceContainer,
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: initialCenter,
+                initialZoom: _currentZoom,
+                onTap: _onMapTap,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all,
+                ),
+              ),
+              children: <Widget>[
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.sam_app/1.0',
+                ),
+                if (_selectedPoint != null)
+                  MarkerLayer(
+                    markers: <Marker>[
+                      Marker(
+                        point: _selectedPoint!,
+                        width: 52,
+                        height: 56,
+                        alignment: Alignment.topCenter,
+                        child: _FaroPinDrop(
+                          key: ValueKey<LatLng>(_selectedPoint!),
+                          reduceMotion: reduceMotion,
+                          child: _buildNauticalPin(),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: Column(
+            children: <Widget>[
+              _buildMapControlButton(
+                icon: MingCuteIcons.mgc_add_line,
+                onPressed: _zoomIn,
+                tooltip: 'Acercar',
+                reduceMotion: reduceMotion,
+              ),
+              const SizedBox(height: 8),
+              _buildMapControlButton(
+                icon: MingCuteIcons.mgc_minimize_line,
+                onPressed: _zoomOut,
+                tooltip: 'Alejar',
+                reduceMotion: reduceMotion,
+              ),
+              if (!isViewer) ...<Widget>[
+                const SizedBox(height: 8),
+                _buildMapControlButton(
+                  icon: MingCuteIcons.mgc_navigation_fill,
+                  onPressed: _getCurrentLocation,
+                  tooltip: 'Usar mi ubicación real',
+                  isLoading: _isLocating,
+                  reduceMotion: reduceMotion,
+                ),
+              ],
+              if (_selectedPoint != null) ...<Widget>[
+                const SizedBox(height: 8),
+                _buildMapControlButton(
+                  icon: MingCuteIcons.mgc_target_line,
+                  onPressed: _centerOnMarker,
+                  tooltip: 'Centrar en marcador',
+                  reduceMotion: reduceMotion,
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (!isViewer &&
+            _selectedPoint == null &&
+            _suggestions.isEmpty)
+          Positioned(
+            top: 14,
+            left: 14,
+            right: 70,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: FaroColors.paper.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(FaroRadii.md),
+                border: Border.all(
+                  color: FaroColors.ink.withValues(alpha: 0.08),
+                ),
+                boxShadow: FaroShadows.card,
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Icon(
+                    MingCuteIcons.mgc_information_line,
+                    size: 16,
+                    color: FaroColors.purpleInk,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Tocá el mapa o buscá una dirección',
+                      style: FaroText.bodyMd.copyWith(
+                        fontSize: 12,
+                        height: 15 / 12,
+                        fontWeight: FontWeight.w600,
+                        color: FaroColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ] else if (_nameController.text.isNotEmpty) ...<Widget>[
-            const SizedBox(width: 8),
-            Semantics(
-              label: 'Limpiar búsqueda',
-              button: true,
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  setState(() {
-                    _nameController.clear();
-                    _suggestions = <NominatimResult>[];
-                    _isSearching = false;
-                  });
-                },
-                child: const Icon(
-                  MingCuteIcons.mgc_close_circle_line,
-                  size: 18,
-                  color: AppColors.onSurfaceVariant,
+          ),
+        if (_suggestions.isNotEmpty)
+          Positioned(
+            top: 8,
+            left: 14,
+            right: 64,
+            child: _FaroSheetReveal(
+              key: ValueKey<String>(
+                'suggestions_${_suggestions.first.displayName}_${_suggestions.length}',
+              ),
+              reduceMotion: reduceMotion,
+              child: _FaroGlassSurface(
+                reduceMotion: reduceMotion,
+                borderRadius: BorderRadius.circular(FaroRadii.lg),
+                boxShadow: FaroShadows.card,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(5),
+                    itemCount: _suggestions.length,
+                    separatorBuilder: (context, index) => Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 8,
+                      endIndent: 8,
+                      color: FaroColors.hairline.withValues(alpha: 0.9),
+                    ),
+                    itemBuilder: (context, index) =>
+                        _buildSuggestionItem(_suggestions[index]),
+                  ),
                 ),
               ),
             ),
-          ],
-        ],
+          ),
+        if (showSummary)
+          Positioned(
+            bottom: 12,
+            left: 12,
+            right: 12,
+            child: _FaroStateReveal(
+              key: ValueKey<String>(
+                'coords_${_selectedPoint?.latitude}_${_selectedPoint?.longitude}_${widget.initialLocation?.name}',
+              ),
+              reduceMotion: reduceMotion,
+              child: _buildLocationSummaryBadge(isViewer),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSuggestionItem(NominatimResult item) {
+    return _FaroPressable(
+      semanticLabel: '${item.name}, ${item.displayName}',
+      onTap: () => _selectSuggestion(item),
+      scale: 0.985,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: FaroColors.lavender,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Icon(
+                    MingCuteIcons.mgc_map_pin_line,
+                    size: 16,
+                    color: FaroColors.purpleInk,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FaroText.bodyMd.copyWith(
+                        fontSize: 12,
+                        height: 16 / 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.12,
+                        color: FaroColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: FaroText.bodyMd.copyWith(
+                        fontSize: 10.5,
+                        height: 14 / 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: FaroColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -772,34 +871,56 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.onPrimary, width: 2.5),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.4),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
+        SizedBox(
+          width: 44,
+          height: 42,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: FaroColors.purple.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: FaroColors.purple.withValues(alpha: 0.55),
+                    width: 2,
+                  ),
+                ),
+              ),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: FaroColors.purple,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: FaroColors.paper, width: 2.5),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: FaroColors.ink.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      spreadRadius: -8,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Icon(
+                    MingCuteIcons.mgc_sailboat_fill,
+                    size: 18,
+                    color: FaroColors.paper,
+                  ),
+                ),
               ),
             ],
-          ),
-          child: const Center(
-            child: Icon(
-              MingCuteIcons.mgc_sailboat_fill,
-              size: 18,
-              color: AppColors.onPrimary,
-            ),
           ),
         ),
         Container(
           width: 3,
           height: 8,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            color: FaroColors.purple,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -811,37 +932,58 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     required IconData icon,
     required VoidCallback onPressed,
     required String tooltip,
+    required bool reduceMotion,
     bool isLoading = false,
   }) {
     return Tooltip(
       message: tooltip,
-      child: PressScale(
+      child: _FaroPressable(
         semanticLabel: tooltip,
         onTap: isLoading ? null : onPressed,
         scale: 0.96,
         child: ExcludeSemantics(
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest.withValues(alpha: 0.94),
-              borderRadius: BorderRadius.circular(AppRadii.standard.md),
-              border: Border.all(
-                color: AppColors.outlineVariant.withValues(alpha: 0.6),
+          child: _FaroGlassSurface(
+            reduceMotion: reduceMotion,
+            borderRadius: BorderRadius.circular(FaroRadii.md),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: FaroColors.ink.withValues(alpha: 0.22),
+                blurRadius: 22,
+                spreadRadius: -18,
+                offset: const Offset(0, 12),
               ),
-              boxShadow: AppShadows.standard.card,
-            ),
-            child: Center(
-              child: isLoading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.primary,
+            ],
+            child: AnimatedContainer(
+              duration: reduceMotion ? Duration.zero : FaroMotion.state,
+              curve: FaroMotion.ease,
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              child: AnimatedSwitcher(
+                duration: reduceMotion ? Duration.zero : FaroMotion.state,
+                switchInCurve: FaroMotion.ease,
+                switchOutCurve: FaroMotion.ease,
+                transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: Tween<double>(begin: 0.9, end: 1).animate(animation),
+                  child: child,
+                ),
+                child: isLoading
+                    ? const SizedBox(
+                        key: ValueKey<String>('map_control_loading'),
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: FaroColors.lavenderDeep,
+                        ),
+                      )
+                    : Icon(
+                        icon,
+                        key: ValueKey<IconData>(icon),
+                        size: 20,
+                        color: FaroColors.lavenderDeep,
                       ),
-                    )
-                  : Icon(icon, size: 20, color: AppColors.primary),
+              ),
             ),
           ),
         ),
@@ -856,25 +998,33 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
     final lat = _selectedPoint?.latitude ?? widget.initialLocation?.latitude;
     final lng =
         _selectedPoint?.longitude ?? widget.initialLocation?.longitude;
+    final hasCoords = lat != null && lng != null;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(AppRadii.standard.lg),
+        color: FaroColors.paper,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.outlineVariant.withValues(alpha: 0.5),
+          color: FaroColors.ink.withValues(alpha: 0.10),
         ),
-        boxShadow: AppShadows.standard.card,
+        boxShadow: <BoxShadow>[
+          ...FaroShadows.card,
+          BoxShadow(
+            color: FaroColors.paper.withValues(alpha: 0.95),
+            offset: const Offset(0, 1),
+            blurRadius: 0,
+          ),
+        ],
       ),
       child: Row(
         children: <Widget>[
           const Icon(
             MingCuteIcons.mgc_map_pin_fill,
-            size: 18,
-            color: AppColors.primary,
+            size: 19,
+            color: FaroColors.orangeDeep,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 9),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -885,52 +1035,73 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodyMd.copyWith(
-                      fontSize: 13,
+                    style: FaroText.bodyMd.copyWith(
+                      fontSize: 12.5,
+                      height: 16 / 12.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.onSurface,
+                      letterSpacing: -0.125,
+                      color: FaroColors.ink,
                     ),
                   ),
-                if (lat != null && lng != null)
+                if (hasCoords)
                   Text(
                     'Lat: ${lat.toStringAsFixed(5)}, Lng: ${lng.toStringAsFixed(5)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodyMd.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                    style: FaroText.bodyMd.copyWith(
+                      fontSize: 10.5,
+                      height: 14 / 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: FaroColors.purpleInk,
+                      fontFeatures: const <ui.FontFeature>[
+                        ui.FontFeature.tabularFigures(),
+                      ],
                     ),
                   ),
               ],
             ),
           ),
           if (!isViewer && _selectedPoint != null)
-            IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              icon: const Icon(
-                MingCuteIcons.mgc_close_circle_line,
-                size: 18,
-                color: AppColors.onSurfaceVariant,
+            Tooltip(
+              message: 'Quitar punto',
+              child: _FaroPressable(
+                semanticLabel: 'Quitar punto',
+                onTap: _clearCoordinates,
+                scale: 0.96,
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: FaroColors.surfaceContainer,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: FaroColors.ink.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        MingCuteIcons.mgc_close_circle_line,
+                        size: 19,
+                        color: FaroColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              onPressed: _clearCoordinates,
-              tooltip: 'Quitar punto',
             ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomActions(bool isViewer) {
+  Widget _buildBottomActions(bool isViewer, bool reduceMotion) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 13),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: FaroColors.paper,
         border: Border(
-          top: BorderSide(
-            color: AppColors.outlineVariant.withValues(alpha: 0.5),
-          ),
+          top: BorderSide(color: FaroColors.ink.withValues(alpha: 0.08)),
         ),
       ),
       child: LayoutBuilder(
@@ -939,9 +1110,10 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
             return Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                AppButton(
+                _FaroActionButton(
                   label: 'Cerrar',
-                  expand: false,
+                  icon: MingCuteIcons.mgc_check_line,
+                  variant: _FaroButtonVariant.primary,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -949,26 +1121,24 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
           }
 
           final isNarrow = constraints.maxWidth < 360;
-          final clearButton = AppButton(
+          final clearButton = _FaroActionButton(
             label: 'Limpiar',
-            variant: AppButtonVariant.outlined,
-            expand: false,
+            variant: _FaroButtonVariant.outlined,
             onPressed: () {
               _nameController.clear();
               _clearCoordinates();
               Navigator.of(context).pop(const ActivityLocation());
             },
           );
-          final cancelButton = AppButton(
+          final cancelButton = _FaroActionButton(
             label: 'Cancelar',
-            variant: AppButtonVariant.text,
-            expand: false,
+            variant: _FaroButtonVariant.text,
             onPressed: () => Navigator.of(context).pop(),
           );
-          final acceptButton = AppButton(
+          final acceptButton = _FaroActionButton(
             label: 'Aceptar',
-            expand: false,
             icon: MingCuteIcons.mgc_check_line,
+            variant: _FaroButtonVariant.primary,
             onPressed: _confirm,
           );
 
@@ -1004,4 +1174,467 @@ class _LocationPickerDialogState extends State<LocationPickerDialog> {
       ),
     );
   }
+}
+
+// -----------------------------------------------------------------------------
+// Faro Pastel primitives (local to this dialog)
+// -----------------------------------------------------------------------------
+
+enum _FaroButtonVariant { primary, outlined, text }
+
+class _FaroActionButton extends StatelessWidget {
+  const _FaroActionButton({
+    required this.label,
+    required this.variant,
+    required this.onPressed,
+    this.icon,
+  });
+
+  final String label;
+  final _FaroButtonVariant variant;
+  final VoidCallback onPressed;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    late final Color background;
+    late final Color foreground;
+    Color? borderColor;
+    List<BoxShadow>? shadows;
+    switch (variant) {
+      case _FaroButtonVariant.primary:
+        background = FaroColors.ink;
+        foreground = FaroColors.paper;
+        shadows = <BoxShadow>[
+          BoxShadow(
+            color: FaroColors.ink.withValues(alpha: 0.45),
+            blurRadius: 24,
+            spreadRadius: -16,
+            offset: const Offset(0, 16),
+          ),
+        ];
+        break;
+      case _FaroButtonVariant.outlined:
+        background = FaroColors.paper;
+        foreground = FaroColors.ink;
+        borderColor = FaroColors.ink.withValues(alpha: 0.14);
+        shadows = <BoxShadow>[
+          BoxShadow(
+            color: FaroColors.paper.withValues(alpha: 0.95),
+            offset: const Offset(0, 1),
+            blurRadius: 0,
+          ),
+        ];
+        break;
+      case _FaroButtonVariant.text:
+        background = Colors.transparent;
+        foreground = FaroColors.ink;
+        break;
+    }
+
+    return _FaroPressable(
+      semanticLabel: label,
+      onTap: onPressed,
+      scale: 0.96,
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 44),
+          padding: EdgeInsets.symmetric(
+            horizontal: variant == _FaroButtonVariant.text ? 12 : 16,
+          ),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(FaroRadii.full),
+            border: borderColor == null
+                ? null
+                : Border.all(color: borderColor),
+            boxShadow: shadows,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (icon != null) ...<Widget>[
+                Icon(icon, size: 17, color: foreground),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: FaroText.bodyMd.copyWith(
+                  fontSize: 12.5,
+                  height: 16 / 12.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.125,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FaroPressable extends StatefulWidget {
+  const _FaroPressable({
+    required this.child,
+    required this.onTap,
+    this.scale = 0.96,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  final String? semanticLabel;
+
+  @override
+  State<_FaroPressable> createState() => _FaroPressableState();
+}
+
+class _FaroPressableState extends State<_FaroPressable> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value || !mounted) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final enabled = widget.onTap != null;
+    final scale = (!reduceMotion && _pressed && enabled) ? widget.scale : 1.0;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      label: widget.semanticLabel,
+      onTap: widget.onTap,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: enabled ? (_) => _setPressed(true) : null,
+        onPointerUp: enabled ? (_) => _setPressed(false) : null,
+        onPointerCancel: enabled ? (_) => _setPressed(false) : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: widget.onTap,
+          onTapCancel: enabled ? () => _setPressed(false) : null,
+          child: AnimatedScale(
+            scale: scale,
+            duration: reduceMotion ? Duration.zero : FaroMotion.press,
+            curve: FaroMotion.ease,
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FaroSearchField extends StatefulWidget {
+  const _FaroSearchField({
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+    required this.hint,
+    required this.semanticLabel,
+    required this.reduceMotion,
+    this.trailing,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ValueChanged<String> onChanged;
+  final String hint;
+  final String semanticLabel;
+  final bool reduceMotion;
+  final Widget? trailing;
+
+  @override
+  State<_FaroSearchField> createState() => _FaroSearchFieldState();
+}
+
+class _FaroSearchFieldState extends State<_FaroSearchField> {
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focused = widget.focusNode.hasFocus;
+    widget.focusNode.addListener(_handleFocus);
+  }
+
+  @override
+  void didUpdateWidget(covariant _FaroSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode.removeListener(_handleFocus);
+      widget.focusNode.addListener(_handleFocus);
+      _focused = widget.focusNode.hasFocus;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode.removeListener(_handleFocus);
+    super.dispose();
+  }
+
+  void _handleFocus() {
+    if (!mounted) return;
+    final focused = widget.focusNode.hasFocus;
+    if (focused != _focused) {
+      setState(() => _focused = focused);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor =
+        _focused ? FaroColors.lavenderDeep : FaroColors.ink.withValues(alpha: 0.12);
+    return AnimatedContainer(
+      duration: widget.reduceMotion ? Duration.zero : FaroMotion.state,
+      curve: FaroMotion.ease,
+      height: 48,
+      padding: const EdgeInsets.only(left: 14, right: 4),
+      decoration: BoxDecoration(
+        color: FaroColors.paper,
+        borderRadius: BorderRadius.circular(FaroRadii.squircle),
+        border: Border.all(color: borderColor, width: 1.5),
+        boxShadow: <BoxShadow>[
+          if (_focused)
+            BoxShadow(
+              color: FaroColors.lavenderDeep.withValues(alpha: 0.28),
+              blurRadius: 0,
+              spreadRadius: 3,
+            ),
+          BoxShadow(
+            color: FaroColors.paper.withValues(alpha: 0.95),
+            offset: const Offset(0, 1),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Semantics(
+              label: widget.semanticLabel,
+              child: TextField(
+                controller: widget.controller,
+                focusNode: widget.focusNode,
+                onChanged: widget.onChanged,
+                style: FaroText.bodyMd.copyWith(
+                  fontSize: 13,
+                  height: 16 / 13,
+                  fontWeight: FontWeight.w700,
+                  color: FaroColors.ink,
+                ),
+                cursorColor: FaroColors.lavenderDeep,
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  hintStyle: FaroText.bodyMd.copyWith(
+                    fontSize: 13,
+                    height: 16 / 13,
+                    fontWeight: FontWeight.w600,
+                    color: FaroColors.ink.withValues(alpha: 0.62),
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  counterText: '',
+                ),
+              ),
+            ),
+          ),
+          if (widget.trailing != null)
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(child: widget.trailing),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FaroGlassSurface extends StatelessWidget {
+  const _FaroGlassSurface({
+    required this.child,
+    required this.borderRadius,
+    required this.reduceMotion,
+    this.boxShadow,
+  });
+
+  final Widget child;
+  final BorderRadius borderRadius;
+  final bool reduceMotion;
+  final List<BoxShadow>? boxShadow;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Container(
+      decoration: BoxDecoration(
+        color: reduceMotion
+            ? FaroColors.paper
+            : FaroColors.paper.withValues(alpha: 0.86),
+        borderRadius: borderRadius,
+        border: Border.all(
+          color: FaroColors.ink.withValues(alpha: 0.10),
+        ),
+      ),
+      child: child,
+    );
+    final clipped = ClipRRect(
+      borderRadius: borderRadius,
+      child: reduceMotion
+          ? surface
+          : BackdropFilter(
+              filter: ui.ImageFilter.blur(
+                sigmaX: FaroGlass.blurSmall,
+                sigmaY: FaroGlass.blurSmall,
+              ),
+              child: surface,
+            ),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: boxShadow ?? FaroShadows.card,
+      ),
+      child: clipped,
+    );
+  }
+}
+
+class _FaroPinDrop extends StatelessWidget {
+  const _FaroPinDrop({
+    super.key,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: FaroMotion.spring,
+      curve: FaroMotion.springCurve,
+      builder: (context, t, child) {
+        return Transform.translate(
+          offset: Offset(0, -16 * (1 - t)),
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _FaroStateReveal extends StatelessWidget {
+  const _FaroStateReveal({
+    super.key,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: FaroMotion.state,
+      curve: FaroMotion.ease,
+      builder: (context, t, child) {
+        return Transform.scale(
+          scale: 0.97 + 0.03 * t,
+          alignment: Alignment.bottomCenter,
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _FaroSheetReveal extends StatelessWidget {
+  const _FaroSheetReveal({
+    super.key,
+    required this.reduceMotion,
+    required this.child,
+  });
+
+  final bool reduceMotion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reduceMotion) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: FaroMotion.sheet,
+      curve: FaroMotion.sheetCurve,
+      builder: (context, t, child) {
+        return Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _FaroLocationDialogRoute<T> extends RawDialogRoute<T> {
+  _FaroLocationDialogRoute({
+    required super.pageBuilder,
+    required bool reduceMotion,
+    super.barrierDismissible = true,
+    super.barrierLabel,
+    super.barrierColor,
+  })  : _reduceMotion = reduceMotion,
+        super(
+          transitionDuration:
+              reduceMotion ? Duration.zero : FaroMotion.sheet,
+          transitionBuilder: (context, animation, secondaryAnimation, child) {
+            if (reduceMotion) return child;
+            return AnimatedBuilder(
+              animation: animation,
+              builder: (context, child) {
+                final t = FaroMotion.sheetCurve
+                    .transform(animation.value.clamp(0.0, 1.0).toDouble());
+                return Transform.scale(
+                  scale: 0.965 + 0.035 * t,
+                  child: child,
+                );
+              },
+              child: child,
+            );
+          },
+        );
+
+  final bool _reduceMotion;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      _reduceMotion ? Duration.zero : FaroMotion.sheetClose;
 }
