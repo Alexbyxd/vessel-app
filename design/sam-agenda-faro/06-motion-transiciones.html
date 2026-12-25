@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>06 · Transiciones y superficies — Sam · Agenda Faro Pastel</title>
+<!-- Agenda Faro Pastel · lámina de motion 1/2 (T6 · S1–S12).
+     Transiciones y superficies del feature Agenda con las recetas de design/system.md (Motion · Agenda):
+       1 · Entrada escalonada de la pantalla semanal: page FadeInUp 8 px + stagger 60 mspor sección
+           (masthead → semana → progreso → encabezado → filas → FAB → dock)
+       2 · Dock: el indicador lavanda viaja al destino Agenda (container 480 ms · íconos state 180 ms)
+       3 · SharedAxis X: Agenda → Agenda Diaria y Agenda → Ajustes (page 420 ms; al volver se invierte)
+       4 · Cambio de día: pill activa AnimatedContainer (state 180 ms) + FadeThrough (salida 90 ms, entrada 210 ms)
+       5 · Cambio de semana / mes: state 180 ms del bloque y re-stagger 60 ms de filas (page 420 ms)
+       6 · Hoja de detalle · Elegir día · LocationPicker: sheet 420 ms translateY/scale + fade, scrim 180 ms,
+           cierre inverso sheet-close 260 ms
+       7 · Diálogo ¿Eliminar actividad?: sheet 420 ms + spring 520 ms en Eliminar
+       8 · Vidrio al abrir hoja/diálogo: blur y saturación profundizan con state 180 ms
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce,
+     tiene «Reproducir» y con prefers-reduced-motion: reduce queda en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA; --container-highest:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --sheet:420ms; --close:260ms; --bounce:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ic.fill{fill:currentColor;stroke:none}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1.35fr 1.05fr 1.12fr 1.38fr 1.1fr;
+    gap:7px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card.full{grid-column:1 / -1}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.4px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card.full .card-title h2{font-size:11px;line-height:13px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px;flex:none;height:15px}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 5px;border-radius:999px;font-size:6.7px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+  .card.full .spec{font-size:7.2px;padding:0 6px}
+
+  /* ---------- 1 · entrada escalonada de la pantalla semanal ---------- */
+  .wk-stage{padding:4px 7px}
+  .wk{height:100%;display:flex;flex-direction:column;gap:3px;justify-content:space-between}
+  .wk-rv{flex:none;min-height:0}
+  #weekly.run .wk-rv{animation:wkReveal var(--page) var(--ease) both;animation-delay:calc(var(--i)*var(--stagger))}
+  @keyframes wkReveal{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+  .wk-mast{display:flex;align-items:center;gap:5px}
+  .wk-ava{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--purple-ink);
+    background:linear-gradient(150deg,var(--paper) 0%,var(--lav) 58%,var(--mint) 100%);
+    border:1.5px solid rgba(255,255,255,.94);box-shadow:0 0 0 2px rgba(243,201,169,.9)}
+  .wk-ava .ic{width:9px;height:9px;stroke-width:2.4}
+  .wk-who{flex:1;min-width:0;display:flex;align-items:baseline;gap:4px;line-height:1}
+  .wk-who b{font-size:8px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .wk-who span{font-size:5.8px;font-weight:700;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wk-who em{font-style:normal;font-size:5px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap}
+  .wk-act{display:flex;gap:3px;flex:none}
+  .wk-btn{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:rgba(255,255,255,.7);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .wk-btn .ic{width:8px;height:8px;stroke-width:2.4}
+  .wk-week{border-radius:9px;padding:3px 5px;background:var(--paper);border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 5px 10px -9px rgba(43,44,49,.45);display:flex;flex-direction:column;gap:2px}
+  .wk-week-top{display:flex;align-items:center;gap:4px;height:10px}
+  .wk-week-top b{font-size:6.8px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .wk-week-top span{height:10px;display:inline-flex;align-items:center;padding:0 4px;border-radius:999px;font-size:4.8px;
+    font-weight:800;letter-spacing:.06em;white-space:nowrap;background:rgba(122,131,195,.12);color:var(--purple-ink)}
+  .wk-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .wk-day{height:13px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+    font-size:4.6px;line-height:1;font-weight:800;color:var(--muted);background:var(--track)}
+  .wk-day b{font-size:5.6px;line-height:1;font-weight:850;color:var(--ink)}
+  .wk-day.on{background:linear-gradient(180deg,var(--purple),var(--purple-deep));color:rgba(255,255,255,.85)}
+  .wk-day.on b{color:#FFFFFF}
+  .wk-prog{border-radius:9px;padding:3px 5px;display:flex;flex-direction:column;gap:2px;
+    background:linear-gradient(135deg,var(--lav) 0%,rgba(217,215,251,.72) 38%,var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 12px -10px rgba(102,111,176,.7)}
+  .wk-prog-top{display:flex;align-items:center;gap:4px;height:10px}
+  .wk-prog-top span{display:inline-flex;align-items:center;gap:3px;font-size:5.2px;font-weight:850;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--purple-ink);white-space:nowrap}
+  .wk-prog-top .mini-sq{width:11px;height:11px;border-radius:4px;display:grid;place-items:center;background:rgba(255,255,255,.66)}
+  .wk-prog-top .mini-sq .ic{width:6px;height:6px;stroke-width:2.5}
+  .wk-prog-top em{margin-left:auto;font-style:normal;height:11px;display:inline-flex;align-items:center;padding:0 4px;border-radius:999px;
+    background:var(--purple-deep);color:#FFFFFF;font-size:4.8px;font-weight:800;white-space:nowrap}
+  .wk-prog-mid{display:flex;align-items:baseline;gap:4px}
+  .wk-prog-mid b{font-size:12px;line-height:1;font-weight:900;letter-spacing:-.04em}
+  .wk-prog-mid span{font-size:5.4px;font-weight:750;color:var(--ink-soft);white-space:nowrap}
+  .wk-prog-mid em{margin-left:auto;font-style:normal;font-size:4.8px;font-weight:800;color:var(--purple-ink);white-space:nowrap}
+  .wk-track{height:4px;border-radius:999px;background:var(--container-highest);overflow:hidden}
+  .wk-track i{display:block;width:50%;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--purple-deep),var(--lav-deep))}
+  .wk-acthead{display:flex;align-items:center;gap:4px;height:12px}
+  .wk-acthead .mini-sq{width:13px;height:13px;border-radius:5px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(150deg,var(--lav),var(--mint));color:var(--purple-ink);border:1px solid rgba(255,255,255,.92)}
+  .wk-acthead .mini-sq .ic{width:7px;height:7px;stroke-width:2.4}
+  .wk-acthead b{font-size:6.6px;line-height:1;font-weight:900;letter-spacing:-.015em;white-space:nowrap}
+  .wk-acthead span{height:11px;display:inline-flex;align-items:center;padding:0 4px;border-radius:999px;font-size:4.6px;
+    font-weight:800;letter-spacing:.05em;white-space:nowrap;color:var(--purple-ink);background:var(--lav)}
+  .wk-acthead em{margin-left:auto;font-style:normal;height:13px;display:inline-flex;align-items:center;padding:0 5px;border-radius:999px;
+    font-size:5px;font-weight:800;white-space:nowrap;color:var(--ink);background:rgba(255,255,255,.65);border:1px solid rgba(43,44,49,.07)}
+  .wk-rows{display:grid;gap:2px}
+  .wk-row{position:relative;display:flex;align-items:center;gap:4px;height:13px;padding:0 4px 0 7px;border-radius:5px;overflow:hidden;
+    background:linear-gradient(102deg,var(--wash, rgba(217,215,251,.35)) 0%,rgba(255,255,255,0) 46%),var(--paper);
+    box-shadow:0 4px 8px -7px rgba(43,44,49,.45)}
+  .wk-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--act,var(--purple-deep))}
+  .wk-row time{font-size:4.8px;font-weight:800;color:var(--ink-soft);width:19px;flex:none}
+  .wk-row .ri{width:11px;height:11px;border-radius:4px;flex:none;display:grid;place-items:center;color:var(--act,var(--purple-deep));
+    background:var(--row-soft,rgba(122,131,195,.16))}
+  .wk-row .ri .ic{width:6px;height:6px;stroke-width:2.5}
+  .wk-row b{font-size:5.4px;line-height:1;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .wk-row b.done{color:var(--muted);text-decoration:line-through}
+  .wk-row .loc{margin-left:auto;font-size:4.4px;font-weight:750;color:var(--muted);white-space:nowrap;flex:none}
+  .wk-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .wk-fab{width:17px;height:17px;border-radius:6px;flex:none;display:grid;place-items:center;color:#FFFFFF;
+    background:rgba(128,127,213,.78);border:1px solid rgba(255,255,255,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 9px -7px rgba(43,44,49,.75)}
+  .wk-fab .ic{width:9px;height:9px;stroke-width:2.6}
+  .wk-dock{flex:1;max-width:132px;margin-left:auto;height:19px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+    padding:0 4px;border-radius:999px;background:rgba(43,44,49,.86);border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 6px 10px -8px rgba(43,44,49,.75)}
+  .wk-dock .ic{width:9px;height:9px;justify-self:center;color:rgba(255,255,255,.62)}
+  .wk-dock .on{color:#FFFFFF}
+
+  /* ---------- 2 · dock: container transform a Agenda ---------- */
+  .dock-stage{display:grid;place-items:center}
+  .dock-mini{position:relative;display:flex;align-items:center;gap:2px;height:36px;padding:5px 6px;border-radius:999px;
+    background:rgba(43,44,49,.86);border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.06),0 12px 18px -14px rgba(43,44,49,.75);
+    -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%)}
+  .dock-ind{position:absolute;top:4px;left:62px;width:26px;height:26px;border-radius:50%;z-index:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 55%),var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 4px rgba(43,44,49,.18),0 6px 12px -6px rgba(128,127,213,.9)}
+  .dock-cell{position:relative;z-index:1;width:26px;height:26px;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+  .dock-cell .ic{width:13px;height:13px;stroke-width:2}
+  .dock-cell.on{color:#FFFFFF}
+  #dock.run .dock-ind{animation:dockInd var(--container) var(--ease) 180ms both}
+  #dock.run .dock-cell.on{animation:dockOn var(--state) var(--ease) 420ms both}
+  #dock.run .dock-cell.to{animation:dockOn var(--state) var(--ease) 420ms both}
+  @keyframes dockInd{0%{left:62px}100%{left:118px}}
+  @keyframes dockOn{0%{color:rgba(255,255,255,.62)}100%{color:#FFFFFF}}
+  .dock-cell.from{color:#FFFFFF}
+  #dock.run .dock-cell.from{animation:dockFrom var(--state) var(--ease) 420ms both}
+  @keyframes dockFrom{0%{color:#FFFFFF}100%{color:rgba(255,255,255,.62)}}
+
+  /* ---------- 3 · SharedAxis X: Agenda Diaria y Ajustes ---------- */
+  .sax-stage{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:4px 6px}
+  .sax-pair{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;gap:2px}
+  .sax-cap{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:5.2px;line-height:1;font-weight:850;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .sax-cap em{font-style:normal;color:var(--muted);letter-spacing:.02em;text-transform:none;font-weight:750}
+  .sax-box{position:relative;flex:1;min-height:0;border-radius:9px;overflow:hidden;background:var(--cream);border:1px solid rgba(43,44,49,.07)}
+  .sax-panel{position:absolute;inset:0;padding:3px 5px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+    background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .sax-panel.b{opacity:0;transform:translateX(18px)}
+  #sax.run .sax-panel.a{animation:saxOut var(--page) var(--ease) both}
+  #sax.run .sax-panel.b{animation:saxIn var(--page) var(--ease) both}
+  @keyframes saxOut{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-18px)}}
+  @keyframes saxIn{0%{opacity:0;transform:translateX(18px)}100%{opacity:1;transform:none}}
+  .sp-head{display:flex;align-items:center;gap:4px;height:12px}
+  .sp-ico{width:13px;height:13px;border-radius:5px;flex:none;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .sp-ico .ic{width:7px;height:7px;stroke-width:2.5}
+  .sp-back{width:13px;height:13px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08)}
+  .sp-back .ic{width:7px;height:7px;stroke-width:2.6}
+  .sp-head strong{font-size:7.2px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-head small{margin-left:auto;font-size:5px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-sub{font-size:5.2px;line-height:1.05;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-row{display:flex;align-items:center;gap:4px;height:11px;border-radius:4px;padding:0 4px;background:var(--cream);
+    border-left:2px solid var(--orange-deep);font-size:5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-row.mint{border-left-color:var(--mint-deep)}
+  .sp-bar{height:4px;border-radius:999px;background:var(--track)}
+
+  /* ---------- 4 · cambio de día ---------- */
+  .dc-stage{padding:4px 6px}
+  .dc-wrap{position:absolute;inset:4px 6px;display:flex;flex-direction:column;gap:4px}
+  .dc-strip{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;flex:none;height:26px;padding:2px;
+    border-radius:999px;background:var(--paper);border:1px solid rgba(43,44,49,.07);
+    box-shadow:0 4px 8px -8px rgba(43,44,49,.45)}
+  .dc-pill{position:absolute;top:2px;bottom:2px;left:calc(4px + (100% - 8px)/3);width:calc((100% - 8px)/3);border-radius:999px;
+    background:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 2px rgba(128,127,213,.32)}
+  #dayChange.run .dc-pill{animation:dcPill var(--state) var(--ease) 180ms both}
+  @keyframes dcPill{0%{transform:none}100%{transform:translateX(calc(100% + 2px))}}
+  .dc-day{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+    font-size:4.6px;line-height:1;font-weight:800;color:var(--muted);white-space:nowrap}
+  .dc-day b{font-size:6.6px;line-height:1.05;font-weight:850;color:var(--ink)}
+  .dc-day.d1 b{color:#FFFFFF}
+  #dayChange.run .dc-day.d1 b{animation:dcOff var(--state) var(--ease) 180ms both}
+  #dayChange.run .dc-day.d2 b{animation:dcOn var(--state) var(--ease) 180ms both}
+  @keyframes dcOff{0%{color:#FFFFFF}100%{color:var(--ink)}}
+  @keyframes dcOn{0%{color:var(--ink)}100%{color:#FFFFFF}}
+  .dc-content{position:relative;flex:1;min-height:0;border-radius:8px;overflow:hidden;background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .dc-view{position:absolute;inset:0;padding:4px 6px;display:flex;flex-direction:column;gap:2px;justify-content:center}
+  .dc-view.b{opacity:0;transform:translateY(4px)}
+  #dayChange.run .dc-view.a{animation:dcOut 90ms var(--ease) 140ms both}
+  #dayChange.run .dc-view.b{animation:dcIn 210ms var(--ease) 210ms both}
+  @keyframes dcOut{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.98)}}
+  @keyframes dcIn{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:none}}
+  .dv-date{display:flex;align-items:center;gap:4px;font-size:5.4px;font-weight:850;letter-spacing:.02em;color:var(--purple-ink)}
+  .dv-date .ic{width:8px;height:8px;stroke-width:2.4}
+  .dv-row{display:flex;align-items:center;gap:3px;height:12px;border-radius:4px;padding:0 4px;background:var(--cream);
+    border-left:2px solid var(--lav-deep);font-size:5.2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dv-row time{font-size:4.8px;color:var(--muted);font-weight:800;flex:none}
+  .dv-empty{font-size:5.4px;font-weight:850;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dv-empty small{display:block;font-size:4.7px;line-height:1.2;font-weight:700;color:var(--muted);white-space:normal}
+
+  /* ---------- 5 · cambio de semana / mes ---------- */
+  .wc-stage{padding:4px 6px}
+  .wc-wrap{position:absolute;inset:4px 6px;display:flex;flex-direction:column;gap:4px}
+  .wc-card{position:relative;flex:none;height:29px;border-radius:9px;background:var(--paper);border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 5px 10px -9px rgba(43,44,49,.45);padding:3px 5px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  #weekChange.run .wc-card{animation:wcState var(--state) var(--ease) both}
+  @keyframes wcState{0%{transform:scale(.985);box-shadow:0 2px 5px -5px rgba(43,44,49,.35)}100%{transform:scale(1);box-shadow:0 5px 10px -9px rgba(43,44,49,.45)}}
+  .wc-top{display:flex;align-items:center;gap:4px;height:10px;position:relative}
+  .wc-title{font-size:6.8px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .wc-chip{position:relative;height:11px;min-width:46px;font-size:4.8px;font-weight:850;letter-spacing:.06em;white-space:nowrap}
+  .wc-a,.wc-b{position:absolute;left:0;top:0;height:11px;display:inline-flex;align-items:center;padding:0 4px;border-radius:999px;
+    background:rgba(122,131,195,.12);color:var(--purple-ink)}
+  .wc-b{opacity:0}
+  #weekChange.run .wc-a{animation:wcAOut var(--state) var(--ease) both}
+  #weekChange.run .wc-b{animation:wcBIn var(--state) var(--ease) both}
+  @keyframes wcAOut{0%{opacity:1}100%{opacity:0}}
+  @keyframes wcBIn{0%{opacity:0}100%{opacity:1}}
+  .wc-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;height:12px}
+  .wc-days span{border-radius:4px;display:grid;place-items:center;font-size:4.8px;font-weight:800;color:var(--muted);background:var(--track)}
+  .wc-days span.on{background:linear-gradient(180deg,var(--purple),var(--purple-deep));color:#FFFFFF}
+  .wc-rows{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .wc-row{display:flex;align-items:center;gap:4px;height:12px;padding:0 4px 0 6px;border-radius:4px;position:relative;overflow:hidden;
+    background:var(--cream);border-left:2px solid var(--mint-deep);font-size:5.2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wc-row time{margin-left:auto;font-size:4.6px;color:var(--muted);font-weight:800;flex:none}
+  #weekChange.run .wc-row{animation:wkReveal var(--page) var(--ease) both;animation-delay:calc(180ms + var(--i)*var(--stagger))}
+
+  /* ---------- 6 · hojas: detalle · Elegir día · LocationPicker ---------- */
+  .sheet-stage{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px 6px}
+  .shscene{position:relative;min-width:0;border-radius:9px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .sh-bg{position:absolute;inset:0;padding:3px 4px;display:flex;flex-direction:column;gap:2px;background:var(--cream)}
+  .sh-bg b{font-size:5.4px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-bg i{display:block;height:5px;border-radius:3px;background:var(--paper);box-shadow:0 2px 3px -3px rgba(43,44,49,.4)}
+  .sh-bg i.short{width:58%}
+  .scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);
+    -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .sheet{position:absolute;border-radius:7px;background:var(--paper);padding:4px 5px;display:flex;flex-direction:column;gap:2px;
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.8),inset 0 1px 0 rgba(255,255,255,.95);
+    border:1px solid rgba(255,255,255,.82);overflow:hidden}
+  .sheet.up{left:3px;right:3px;bottom:3px;top:20px}
+  .sheet.mid{left:5px;right:5px;top:5px;bottom:5px}
+  #sheet.run .shscene .scrim{animation:sheetCycScrim 1800ms var(--ease) both}
+  #sheet.run .shscene .sheet.up{animation:sheetCycUp 1800ms var(--ease-sheet) both}
+  #sheet.run .shscene .sheet.mid{animation:sheetCycMid 1800ms var(--ease-sheet) both}
+  @keyframes sheetCycScrim{
+    0%{opacity:0}
+    10%{opacity:1}
+    52%{opacity:1}
+    62%{opacity:0}
+    78%{opacity:0}
+    88%{opacity:1}
+    100%{opacity:1}
+  }
+  @keyframes sheetCycUp{
+    0%{opacity:0;transform:translateY(100%)}
+    23.33%{opacity:1;transform:translateY(0)}
+    52%{opacity:1;transform:translateY(0)}
+    66.44%{opacity:0;transform:translateY(100%)}
+    76.67%{opacity:0;transform:translateY(100%)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+  @keyframes sheetCycMid{
+    0%{opacity:0;transform:scale(.94)}
+    23.33%{opacity:1;transform:scale(1)}
+    52%{opacity:1;transform:scale(1)}
+    66.44%{opacity:0;transform:scale(.94)}
+    76.67%{opacity:0;transform:scale(.94)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  .sh-head{display:flex;align-items:center;gap:3px;height:11px;flex:none;position:relative}
+  .sh-head .sh-ico{width:11px;height:11px;border-radius:4px;flex:none;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .sh-head .sh-ico .ic{width:6px;height:6px;stroke-width:2.5}
+  .sh-head strong{font-size:5.8px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-head .chip{margin-left:auto;flex:none;height:10px;padding:0 3px;border-radius:999px;display:inline-flex;align-items:center;
+    font-size:4.3px;font-weight:850;white-space:nowrap;background:var(--mint);color:var(--mint-ink)}
+  .sh-line{font-size:4.7px;line-height:1.15;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh-line b{font-weight:850;color:var(--ink)}
+  .sh-btns{display:flex;gap:3px;margin-top:auto;flex:none}
+  .sh-btns i{font-style:normal;flex:1;height:12px;border-radius:999px;display:grid;place-items:center;font-size:4.6px;font-weight:850;
+    white-space:nowrap;color:var(--ink);background:var(--pill)}
+  .sh-btns i.primary{color:#FFFFFF;background:var(--lav-deep)}
+  .sh-btns i.danger{color:var(--pink-ink);background:var(--pink-soft)}
+  .sh-week{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;height:15px;flex:none}
+  .sh-week span{border-radius:3px;display:grid;place-items:center;font-size:4.4px;font-weight:800;color:var(--muted);background:var(--track)}
+  .sh-week span.on{background:var(--ink);color:#FFFFFF}
+  .sh-map{position:relative;flex:1;min-height:0;border-radius:5px;overflow:hidden;background:
+    linear-gradient(135deg,rgba(205,233,223,.85),rgba(217,215,251,.7));border:1px solid rgba(43,44,49,.06)}
+  .sh-map::before{content:"";position:absolute;left:-8%;right:-8%;top:46%;height:2px;background:rgba(255,255,255,.8);transform:rotate(-12deg)}
+  .sh-map::after{content:"";position:absolute;left:30%;top:-10%;bottom:-10%;width:2px;background:rgba(255,255,255,.7);transform:rotate(18deg)}
+  .sh-pin{position:absolute;left:50%;top:45%;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50% 50% 50% 0;
+    background:var(--pink);rotate:-45deg;box-shadow:0 4px 6px -4px rgba(43,44,49,.7)}
+  .sh-search{height:12px;border-radius:999px;background:var(--pill);display:flex;align-items:center;gap:2px;padding:0 4px;
+    font-size:4.4px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .sh-search .ic{width:6px;height:6px;stroke-width:2.4;flex:none}
+
+  /* ---------- 7 · diálogo ¿Eliminar actividad? ---------- */
+  .del-stage{padding:4px 6px}
+  .del-bg{position:absolute;inset:0;padding:4px 6px;display:flex;flex-direction:column;gap:3px;background:var(--cream)}
+  .del-bg b{font-size:6.4px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .del-bg i{display:block;height:9px;border-radius:5px;background:var(--paper);box-shadow:0 3px 5px -4px rgba(43,44,49,.4)}
+  .del-bg i.short{width:64%}
+  .del-scrim{position:absolute;inset:0;background:rgba(43,44,49,.28);
+    -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .del-dlg{position:absolute;left:6px;right:6px;top:12px;bottom:10px;border-radius:10px;background:var(--paper);
+    padding:6px 7px 5px;display:flex;flex-direction:column;gap:4px;
+    border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 12px 20px -16px rgba(43,44,49,.85),inset 0 1px 0 rgba(255,255,255,.95)}
+  .del-dlg strong{font-size:7px;line-height:1.05;font-weight:900;letter-spacing:-.015em;color:var(--ink)}
+  .del-dlg p{margin:0;font-size:5.2px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .del-btns{display:flex;gap:4px;margin-top:auto}
+  .del-btns i{font-style:normal;flex:1;height:14px;border-radius:999px;display:grid;place-items:center;font-size:5px;font-weight:850;
+    white-space:nowrap;color:var(--ink);background:var(--pill)}
+  .del-btns i.danger{color:var(--pink-ink);background:var(--pink-soft)}
+  #deleteDlg.run .del-scrim{animation:fadeIn var(--state) var(--ease) both}
+  #deleteDlg.run .del-dlg{animation:dlgIn var(--sheet) var(--ease-sheet) both}
+  #deleteDlg.run .del-btns i.danger{animation:springPop var(--spring) var(--ease-spring) 260ms both}
+  @keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+  @keyframes dlgIn{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+  @keyframes springPop{0%{transform:scale(.82)}62%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  /* ---------- 8 · vidrio que profundiza al abrir hoja ---------- */
+  .glass-stage{padding:4px 6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:center}
+  .gl-thumb{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .gl-lbl{font-size:5.4px;line-height:1;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl-mini{position:relative;height:47px;border-radius:8px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .gl-inner{position:absolute;inset:0;padding:3px 4px;display:flex;flex-direction:column;gap:2px;background:var(--cream)}
+  .gm-top{display:flex;align-items:center;gap:3px;font-size:5.4px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+  .gm-top em{margin-left:auto;font-style:normal;height:9px;display:inline-flex;align-items:center;padding:0 3px;border-radius:999px;
+    font-size:4.2px;font-weight:800;color:var(--purple-ink);background:var(--lav)}
+  .gm-hero{display:flex;align-items:center;gap:3px;border-radius:5px;padding:2px 4px;background:var(--lav);color:var(--purple-ink);font-size:5px;font-weight:850}
+  .gm-hero b{margin-left:auto;font-weight:900;color:var(--ink)}
+  .gm-row{height:7px;border-radius:4px;background:var(--paper);border:1px solid rgba(43,44,49,.05)}
+  .gm-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);opacity:0;
+    -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .gm-sheet{position:absolute;left:5px;right:5px;bottom:4px;top:18px;border-radius:6px;background:var(--paper);
+    opacity:0;transform:scale(.94);padding:3px 4px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+    box-shadow:0 8px 12px -10px rgba(43,44,49,.8),inset 0 1px 0 rgba(255,255,255,.95)}
+  .gm-sheet i{display:block;width:16px;height:2px;border-radius:999px;background:rgba(43,44,49,.16)}
+  .gm-sheet b{font-size:5.2px;line-height:1;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gm-sheet small{font-size:4.4px;line-height:1;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .after .gl-mini{box-shadow:0 8px 14px -12px rgba(43,44,49,.55)}
+  .after .gl-inner{filter:blur(1.2px) saturate(145%)}
+  .after .gm-scrim{opacity:1}
+  .after .gm-sheet{opacity:1;transform:scale(1)}
+  #glass.run .after .gl-inner{animation:glassBlur var(--state) var(--ease) both}
+  #glass.run .after .gm-scrim{animation:fadeIn var(--state) var(--ease) both}
+  #glass.run .after .gm-sheet{animation:glassSheet var(--sheet) var(--ease-sheet) both}
+  @keyframes glassBlur{0%{filter:none}100%{filter:blur(1.2px) saturate(145%)}}
+  @keyframes glassSheet{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .dock-mini,.wk-dock{background:var(--ink)}
+    .dock-ind{background:var(--lav-deep)}
+    .scrim{background:rgba(43,44,49,.42)}
+    .del-scrim{background:rgba(43,44,49,.46)}
+    .gm-scrim{background:rgba(43,44,49,.42)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+    #weekly.run .wk-rv{opacity:1;transform:none}
+    #dock.run .dock-ind{left:118px}
+    #dock.run .dock-cell.from{color:rgba(255,255,255,.62)}
+    #dock.run .dock-cell.to{color:#FFFFFF}
+    #sax.run .sax-panel.a{opacity:0;transform:translateX(-18px)}
+    #sax.run .sax-panel.b{opacity:1;transform:none}
+    #dayChange.run .dc-pill{transform:translateX(calc(100% + 2px))}
+    #dayChange.run .dc-day.d1 b{color:var(--ink)}
+    #dayChange.run .dc-day.d2 b{color:#FFFFFF}
+    #dayChange.run .dc-view.a{opacity:0;transform:scale(.98)}
+    #dayChange.run .dc-view.b{opacity:1;transform:none}
+    #weekChange.run .wc-a{opacity:0}
+    #weekChange.run .wc-b{opacity:1}
+    #weekChange.run .wc-row{opacity:1;transform:none}
+    #sheet.run .shscene .scrim{opacity:1}
+    #sheet.run .shscene .sheet.up{opacity:1;transform:translateY(0)}
+    #sheet.run .shscene .sheet.mid{opacity:1;transform:scale(1)}
+    #deleteDlg.run .del-scrim{opacity:1}
+    #deleteDlg.run .del-dlg{opacity:1;transform:scale(1)}
+    #deleteDlg.run .del-btns i.danger{transform:none}
+    #glass.run .after .gl-inner{filter:blur(1.2px) saturate(145%)}
+    #glass.run .after .gm-scrim{opacity:1}
+    #glass.run .after .gm-sheet{opacity:1;transform:scale(1)}
+    .replay:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-caladd" viewBox="0 0 24 24"><rect x="3.6" y="5.2" width="16.8" height="14.2" rx="4"/><path d="M3.6 10h16.8M8 3.2v3.6M15.6 3.2v3.6M12 12.2v5M9.5 14.7h5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M5 7.4h14M5 12h14M5 16.6h14"/><circle cx="9.4" cy="7.4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10.4" cy="16.6" r="2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2v7.2a1.8 1.8 0 0 1-1.8 1.8h-3.4v-6.2H9.2v6.2H5.8A1.8 1.8 0 0 1 4 18.4z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 3.4v9.8"/><path d="M12 5.4 17.6 12.6H12z"/><path d="M12 8.2 8 12.6h4z"/><path d="M4.6 15h14.8l-2 4.2a1.8 1.8 0 0 1-1.6 1H8.2a1.8 1.8 0 0 1-1.6-1z"/></symbol>
+  <symbol id="i-sailfill" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.4 6.2c2.6-.9 5.1-.9 7.6.4 2.5-1.3 5-1.3 7.6-.4v11.2c-2.6-.9-5.1-.9-7.6.4-2.5-1.3-5-1.3-7.6-.4z"/><path d="M12 6.6v11.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.4 7V5.2h5.2V7M7.2 7l.8 12h8l.8-12M10.2 10.4v5.2M13.8 10.4v5.2"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s6.5-5.4 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.4 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.8 15.8 4.2 4.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-compass-fill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15.2 8.8-1.9 5.1-4.5 1.3 1.9-5.1z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">06 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las transiciones de Agenda de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Transiciones y superficies</h1>
+    <p>Entrada semanal, dock a Agenda, SharedAxis X, día y semana, hojas, diálogo y vidrio.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">page 420 ms</span>
+      <span class="cap">container 480 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">sheet 420 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Entrada escalonada de la pantalla semanal -->
+    <section class="card full" aria-labelledby="t-weekly">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">page + stagger · 7 secciones</span>
+          <h2 id="t-weekly">Entrada de la pantalla semanal</h2>
+        </div>
+        <button class="replay" type="button" data-run="weekly" aria-label="Reproducir la entrada escalonada de la pantalla semanal de Agenda">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage wk-stage" id="weekly" role="img"
+        aria-label="Pantalla semanal de Agenda con sus secciones reales: masthead Agenda, tarjeta de semana Diciembre 2026 SEMANA 51, Progreso de Hoy con 50 por ciento, encabezado 4 ACTIVIDADES con Actividades de Hoy y Ver agenda diaria, filas Revisar gastos del día y Bloque de enfoque, FAB de Nueva actividad y dock con Agenda activo. Al entrar, cada sección aparece con FadeInUp de 8 píxeles en 420 milisegundos y stagger de 60 milisegundos por índice. Estado final: todas las secciones visibles sin desplazamiento.">
+        <div class="wk" aria-hidden="true">
+          <div class="wk-rv wk-mast" style="--i:0">
+            <span class="wk-ava"><svg class="ic"><use href="#i-cal"/></svg></span>
+            <span class="wk-who"><em>AGENDA</em><b>Agenda</b><span>Organizá tu día de manera consciente.</span></span>
+            <span class="wk-act">
+              <span class="wk-btn"><svg class="ic"><use href="#i-cal"/></svg></span>
+              <span class="wk-btn"><svg class="ic"><use href="#i-settings"/></svg></span>
+            </span>
+          </div>
+
+          <div class="wk-rv wk-week" style="--i:1">
+            <div class="wk-week-top"><b>Diciembre 2026</b><span>SEMANA 51</span></div>
+            <div class="wk-days">
+              <span class="wk-day">Lun<b>14</b></span>
+              <span class="wk-day">Mar<b>15</b></span>
+              <span class="wk-day">Mié<b>16</b></span>
+              <span class="wk-day">Jue<b>17</b></span>
+              <span class="wk-day">Vie<b>18</b></span>
+              <span class="wk-day">Sáb<b>19</b></span>
+              <span class="wk-day on">Dom<b>20</b></span>
+            </div>
+          </div>
+
+          <div class="wk-rv wk-prog" style="--i:2">
+            <div class="wk-prog-top">
+              <span><span class="mini-sq"><svg class="ic"><use href="#i-compass"/></svg></span>Progreso de Hoy</span>
+              <em>2 de 4 logradas</em>
+            </div>
+            <div class="wk-prog-mid"><b>50%</b><span>completado</span><em>2 pendientes · 4 hoy</em></div>
+            <div class="wk-track"><i></i></div>
+          </div>
+
+          <div class="wk-rv wk-acthead" style="--i:3">
+            <span class="mini-sq"><svg class="ic"><use href="#i-caladd"/></svg></span>
+            <b>Actividades de Hoy</b>
+            <span>4 ACTIVIDADES</span>
+            <em>Ver agenda diaria</em>
+          </div>
+
+          <div class="wk-rv wk-rows" style="--i:4">
+            <div class="wk-row" style="--act:var(--purple-deep);--wash:rgba(217,215,251,.35);--row-soft:rgba(122,131,195,.18)">
+              <time>08:00</time>
+              <span class="ri"><svg class="ic"><use href="#i-book"/></svg></span>
+              <b class="done">Revisar gastos del día</b>
+              <span class="loc">Lugar: Escritorio</span>
+            </div>
+            <div class="wk-row" style="--act:var(--orange-deep);--wash:rgba(247,215,176,.38);--row-soft:rgba(238,141,63,.18)">
+              <time>10:30</time>
+              <span class="ri"><svg class="ic"><use href="#i-target"/></svg></span>
+              <b>Bloque de enfoque</b>
+            </div>
+          </div>
+
+          <div class="wk-rv wk-foot" style="--i:5">
+            <span class="wk-fab"><svg class="ic"><use href="#i-add"/></svg></span>
+            <span class="wk-dock">
+              <svg class="ic"><use href="#i-home"/></svg>
+              <svg class="ic"><use href="#i-wallet"/></svg>
+              <svg class="ic"><use href="#i-compass"/></svg>
+              <svg class="ic"><use href="#i-book"/></svg>
+              <svg class="ic on"><use href="#i-cal"/></svg>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · FadeInUp 8 px · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">stagger 60 ms por sección</span>
+      </div>
+    </section>
+
+    <!-- 2 · Dock: indicador viaja a Agenda -->
+    <section class="card" aria-labelledby="t-dock">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">container · state</span>
+          <h2 id="t-dock">Dock · destino Agenda</h2>
+        </div>
+        <button class="replay" type="button" data-run="dock" aria-label="Reproducir el container transform del dock hacia Agenda">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage dock-stage" id="dock" role="img"
+        aria-label="Dock de vidrio oscuro con cinco destinos: Inicio, Finanzas, Enfoque, Diario y Agenda. El indicador circular lavanda viaja de Enfoque a Agenda en 480 milisegundos con container y los íconos cambian de color con state en 180 milisegundos. Estado final: indicador en Agenda con su ícono en blanco.">
+        <div class="dock-mini" aria-hidden="true">
+          <span class="dock-ind"></span>
+          <span class="dock-cell"><svg class="ic"><use href="#i-home"/></svg></span>
+          <span class="dock-cell"><svg class="ic"><use href="#i-wallet"/></svg></span>
+          <span class="dock-cell from"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <span class="dock-cell"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="dock-cell to"><svg class="ic"><use href="#i-cal"/></svg></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">container 480 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">íconos state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 3 · SharedAxis X a Agenda Diaria y a Ajustes -->
+    <section class="card full" aria-labelledby="t-sax">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">SharedAxis · X · page 420 ms</span>
+          <h2 id="t-sax">Agenda → Agenda Diaria / Ajustes</h2>
+        </div>
+        <button class="replay" type="button" data-run="sax" aria-label="Reproducir las dos transiciones SharedAxis X de Agenda hacia Agenda Diaria y Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage sax-stage" id="sax" role="img"
+        aria-label="Dos transiciones SharedAxis X en paralelo. Izquierda: Agenda sale hacia la izquierda y Agenda Diaria entra desde la derecha con su header de vidrio, título Agenda Diaria y fecha Dom, 20 de diciembre. Derecha: Agenda sale hacia la izquierda y Ajustes entra desde la derecha con botón Volver. Ambas usan page de 420 milisegundos con cubic-bezier(.2,0,0,1); al volver la transición se invierte. Estado final: Agenda Diaria y Ajustes visibles y activos.">
+        <div class="sax-pair" aria-hidden="true">
+          <span class="sax-cap">Agenda Diaria <em>Push · Volver invierte</em></span>
+          <div class="sax-box">
+            <div class="sax-panel a">
+              <div class="sp-head">
+                <span class="sp-ico"><svg class="ic"><use href="#i-cal"/></svg></span>
+                <strong>Agenda</strong>
+                <small>SEMANA 51</small>
+              </div>
+              <span class="sp-sub">Organizá tu día de manera consciente.</span>
+              <span class="sp-bar"></span>
+            </div>
+            <div class="sax-panel b">
+              <div class="sp-head">
+                <span class="sp-back"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+                <strong>Agenda Diaria</strong>
+                <small>Dom, 20 de diciembre</small>
+              </div>
+              <div class="sp-row"><svg class="ic" style="width:7px;height:7px"><use href="#i-book"/></svg>Revisar gastos del día</div>
+              <div class="sp-row mint"><svg class="ic" style="width:7px;height:7px"><use href="#i-sailfill"/></svg>Cena y bitácora</div>
+            </div>
+          </div>
+        </div>
+        <div class="sax-pair" aria-hidden="true">
+          <span class="sax-cap">Ajustes <em>Push a /settings</em></span>
+          <div class="sax-box">
+            <div class="sax-panel a">
+              <div class="sp-head">
+                <span class="sp-ico"><svg class="ic"><use href="#i-cal"/></svg></span>
+                <strong>Agenda</strong>
+                <small>SEMANA 51</small>
+              </div>
+              <span class="sp-sub">Organizá tu día de manera consciente.</span>
+              <span class="sp-bar"></span>
+            </div>
+            <div class="sax-panel b">
+              <div class="sp-head">
+                <span class="sp-back"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+                <strong>Ajustes</strong>
+                <small>Volver</small>
+              </div>
+              <span class="sp-bar"></span>
+              <span class="sp-bar" style="width:72%"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · cubic-bezier(.2,0,0,1)</span>
+        <span class="spec">Agenda sale izquierda · destino entra derecha · Volver invierte</span>
+      </div>
+    </section>
+
+    <!-- 4 · Cambio de día -->
+    <section class="card" aria-labelledby="t-day">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + FadeThrough</span>
+          <h2 id="t-day">Cambio de día</h2>
+        </div>
+        <button class="replay" type="button" data-run="dayChange" aria-label="Reproducir el cambio de día con pill animada y FadeThrough">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage dc-stage" id="dayChange" role="img"
+        aria-label="Tira de días de Agenda Diaria con Sábado 19, Domingo 20 y Lunes 21. La pill activa pasa de Domingo 20 a Lunes 21 con AnimatedContainer y state de 180 milisegundos; el contenido sale con FadeThrough en 90 milisegundos y entra el nuevo en 210 milisegundos. Domingo muestra 4 actividades; Lunes muestra Sin actividades este día y Navegá hacia un nuevo rumbo agregando una actividad. Estado final: Lunes 21 activo con su pill y su contenido visible.">
+        <div class="dc-wrap" aria-hidden="true">
+          <div class="dc-strip">
+            <span class="dc-pill"></span>
+            <span class="dc-day">Sáb<b>19</b></span>
+            <span class="dc-day d1">Dom<b>20</b></span>
+            <span class="dc-day d2">Lun<b>21</b></span>
+          </div>
+          <div class="dc-content">
+            <div class="dc-view a">
+              <span class="dv-date"><svg class="ic"><use href="#i-cal"/></svg>Dom, 20 de diciembre</span>
+              <span class="dv-row"><time>08:00</time>Revisar gastos del día</span>
+              <span class="dv-row" style="border-left-color:var(--orange-deep)"><time>10:30</time>Bloque de enfoque</span>
+            </div>
+            <div class="dc-view b">
+              <span class="dv-date"><svg class="ic"><use href="#i-cal"/></svg>Lun, 21 de diciembre</span>
+              <span class="dv-empty">Sin actividades este día<small>Navegá hacia un nuevo rumbo<br>agregando una actividad.</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">pill state 180 ms · FadeThrough 90 + 210 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Cambio de semana / mes -->
+    <section class="card" aria-labelledby="t-weekchg">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + re-stagger</span>
+          <h2 id="t-weekchg">Cambio de semana / mes</h2>
+        </div>
+        <button class="replay" type="button" data-run="weekChange" aria-label="Reproducir el cambio de semana con morph de estado y re-stagger de filas">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage wc-stage" id="weekChange" role="img"
+        aria-label="Cambio de semana de Agenda: el bloque de semana hace morph de estado en 180 milisegundos y pasa de SEMANA 51 a SEMANA 52 con los días 21 al 27; las filas de actividad vuelven a entrar con FadeInUp de 8 píxeles en 420 milisegundos y stagger de 60 milisegundos. Estado final: semana nueva visible con sus filas completas.">
+        <div class="wc-wrap" aria-hidden="true">
+          <div class="wc-card">
+            <div class="wc-top">
+              <span class="wc-title">Diciembre 2026</span>
+              <span class="wc-chip">
+                <span class="wc-a">SEMANA 51</span>
+                <span class="wc-b">SEMANA 52</span>
+              </span>
+            </div>
+            <div class="wc-days">
+              <span class="on">L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+            </div>
+          </div>
+          <div class="wc-rows">
+            <div class="wc-row" style="--i:0">08:00 · Revisar gastos del día<time>08:00</time></div>
+            <div class="wc-row" style="--i:1;border-left-color:var(--lav-deep)">Caminata por la costanera<time>14:00</time></div>
+            <div class="wc-row" style="--i:2;border-left-color:var(--pink)">Cena y bitácora<time>19:30</time></div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">bloque state 180 ms · filas page 420 ms · stagger 60 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Hojas: detalle · Elegir día · LocationPicker -->
+    <section class="card full" aria-labelledby="t-sheet">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet · scrim · sheet-close</span>
+          <h2 id="t-sheet">Hoja de detalle · Elegir día · LocationPicker</h2>
+        </div>
+        <button class="replay" type="button" data-run="sheet" aria-label="Reproducir apertura y cierre de la hoja de detalle, Elegir día y LocationPicker">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage sheet-stage" id="sheet" role="img"
+        aria-label="Tres superficies modales de Agenda en paralelo. Izquierda: hoja de detalle de Revisar gastos del día que entra desde abajo con translateY al 100 por ciento a 0 en 420 milisegundos, con scrim de 180 milisegundos, y cierra con sheet-close en 260 milisegundos. Centro: modal Elegir día con Diciembre 2026 que entra con escala .94 a 1 y fade en 420 milisegundos. Derecha: LocationPicker con Ubicación en el Mapa, búsqueda y pin, con la misma receta de sheet y scrim. Estado final: las tres superficies abiertas y visibles con su scrim aplicado.">
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg">
+            <b>Agenda</b><i></i><i class="short"></i><i></i>
+          </div>
+          <span class="scrim"></span>
+          <div class="sheet up">
+            <div class="sh-head">
+              <span class="sh-ico"><svg class="ic"><use href="#i-book"/></svg></span>
+              <strong>Revisar gastos del día</strong>
+              <span class="chip">Completada</span>
+            </div>
+            <span class="sh-line"><b>Fecha y Hora</b> · 08:00</span>
+            <span class="sh-line"><b>Ubicación</b> · Lugar: Escritorio</span>
+            <div class="sh-btns"><i>Editar</i><i class="danger">Eliminar actividad</i></div>
+          </div>
+        </div>
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg">
+            <b>Agenda Diaria</b><i></i><i class="short"></i><i></i>
+          </div>
+          <span class="scrim"></span>
+          <div class="sheet mid">
+            <div class="sh-head">
+              <span class="sh-ico"><svg class="ic"><use href="#i-cal"/></svg></span>
+              <strong>Elegir día</strong>
+              <span class="chip">Diciembre 2026</span>
+            </div>
+            <div class="sh-week">
+              <span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span class="on">20</span>
+            </div>
+            <div class="sh-btns"><i>Cancelar</i><i class="primary">Aceptar</i></div>
+          </div>
+        </div>
+        <div class="shscene" aria-hidden="true">
+          <div class="sh-bg">
+            <b>Agenda</b><i></i><i class="short"></i><i></i>
+          </div>
+          <span class="scrim"></span>
+          <div class="sheet mid">
+            <div class="sh-head">
+              <span class="sh-ico"><svg class="ic"><use href="#i-pin"/></svg></span>
+              <strong>Seleccionar Ubicación</strong>
+            </div>
+            <span class="sh-search"><svg class="ic"><use href="#i-search"/></svg>Buscar lugar o ingresar nombre...</span>
+            <span class="sh-map"><span class="sh-pin"></span></span>
+            <div class="sh-btns"><i>Cancelar</i><i class="primary">Aceptar</i></div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · cubic-bezier(.05,.7,.1,1) · translateY 100 % → 0 / scale .94 → 1 + fade</span>
+        <span class="spec">scrim 180 ms · cierre sheet-close 260 ms</span>
+      </div>
+    </section>
+
+    <!-- 7 · Diálogo ¿Eliminar actividad? -->
+    <section class="card" aria-labelledby="t-del">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet + spring · 520 ms</span>
+          <h2 id="t-del">¿Eliminar actividad?</h2>
+        </div>
+        <button class="replay" type="button" data-run="deleteDlg" aria-label="Reproducir el diálogo de confirmación de borrado con spring en Eliminar">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage del-stage" id="deleteDlg" role="img"
+        aria-label="Diálogo de confirmación ¿Eliminar actividad? con el texto ¿Estás seguro de que querés eliminar esta actividad?, sobre la pantalla semanal atenuada. Entra con escala .94 a 1 y fade en 420 milisegundos con scrim de 180 milisegundos; el botón Eliminar hace spring de 520 milisegundos con cubic-bezier(.3,1.28,.52,1). Estado final: diálogo visible con Cancelar y Eliminar.">
+        <div class="del-bg" aria-hidden="true">
+          <b>Agenda</b>
+          <i></i><i class="short"></i><i></i>
+        </div>
+        <span class="del-scrim" aria-hidden="true"></span>
+        <div class="del-dlg" aria-hidden="true">
+          <strong>¿Eliminar actividad?</strong>
+          <p>¿Estás seguro de que querés eliminar esta actividad?</p>
+          <div class="del-btns"><i>Cancelar</i><i class="danger">Eliminar</i></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · scrim 180 ms · spring 520 ms en Eliminar</span>
+      </div>
+    </section>
+
+    <!-- 8 · Vidrio que profundiza al abrir hoja -->
+    <section class="card" aria-labelledby="t-glass">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">vidrio reactivo · state</span>
+          <h2 id="t-glass">Vidrio al abrir hoja</h2>
+        </div>
+        <button class="replay" type="button" data-run="glass" aria-label="Reproducir el vidrio que profundiza su blur y saturación al abrir una hoja">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage glass-stage" id="glass" role="img"
+        aria-label="Comparación de dos miniaturas de Agenda: antes de abrir la hoja el fondo está nítido; después el fondo se atenúa y el blur y la saturación profundizan con state en 180 milisegundos mientras la hoja de detalle queda abierta. Estado final: fondo atenuado y difuso con la hoja visible.">
+        <div class="gl-thumb before" aria-hidden="true">
+          <span class="gl-lbl">Antes · nítido</span>
+          <div class="gl-mini">
+            <div class="gl-inner">
+              <span class="gm-top">Agenda<em>SEMANA 51</em></span>
+              <span class="gm-hero">Progreso de Hoy<b>50%</b></span>
+              <span class="gm-row"></span>
+            </div>
+            <span class="gm-scrim"></span>
+            <span class="gm-sheet"><i></i><b>Revisar gastos del día</b><small>Fecha y Hora · 08:00</small></span>
+          </div>
+        </div>
+        <div class="gl-thumb after" aria-hidden="true">
+          <span class="gl-lbl">Después · hoja abierta</span>
+          <div class="gl-mini">
+            <div class="gl-inner">
+              <span class="gm-top">Agenda<em>SEMANA 51</em></span>
+              <span class="gm-hero">Progreso de Hoy<b>50%</b></span>
+              <span class="gm-row"></span>
+            </div>
+            <span class="gm-scrim"></span>
+            <span class="gm-sheet"><i></i><b>Revisar gastos del día</b><small>Fecha y Hora · 08:00</small></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">blur + saturación · state 180 ms</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['weekly','dock','sax','dayChange','weekChange','sheet','deleteDlg','glass'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Agenda · Agenda Diaria — Sam · Faro Pastel</title>
+<!-- Mockup Agenda / pantalla Agenda Diaria (timeline) dentro de Faro Pastel (design/system.md).
+     Anatomía real de lib/features/calendar/view/activity_timeline_screen.dart:
+     header de vidrio rico con Volver en squircle, título Agenda Diaria con sheen
+     diagonal, chip de fecha Dom, 20 de diciembre con icono, olas/velero doodle,
+     anillo de avance del día y glow; fila de navegación de mes (Mes anterior /
+     pill Diciembre 2026 con icono de calendario en squircle y aria-label
+     Elegir mes y día / Mes siguiente) con botones círculo de vidrio; tira
+     horizontal de días con números, _DayDots y día 20 seleccionado en la pill
+     animada (AnimatedContainer state 180 ms); timeline vertical con columna de
+     horas en pill tabular (_formatTime), regla con nodos anillados y pulso,
+     tarjetas con gradiente + glow de etiqueta, barra lateral de color, squircle
+     de icono con sombra, título, Lugar: … con pin de mapa, divisor punteado y
+     chip Completada con check y bounce; bloque aparte rotulado como estado
+     vacío con Sin actividades este día / Navegá hacia un nuevo rumbo\nagregando
+     una actividad. Sin FAB ni dock: es una ruta empujada.
+     Artboard 430×866 desplegado, sin scroll interno.
+     Solo tokens de design/system.md; sin URLs externas; motion con reduced-motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --container-motion:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:866px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:866px; overflow:hidden; isolation:isolate;
+    padding:14px 16px 16px;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(220px 200px at 0% 26%, rgba(249,214,224,.48), transparent 72%),
+      radial-gradient(200px 180px at 100% 46%, rgba(249,214,224,.34), transparent 74%),
+      var(--cream);
+  }
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ic.fill{fill:currentColor;stroke:none}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button,a{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ---------- motion (recetas de design/system.md · Motion · Agenda) ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{translate:0 8px}to{translate:0 0}}
+  @keyframes nodeIn{from{transform:scale(.4)}to{transform:scale(1)}}
+  @keyframes nodePulse{0%,100%{transform:scale(.9);opacity:.58}50%{transform:scale(1.22);opacity:.2}}
+  @keyframes dotBounce{0%{transform:scale(.6)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes tickBounce{0%{transform:scale(1)}30%{transform:scale(1.18)}62%{transform:scale(.94)}100%{transform:scale(1)}}
+  @keyframes titleSheen{0%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+  @keyframes ringFill{from{stroke-dashoffset:97.4}to{stroke-dashoffset:48.7}}
+
+  /* ---------- header de vidrio rico ---------- */
+  .head{
+    position:relative; overflow:hidden; flex:none;
+    padding:12px 12px 12px; border-radius:34px;
+    background:
+      radial-gradient(160px 120px at 92% 4%, rgba(255,213,138,.52), rgba(255,213,138,0) 72%),
+      radial-gradient(170px 130px at 2% 100%, rgba(205,233,223,.48), rgba(205,233,223,0) 74%),
+      linear-gradient(138deg, rgba(217,215,251,.62) 0%, rgba(255,255,255,.58) 48%, rgba(205,233,223,.5) 100%);
+    -webkit-backdrop-filter:blur(20px) saturate(165%); backdrop-filter:blur(20px) saturate(165%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 22px 34px -24px rgba(102,111,176,.68), 0 10px 22px -18px rgba(43,44,49,.35);
+  }
+  .head::before{
+    content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+    background:linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.12) 28%, rgba(255,255,255,0) 54%);
+  }
+  .head > *{position:relative; z-index:1}
+  .head-mark{position:absolute; z-index:0; right:36px; top:-2px; width:170px; height:118px; opacity:.72; pointer-events:none}
+  .head > .head-mark{z-index:0}
+
+  .head-top{display:flex; align-items:center; gap:10px; min-height:60px}
+  .back-btn{
+    width:44px; height:44px; flex:none; padding:0; border-radius:16px; position:relative; overflow:hidden;
+    display:grid; place-items:center; color:var(--ink);
+    background:linear-gradient(150deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.62) 56%, rgba(217,215,251,.58) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 0 0 1px rgba(43,44,49,.06), 0 12px 20px -14px rgba(43,44,49,.62);
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease), background var(--state) var(--ease);
+  }
+  .back-btn::before{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 48%);
+  }
+  .back-btn .ic{width:19px; height:19px; stroke-width:2.3; position:relative; z-index:1}
+  .back-btn:hover{background:linear-gradient(150deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.72) 56%, rgba(217,215,251,.7) 100%)}
+  .back-btn:active{transform:scale(.96)}
+
+  .title-wrap{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px}
+  .head-title{
+    position:relative; margin:0; display:inline-block; overflow:hidden; padding:0 2px;
+    font-size:26px; line-height:28px; font-weight:900; letter-spacing:-.04em; color:var(--ink);
+    transition:color var(--state) var(--ease);
+  }
+  .head-title::after{
+    content:""; position:absolute; inset:-2px -10px; pointer-events:none;
+    background:linear-gradient(115deg, rgba(255,255,255,0) 34%, rgba(255,255,255,.82) 48%, rgba(255,255,255,0) 62%);
+    transform:translateX(-130%);
+    animation:titleSheen 1500ms var(--ease) 420ms both;
+  }
+  .date-chip{
+    height:24px; display:inline-flex; align-items:center; gap:5px; padding:0 10px 0 6px; border-radius:999px; white-space:nowrap;
+    background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(217,215,251,.58));
+    border:1px solid rgba(255,255,255,.95); color:var(--purple-ink);
+    font-size:10.5px; line-height:13px; font-weight:800; letter-spacing:-.005em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 6px 12px -10px rgba(102,111,176,.75);
+  }
+  .date-chip .ic{width:13px; height:13px; stroke-width:2.3; color:var(--purple-ink)}
+
+  .day-progress{
+    position:relative; width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center;
+    background:rgba(255,255,255,.62);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.45);
+  }
+  .day-progress svg{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg)}
+  .day-progress circle{fill:none; stroke-width:3.2}
+  .ring-track{stroke:rgba(231,229,203,.95)}
+  .ring-arc{stroke:var(--lav-deep); stroke-linecap:round; stroke-dasharray:97.4; stroke-dashoffset:48.7;
+    animation:ringFill var(--ring) var(--ease-bars) 420ms both}
+  .day-progress b{position:relative; font-size:10.5px; line-height:12px; font-weight:900; letter-spacing:-.02em; color:var(--ink)}
+
+  /* ---------- fila de mes ---------- */
+  .month-row{
+    display:flex; align-items:center; justify-content:space-between; gap:9px;
+    margin:10px 2px 0;
+  }
+  .month-btn{
+    width:46px; height:46px; flex:none; padding:0; border-radius:50%; position:relative; overflow:hidden;
+    display:grid; place-items:center; color:var(--ink);
+    background:linear-gradient(150deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.56) 56%, rgba(217,215,251,.52) 100%);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 0 0 1px rgba(255,255,255,.55), 0 12px 20px -12px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .month-btn::before{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%);
+  }
+  .month-btn .ic{position:relative; z-index:1; width:19px; height:19px; stroke-width:2.2}
+  .month-btn:hover{background:linear-gradient(150deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.7) 56%, rgba(217,215,251,.68) 100%)}
+  .month-btn:active{transform:scale(.96)}
+
+  .month-pill{
+    position:relative; overflow:hidden; height:48px; min-width:0; padding:0 16px 0 8px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; gap:9px; color:var(--ink);
+    background:linear-gradient(135deg, rgba(255,255,255,.94) 0%, rgba(217,215,251,.86) 52%, rgba(205,233,223,.78) 100%);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(255,255,255,.96);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 0 0 1px rgba(128,127,213,.16), 0 14px 24px -16px rgba(102,111,176,.85);
+    font-size:15px; line-height:18px; font-weight:900; letter-spacing:-.025em; white-space:nowrap;
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease), filter var(--state) var(--ease);
+  }
+  .month-pill::before{
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%);
+  }
+  .month-pill > *{position:relative; z-index:1}
+  .month-ico{
+    width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center;
+    color:var(--purple-ink); background:linear-gradient(150deg, var(--paper) 0%, var(--lav) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 6px 12px -10px rgba(102,111,176,.85);
+  }
+  .month-ico .ic{width:16px; height:16px; stroke-width:2.3}
+  .month-pill:hover{filter:brightness(1.02)}
+  .month-pill:active{transform:scale(.96)}
+
+  /* ---------- tira horizontal de días (_DayDots + pill animada) ---------- */
+  .strip{
+    display:flex; align-items:center; justify-content:space-between; gap:2px;
+    margin-top:8px; padding:2px 0;
+  }
+  .day{
+    width:51px; height:72px; flex:none; padding:0; border:0; background:transparent;
+    display:grid; place-items:center; color:var(--ink);
+  }
+  .day-pill{
+    position:relative; width:48px; height:66px; border-radius:999px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    background:transparent; border:1.5px solid transparent;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0);
+    /* AnimatedContainer(state 180ms): pill seleccionada y fondo de día con actividad */
+    transition:background var(--state) var(--ease), color var(--state) var(--ease),
+               border-color var(--state) var(--ease), box-shadow var(--state) var(--ease),
+               transform var(--press) var(--ease);
+  }
+  .day.has-acts .day-pill{
+    background:var(--day-soft, rgba(128,127,213,.10));
+    border-color:rgba(255,255,255,.72);
+  }
+  .day .dow{
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.01em; color:var(--muted);
+    transition:color var(--state) var(--ease);
+  }
+  .day .num{
+    font-size:15px; line-height:17px; font-weight:800; letter-spacing:-.02em; color:var(--ink);
+    transition:color var(--state) var(--ease);
+  }
+  .day .dots{height:12px; display:flex; align-items:center; justify-content:center; gap:2px}
+  .day-dot{display:block; width:5px; height:5px; border-radius:50%; background:var(--dot, var(--lav-deep));
+    animation:dotBounce var(--bounce) var(--spring-ease) both; animation-delay:calc(210ms + var(--i,0)*60ms)}
+  .day-dot.single{
+    width:12px; height:12px; display:grid; place-items:center; background:var(--dot-soft, rgba(128,127,213,.22));
+  }
+  .day-dot.single .ic{width:7px; height:7px; stroke-width:2.6; color:var(--dot, var(--lav-deep))}
+  .day[aria-pressed="true"] .day-pill{
+    background:var(--ink); border-color:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 3px rgba(128,127,213,.38), 0 10px 18px -12px rgba(43,44,49,.85);
+  }
+  .day[aria-pressed="true"] .dow{color:rgba(255,255,255,.78)}
+  .day[aria-pressed="true"] .num{color:#FFFFFF}
+  .day[aria-pressed="true"] .day-dot{background:rgba(255,255,255,.85); animation:dotBounce var(--bounce) var(--spring-ease) both}
+  .day[aria-pressed="true"] .day-dot.single{background:rgba(255,255,255,.3)}
+  .day[aria-pressed="true"] .day-dot.single .ic{color:#FFFFFF}
+  .day[aria-pressed="true"]{animation:iconBounce var(--bounce) var(--spring-ease) both}
+  .day:active .day-pill{transform:scale(.985)}
+  .day:focus-visible .day-pill{outline:2px solid var(--ink); outline-offset:2px}
+
+  main{display:flex; flex-direction:column; min-height:0}
+
+  /* ---------- timeline vertical ---------- */
+  .timeline{margin-top:10px}
+  .tl-list{
+    position:relative; list-style:none; margin:0; padding:4px 0 0;
+    display:flex; flex-direction:column;
+  }
+  .tl-list::before{
+    content:""; position:absolute; left:79.25px; top:12px; bottom:8px; width:1.5px;
+    background:linear-gradient(180deg, rgba(231,229,203,.2) 0%, rgba(231,229,203,.95) 8%, rgba(231,229,203,.95) 92%, rgba(231,229,203,.2) 100%);
+  }
+  .tl-item{
+    display:grid; grid-template-columns:62px 24px 1fr; column-gap:6px;
+    align-items:start; padding-bottom:13px;
+  }
+  .tl-item:last-child{padding-bottom:0}
+  .tl-time{
+    margin-top:11px; justify-self:end; height:26px; min-width:58px; padding:0 6px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;
+    background:linear-gradient(180deg, rgba(255,255,255,.92), var(--container-high));
+    border:1px solid rgba(231,229,203,.95); color:var(--ink);
+    font-size:10px; line-height:13px; font-weight:800; letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 6px 12px -10px rgba(43,44,49,.4);
+    /* columna de horas: state 180ms */
+    transition:color var(--state) var(--ease), background var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .tl-item.done .tl-time{color:var(--strong); border-color:var(--ring); background:linear-gradient(180deg, var(--paper), var(--soft))}
+  .tl-node{
+    position:relative; z-index:1; width:18px; height:18px; margin:24px auto 0; border-radius:50%;
+    background:var(--c); border:3px solid var(--cream);
+    box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 0 4px var(--ring), 0 6px 12px -6px var(--glow);
+    animation:nodeIn var(--state) var(--ease) both;
+    animation-delay:calc(180ms + var(--i,0)*60ms);
+  }
+  .tl-node::after{
+    content:""; position:absolute; inset:-6px; border-radius:50%; border:1.5px solid var(--c);
+    opacity:.58; animation:nodePulse 1000ms ease-in-out infinite;
+  }
+  .tl-item.pending .tl-node{
+    background:var(--paper); border-color:var(--c);
+    box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 0 4px var(--ring), 0 6px 12px -6px var(--glow);
+  }
+
+  .act-card{
+    position:relative; overflow:hidden; width:100%; min-height:74px;
+    display:flex; align-items:flex-start; gap:10px; text-align:left;
+    padding:13px 12px 13px 17px; border-radius:28px;
+    background:
+      linear-gradient(135deg, var(--wash) 0%, rgba(255,255,255,0) 58%),
+      linear-gradient(180deg, var(--paper) 0%, rgba(255,255,255,.94) 100%);
+    color:var(--ink);
+    border:1px solid rgba(255,255,255,.94);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 16px 30px -24px rgba(43,44,49,.55), 0 12px 22px -18px var(--glow);
+    transition:transform var(--press) var(--ease), box-shadow var(--state) var(--ease), border-color var(--state) var(--ease);
+  }
+  .act-card::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(120px 90px at 100% 0%, var(--glow), rgba(255,255,255,0) 72%);
+    opacity:.5;
+  }
+  .act-card > *{position:relative; z-index:1}
+  .act-card .rail{
+    position:absolute; z-index:2; left:0; top:0; bottom:0; width:5px; border-radius:0 6px 6px 0;
+    background:linear-gradient(180deg, var(--c), var(--glow));
+    box-shadow:2px 0 10px -4px var(--glow);
+  }
+  .act-card:hover{
+    border-color:var(--ring);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98), 0 18px 30px -22px rgba(43,44,49,.58), 0 14px 24px -16px var(--glow);
+  }
+  .act-card:active{transform:scale(.985)}
+  .act-card:focus-visible{outline-offset:-4px}
+  .act-ico{
+    width:44px; height:44px; flex:none; border-radius:16px; display:grid; place-items:center;
+    background:linear-gradient(155deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.12) 56%), var(--soft);
+    color:var(--strong); border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 8px 16px -12px var(--glow), 0 0 0 1px rgba(255,255,255,.35);
+  }
+  .act-ico .ic{width:21px; height:21px; stroke-width:2.2}
+  .act-body{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:5px; padding-top:1px}
+  .act-title{
+    font-size:14px; line-height:18px; font-weight:850; letter-spacing:-.015em; color:var(--ink);
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .tl-item.done .act-title{
+    color:var(--muted); text-decoration:line-through;
+    text-decoration-color:var(--muted); text-decoration-thickness:1.4px;
+  }
+  .act-divider{display:block; width:100%; height:0; border-top:1.5px dotted rgba(43,44,49,.18); margin-top:1px}
+  .act-meta{display:flex; align-items:center; flex-wrap:wrap; gap:6px; width:100%}
+  .act-loc{
+    height:22px; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 5px; border-radius:999px;
+    background:rgba(255,255,255,.72); border:1px solid rgba(231,229,203,.95); color:var(--muted);
+    font-size:10px; line-height:12px; font-weight:700; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .act-loc .ic{width:12px; height:12px; stroke-width:2.3; color:var(--strong)}
+  .done-chip{
+    height:22px; display:inline-flex; align-items:center; gap:4px; padding:0 8px 0 4px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,0)), var(--mint);
+    color:var(--mint-ink); border:1px solid rgba(255,255,255,.85);
+    font-size:9.5px; line-height:12px; font-weight:800; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 6px 10px -8px rgba(47,143,115,.8);
+  }
+  .done-chip .ico{
+    width:15px; height:15px; flex:none; border-radius:50%; display:grid; place-items:center;
+    background:var(--paper); color:var(--mint-deep); box-shadow:0 3px 6px -4px rgba(47,143,115,.8);
+    animation:tickBounce var(--bounce) var(--spring-ease) both;
+    animation-delay:calc(260ms + var(--i,0)*60ms);
+  }
+  .done-chip .ico .ic{width:9px; height:9px; stroke-width:2.7}
+
+  /* colores de etiqueta Faro por actividad */
+  .c-orange{--c:var(--orange-deep); --soft:var(--butter); --strong:var(--face-ink); --wash:rgba(247,215,176,.52); --glow:rgba(238,141,63,.42); --ring:rgba(238,141,63,.22)}
+  .c-lav{--c:var(--lav-deep); --soft:var(--lav); --strong:var(--purple-ink); --wash:rgba(217,215,251,.58); --glow:rgba(128,127,213,.4); --ring:rgba(128,127,213,.22)}
+  .c-mint{--c:var(--mint-deep); --soft:var(--mint); --strong:var(--mint-ink); --wash:rgba(205,233,223,.62); --glow:rgba(47,143,115,.36); --ring:rgba(47,143,115,.2)}
+  .c-pink{--c:var(--pink); --soft:var(--pink-soft); --strong:var(--pink-ink); --wash:rgba(249,214,224,.62); --glow:rgba(236,106,133,.38); --ring:rgba(236,106,133,.2)}
+
+  /* ---------- bloque de estado vacío (rotulado aparte) ---------- */
+  .empty-block{
+    position:relative; overflow:hidden; margin-top:18px; padding:12px 15px 19px; border-radius:30px;
+    background:
+      radial-gradient(150px 120px at 100% 0%, rgba(217,215,251,.62), rgba(217,215,251,0) 72%),
+      linear-gradient(135deg, rgba(255,255,255,.86) 0%, rgba(244,240,220,.62) 100%);
+    border:1.5px dashed rgba(43,44,49,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.42);
+  }
+  .empty-doodle{position:absolute; right:-8px; bottom:-12px; width:132px; height:86px; opacity:.5; pointer-events:none}
+  .empty-block > *:not(.empty-doodle){position:relative; z-index:1}
+  .empty-label{display:flex; align-items:center; gap:8px}
+  .empty-tag{
+    height:26px; display:inline-flex; align-items:center; gap:5px; padding:0 9px 0 5px; border-radius:999px;
+    background:rgba(255,255,255,.72); border:1px solid rgba(128,127,213,.24); color:var(--purple-ink);
+    font-size:9.5px; line-height:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .empty-tag .tag-ico{
+    width:17px; height:17px; flex:none; border-radius:6px; display:grid; place-items:center;
+    background:var(--lav); color:var(--purple-ink);
+  }
+  .empty-tag .tag-ico .ic{width:10px; height:10px; stroke-width:2.6}
+  .empty-rule{flex:1; height:1px; background:linear-gradient(90deg, rgba(43,44,49,.16), rgba(43,44,49,.02))}
+  .empty-main{
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding-top:13px;
+  }
+  .empty-ico{
+    width:58px; height:58px; flex:none; border-radius:50%; display:grid; place-items:center;
+    background:
+      radial-gradient(circle at 32% 26%, var(--paper) 0%, var(--paper) 28%, var(--mint) 88%);
+    color:var(--mint-ink); border:2px solid rgba(255,255,255,.94);
+    box-shadow:0 0 0 3px rgba(47,143,115,.14), inset 0 1px 0 rgba(255,255,255,.95), 0 12px 20px -14px rgba(47,143,115,.75);
+  }
+  .empty-ico .ic{width:30px; height:30px; stroke-width:2}
+  .empty-title{
+    margin:10px 0 0;
+    font-size:15.5px; line-height:19px; font-weight:900; letter-spacing:-.02em; color:var(--ink);
+  }
+  .empty-body{
+    margin:4px 0 0;
+    font-size:11.5px; line-height:1.42; font-weight:700; color:var(--muted); text-align:center;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .head{background:var(--paper)}
+    .month-pill,.month-btn,.day-progress{background:var(--paper)}
+    .back-btn{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;translate:0 0}
+    .day-dot,.tl-node,.done-chip .ico{opacity:1;transform:none}
+    .tl-node::after{opacity:.58;transform:none}
+    .head-title::after{transform:translateX(-130%)}
+    .day[aria-pressed="true"]{transform:none}
+    .back-btn:active,.month-btn:active,.month-pill:active,.day:active .day-pill,.act-card:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.4 5.6 8 12l6.4 6.4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M9.6 5.6 16 12l-6.4 6.4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 3.2v12.2M12 4.6 5.6 15.4H12M13 7l5.6 8.4H13M4.2 16.6h15.6l-2.2 3.2H6.4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 20.4s6-5 6-10.1a6 6 0 1 0-12 0c0 5.1 6 10.1 6 10.1z"/><circle cx="12" cy="10.2" r="2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.4 12.6 9.8 17 18.6 7.4"/></symbol>
+  <symbol id="i-checkcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M8.4 12.2l2.5 2.5 4.7-4.9"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.4 6.2c2.6-.9 5.1-.9 7.6.4 2.5-1.3 5-1.3 7.6-.4v11.2c-2.6-.9-5.1-.9-7.6.4-2.5-1.3-5-1.3-7.6-.4z"/><path d="M12 6.6v11.4"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M15.2 8.8l-1.9 5.1-4.5 1.3 1.9-5.1z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 11v5.2"/><circle cx="12" cy="7.9" r=".9" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<div class="stage">
+  <!-- ============ header de vidrio rico ============ -->
+  <header class="head reveal" style="--i:0">
+    <svg class="head-mark" viewBox="0 0 170 120" aria-hidden="true" focusable="false">
+      <path d="M8 86c16-9 32-9 48 0s32 9 48 0 26-9 42 0" fill="none" stroke="var(--purple-deep)" stroke-width="2.6" stroke-linecap="round" opacity=".38"/>
+      <path d="M18 101c14-7 28-7 42 0s28 7 42 0 26-7 40 0" fill="none" stroke="var(--mint-deep)" stroke-width="2.4" stroke-linecap="round" opacity=".34"/>
+      <path d="M112 74h34l-6 10h-22z" fill="var(--paper)" opacity=".72"/>
+      <path d="M128 40v39M128 44l-16 28h16M129 50l12 22h-12" fill="none" stroke="var(--purple-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+      <path d="M147 22c.8 5.2 2.6 7 7.8 7.8-5.2.8-7 2.6-7.8 7.8-.8-5.2-2.6-7-7.8-7.8 5.2-.8 7-2.6 7.8-7.8z" fill="var(--spark)" opacity=".9"/>
+      <circle cx="40" cy="50" r="4" fill="var(--pink)" opacity=".38"/>
+      <circle cx="84" cy="30" r="6" fill="var(--mint)" opacity=".55"/>
+    </svg>
+
+    <div class="head-top">
+      <button class="back-btn" type="button" aria-label="Volver"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <div class="title-wrap">
+        <h1 class="head-title">Agenda Diaria</h1>
+        <span class="date-chip"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Dom, 20 de diciembre</span>
+      </div>
+      <span class="day-progress" role="img" aria-label="Progreso de Hoy: 50 por ciento completado">
+        <svg viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+          <circle class="ring-track" cx="22" cy="22" r="15.5"/>
+          <circle class="ring-arc" cx="22" cy="22" r="15.5"/>
+        </svg>
+        <b>50%</b>
+      </span>
+    </div>
+
+    <div class="month-row">
+      <button class="month-btn" type="button" aria-label="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+      <button class="month-pill" type="button" aria-label="Elegir mes y día">
+        <span class="month-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>Diciembre 2026
+      </button>
+      <button class="month-btn" type="button" aria-label="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    </div>
+
+    <!-- tira horizontal de días: semana en torno al 20; dots = _DayDots -->
+    <div class="strip" role="group" aria-label="Días del mes">
+      <button class="day" type="button" aria-pressed="false" aria-label="Jueves 17 de diciembre">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Jue</span>
+          <span class="num">17</span>
+          <span class="dots"></span>
+        </span>
+      </button>
+      <button class="day has-acts" type="button" aria-pressed="false" aria-label="Viernes 18 de diciembre, 1 actividad" style="--day-soft:rgba(128,127,213,.10)">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Vie</span>
+          <span class="num">18</span>
+          <span class="dots">
+            <span class="day-dot single" style="--dot:var(--lav-deep);--dot-soft:rgba(128,127,213,.22);--i:0"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span>
+          </span>
+        </span>
+      </button>
+      <button class="day has-acts" type="button" aria-pressed="false" aria-label="Sábado 19 de diciembre, 2 actividades" style="--day-soft:rgba(238,141,63,.10)">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Sáb</span>
+          <span class="num">19</span>
+          <span class="dots">
+            <span class="day-dot" style="--dot:var(--orange-deep);--i:0"></span>
+            <span class="day-dot" style="--dot:var(--mint-deep);--i:1"></span>
+          </span>
+        </span>
+      </button>
+      <button class="day has-acts" type="button" aria-pressed="true" aria-current="date" aria-label="Domingo 20 de diciembre, hoy, 4 actividades">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Dom</span>
+          <span class="num">20</span>
+          <span class="dots">
+            <span class="day-dot" style="--dot:var(--orange-deep);--i:0"></span>
+            <span class="day-dot" style="--dot:var(--lav-deep);--i:1"></span>
+            <span class="day-dot" style="--dot:var(--mint-deep);--i:2"></span>
+          </span>
+        </span>
+      </button>
+      <button class="day has-acts" type="button" aria-pressed="false" aria-label="Lunes 21 de diciembre, 1 actividad" style="--day-soft:rgba(47,143,115,.10)">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Lun</span>
+          <span class="num">21</span>
+          <span class="dots">
+            <span class="day-dot single" style="--dot:var(--mint-deep);--dot-soft:rgba(47,143,115,.20);--i:0"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+          </span>
+        </span>
+      </button>
+      <button class="day has-acts" type="button" aria-pressed="false" aria-label="Martes 22 de diciembre, 2 actividades" style="--day-soft:rgba(236,106,133,.10)">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Mar</span>
+          <span class="num">22</span>
+          <span class="dots">
+            <span class="day-dot" style="--dot:var(--pink);--i:0"></span>
+            <span class="day-dot" style="--dot:var(--lav-deep);--i:1"></span>
+          </span>
+        </span>
+      </button>
+      <button class="day" type="button" aria-pressed="false" aria-label="Miércoles 23 de diciembre">
+        <span class="day-pill" aria-hidden="true">
+          <span class="dow">Mié</span>
+          <span class="num">23</span>
+          <span class="dots"></span>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ timeline vertical ============ -->
+    <section class="timeline" aria-label="Actividades del día">
+      <ol class="tl-list">
+        <li class="tl-item done c-orange reveal" style="--i:1">
+          <span class="tl-time">08:00 AM</span>
+          <span class="tl-node" aria-hidden="true"></span>
+          <button class="act-card" type="button" aria-label="Abrir actividad: Revisar gastos del día, 08:00 AM, Lugar: Escritorio, Completada">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>
+            <span class="act-body">
+              <span class="act-title">Revisar gastos del día</span>
+              <span class="act-divider" aria-hidden="true"></span>
+              <span class="act-meta">
+                <span class="act-loc"><svg class="ic" aria-hidden="true"><use href="#i-location"/></svg>Lugar: Escritorio</span>
+                <span class="done-chip"><span class="ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>Completada</span>
+              </span>
+            </span>
+          </button>
+        </li>
+        <li class="tl-item pending c-lav reveal" style="--i:2">
+          <span class="tl-time">10:30 AM</span>
+          <span class="tl-node" aria-hidden="true"></span>
+          <button class="act-card" type="button" aria-label="Abrir actividad: Bloque de enfoque, 10:30 AM">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></span>
+            <span class="act-body">
+              <span class="act-title">Bloque de enfoque</span>
+              <span class="act-divider" aria-hidden="true"></span>
+            </span>
+          </button>
+        </li>
+        <li class="tl-item done c-mint reveal" style="--i:3">
+          <span class="tl-time">02:00 PM</span>
+          <span class="tl-node" aria-hidden="true"></span>
+          <button class="act-card" type="button" aria-label="Abrir actividad: Caminata por la costanera, 02:00 PM, Lugar: Costanera, Completada">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-location"/></svg></span>
+            <span class="act-body">
+              <span class="act-title">Caminata por la costanera</span>
+              <span class="act-divider" aria-hidden="true"></span>
+              <span class="act-meta">
+                <span class="act-loc"><svg class="ic" aria-hidden="true"><use href="#i-location"/></svg>Lugar: Costanera</span>
+                <span class="done-chip"><span class="ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>Completada</span>
+              </span>
+            </span>
+          </button>
+        </li>
+        <li class="tl-item pending c-pink reveal" style="--i:4">
+          <span class="tl-time">07:30 PM</span>
+          <span class="tl-node" aria-hidden="true"></span>
+          <button class="act-card" type="button" aria-label="Abrir actividad: Cena y bitácora, 07:30 PM">
+            <span class="rail" aria-hidden="true"></span>
+            <span class="act-ico" aria-hidden="true"><svg class="ic fill" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+            <span class="act-body">
+              <span class="act-title">Cena y bitácora</span>
+              <span class="act-divider" aria-hidden="true"></span>
+            </span>
+          </button>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ bloque de estado vacío (separado y rotulado) ============ -->
+    <section class="empty-block reveal" style="--i:5" aria-label="Estado vacío de la agenda diaria">
+      <svg class="empty-doodle" viewBox="0 0 140 90" aria-hidden="true" focusable="false">
+        <path d="M8 62c14-10 28-10 42 0s28 10 42 0 28-10 42 0" fill="none" stroke="var(--purple-ink)" stroke-width="2.4" opacity=".45"/>
+        <path d="M18 76c12-8 24-8 36 0s24 8 36 0 24-8 36 0" fill="none" stroke="var(--mint-deep)" stroke-width="2.2" opacity=".42"/>
+        <path d="M104 18c.7 4.6 2.3 6.2 6.9 6.9-4.6.7-6.2 2.3-6.9 6.9-.7-4.6-2.3-6.2-6.9-6.9 4.6-.7 6.2-2.3 6.9-6.9z" fill="var(--spark)" opacity=".85"/>
+        <circle cx="92" cy="52" r="4" fill="var(--pink)" opacity=".38"/>
+        <circle cx="124" cy="40" r="6" fill="var(--mint)" opacity=".5"/>
+      </svg>
+      <div class="empty-label">
+        <span class="empty-tag"><span class="tag-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span>Estado vacío</span>
+        <span class="empty-rule" aria-hidden="true"></span>
+      </div>
+      <div class="empty-main">
+        <span class="empty-ico" aria-hidden="true"><svg class="ic fill" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <h2 class="empty-title">Sin actividades este día</h2>
+        <p class="empty-body">Navegá hacia un nuevo rumbo<br>agregando una actividad.</p>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

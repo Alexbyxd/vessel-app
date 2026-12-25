@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Pickers y modales · Agenda — Sam · Faro Pastel</title>
+<!-- Agenda Faro Pastel · artboard 04 (T5 · S2/S4/S5/S6/S8/S11/S12).
+     A · LocationPickerDialog modo picker (título Seleccionar Ubicación, búsqueda con
+         sugerencias reales, mapa náutico SVG inline, controles de mapa, chip de
+         coordenadas y acciones Limpiar / Cancelar / Aceptar).
+     B · LocationPickerDialog modo viewer (Ubicación en el Mapa, sin GPS ni Aceptar,
+         solo Cerrar, con los dos snacks de error de GPS).
+     C · Hoja de detalle de actividad (AppSheet): estado, Fecha y Hora, Ubicación con
+         Ver en mapa, Descripción, Recordatorios y acciones Editar / Cerrar / Eliminar.
+     D · Modal Elegir día (_CustomCalendarModal): Diciembre 2026, Lun…Dom, día 20
+         seleccionado con +4, navegación Mes anterior / Mes siguiente.
+     E · Diálogo ¿Eliminar actividad? (Cancelar con foco inicial, Eliminar con spring).
+     F · Notas de copy, leyendas de controles y motion de la entrega.
+     Cinco frames 430×932 sobre la vista semanal atenuada; solo tokens de
+     design/system.md; sin URLs externas; reduced-motion deja todo visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:1912px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:grid;grid-template-columns:repeat(3,430px);grid-auto-rows:932px;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .has-focus{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- fondo: Agenda semanal atenuada ------- */
+  .bg{position:absolute;inset:0;padding:44px 16px 96px;overflow:hidden;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      var(--cream)}
+  .mast{display:flex;align-items:flex-start;gap:10px;padding:0 2px}
+  .ava{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--butter),var(--apricot));
+    box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--peach)}
+  .ava .ic{width:20px;height:20px;color:var(--face-ink)}
+  .who{flex:1;min-width:0}
+  .who .eyebrow{display:block;font-size:9.5px;line-height:12px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--purple-ink)}
+  .who h1{margin:1px 0 0;font-size:26px;line-height:1;font-weight:900;letter-spacing:-.035em}
+  .who .greet{margin:3px 0 0;font-size:11px;font-weight:700;color:var(--muted)}
+  .who .sub{margin:1px 0 0;font-size:11px;font-weight:650;color:var(--muted)}
+  .gbtns{display:flex;gap:6px}
+  .gbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08)}
+  .gbtn .ic{width:18px;height:18px}
+  .week-card{margin-top:10px;padding:10px 12px 11px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .week-top{display:flex;align-items:center;gap:6px}
+  .week-top b{font-size:15px;font-weight:900;letter-spacing:-.02em}
+  .week-pill{height:18px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;
+    font-size:8.5px;font-weight:800;letter-spacing:.1em;color:var(--purple-ink);
+    background:rgba(122,131,195,.12)}
+  .week-top .wnav{margin-left:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    color:var(--muted);background:var(--paper-pill)}
+  .week-top .wnav+.wnav{margin-left:0}
+  .week-top .wnav .ic{width:13px;height:13px}
+  .week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px}
+  .wday{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;border-radius:14px}
+  .wday small{font-size:8.5px;font-weight:800;color:var(--muted)}
+  .wday b{font-size:11.5px;font-weight:850}
+  .wday.on{background:var(--ink);color:#FFFFFF}
+  .wday.on small{color:rgba(255,255,255,.72)}
+  .prog-card{margin-top:8px;padding:11px 12px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .prog-top{display:flex;align-items:baseline;justify-content:space-between}
+  .prog-top span{font-size:11px;font-weight:850}
+  .prog-top b{font-size:18px;font-weight:900;letter-spacing:-.03em}
+  .prog-bar{height:8px;border-radius:999px;margin-top:7px;background:var(--container);overflow:hidden}
+  .prog-bar i{display:block;height:100%;width:50%;border-radius:999px;
+    background:linear-gradient(90deg,var(--orange),var(--spark))}
+  .prog-card small{display:block;margin-top:6px;font-size:10px;font-weight:750;color:var(--muted)}
+  .act-row{display:flex;align-items:center;gap:9px;margin-top:7px;padding:8px 10px;border-radius:22px;
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.5)}
+  .act-time{width:34px;height:28px;border-radius:14px;display:grid;place-items:center;flex:none;
+    font-size:9.5px;font-weight:850;color:var(--orange-deep);background:var(--butter)}
+  .act-row b{font-size:11px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .act-ico{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;flex:none;
+    background:var(--lav);color:var(--purple-ink)}
+  .act-ico .ic{width:14px;height:14px}
+  .dock{position:absolute;left:16px;right:16px;bottom:16px;height:60px;border-radius:999px;
+    display:flex;align-items:center;justify-content:space-around;padding:0 10px;z-index:2;
+    background:rgba(43,44,49,.86);border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 18px 28px -18px rgba(43,44,49,.75)}
+  .dock .dico{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+  .dock .dico .ic{width:20px;height:20px}
+  .dock .dico.on{width:40px;height:40px;background:var(--lav-deep);color:#FFFFFF}
+
+  /* ------- scrim, diálogos y hojas ------- */
+  .scrim{position:absolute;inset:0;z-index:10;background:rgba(43,44,49,.32);
+    -webkit-backdrop-filter:blur(3.5px) saturate(1.05);backdrop-filter:blur(3.5px) saturate(1.05);
+    animation:scrim-in var(--state) var(--ease) both}
+  @keyframes scrim-in{from{opacity:.8}to{opacity:1}}
+  .dialog{position:absolute;z-index:20;left:12px;right:12px;top:22px;bottom:22px;
+    display:flex;flex-direction:column;border-radius:32px;background:var(--paper);overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),0 34px 64px -32px rgba(43,44,49,.5);
+    animation:dialog-in var(--sheet) var(--ease-sheet) both}
+  @keyframes dialog-in{from{transform:scale(.965)}to{transform:scale(1)}}
+  .dialog.confirm{left:22px;right:22px;top:50%;bottom:auto;transform:translateY(-50%);
+    padding:26px 22px 22px;text-align:center;border-radius:34px;overflow:hidden;
+    background:linear-gradient(174deg,rgba(249,214,224,.55) 0%,rgba(255,255,255,.95) 42%,var(--paper) 70%);
+    border:1px solid rgba(184,70,95,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 34px -24px rgba(43,44,49,.55),0 34px 64px -30px rgba(184,70,95,.35);
+    animation:dialog-confirm var(--sheet) var(--ease-sheet) both}
+  .dialog.confirm::before{content:"";position:absolute;left:50%;top:-44px;width:240px;height:190px;
+    transform:translateX(-50%);pointer-events:none;
+    background:radial-gradient(closest-side,rgba(236,106,133,.28),rgba(236,106,133,0) 72%)}
+  .dlg-waves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  .dialog.confirm .dlg-head,.dialog.confirm .dg-body,.dialog.confirm .dlg-ctx,
+  .dialog.confirm .btn-row{position:relative;z-index:1}
+  @keyframes dialog-confirm{from{transform:translateY(-50%) scale(.965)}to{transform:translateY(-50%) scale(1)}}
+  .sheet{position:absolute;z-index:20;left:0;right:0;bottom:0;border-radius:34px 34px 0 0;
+    background:var(--paper);overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 -18px 40px -26px rgba(43,44,49,.6);
+    animation:sheet-in var(--sheet) var(--ease-sheet) both}
+  @keyframes sheet-in{from{transform:translateY(28px)}to{transform:translateY(0)}}
+  .handle{width:42px;height:4px;border-radius:999px;background:var(--container-highest);
+    margin:9px auto 0;flex:none}
+
+  /* ------- A/B · LocationPickerDialog ------- */
+  .lp-head{display:flex;align-items:center;gap:11px;padding:13px 12px 13px 16px;flex:none;
+    background:rgba(255,255,255,.72);border-bottom:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .lp-ico{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .lp-ico .ic{width:21px;height:21px;stroke-width:2.2}
+  .lp-txt{flex:1;min-width:0}
+  .lp-txt h2{margin:0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .lp-txt p{margin:3px 0 0;font-size:11.5px;line-height:1.3;font-weight:700;color:var(--muted)}
+  .xbtn{min-width:44px;height:44px;flex:none;border-radius:999px;border:1px solid rgba(43,44,49,.12);
+    display:grid;place-items:center;color:var(--ink);background:var(--paper);cursor:pointer;
+    font-family:inherit;padding:0 11px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .xbtn .ic{width:17px;height:17px;stroke-width:2.4}
+  .xbtn:active{transform:scale(.96)}
+  .xbtn.labeled{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;
+    min-width:44px;min-height:44px;padding:0 13px 0 10px;font-size:11.5px;font-weight:850;
+    letter-spacing:-.01em;color:var(--ink);background:rgba(255,255,255,.82);
+    border:1px solid rgba(43,44,49,.13);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.45)}
+  .xbtn.labeled .ic{width:16px;height:16px;stroke-width:2.4}
+  .search{display:flex;align-items:center;gap:8px;padding:9px 16px;flex:none;background:var(--container)}
+  .search>.ic{width:18px;height:18px;color:var(--lav-deep);stroke-width:2.2}
+  .search input{flex:1;min-width:0;height:48px;border-radius:20px;border:1.5px solid rgba(43,44,49,.12);
+    padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);
+    background:var(--paper);outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .search input::placeholder{color:rgba(43,44,49,.62);font-weight:650;opacity:1}
+  .search input:focus-visible{border-color:var(--lav-deep);outline:3px solid rgba(128,127,213,.28);outline-offset:1px}
+  .map{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--container)}
+  .mapart{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .map-label{font-family:var(--f);font-size:9px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;fill:var(--ink)}
+  .map-label-sub{font-family:var(--f);font-size:7.5px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;fill:var(--purple-ink)}
+  .map-star{opacity:.85;animation:twinkle 1400ms var(--ease) infinite}
+  .map-star:nth-child(2){animation-delay:180ms}
+  .map-star:nth-child(3){animation-delay:420ms}
+  .map-star:nth-child(4){animation-delay:60ms}
+  .map-star:nth-child(5){animation-delay:260ms}
+  .map-star:nth-child(6){animation-delay:140ms}
+  @keyframes twinkle{0%,100%{opacity:.42}50%{opacity:1}}
+  .map-beam{opacity:.55;animation:beam-pulse 2500ms var(--ease) infinite}
+  @keyframes beam-pulse{0%,100%{opacity:.38}50%{opacity:.78}}
+  .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);z-index:3;
+    display:flex;flex-direction:column;align-items:center;pointer-events:none;
+    animation:pin-drop var(--bounce) var(--ease-spring) 260ms both}
+  @keyframes pin-drop{from{transform:translate(-50%,-116%)}to{transform:translate(-50%,-100%)}}
+  .pin-ring{position:absolute;left:50%;bottom:-26px;width:52px;height:52px;margin-left:-26px;
+    border-radius:50%;background:rgba(122,131,195,.16);border:2px solid rgba(122,131,195,.55);
+    box-shadow:0 0 0 8px rgba(217,215,251,.25);z-index:0;
+    animation:pin-pulse 1400ms var(--ease) infinite}
+  @keyframes pin-pulse{0%,100%{transform:scale(.74);opacity:.86}50%{transform:scale(1.06);opacity:.55}}
+  .pin-ball{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+    background:var(--purple);color:var(--paper);border:2.5px solid var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 14px -8px rgba(43,44,49,.55)}
+  .pin-ball .ic{width:19px;height:19px;stroke-width:1.6}
+  .pin-stem{position:relative;z-index:1;width:3px;height:9px;border-radius:2px;background:var(--purple)}
+  .mctls{position:absolute;top:12px;right:12px;z-index:5;display:flex;flex-direction:column;gap:8px}
+  .mctl{width:44px;height:44px;border-radius:15px;border:1px solid rgba(43,44,49,.14);cursor:pointer;
+    display:grid;place-items:center;color:var(--lav-deep);background:var(--paper);font-family:inherit;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.6);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .mctl .ic{width:20px;height:20px;stroke-width:2.2}
+  .mctl:active{transform:scale(.96)}
+  .suggest{position:absolute;top:8px;left:14px;right:64px;z-index:6;padding:5px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55);
+    animation:sheet-in var(--sheet) var(--ease-sheet) 140ms both}
+  .sug{display:flex;align-items:center;gap:9px;width:100%;min-height:52px;padding:6px 8px;border:0;
+    border-radius:17px;background:transparent;font-family:inherit;text-align:left;cursor:pointer;color:var(--ink)}
+  .sug+.sug{border-top:1px solid rgba(231,229,203,.9);border-radius:0 0 17px 17px}
+  .sug:hover{background:var(--container)}
+  .sug-ico{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink)}
+  .sug-ico .ic{width:16px;height:16px;stroke-width:2.2}
+  .sug-txt{min-width:0;flex:1}
+  .sug-txt b{display:block;font-size:12px;font-weight:850;letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sug-txt small{display:block;margin-top:2px;font-size:10.5px;font-weight:700;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .coords{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;display:flex;align-items:center;gap:9px;
+    padding:8px 8px 8px 12px;border-radius:22px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .coords>.ic{width:19px;height:19px;color:var(--orange-deep)}
+  .coords-txt{flex:1;min-width:0}
+  .coords-txt b{display:block;font-size:12.5px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .coords-txt small{display:block;margin-top:1px;font-size:10.5px;font-weight:700;color:var(--purple-ink)}
+  .coords .xbtn{width:44px;min-width:44px;padding:0;color:var(--muted);background:var(--container);
+    border-color:rgba(43,44,49,.08);box-shadow:none}
+  .coords .xbtn .ic{width:19px;height:19px}
+  .lp-actions{display:flex;align-items:center;gap:8px;padding:11px 12px 13px;flex:none;
+    background:var(--paper);border-top:1px solid rgba(43,44,49,.08)}
+  .lp-actions .spacer{flex:1}
+  .btn{min-height:48px;border-radius:999px;border:1px solid transparent;cursor:pointer;
+    font-family:inherit;font-size:12.5px;font-weight:850;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 16px;
+    transition:transform var(--press) var(--ease),filter var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .btn .ic{width:17px;height:17px;stroke-width:2.3}
+  .btn:active{transform:scale(.96)}
+  .btn.primary{background:var(--ink);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 24px -16px rgba(43,44,49,.9)}
+  .btn.outline{background:var(--paper);color:var(--ink);
+    border-color:rgba(43,44,49,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .btn.text{background:transparent;color:var(--ink)}
+  .btn.tonal{background:var(--paper-pill);color:var(--ink);border-color:rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .btn.danger{background:rgba(249,214,224,.82);color:var(--pink-ink);border-color:rgba(184,70,95,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 12px 20px -18px rgba(184,70,95,.55)}
+  .btn.danger.strong{background:var(--pink-ink);color:#FFFFFF;border-color:transparent;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 14px 22px -14px rgba(184,70,95,.75)}
+  .btn.sm{min-height:44px;font-size:11.5px;padding:0 12px}
+  .lp-actions .btn{min-height:48px}
+
+  /* snacks de vidrio (solo capa flotante) */
+  .snacks{position:absolute;left:12px;right:12px;bottom:78px;z-index:6;display:flex;flex-direction:column;
+    align-items:flex-start;gap:8px}
+  .snack{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
+    padding:6px 14px 6px 6px;border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    font-size:11.5px;line-height:1.25;font-weight:850;color:var(--ink);
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .snack:nth-child(2){animation-delay:var(--stagger)}
+  @keyframes snack-in{from{transform:translateY(8px)}to{transform:translateY(0)}}
+  .snack-ico{width:30px;height:30px;flex:none;border-radius:999px;display:grid;place-items:center;
+    background:var(--pink-soft);color:var(--pink-ink)}
+  .snack-ico .ic{width:16px;height:16px;stroke-width:2.4}
+
+  /* ------- C · hoja de detalle ------- */
+  .sheet.detail{bottom:0}
+  .sheet-head{display:flex;align-items:center;gap:10px;padding:10px 14px 12px 16px;flex:none;
+    border-bottom:1px solid rgba(43,44,49,.08)}
+  .shead-ico{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;
+    background:var(--butter);color:var(--face-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .shead-ico .ic{width:19px;height:19px;stroke-width:1.8}
+  .sheet-head h2{margin:0;flex:1;min-width:0;font-size:17px;line-height:1.12;font-weight:900;
+    letter-spacing:-.03em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .detail-hero{position:relative;overflow:hidden;flex:none;padding:14px 16px 30px;
+    background:
+      radial-gradient(220px 150px at 88% 6%,rgba(255,213,138,.65),rgba(255,213,138,0) 70%),
+      linear-gradient(135deg,rgba(205,233,223,.96) 0%,rgba(205,233,223,.62) 44%,rgba(253,227,184,.74) 100%);
+    border-bottom:1px solid rgba(47,143,115,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .detail-hero::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 62%);
+    background-size:240% 100%;animation:sheen 1500ms var(--ease) 420ms both}
+  @keyframes sheen{0%{background-position:180% 0}100%{background-position:-80% 0}}
+  .hero-top{position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .hero-ico{width:64px;height:64px;flex:none;border-radius:22px;display:grid;place-items:center;
+    background:linear-gradient(155deg,rgba(255,255,255,.98),rgba(205,233,223,.86));
+    color:var(--mint-ink);border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 30px -16px rgba(47,143,115,.55),0 0 0 5px rgba(255,255,255,.28)}
+  .hero-ico .ic{width:32px;height:32px;stroke-width:1.7}
+  .detail-hero h2{position:relative;z-index:2;margin:13px 0 0;font-size:26px;line-height:28px;
+    font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .hero-meta{position:relative;z-index:2;display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:9px}
+  .hero-time{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border-radius:999px;
+    font-size:11px;font-weight:850;color:var(--ink);background:rgba(255,255,255,.72);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.4)}
+  .detail-hero .st-chip.pend{background:rgba(255,255,255,.78);color:var(--ink);
+    border:1px solid rgba(43,44,49,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.4)}
+  .detail-hero .st-chip.pend .ic{color:var(--muted);background:var(--container)}
+  .hero-doodle{position:absolute;right:10px;bottom:16px;width:86px;height:86px;z-index:0;opacity:.34;pointer-events:none}
+  .hero-wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:20px;display:block;z-index:3;pointer-events:none}
+  .sheet-body{padding:13px 14px 18px;display:flex;flex-direction:column;gap:10px}
+  .status-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:26px;
+    background:linear-gradient(150deg,rgba(253,227,184,.42),rgba(255,255,255,.9) 70%,var(--paper));
+    border:1px solid rgba(238,141,63,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .status-ico{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    background:var(--paper);color:var(--orange-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .status-ico .ic{width:21px;height:21px;stroke-width:2.2}
+  .status-txt{flex:1;min-width:0}
+  .status-txt b{display:block;font-size:15px;font-weight:900;letter-spacing:-.02em}
+  .st-chip{display:inline-flex;align-items:center;gap:5px;margin-top:5px;height:28px;padding:0 10px 0 6px;
+    border-radius:999px;font-size:10.5px;font-weight:850}
+  .st-chip .ic{width:18px;height:18px;padding:3px;border-radius:7px;stroke-width:2.3;
+    background:rgba(255,255,255,.82)}
+  .st-chip.pend{background:rgba(231,229,203,.75);color:var(--ink);border:1px solid rgba(138,138,127,.28)}
+  .st-chip.pend .ic{color:var(--muted)}
+  .st-chip.done{background:var(--mint);color:var(--mint-ink);border:1px solid rgba(47,143,115,.28)}
+  .st-chip.done .ic{color:var(--mint-ink)}
+  .drow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:24px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -20px rgba(43,44,49,.5)}
+  .drow-ico{width:36px;height:36px;flex:none;border-radius:13px;display:grid;place-items:center;
+    background:var(--container);color:var(--orange-deep)}
+  .drow-ico .ic{width:18px;height:18px;stroke-width:2.2}
+  .drow-txt{flex:1;min-width:0}
+  .drow-txt small{display:block;font-size:9.5px;line-height:12px;font-weight:800;letter-spacing:.16em;
+    text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .drow-txt b{display:block;margin-top:3px;font-size:12.5px;line-height:1.35;font-weight:800;letter-spacing:-.01em}
+  .sheet-actions{display:flex;flex-direction:column;gap:9px;margin-top:3px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .sheet-actions .btn{min-height:52px;font-size:13px;gap:8px}
+  .sheet-actions .btn .ic{width:22px;height:22px;padding:3px;border-radius:8px;stroke-width:2.3}
+  .sheet-actions .btn.primary .ic{background:rgba(255,255,255,.16)}
+  .sheet-actions .btn.outline .ic{background:var(--container)}
+  .sheet-actions .btn.danger .ic{background:rgba(255,255,255,.86)}
+  .variants{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;padding:10px 12px;
+    border-radius:22px;border:1px dashed rgba(43,44,49,.16);background:rgba(244,240,220,.5)}
+  .variants .vt-label{width:100%;font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(43,44,49,.62)}
+  .vt{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 10px 0 6px;border-radius:999px;
+    font-size:11px;font-weight:850;color:var(--ink);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10)}
+  .vt .ic{width:20px;height:20px;padding:4px;border-radius:7px;stroke-width:2.3;background:var(--container)}
+  .vt.done{background:var(--mint);color:var(--mint-ink);border-color:rgba(47,143,115,.28)}
+  .vt.done .ic{color:var(--mint-ink);background:rgba(255,255,255,.82)}
+
+  .detail-hero .st-chip{margin-top:0}
+
+  /* ------- D · Elegir día ------- */
+  .sheet.day{border-radius:34px 34px 0 0;
+    background:linear-gradient(180deg,rgba(217,215,251,.28) 0,rgba(217,215,251,0) 30%),var(--paper)}
+  .sheet.day .sheet-head{padding:10px 14px 12px 16px}
+  .cal{padding:10px 12px 14px;display:flex;flex-direction:column}
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 10px;border-radius:26px;
+    background:linear-gradient(150deg,rgba(217,215,251,.55),rgba(255,255,255,.9) 62%,var(--paper));
+    border:1px solid rgba(128,127,213,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -22px rgba(43,44,49,.5)}
+  .navbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(128,127,213,.22);cursor:pointer;
+    display:grid;place-items:center;color:var(--purple-ink);background:var(--paper);font-family:inherit;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .navbtn .ic{width:18px;height:18px;stroke-width:2.4}
+  .navbtn:active{transform:scale(.96)}
+  .cal-month{flex:1;min-width:0;text-align:center}
+  .cal-title{display:block;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .cal-month-sub{display:inline-flex;align-items:center;gap:5px;margin-top:4px;height:22px;padding:0 9px;
+    border-radius:999px;font-size:10px;font-weight:850;color:var(--purple-ink);
+    background:rgba(255,255,255,.72);border:1px solid rgba(128,127,213,.16)}
+  .cal-month-sub i{width:6px;height:6px;border-radius:50%;background:var(--lav-deep);
+    box-shadow:0 0 0 3px rgba(128,127,213,.16)}
+  .cal-week{display:grid;grid-template-columns:repeat(7,1fr);margin-top:11px;padding:0 2px}
+  .cal-week span{text-align:center;font-size:10px;line-height:14px;font-weight:850;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px 6px;margin-top:9px}
+  .cell{position:relative;min-height:78px;border:1px solid transparent;border-radius:18px;background:transparent;
+    cursor:pointer;font-family:inherit;color:var(--ink);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;padding:5px 2px;
+    transition:background var(--state) var(--ease),transform var(--press) var(--ease),box-shadow var(--state) var(--ease)}
+  .cell:active{transform:scale(.985)}
+  .cell b{font-size:12.5px;font-weight:700;line-height:1}
+  .cell.empty{visibility:hidden;cursor:default}
+  .cell-slot{width:26px;height:26px}
+  .cell-ico{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(128,127,213,.18);border:1px solid rgba(128,127,213,.5);color:var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .cell-ico .ic{width:14px;height:14px;stroke-width:2}
+  .cell-ico.butter{background:rgba(253,227,184,.65);border-color:rgba(238,141,63,.32);color:var(--face-ink)}
+  .cell-ico.mint{background:rgba(205,233,223,.7);border-color:rgba(47,143,115,.32);color:var(--mint-ink)}
+  .cell.has{border-color:rgba(128,127,213,.16);
+    background:linear-gradient(165deg,rgba(217,215,251,.34),rgba(255,255,255,.9));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .cell.has b{font-weight:850}
+  .cell .dot{width:6px;height:6px;border-radius:50%;background:var(--lav-deep);
+    box-shadow:0 0 0 3px rgba(128,127,213,.16)}
+  .cell .multi{font-style:normal;font-size:8.5px;line-height:1;font-weight:850;color:#FFFFFF;
+    padding:3px 6px;border-radius:999px;
+    background:linear-gradient(150deg,var(--lav-deep),var(--purple));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 10px -6px rgba(128,127,213,.8)}
+  .cell.today{border-color:rgba(128,127,213,.65);
+    box-shadow:0 0 0 2px rgba(128,127,213,.22),inset 0 1px 0 rgba(255,255,255,.95)}
+  .cell.sel{border-color:transparent;border-radius:24px;
+    background:linear-gradient(155deg,var(--lav-deep) 0%,var(--purple) 62%,var(--purple-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px var(--paper),0 0 0 4px rgba(128,127,213,.65),
+      0 16px 26px -14px rgba(128,127,213,.85)}
+  .cell.sel b,.cell.sel .cell-ico{color:#FFFFFF}
+  .cell.sel b{font-weight:900}
+  .cell.sel .cell-ico{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .cell.sel .dot{background:#FFFFFF;box-shadow:0 0 0 3px rgba(255,255,255,.24)}
+  .cell.sel .multi{background:rgba(255,255,255,.26);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+  .cal-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;
+    margin-top:11px;padding-top:10px;border-top:1px solid rgba(43,44,49,.08)}
+  .leg-item{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 9px;border-radius:999px;
+    font-size:10px;font-weight:800;color:rgba(43,44,49,.62);background:var(--paper-warm);
+    border:1px solid rgba(43,44,49,.06)}
+  .leg-dot{width:7px;height:7px;border-radius:50%;background:var(--lav-deep);
+    box-shadow:0 0 0 3px rgba(128,127,213,.16)}
+  .leg-ring{width:15px;height:15px;border-radius:50%;background:var(--paper);
+    border:1.5px solid rgba(128,127,213,.75);box-shadow:0 0 0 2px rgba(128,127,213,.18)}
+  .leg-sel{width:16px;height:16px;border-radius:6px;
+    background:linear-gradient(155deg,var(--lav-deep),var(--purple));
+    box-shadow:0 0 0 1.5px var(--paper),0 0 0 2.5px rgba(128,127,213,.55)}
+
+  /* ------- E · confirmación ------- */
+  .dlg-head{display:flex;flex-direction:column;align-items:center;gap:13px}
+  .warn-tile{position:relative;width:68px;height:68px;flex:none;border-radius:22px;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--pink) 0%,var(--rose) 100%);
+    color:#FFFFFF;border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 6px rgba(236,106,133,.14),
+      0 18px 30px -14px rgba(232,97,127,.72)}
+  .warn-tile::after{content:"";position:absolute;inset:5px;border-radius:17px;
+    border:1px solid rgba(255,255,255,.22);pointer-events:none}
+  .warn-tile .ic{width:31px;height:31px;stroke-width:2.2}
+  .dlg-head h2{margin:0;font-size:26px;line-height:28px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .dg-body{margin:10px auto 0;max-width:276px;font-size:12.5px;line-height:1.5;font-weight:650;color:rgba(43,44,49,.8)}
+  .dlg-ctx{display:inline-flex;align-items:center;gap:8px;margin:12px auto 0;padding:6px 12px 6px 6px;
+    border-radius:999px;background:rgba(255,255,255,.86);border:1px solid rgba(184,70,95,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.4)}
+  .dlg-ctx-ico{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+    background:var(--butter);color:var(--face-ink)}
+  .dlg-ctx-ico .ic{width:15px;height:15px;stroke-width:2.1}
+  .dlg-ctx-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+  .dlg-ctx-txt b{font-size:11.5px;font-weight:850;color:var(--ink)}
+  .dlg-ctx-txt small{font-size:10px;font-weight:750;color:var(--muted)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .dialog.confirm .btn{min-height:54px;font-size:13px;gap:8px;border-radius:999px}
+  .dialog.confirm .btn .ic{width:24px;height:24px;padding:4px;border-radius:8px;stroke-width:2.3}
+  .dialog.confirm .btn.tonal{background:var(--paper);color:var(--ink);border:1px solid rgba(43,44,49,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.35)}
+  .dialog.confirm .btn.tonal .ic{background:var(--container);color:var(--ink)}
+  .dialog.confirm .btn.danger.strong{position:relative;overflow:hidden;
+    background:linear-gradient(140deg,var(--pink) 0%,var(--rose) 100%);color:#FFFFFF;border-color:transparent;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 26px -14px rgba(232,97,127,.85)}
+  .dialog.confirm .btn.danger.strong::after{content:"";position:absolute;left:10px;right:10px;top:2px;height:1px;
+    border-radius:999px;background:rgba(255,255,255,.55);pointer-events:none}
+  .dialog.confirm .btn.danger.strong .ic{background:rgba(255,255,255,.2);color:#FFFFFF}
+  .btn.spring{animation:spring-pop var(--spring) var(--ease-spring) 260ms both}
+  @keyframes spring-pop{0%{transform:scale(.88)}65%{transform:scale(1.045)}100%{transform:scale(1)}}
+
+  /* ------- F · notas de copy y motion ------- */
+  .notes{width:430px;height:932px;border-radius:26px;overflow:hidden;flex:none;
+    background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    padding:0 0 14px;display:flex;flex-direction:column}
+  .notes .nhead{padding:11px 14px;border-bottom:1px solid rgba(43,44,49,.08);
+    font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#FFFFFF;
+    background:rgba(43,44,49,.72)}
+  .notes-scroll{flex:1;min-height:0;padding:14px 16px 0;display:flex;flex-direction:column;gap:11px}
+  .ntl{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;letter-spacing:.16em;
+    text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .ntl .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .copycard{padding:11px 12px;border-radius:22px;background:var(--container);
+    display:flex;flex-direction:column;gap:7px}
+  .copyrow{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.4;font-weight:750}
+  .copyrow .ic{width:14px;height:14px;color:var(--muted);stroke-width:2.2;margin-top:1px}
+  .copyrow code{font-family:inherit;font-size:11px;font-weight:800;color:var(--ink)}
+  .copyrow small{display:block;margin-top:2px;font-size:10px;font-weight:700;color:var(--muted)}
+  .chiprow{display:flex;flex-wrap:wrap;gap:6px}
+  .tchip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 9px;border-radius:999px;
+    font-size:10px;font-weight:800;color:var(--ink);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10)}
+  .tchip .ic{width:12px;height:12px;stroke-width:2.4;color:var(--lav-deep)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .scrim{opacity:1}
+    .dialog,.dialog.confirm,.sheet{opacity:1;transform:none}
+    .dialog.confirm{transform:translateY(-50%)}
+    .pin{transform:translate(-50%,-100%)}
+    .detail-hero::before{display:none}
+    .map-star{opacity:.85}
+    .map-beam{opacity:.55}
+    .pin-ring{opacity:.75}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20 20"/></symbol>
+  <symbol id="i-pin-line" viewBox="0 0 24 24"><path d="M12 20.8s6.4-5.6 6.4-10.2A6.4 6.4 0 0 0 5.6 10.6c0 4.6 6.4 10.2 6.4 10.2z"/><circle cx="12" cy="10.4" r="2.2"/></symbol>
+  <symbol id="i-pin-fill" viewBox="0 0 24 24"><path d="M12 21.4s6.8-5.9 6.8-10.9A6.8 6.8 0 0 0 5.2 10.5c0 5 6.8 10.9 6.8 10.9z" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="2.5" fill="#FFFFFF" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-close-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.4 9.4 14.6 14.6M14.6 9.4 9.4 14.6"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5.4 12h13.2"/></symbol>
+  <symbol id="i-navigation-fill" viewBox="0 0 24 24"><path d="M12 3.4 19.4 20.6 12 16.8 4.6 20.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2"/></symbol>
+  <symbol id="i-sailboat-fill" viewBox="0 0 24 24"><path d="M12 3.6 17.6 15H12zM11 6.4V15H6.2z" fill="currentColor" stroke="none"/><path d="M3.8 16.6h16.4l-1.8 3.2H5.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.6 12.2 11.2 14.8 15.6 9.4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-calendar-add" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6M12 13.2v4.2M9.9 15.3h4.2"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.6 5.6 8.2 12l6.4 6.4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M9.4 5.6 15.8 12l-6.4 6.4"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4.6 7.4h14.8M4.6 12h10.8M4.6 16.6h14.8"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13.2" r="6.6"/><path d="M12 9.8v3.4l2.6 1.8M4.4 8.4 6.8 5.8M19.6 8.4 17.2 5.8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6h3.2l9.2-9.2-3.2-3.2-9.2 9.2zM14.6 6.2l3.2 3.2"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.8 7h14.4M9.4 7V4.8h5.2V7M6.6 7l.9 12.2h9l.9-12.2M10 10.6v5.4M14 10.6v5.4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11.4v4.6M12 8.2v.2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.8v2M12 18.2v2M3.8 12h2M18.2 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.4 11 12 4.6 19.6 11M6.6 10v9.4h10.8V10"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.4 19.4h15.2M7.4 16V9.6M12 16V5.4M16.6 16v-6.8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6.4 4.4h10.8a1.8 1.8 0 0 1 1.8 1.8v11.6a1.8 1.8 0 0 1-1.8 1.8H6.4A1.4 1.4 0 0 1 5 18.2V5.8a1.4 1.4 0 0 1 1.4-1.4z"/><path d="M9 8.8h5.6M9 12.4h5.6"/></symbol>
+</svg>
+
+<main class="board" aria-label="Pickers y modales de Agenda">
+
+  <!-- ============ A · LocationPickerDialog · picker ============ -->
+  <div class="frame is-open">
+    <span class="cap">A · LocationPickerDialog · picker</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">AGENDA</span>
+          <h1>Agenda</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Organizá tu día de manera consciente.</p>
+        </div>
+        <span class="gbtns">
+          <span class="gbtn"><svg class="ic"><use href="#i-calendar-add"/></svg></span>
+          <span class="gbtn"><svg class="ic"><use href="#i-settings"/></svg></span>
+        </span>
+      </header>
+      <div class="week-card">
+        <div class="week-top">
+          <b>Diciembre 2026</b><span class="week-pill">SEMANA 51</span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </div>
+        <div class="week-days">
+          <span class="wday"><small>Lun</small><b>14</b></span>
+          <span class="wday"><small>Mar</small><b>15</b></span>
+          <span class="wday"><small>Mié</small><b>16</b></span>
+          <span class="wday"><small>Jue</small><b>17</b></span>
+          <span class="wday"><small>Vie</small><b>18</b></span>
+          <span class="wday"><small>Sáb</small><b>19</b></span>
+          <span class="wday on"><small>Dom</small><b>20</b></span>
+        </div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-top"><span>Progreso de Hoy</span><b>50%</b></div>
+        <div class="prog-bar"><i></i></div>
+        <small>2 de 4 logradas · 2 pendientes · 4 hoy</small>
+      </div>
+      <div class="act-row">
+        <span class="act-ico"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+        <b>Caminata por la costanera</b>
+        <span class="act-time">14:00</span>
+      </div>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog picker" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+      <header class="lp-head">
+        <span class="lp-ico" aria-hidden="true"><svg class="ic"><use href="#i-pin-line"/></svg></span>
+        <div class="lp-txt">
+          <h2 id="pick-title">Seleccionar Ubicación</h2>
+          <p>Buscá una dirección o tocá un punto en el mapa</p>
+        </div>
+        <button class="xbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="search">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="text" placeholder="Buscar lugar o ingresar nombre..." aria-label="Buscar lugar" autocomplete="off">
+      </div>
+      <div class="map">
+        <svg class="mapart" viewBox="0 0 406 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="mA-water" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#F2F0E0"/>
+              <stop offset=".38" stop-color="#DDE0FF"/>
+              <stop offset=".72" stop-color="#D9D7FB"/>
+              <stop offset="1" stop-color="#CDE9DF"/>
+            </linearGradient>
+            <radialGradient id="mA-glow" cx=".82" cy=".12" r=".5">
+              <stop offset="0" stop-color="#FFD58A" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#FFD58A" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="mA-land" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FDE3B8"/>
+              <stop offset="1" stop-color="#F7D7B0"/>
+            </linearGradient>
+            <linearGradient id="mA-sail" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFFFFF"/>
+              <stop offset="1" stop-color="#D9D7FB"/>
+            </linearGradient>
+          </defs>
+          <rect width="406" height="680" fill="url(#mA-water)"/>
+          <rect width="406" height="680" fill="url(#mA-glow)"/>
+          <g fill="none" stroke="#FFFFFF" stroke-opacity=".42" stroke-width="1">
+            <path d="M0 96h406M0 192h406M0 288h406M0 384h406M0 480h406M0 576h406"/>
+            <path d="M58 0v680M116 0v680M174 0v680M232 0v680M290 0v680M348 0v680"/>
+          </g>
+          <g fill="none" stroke="#FFFFFF" stroke-opacity=".48" stroke-width="1.5" stroke-linecap="round">
+            <path d="M26 372c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M44 402c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M258 306c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M276 336c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M150 208c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M122 430c8-7 16-7 24 0s16 7 24 0"/>
+          </g>
+          <g fill="none" stroke-linecap="round">
+            <g stroke="#8D95D6" stroke-opacity=".38" stroke-width="1.3">
+              <path d="M236 398c50-30 108-18 138 18 30 36 22 84-22 104-48 22-112 6-144-32-30-34-18-64 28-90z"/>
+              <path d="M264 418c36-20 76-10 98 16 22 26 16 58-16 74-34 16-80 4-102-24-20-24-12-46 20-66z" stroke-dasharray="4 6"/>
+              <path d="M290 440c22-12 46-6 58 10 12 16 8 34-10 44-22 8-48 2-60-16-10-14-6-28 12-38z"/>
+            </g>
+            <g stroke="#807FD5" stroke-opacity=".24" stroke-width="1.2">
+              <path d="M22 560c38-26 84-24 120 4 32 24 28 58-8 76-38 18-96 8-126-20-26-24-18-44 14-60z"/>
+              <path d="M50 574c26-18 60-16 86 4 22 16 20 38-6 48-28 12-68 6-90-14-18-16-12-28 10-38z" stroke-dasharray="4 6"/>
+            </g>
+          </g>
+          <g>
+            <path d="M46 250c20-40 74-52 112-22 30 24 26 66-4 88-32 24-86 22-112-8-14-18-12-40 4-58z"
+              fill="url(#mA-land)" stroke="#EE8D3F" stroke-opacity=".45" stroke-width="2"/>
+            <path d="M62 260c16-28 58-38 88-16 22 18 20 50-4 66-24 18-64 16-84-6-10-14-10-30 0-44z"
+              fill="none" stroke="#F3C9A9" stroke-width="1.6" stroke-dasharray="5 6"/>
+            <circle cx="126" cy="238" r="4" fill="#2F8F73" opacity=".55"/>
+            <circle cx="146" cy="252" r="3" fill="#2F8F73" opacity=".45"/>
+            <g transform="translate(74 286)">
+              <rect x="-10" y="-13" width="54" height="22" rx="11" fill="#FFFFFF" fill-opacity=".86" stroke="#DDE0FF" stroke-width="1"/>
+              <circle cx="-1" cy="-2" r="2.6" fill="#807FD5"/>
+              <text x="7" y="1.6" class="map-label">Sol</text>
+            </g>
+          </g>
+          <g>
+            <path d="M286 214c24-42 80-46 108-12 20 24 12 62-14 82-28 22-76 20-98-6-14-18-10-42 4-64z"
+              fill="url(#mA-land)" stroke="#EE8D3F" stroke-opacity=".45" stroke-width="2"/>
+            <path d="M304 224c18-30 60-34 82-10 16 18 10 48-12 64-22 16-58 14-76-6-10-12-8-32 6-48z"
+              fill="none" stroke="#F3C9A9" stroke-width="1.6" stroke-dasharray="5 6"/>
+            <g fill="#EE8D3F" opacity=".5">
+              <circle cx="356" cy="204" r="3.2"/><circle cx="372" cy="220" r="2.6"/><circle cx="344" cy="236" r="2.6"/>
+            </g>
+            <g transform="translate(318 270)">
+              <rect x="-10" y="-13" width="70" height="22" rx="11" fill="#FFFFFF" fill-opacity=".86" stroke="#DDE0FF" stroke-width="1"/>
+              <circle cx="-1" cy="-2" r="2.6" fill="#807FD5"/>
+              <text x="7" y="1.6" class="map-label">Centro</text>
+            </g>
+          </g>
+          <path d="M-10 548c64-38 104-14 152 8 52 24 96 6 150-22 46-24 88-16 124 14V690H-10z"
+            fill="url(#mA-land)" stroke="#EE8D3F" stroke-opacity=".45" stroke-width="2"/>
+          <path d="M-10 566c64-30 104-8 152 12 52 22 96 6 150-18 46-20 88-14 124 12" fill="none"
+            stroke="#F3C9A9" stroke-width="2" opacity=".8"/>
+          <path d="M-10 590c64-24 104-6 152 10 52 18 96 4 150-16 46-18 88-12 124 10" fill="none"
+            stroke="#F3C9A9" stroke-width="1.4" opacity=".55" stroke-dasharray="5 7"/>
+          <g transform="translate(52 504)">
+            <path class="map-beam" d="M22 10 128-22v74L22 26z" fill="#FFD58A" opacity=".55"/>
+            <circle cx="22" cy="18" r="13" fill="#FFD58A" opacity=".35"/>
+            <path d="M15 44h14l-3-30H18z" fill="#FFFFFF" stroke="#EE8D3F" stroke-width="1.6"/>
+            <path d="M17.4 27h9.2M18.4 36h7.2" stroke="#EC6A85" stroke-width="3" opacity=".8"/>
+            <path d="M15 14 22 7l7 7z" fill="#E8617F"/>
+            <rect x="17" y="14" width="10" height="3" rx="1.5" fill="#2B2C31"/>
+            <circle cx="22" cy="13" r="2.6" fill="#FFD58A"/>
+            <path d="M8 44h28l-3 5H11z" fill="#F7C9A6" stroke="#EE8D3F" stroke-width="1.2"/>
+          </g>
+          <g>
+            <g transform="translate(146 430)">
+              <path d="M0-8 8 4H-8z" fill="#EC6A85"/>
+              <circle cx="0" cy="-8" r="3" fill="#FFFFFF" stroke="#B8465F" stroke-width="1.2"/>
+              <path d="M-8 6c5 3 11 3 16 0" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(316 404)">
+              <path d="M0-7 7 4H-7z" fill="#F6933F"/>
+              <circle cx="0" cy="-7" r="2.6" fill="#FFFFFF" stroke="#EE8D3F" stroke-width="1.2"/>
+              <path d="M-7 6c4 3 10 3 14 0" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+          </g>
+          <g transform="translate(246 452)">
+            <path d="M-20 18c8-4 16-4 24 0s16 4 24 0" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M0-28v34" stroke="#4B3F86" stroke-width="2" stroke-linecap="round"/>
+            <path d="M3-24c14 8 20 18 21 30H3z" fill="url(#mA-sail)" stroke="#8D95D6" stroke-width="1.2"/>
+            <path d="M-3-16c-10 6-15 14-16 22H-3z" fill="#D9D7FB" stroke="#8D95D6" stroke-width="1.2"/>
+            <path d="M-22 8h44l-6 10h-32z" fill="#7A83C3" stroke="#6E78BC" stroke-width="1.2"/>
+          </g>
+          <path d="M118 498c10-40 34-72 58-96 14-14 22-28 27-44" fill="none" stroke="#8D95D6" stroke-width="2.6"
+            stroke-dasharray="2 9" stroke-linecap="round" opacity=".95"/>
+          <circle cx="118" cy="498" r="4" fill="#FFFFFF" stroke="#807FD5" stroke-width="2"/>
+          <circle cx="203" cy="356" r="3.2" fill="#807FD5" stroke="#FFFFFF" stroke-width="1.6"/>
+          <g transform="translate(338 520)">
+            <circle r="38" fill="#FFFFFF" fill-opacity=".52" stroke="#807FD5" stroke-opacity=".55" stroke-width="1.4"/>
+            <circle r="29" fill="none" stroke="#807FD5" stroke-opacity=".4" stroke-width="1" stroke-dasharray="3 4"/>
+            <g stroke="#807FD5" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round">
+              <path d="M0-38v6M0 32v6M-38 0h6M32 0h6"/>
+              <path d="M27-27l-4 4M-27 27l4-4M27 27l-4-4M-27-27l4 4"/>
+            </g>
+            <path d="M0-30 6-6 30 0 6 6 0 30-6 6-30 0-6-6z" fill="#807FD5" opacity=".78"/>
+            <path d="M0-30 0 30M-30 0h60" stroke="#FCFEE8" stroke-width="1.2"/>
+            <path d="M21-21 6-6M-21 21 6 6M21 21 6-6M-21-21-6 6" stroke="#BBB8F4" stroke-width="1.6" stroke-linecap="round"/>
+            <circle r="6" fill="#FFFFFF" stroke="#807FD5" stroke-width="1.6"/>
+            <circle r="2.4" fill="#FFD58A"/>
+            <text x="0" y="-41" text-anchor="middle" class="map-label-sub">N</text>
+          </g>
+          <g fill="#FFD58A">
+            <path class="map-star" d="M0-6 1.8-1.8 6 0 1.8 1.8 0 6-1.8 1.8-6 0-1.8-1.8z" transform="translate(30 210)"/>
+            <path class="map-star" d="M0-5 1.5-1.5 5 0 1.5 1.5 0 5-1.5 1.5-5 0-1.5-1.5z" transform="translate(138 192)"/>
+            <path class="map-star" d="M0-6 1.8-1.8 6 0 1.8 1.8 0 6-1.8 1.8-6 0-1.8-1.8z" transform="translate(366 256)"/>
+            <path class="map-star" d="M0-4.5 1.4-1.4 4.5 0 1.4 1.4 0 4.5-1.4 1.4-4.5 0-1.4-1.4z" transform="translate(276 310)"/>
+            <path class="map-star" d="M0-5 1.5-1.5 5 0 1.5 1.5 0 5-1.5 1.5-5 0-1.5-1.5z" transform="translate(330 426)"/>
+            <path class="map-star" d="M0-4.5 1.4-1.4 4.5 0 1.4 1.4 0 4.5-1.4 1.4-4.5 0-1.4-1.4z" transform="translate(44 476)"/>
+          </g>
+        </svg>
+        <span class="pin" aria-hidden="true">
+          <span class="pin-ring"></span>
+          <span class="pin-ball"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+          <span class="pin-stem"></span>
+        </span>
+        <div class="mctls">
+          <button class="mctl" type="button" aria-label="Acercar" title="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg></button>
+          <button class="mctl" type="button" aria-label="Alejar" title="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-minimize"/></svg></button>
+          <button class="mctl" type="button" aria-label="Usar mi ubicación real" title="Usar mi ubicación real"><svg class="ic" aria-hidden="true"><use href="#i-navigation-fill"/></svg></button>
+          <button class="mctl" type="button" aria-label="Centrar en marcador" title="Centrar en marcador"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></button>
+        </div>
+        <div class="suggest" role="listbox" aria-label="Sugerencias de búsqueda">
+          <button class="sug" type="button" role="option" aria-selected="false">
+            <span class="sug-ico" aria-hidden="true"><svg class="ic"><use href="#i-pin-line"/></svg></span>
+            <span class="sug-txt">
+              <b>Plaza Mayor</b>
+              <small>Plaza Mayor, Sol, Centro, Madrid, España</small>
+            </span>
+          </button>
+          <button class="sug" type="button" role="option" aria-selected="false">
+            <span class="sug-ico" aria-hidden="true"><svg class="ic"><use href="#i-pin-line"/></svg></span>
+            <span class="sug-txt">
+              <b>Puerta del Sol</b>
+              <small>Puerta del Sol, Centro, Madrid, España</small>
+            </span>
+          </button>
+          <button class="sug" type="button" role="option" aria-selected="false">
+            <span class="sug-ico" aria-hidden="true"><svg class="ic"><use href="#i-pin-line"/></svg></span>
+            <span class="sug-txt">
+              <b>Plaza de Cibeles</b>
+              <small>Plaza de Cibeles, Centro, Madrid, España</small>
+            </span>
+          </button>
+        </div>
+        <div class="coords">
+          <svg class="ic" aria-hidden="true"><use href="#i-pin-fill"/></svg>
+          <span class="coords-txt">
+            <b>Plaza Mayor</b>
+            <small>Lat: 40.41680, Lng: -3.70380</small>
+          </span>
+          <button class="xbtn" type="button" aria-label="Quitar punto" title="Quitar punto"><svg class="ic" aria-hidden="true"><use href="#i-close-circle"/></svg></button>
+        </div>
+      </div>
+      <div class="lp-actions">
+        <button class="btn outline" type="button">Limpiar</button>
+        <span class="spacer"></span>
+        <button class="btn text" type="button">Cancelar</button>
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ B · LocationPickerDialog · viewer ============ -->
+  <div class="frame is-open">
+    <span class="cap">B · LocationPickerDialog · viewer</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">AGENDA</span>
+          <h1>Agenda</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Organizá tu día de manera consciente.</p>
+        </div>
+        <span class="gbtns">
+          <span class="gbtn"><svg class="ic"><use href="#i-calendar-add"/></svg></span>
+          <span class="gbtn"><svg class="ic"><use href="#i-settings"/></svg></span>
+        </span>
+      </header>
+      <div class="week-card">
+        <div class="week-top">
+          <b>Diciembre 2026</b><span class="week-pill">SEMANA 51</span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </div>
+        <div class="week-days">
+          <span class="wday"><small>Lun</small><b>14</b></span>
+          <span class="wday"><small>Mar</small><b>15</b></span>
+          <span class="wday"><small>Mié</small><b>16</b></span>
+          <span class="wday"><small>Jue</small><b>17</b></span>
+          <span class="wday"><small>Vie</small><b>18</b></span>
+          <span class="wday"><small>Sáb</small><b>19</b></span>
+          <span class="wday on"><small>Dom</small><b>20</b></span>
+        </div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-top"><span>Progreso de Hoy</span><b>50%</b></div>
+        <div class="prog-bar"><i></i></div>
+        <small>2 de 4 logradas · 2 pendientes · 4 hoy</small>
+      </div>
+      <div class="act-row">
+        <span class="act-ico"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+        <b>Caminata por la costanera</b>
+        <span class="act-time">14:00</span>
+      </div>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog viewer" role="dialog" aria-modal="true" aria-labelledby="view-title">
+      <header class="lp-head">
+        <span class="lp-ico" aria-hidden="true"><svg class="ic"><use href="#i-pin-line"/></svg></span>
+        <div class="lp-txt">
+          <h2 id="view-title">Ubicación en el Mapa</h2>
+          <p>Vista detallada de la coordenada</p>
+        </div>
+        <button class="xbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="map">
+        <svg class="mapart" viewBox="0 0 406 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="mB-water" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#F2F0E0"/>
+              <stop offset=".38" stop-color="#DDE0FF"/>
+              <stop offset=".72" stop-color="#D9D7FB"/>
+              <stop offset="1" stop-color="#CDE9DF"/>
+            </linearGradient>
+            <radialGradient id="mB-glow" cx=".82" cy=".12" r=".5">
+              <stop offset="0" stop-color="#FFD58A" stop-opacity=".62"/>
+              <stop offset="1" stop-color="#FFD58A" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="mB-land" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FDE3B8"/>
+              <stop offset="1" stop-color="#F7D7B0"/>
+            </linearGradient>
+            <linearGradient id="mB-sail" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFFFFF"/>
+              <stop offset="1" stop-color="#D9D7FB"/>
+            </linearGradient>
+          </defs>
+          <rect width="406" height="680" fill="url(#mB-water)"/>
+          <rect width="406" height="680" fill="url(#mB-glow)"/>
+          <g fill="none" stroke="#FFFFFF" stroke-opacity=".42" stroke-width="1">
+            <path d="M0 96h406M0 192h406M0 288h406M0 384h406M0 480h406M0 576h406"/>
+            <path d="M58 0v680M116 0v680M174 0v680M232 0v680M290 0v680M348 0v680"/>
+          </g>
+          <g fill="none" stroke="#FFFFFF" stroke-opacity=".48" stroke-width="1.5" stroke-linecap="round">
+            <path d="M26 372c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M44 402c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M258 306c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M276 336c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M150 208c8-7 16-7 24 0s16 7 24 0"/>
+            <path d="M122 430c8-7 16-7 24 0s16 7 24 0"/>
+          </g>
+          <g fill="none" stroke-linecap="round">
+            <g stroke="#8D95D6" stroke-opacity=".38" stroke-width="1.3">
+              <path d="M236 398c50-30 108-18 138 18 30 36 22 84-22 104-48 22-112 6-144-32-30-34-18-64 28-90z"/>
+              <path d="M264 418c36-20 76-10 98 16 22 26 16 58-16 74-34 16-80 4-102-24-20-24-12-46 20-66z" stroke-dasharray="4 6"/>
+              <path d="M290 440c22-12 46-6 58 10 12 16 8 34-10 44-22 8-48 2-60-16-10-14-6-28 12-38z"/>
+            </g>
+            <g stroke="#807FD5" stroke-opacity=".24" stroke-width="1.2">
+              <path d="M22 560c38-26 84-24 120 4 32 24 28 58-8 76-38 18-96 8-126-20-26-24-18-44 14-60z"/>
+              <path d="M50 574c26-18 60-16 86 4 22 16 20 38-6 48-28 12-68 6-90-14-18-16-12-28 10-38z" stroke-dasharray="4 6"/>
+            </g>
+          </g>
+          <g>
+            <path d="M46 250c20-40 74-52 112-22 30 24 26 66-4 88-32 24-86 22-112-8-14-18-12-40 4-58z"
+              fill="url(#mB-land)" stroke="#EE8D3F" stroke-opacity=".45" stroke-width="2"/>
+            <path d="M62 260c16-28 58-38 88-16 22 18 20 50-4 66-24 18-64 16-84-6-10-14-10-30 0-44z"
+              fill="none" stroke="#F3C9A9" stroke-width="1.6" stroke-dasharray="5 6"/>
+            <circle cx="126" cy="238" r="4" fill="#2F8F73" opacity=".55"/>
+            <circle cx="146" cy="252" r="3" fill="#2F8F73" opacity=".45"/>
+            <g transform="translate(74 286)">
+              <rect x="-10" y="-13" width="54" height="22" rx="11" fill="#FFFFFF" fill-opacity=".86" stroke="#DDE0FF" stroke-width="1"/>
+              <circle cx="-1" cy="-2" r="2.6" fill="#807FD5"/>
+              <text x="7" y="1.6" class="map-label">Sol</text>
+            </g>
+          </g>
+          <g>
+            <path d="M286 214c24-42 80-46 108-12 20 24 12 62-14 82-28 22-76 20-98-6-14-18-10-42 4-64z"
+              fill="url(#mB-land)" stroke="#EE8D3F" stroke-opacity=".45" stroke-width="2"/>
+            <path d="M304 224c18-30 60-34 82-10 16 18 10 48-12 64-22 16-58 14-76-6-10-12-8-32 6-48z"
+              fill="none" stroke="#F3C9A9" stroke-width="1.6" stroke-dasharray="5 6"/>
+            <g fill="#EE8D3F" opacity=".5">
+              <circle cx="356" cy="204" r="3.2"/><circle cx="372" cy="220" r="2.6"/><circle cx="344" cy="236" r="2.6"/>
+            </g>
+            <g transform="translate(318 270)">
+              <rect x="-10" y="-13" width="70" height="22" rx="11" fill="#FFFFFF" fill-opacity=".86" stroke="#DDE0FF" stroke-width="1"/>
+              <circle cx="-1" cy="-2" r="2.6" fill="#807FD5"/>
+              <text x="7" y="1.6" class="map-label">Centro</text>
+            </g>
+          </g>
+          <path d="M-10 548c64-38 104-14 152 8 52 24 96 6 150-22 46-24 88-16 124 14V690H-10z"
+            fill="url(#mB-land)" stroke="#EE8D3F" stroke-opacity=".45" stroke-width="2"/>
+          <path d="M-10 566c64-30 104-8 152 12 52 22 96 6 150-18 46-20 88-14 124 12" fill="none"
+            stroke="#F3C9A9" stroke-width="2" opacity=".8"/>
+          <path d="M-10 590c64-24 104-6 152 10 52 18 96 4 150-16 46-18 88-12 124 10" fill="none"
+            stroke="#F3C9A9" stroke-width="1.4" opacity=".55" stroke-dasharray="5 7"/>
+          <g transform="translate(52 504)">
+            <path class="map-beam" d="M22 10 128-22v74L22 26z" fill="#FFD58A" opacity=".55"/>
+            <circle cx="22" cy="18" r="13" fill="#FFD58A" opacity=".35"/>
+            <path d="M15 44h14l-3-30H18z" fill="#FFFFFF" stroke="#EE8D3F" stroke-width="1.6"/>
+            <path d="M17.4 27h9.2M18.4 36h7.2" stroke="#EC6A85" stroke-width="3" opacity=".8"/>
+            <path d="M15 14 22 7l7 7z" fill="#E8617F"/>
+            <rect x="17" y="14" width="10" height="3" rx="1.5" fill="#2B2C31"/>
+            <circle cx="22" cy="13" r="2.6" fill="#FFD58A"/>
+            <path d="M8 44h28l-3 5H11z" fill="#F7C9A6" stroke="#EE8D3F" stroke-width="1.2"/>
+          </g>
+          <g>
+            <g transform="translate(146 430)">
+              <path d="M0-8 8 4H-8z" fill="#EC6A85"/>
+              <circle cx="0" cy="-8" r="3" fill="#FFFFFF" stroke="#B8465F" stroke-width="1.2"/>
+              <path d="M-8 6c5 3 11 3 16 0" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(316 404)">
+              <path d="M0-7 7 4H-7z" fill="#F6933F"/>
+              <circle cx="0" cy="-7" r="2.6" fill="#FFFFFF" stroke="#EE8D3F" stroke-width="1.2"/>
+              <path d="M-7 6c4 3 10 3 14 0" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+          </g>
+          <g transform="translate(246 452)">
+            <path d="M-20 18c8-4 16-4 24 0s16 4 24 0" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M0-28v34" stroke="#4B3F86" stroke-width="2" stroke-linecap="round"/>
+            <path d="M3-24c14 8 20 18 21 30H3z" fill="url(#mB-sail)" stroke="#8D95D6" stroke-width="1.2"/>
+            <path d="M-3-16c-10 6-15 14-16 22H-3z" fill="#D9D7FB" stroke="#8D95D6" stroke-width="1.2"/>
+            <path d="M-22 8h44l-6 10h-32z" fill="#7A83C3" stroke="#6E78BC" stroke-width="1.2"/>
+          </g>
+          <path d="M118 498c10-40 34-72 58-96 20-20 34-34 41-46" fill="none" stroke="#8D95D6" stroke-width="2.6"
+            stroke-dasharray="2 9" stroke-linecap="round" opacity=".95"/>
+          <circle cx="118" cy="498" r="4" fill="#FFFFFF" stroke="#807FD5" stroke-width="2"/>
+          <circle cx="217" cy="360" r="3.2" fill="#807FD5" stroke="#FFFFFF" stroke-width="1.6"/>
+          <g transform="translate(338 520)">
+            <circle r="38" fill="#FFFFFF" fill-opacity=".52" stroke="#807FD5" stroke-opacity=".55" stroke-width="1.4"/>
+            <circle r="29" fill="none" stroke="#807FD5" stroke-opacity=".4" stroke-width="1" stroke-dasharray="3 4"/>
+            <g stroke="#807FD5" stroke-opacity=".6" stroke-width="1.2" stroke-linecap="round">
+              <path d="M0-38v6M0 32v6M-38 0h6M32 0h6"/>
+              <path d="M27-27l-4 4M-27 27l4-4M27 27l-4-4M-27-27l4 4"/>
+            </g>
+            <path d="M0-30 6-6 30 0 6 6 0 30-6 6-30 0-6-6z" fill="#807FD5" opacity=".78"/>
+            <path d="M0-30 0 30M-30 0h60" stroke="#FCFEE8" stroke-width="1.2"/>
+            <path d="M21-21 6-6M-21 21 6 6M21 21 6-6M-21-21-6 6" stroke="#BBB8F4" stroke-width="1.6" stroke-linecap="round"/>
+            <circle r="6" fill="#FFFFFF" stroke="#807FD5" stroke-width="1.6"/>
+            <circle r="2.4" fill="#FFD58A"/>
+            <text x="0" y="-41" text-anchor="middle" class="map-label-sub">N</text>
+          </g>
+          <g fill="#FFD58A">
+            <path class="map-star" d="M0-6 1.8-1.8 6 0 1.8 1.8 0 6-1.8 1.8-6 0-1.8-1.8z" transform="translate(30 210)"/>
+            <path class="map-star" d="M0-5 1.5-1.5 5 0 1.5 1.5 0 5-1.5 1.5-5 0-1.5-1.5z" transform="translate(138 192)"/>
+            <path class="map-star" d="M0-6 1.8-1.8 6 0 1.8 1.8 0 6-1.8 1.8-6 0-1.8-1.8z" transform="translate(366 256)"/>
+            <path class="map-star" d="M0-4.5 1.4-1.4 4.5 0 1.4 1.4 0 4.5-1.4 1.4-4.5 0-1.4-1.4z" transform="translate(276 310)"/>
+            <path class="map-star" d="M0-5 1.5-1.5 5 0 1.5 1.5 0 5-1.5 1.5-5 0-1.5-1.5z" transform="translate(330 426)"/>
+            <path class="map-star" d="M0-4.5 1.4-1.4 4.5 0 1.4 1.4 0 4.5-1.4 1.4-4.5 0-1.4-1.4z" transform="translate(44 476)"/>
+          </g>
+        </svg>
+        <span class="pin" aria-hidden="true" style="left:54%;top:52%">
+          <span class="pin-ring"></span>
+          <span class="pin-ball"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+          <span class="pin-stem"></span>
+        </span>
+        <div class="mctls">
+          <button class="mctl" type="button" aria-label="Acercar" title="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg></button>
+          <button class="mctl" type="button" aria-label="Alejar" title="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-minimize"/></svg></button>
+          <button class="mctl" type="button" aria-label="Centrar en marcador" title="Centrar en marcador"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></button>
+        </div>
+        <div class="coords">
+          <svg class="ic" aria-hidden="true"><use href="#i-pin-fill"/></svg>
+          <span class="coords-txt">
+            <b>Costanera</b>
+            <small>Lat: -34.58040, Lng: -58.42120</small>
+          </span>
+        </div>
+        <div class="snacks" role="status" aria-live="polite" aria-atomic="false">
+          <div class="snack"><span class="snack-ico" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>Los servicios de ubicación están desactivados.</div>
+          <div class="snack"><span class="snack-ico" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>Permiso de ubicación denegado.</div>
+        </div>
+      </div>
+      <div class="lp-actions">
+        <span class="spacer"></span>
+        <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ C · Hoja de detalle de actividad ============ -->
+  <div class="frame is-open">
+    <span class="cap">C · Hoja de detalle de actividad</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">AGENDA</span>
+          <h1>Agenda</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Organizá tu día de manera consciente.</p>
+        </div>
+        <span class="gbtns">
+          <span class="gbtn"><svg class="ic"><use href="#i-calendar-add"/></svg></span>
+          <span class="gbtn"><svg class="ic"><use href="#i-settings"/></svg></span>
+        </span>
+      </header>
+      <div class="week-card">
+        <div class="week-top">
+          <b>Diciembre 2026</b><span class="week-pill">SEMANA 51</span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </div>
+        <div class="week-days">
+          <span class="wday"><small>Lun</small><b>14</b></span>
+          <span class="wday"><small>Mar</small><b>15</b></span>
+          <span class="wday"><small>Mié</small><b>16</b></span>
+          <span class="wday"><small>Jue</small><b>17</b></span>
+          <span class="wday"><small>Vie</small><b>18</b></span>
+          <span class="wday"><small>Sáb</small><b>19</b></span>
+          <span class="wday on"><small>Dom</small><b>20</b></span>
+        </div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-top"><span>Progreso de Hoy</span><b>50%</b></div>
+        <div class="prog-bar"><i></i></div>
+        <small>2 de 4 logradas · 2 pendientes · 4 hoy</small>
+      </div>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="sheet detail" role="dialog" aria-modal="true" aria-labelledby="det-title" aria-describedby="det-when">
+      <span class="handle" aria-hidden="true"></span>
+      <header class="detail-hero">
+        <div class="hero-top">
+          <span class="hero-ico" aria-hidden="true"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+          <button class="xbtn labeled" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg><span>Cerrar</span></button>
+        </div>
+        <h2 id="det-title">Caminata por la costanera</h2>
+        <div class="hero-meta">
+          <span class="st-chip pend"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>Pendiente</span>
+          <span class="hero-time" id="det-when">Hoy 14:00</span>
+        </div>
+        <svg class="hero-doodle" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+          <g fill="none" stroke="#2F8F73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".7">
+            <path d="M60 42h13l-2-22H62z"/>
+            <path d="M60 20 66.5 13 73 20z"/>
+            <path d="M58 20h17M62 28h9M62 35h9"/>
+            <path d="M22 70c8-6 16-6 24 0s16 6 24 0 16-6 24 0"/>
+            <path d="M14 80c8-6 16-6 24 0s16 6 24 0 16-6 24 0"/>
+          </g>
+          <path d="M66 9 66 4M66 14v1M58 9h3M71 9h3" stroke="#FFD58A" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M66 16 46 10v12z" fill="#FFD58A" opacity=".7"/>
+        </svg>
+        <svg class="hero-wave" viewBox="0 0 406 22" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M0 12c20-10 40-10 60 0s40 10 60 0 40-10 60 0 40 10 60 0 40-10 60 0 40 10 60 0 40-10 46 0v12H0z" fill="#FFFFFF"/>
+        </svg>
+      </header>
+      <div class="sheet-body">
+        <div class="drow">
+          <span class="drow-ico" aria-hidden="true"><svg class="ic"><use href="#i-time"/></svg></span>
+          <span class="drow-txt"><small>Fecha y Hora</small><b>Hoy 14:00</b></span>
+        </div>
+        <div class="drow">
+          <span class="drow-ico" aria-hidden="true"><svg class="ic"><use href="#i-pin-fill"/></svg></span>
+          <span class="drow-txt"><small>Ubicación</small><b>Costanera</b></span>
+          <button class="btn outline sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pin-line"/></svg>Ver en mapa</button>
+        </div>
+        <div class="drow">
+          <span class="drow-ico" aria-hidden="true"><svg class="ic"><use href="#i-align-left"/></svg></span>
+          <span class="drow-txt"><small>Descripción</small><b>Caminar sin apuro por la costanera, mirando el agua y respirando hondo.</b></span>
+        </div>
+        <div class="drow">
+          <span class="drow-ico" aria-hidden="true"><svg class="ic"><use href="#i-alarm"/></svg></span>
+          <span class="drow-txt"><small>Recordatorios</small><b>15 minutos antes</b></span>
+        </div>
+        <div class="sheet-actions">
+          <div class="row2">
+            <button class="btn outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Editar</button>
+            <button class="btn outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cerrar</button>
+          </div>
+          <button class="btn danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Eliminar actividad</button>
+        </div>
+        <aside class="variants" aria-label="Variantes de copy de la hoja">
+          <span class="vt-label">Variantes reales del estado</span>
+          <span class="vt done"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Completada</span>
+          <span class="vt"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>20 de dic, 14:00</span>
+          <span class="vt"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>Sin recordatorios</span>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ D · Modal Elegir día ============ -->
+  <div class="frame is-open">
+    <span class="cap">D · Modal Elegir día</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">AGENDA</span>
+          <h1>Agenda</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Organizá tu día de manera consciente.</p>
+        </div>
+        <span class="gbtns">
+          <span class="gbtn"><svg class="ic"><use href="#i-calendar-add"/></svg></span>
+          <span class="gbtn"><svg class="ic"><use href="#i-settings"/></svg></span>
+        </span>
+      </header>
+      <div class="week-card">
+        <div class="week-top">
+          <b>Diciembre 2026</b><span class="week-pill">SEMANA 51</span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </div>
+        <div class="week-days">
+          <span class="wday"><small>Lun</small><b>14</b></span>
+          <span class="wday"><small>Mar</small><b>15</b></span>
+          <span class="wday"><small>Mié</small><b>16</b></span>
+          <span class="wday"><small>Jue</small><b>17</b></span>
+          <span class="wday"><small>Vie</small><b>18</b></span>
+          <span class="wday"><small>Sáb</small><b>19</b></span>
+          <span class="wday on"><small>Dom</small><b>20</b></span>
+        </div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-top"><span>Progreso de Hoy</span><b>50%</b></div>
+        <div class="prog-bar"><i></i></div>
+        <small>2 de 4 logradas · 2 pendientes · 4 hoy</small>
+      </div>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="sheet day" role="dialog" aria-modal="true" aria-labelledby="day-title">
+      <span class="handle" aria-hidden="true"></span>
+      <header class="sheet-head">
+        <span class="shead-ico" aria-hidden="true"><svg class="ic"><use href="#i-calendar"/></svg></span>
+        <h2 id="day-title">Elegir día</h2>
+        <button class="xbtn" type="button" aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="cal">
+        <div class="cal-nav">
+          <button class="navbtn" type="button" aria-label="Mes anterior"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+          <div class="cal-month">
+            <span class="cal-title" aria-live="polite">Diciembre 2026</span>
+            <span class="cal-month-sub"><i aria-hidden="true"></i>9 actividades · 5 días con agenda</span>
+          </div>
+          <button class="navbtn" type="button" aria-label="Mes siguiente"><svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </div>
+        <div class="cal-week" aria-hidden="true">
+          <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+        </div>
+        <div class="cal-grid" role="group" aria-label="Días de Diciembre 2026">
+          <span class="cell empty" aria-hidden="true"></span>
+          <button class="cell" type="button" aria-label="1 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>1</b></button>
+          <button class="cell" type="button" aria-label="2 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>2</b></button>
+          <button class="cell" type="button" aria-label="3 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>3</b></button>
+          <button class="cell" type="button" aria-label="4 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>4</b></button>
+          <button class="cell" type="button" aria-label="5 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>5</b></button>
+          <button class="cell" type="button" aria-label="6 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>6</b></button>
+
+          <button class="cell" type="button" aria-label="7 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>7</b></button>
+          <button class="cell" type="button" aria-label="8 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>8</b></button>
+          <button class="cell" type="button" aria-label="9 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>9</b></button>
+          <button class="cell" type="button" aria-label="10 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>10</b></button>
+          <button class="cell" type="button" aria-label="11 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>11</b></button>
+          <button class="cell" type="button" aria-label="12 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>12</b></button>
+          <button class="cell" type="button" aria-label="13 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>13</b></button>
+
+          <button class="cell" type="button" aria-label="14 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>14</b></button>
+          <button class="cell has" type="button" aria-label="15 de diciembre de 2026, 1 actividad">
+            <span class="cell-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span><b>15</b><i class="dot" aria-hidden="true"></i>
+          </button>
+          <button class="cell" type="button" aria-label="16 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>16</b></button>
+          <button class="cell" type="button" aria-label="17 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>17</b></button>
+          <button class="cell has" type="button" aria-label="18 de diciembre de 2026, 2 actividades">
+            <span class="cell-ico" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span><b>18</b><i class="multi" aria-hidden="true">+2</i>
+          </button>
+          <button class="cell" type="button" aria-label="19 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>19</b></button>
+          <button class="cell sel has today" type="button" aria-pressed="true" aria-current="date" aria-label="20 de diciembre de 2026, 4 actividades">
+            <span class="cell-ico" aria-hidden="true"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span><b>20</b><i class="multi" aria-hidden="true">+4</i>
+          </button>
+
+          <button class="cell" type="button" aria-label="21 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>21</b></button>
+          <button class="cell" type="button" aria-label="22 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>22</b></button>
+          <button class="cell has" type="button" aria-label="23 de diciembre de 2026, 1 actividad">
+            <span class="cell-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-check-circle"/></svg></span><b>23</b><i class="dot" aria-hidden="true"></i>
+          </button>
+          <button class="cell" type="button" aria-label="24 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>24</b></button>
+          <button class="cell" type="button" aria-label="25 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>25</b></button>
+          <button class="cell" type="button" aria-label="26 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>26</b></button>
+          <button class="cell has" type="button" aria-label="27 de diciembre de 2026, 1 actividad">
+            <span class="cell-ico" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span><b>27</b><i class="dot" aria-hidden="true"></i>
+          </button>
+
+          <button class="cell" type="button" aria-label="28 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>28</b></button>
+          <button class="cell" type="button" aria-label="29 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>29</b></button>
+          <button class="cell" type="button" aria-label="30 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>30</b></button>
+          <button class="cell" type="button" aria-label="31 de diciembre de 2026"><span class="cell-slot" aria-hidden="true"></span><b>31</b></button>
+          <span class="cell empty" aria-hidden="true"></span>
+          <span class="cell empty" aria-hidden="true"></span>
+          <span class="cell empty" aria-hidden="true"></span>
+        </div>
+        <div class="cal-legend" aria-label="Leyenda del calendario">
+          <span class="leg-item"><i class="leg-dot" aria-hidden="true"></i>Con actividades</span>
+          <span class="leg-item"><i class="leg-ring" aria-hidden="true"></i>Hoy</span>
+          <span class="leg-item"><i class="leg-sel" aria-hidden="true"></i>Seleccionado</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ E · ¿Eliminar actividad? ============ -->
+  <div class="frame is-open">
+    <span class="cap">E · ¿Eliminar actividad?</span>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="ava"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">AGENDA</span>
+          <h1>Agenda</h1>
+          <p class="greet">Buen día, Capitán</p>
+          <p class="sub">Organizá tu día de manera consciente.</p>
+        </div>
+        <span class="gbtns">
+          <span class="gbtn"><svg class="ic"><use href="#i-calendar-add"/></svg></span>
+          <span class="gbtn"><svg class="ic"><use href="#i-settings"/></svg></span>
+        </span>
+      </header>
+      <div class="week-card">
+        <div class="week-top">
+          <b>Diciembre 2026</b><span class="week-pill">SEMANA 51</span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+          <span class="wnav"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+        </div>
+        <div class="week-days">
+          <span class="wday"><small>Lun</small><b>14</b></span>
+          <span class="wday"><small>Mar</small><b>15</b></span>
+          <span class="wday"><small>Mié</small><b>16</b></span>
+          <span class="wday"><small>Jue</small><b>17</b></span>
+          <span class="wday"><small>Vie</small><b>18</b></span>
+          <span class="wday"><small>Sáb</small><b>19</b></span>
+          <span class="wday on"><small>Dom</small><b>20</b></span>
+        </div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-top"><span>Progreso de Hoy</span><b>50%</b></div>
+        <div class="prog-bar"><i></i></div>
+        <small>2 de 4 logradas · 2 pendientes · 4 hoy</small>
+      </div>
+      <div class="act-row">
+        <span class="act-ico"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+        <b>Caminata por la costanera</b>
+        <span class="act-time">14:00</span>
+      </div>
+      <div class="dock" aria-hidden="true">
+        <span class="dico"><svg class="ic"><use href="#i-home"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-chart"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-compass"/></svg></span>
+        <span class="dico"><svg class="ic"><use href="#i-book"/></svg></span>
+        <span class="dico on"><svg class="ic"><use href="#i-calendar"/></svg></span>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog confirm" role="dialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc">
+      <svg class="dlg-waves" viewBox="0 0 340 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#EC6A85" stroke-width="1.4" stroke-linecap="round">
+          <path d="M-20 34c26-16 52-16 78 0s52 16 78 0 52-16 78 0 52 16 78 0 52-16 78 0" stroke-opacity=".12"/>
+          <path d="M-20 62c26-16 52-16 78 0s52 16 78 0 52-16 78 0 52 16 78 0 52-16 78 0" stroke-opacity=".09"/>
+          <path d="M-20 252c26-16 52-16 78 0s52 16 78 0 52-16 78 0 52 16 78 0 52-16 78 0" stroke-opacity=".1"/>
+          <path d="M-20 282c26-16 52-16 78 0s52 16 78 0 52-16 78 0 52 16 78 0 52-16 78 0" stroke-opacity=".12"/>
+          <path d="M-20 312c26-16 52-16 78 0s52 16 78 0 52-16 78 0 52 16 78 0 52-16 78 0" stroke-opacity=".08"/>
+          <path d="M-20 340c26-16 52-16 78 0s52 16 78 0 52-16 78 0 52 16 78 0 52-16 78 0" stroke-opacity=".06"/>
+        </g>
+      </svg>
+      <div class="dlg-head">
+        <span class="warn-tile" aria-hidden="true"><svg class="ic"><use href="#i-delete"/></svg></span>
+        <h2 id="del-title">¿Eliminar actividad?</h2>
+      </div>
+      <p class="dg-body" id="del-desc">¿Estás seguro de que querés eliminar esta actividad?</p>
+      <div class="dlg-ctx">
+        <span class="dlg-ctx-ico" aria-hidden="true"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+        <span class="dlg-ctx-txt"><b>Caminata por la costanera</b><small>Hoy 14:00</small></span>
+      </div>
+      <div class="btn-row">
+        <button class="btn tonal has-focus" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn danger strong spring" type="button"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ F · Notas de copy, leyendas y motion ============ -->
+  <div class="notes">
+    <span class="nhead">F · Copy, leyendas y motion de la entrega</span>
+    <div class="notes-scroll">
+      <div>
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>LocationPickerDialog</span>
+        <div class="copycard">
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-pin-line"/></svg>
+            <div><code>Tocá el mapa o buscá una dirección</code>
+              <small>Aviso del mapa cuando no hay punto elegido ni sugerencias.</small></div></div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-close-circle"/></svg>
+            <div><code>Limpiar búsqueda</code>
+              <small>aria-label del botón que vacía el campo de búsqueda.</small></div></div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
+            <div><code>No se pudo obtener la ubicación GPS: $e</code>
+              <small>Snack de error cuando Geolocator falla.</small></div></div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
+            <div><code>Permiso de ubicación denegado permanentemente. Habilítalo en los ajustes.</code>
+              <small>Snack de error cuando el permiso queda denegado para siempre.</small></div></div>
+          <div class="chiprow">
+            <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>Acercar</span>
+            <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-minimize"/></svg>Alejar</span>
+            <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-navigation-fill"/></svg>Usar mi ubicación real</span>
+            <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>Centrar en marcador</span>
+            <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-close-circle"/></svg>Quitar punto</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-sailboat-fill"/></svg>Hoja de detalle</span>
+        <div class="copycard">
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-time"/></svg>
+            <div><code>Hoy 14:00</code> · <code>20 de dic, 14:00</code>
+              <small>Valor de Fecha y Hora: hoy y mañana con su palabra, otro día con día + mes abreviado, hora de 24 h.</small></div></div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <div><code>Completada</code> · <code>Pendiente</code>
+              <small>Chip de estado según isCompleted.</small></div></div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>
+            <div><code>15 minutos antes</code> · <code>Sin recordatorios</code>
+              <small>Recordatorios formateados desde alarmsJson.</small></div></div>
+        </div>
+      </div>
+      <div>
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Motion de esta lámina</span>
+        <div class="copycard">
+          <div class="chiprow">
+            <span class="tchip">sheet 420 ms</span>
+            <span class="tchip">sheet-close 260 ms</span>
+            <span class="tchip">scrim 180 ms</span>
+            <span class="tchip">spring 520 ms</span>
+            <span class="tchip">bounce 420 ms</span>
+            <span class="tchip">press 140 ms</span>
+            <span class="tchip">state 180 ms</span>
+          </div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+            <div><code>prefers-reduced-motion: reduce</code>
+              <small>Scrim aplicado, diálogos y hojas visibles en su estado final, pin puesto y snacks quietos.</small></div></div>
+        </div>
+      </div>
+      <div>
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-pin-fill"/></svg>Mapa náutico</span>
+        <div class="copycard">
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>
+            <div><code>SVG inline</code>
+              <small>Agua con gradiente, curvas batimétricas, faro con haz spark, estrellas, velero, boyas, Sol/Centro, derrota punteada y pin con anillo. Sin tiles ni recursos remotos.</small></div></div>
+        </div>
+      </div>
+      <div>
+        <span class="ntl"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>A11y y targets</span>
+        <div class="copycard">
+          <div class="chiprow">
+            <span class="tchip">role="dialog"</span>
+            <span class="tchip">aria-modal="true"</span>
+            <span class="tchip">aria-labelledby</span>
+            <span class="tchip">aria-live="polite"</span>
+            <span class="tchip">:focus-visible</span>
+            <span class="tchip">targets ≥ 44 px</span>
+          </div>
+          <div class="copyrow"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+            <div><code>Foco inicial en Cancelar</code>
+              <small>El diálogo de borrado abre con el foco en la acción segura; Eliminar lleva el spring de 520 ms.</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>

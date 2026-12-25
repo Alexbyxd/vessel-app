@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Estados · Agenda — Sam · Faro Pastel</title>
+<!-- Agenda Faro Pastel · artboard 05 (T5 · S2/S4/S6/S8/S11/S12).
+     A · Carga: Shimmer 1400 ms lineal en los skeletons reales de la agenda
+         semanal (masthead 128, semana 118, progreso 132, actividades 58) y en
+         los 72 de la agenda diaria, con sus semantic labels.
+     B · Error: AppAlert «Error al cargar la agenda: …» y «Error al cargar la
+         agenda diaria: …» con ErrorShake 420 ms (8 px → 0) + Reintentar, y la
+         validación del nombre con aria-invalid.
+     C · Vacíos (_EmptyAgenda, día vacío de la agenda diaria, alarmas vacías) y
+         la pila de snacks de vidrio con aria-live.
+     Tres frames 430×932; solo tokens de design/system.md; sin URLs externas;
+     reduced-motion deja todo visible y quieto. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --spring:520ms; --shimmer:1400ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  .states{position:absolute;inset:0;padding:48px 14px 14px;display:flex;flex-direction:column;
+    gap:13px;overflow:hidden;
+    background:
+      radial-gradient(280px 240px at 100% 0%, rgba(249,214,224,.48), transparent 70%),
+      radial-gradient(280px 240px at 0% 100%, rgba(205,233,223,.55), transparent 72%),
+      radial-gradient(240px 220px at 100% 62%, rgba(247,215,176,.42), transparent 74%),
+      var(--cream)}
+  .state-sec{position:relative}
+  .sec-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .sec-head .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .sec-title{font-size:10px;line-height:12px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(43,44,49,.62)}
+  .sec-note{margin-left:auto;font-size:10.5px;line-height:14px;font-weight:750;color:rgba(43,44,49,.72)}
+
+  /* ------- A · carga ------- */
+  .skel{display:block;background:linear-gradient(100deg,var(--container) 26%,var(--container-high) 42%,rgba(255,255,255,.9) 50%,var(--container-high) 58%,var(--container) 74%);
+    background-size:280% 100%;animation:shimmer var(--shimmer) linear infinite}
+  @keyframes shimmer{0%{background-position:120% 0}100%{background-position:-160% 0}}
+  .skel-hero{height:128px;border-radius:32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .skel-week{height:118px;border-radius:28px;margin-top:10px}
+  .skel-prog{height:132px;border-radius:28px;margin-top:10px}
+  .skel-row{height:58px;border-radius:28px;margin-top:7px}
+  .skel-day{height:72px;border-radius:28px;margin-top:10px}
+  .divider{height:1px;background:var(--container-highest);margin:6px 2px}
+
+  /* ------- B · error y validación ------- */
+  .alert{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border-radius:22px;
+    background:rgba(249,214,224,.68);border:1px solid rgba(184,70,95,.24);
+    animation:error-shake var(--page) var(--ease) both}
+  .alert.b{animation-delay:var(--stagger)}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)} 20%{transform:translateX(7px)} 40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)} 80%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+  }
+  .alert-ico{width:32px;height:32px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:var(--paper);color:var(--pink-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .alert-ico .ic{width:17px;height:17px;stroke-width:2.4}
+  .alert p{margin:0;font-size:11.5px;line-height:1.45;font-weight:750;color:var(--ink)}
+  .retry-row{margin-top:9px;display:flex;align-items:center;gap:8px}
+  .btn{min-height:44px;border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:12px;
+    font-weight:850;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:0 16px;
+    transition:transform var(--press) var(--ease),filter var(--state) var(--ease)}
+  .btn .ic{width:15px;height:15px;stroke-width:2.4}
+  .btn:active{transform:scale(.96)}
+  .btn.retry{background:var(--paper-pill);color:var(--ink);border:1px solid rgba(231,229,203,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .btn.add{background:var(--ink);color:#FFFFFF;font-size:11px;padding:0 13px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 18px -12px rgba(43,44,49,.9)}
+  .btn.add .ic{width:14px;height:14px}
+  .field{display:flex;flex-direction:column;padding:11px 12px 12px;border-radius:28px;
+    background:linear-gradient(155deg,rgba(249,214,224,.40),var(--paper) 90%);
+    border:1px solid rgba(184,70,95,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5);
+    animation:error-shake var(--page) var(--ease) 260ms both}
+  .flabel{display:inline-flex;align-items:center;gap:6px;margin-bottom:7px;font-size:11px;line-height:14px;
+    font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(43,44,49,.86)}
+  .flabel .ic{width:14px;height:14px;stroke-width:2.3;color:var(--pink-ink)}
+  .inputwrap{position:relative;display:flex;align-items:center}
+  .field input{width:100%;height:48px;font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);
+    background:rgba(249,214,224,.32);border:1.5px solid var(--pink-ink);border-radius:20px;
+    padding:0 44px 0 14px;outline:none}
+  .field input::placeholder{color:rgba(43,44,49,.62);font-weight:650;opacity:1}
+  .err-mark{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;
+    display:grid;place-items:center;border-radius:50%;background:var(--pink-soft);color:var(--pink-ink)}
+  .err-mark .ic{width:13px;height:13px;stroke-width:2.6}
+  .ferr{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;font-size:11.5px;line-height:15px;
+    font-weight:800;color:var(--pink-ink)}
+  .ferr .ic{width:14px;height:14px;stroke-width:2.4}
+  .notecard{padding:11px 12px;border-radius:22px;background:var(--paper);
+    border:1px dashed rgba(43,44,49,.16);display:flex;flex-direction:column;gap:8px}
+  .notecard p{margin:0;font-size:11px;line-height:1.45;font-weight:700;color:rgba(43,44,49,.78)}
+  .chiprow{display:flex;flex-wrap:wrap;gap:6px}
+  .tchip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 9px;border-radius:999px;
+    font-size:10px;font-weight:800;color:var(--ink);background:var(--paper-pill);
+    border:1px solid rgba(43,44,49,.10)}
+  .tchip .ic{width:12px;height:12px;stroke-width:2.4;color:var(--lav-deep)}
+
+  /* ------- C · vacíos y snacks ------- */
+  .empty-card{display:flex;align-items:center;gap:10px;padding:12px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .empty-ico{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .empty-ico .ic{width:21px;height:21px;stroke-width:2.1}
+  .empty-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .empty-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .empty-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .empty-txt{flex:1;min-width:0}
+  .empty-txt b{display:block;font-size:12.5px;line-height:16px;font-weight:850;letter-spacing:-.015em}
+  .empty-day{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;
+    padding:14px 16px 15px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .empty-day b{font-size:14px;line-height:18px;font-weight:900;letter-spacing:-.02em}
+  .empty-day p{margin:0;font-size:11.5px;line-height:1.45;font-weight:650;color:var(--muted)}
+  .empty-alarm{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:22px;
+    background:var(--paper-pill);border:1px dashed rgba(43,44,49,.16)}
+  .empty-alarm .empty-ico{width:36px;height:36px;border-radius:13px}
+  .empty-alarm .empty-ico .ic{width:18px;height:18px}
+  .empty-alarm p{margin:0;font-size:11.5px;line-height:1.4;font-weight:750;color:var(--ink)}
+  .snacks{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .snack{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
+    padding:6px 14px 6px 6px;border-radius:22px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    font-size:11.5px;line-height:1.3;font-weight:850;color:var(--ink);text-align:left;
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .snack:nth-child(2){animation-delay:var(--stagger)}
+  .snack:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+  .snack:nth-child(4){animation-delay:calc(var(--stagger) * 3)}
+  .snack:nth-child(5){animation-delay:calc(var(--stagger) * 4)}
+  .snack:nth-child(6){animation-delay:calc(var(--stagger) * 5)}
+  .snack:nth-child(7){animation-delay:calc(var(--stagger) * 6)}
+  @keyframes snack-in{0%{transform:translateY(8px)}100%{transform:translateY(0)}}
+  .snack-ico{width:30px;height:30px;flex:none;border-radius:999px;display:grid;place-items:center}
+  .snack-ico .ic{width:16px;height:16px;stroke-width:2.5}
+  .snack-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .snack-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .snack-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .skel{background:var(--container)}
+    .snack{opacity:1;transform:none}
+    .alert,.field{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1"/><path d="M19.6 4.8v4.4h-4.4"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.6 12.8 10 17.2 18.4 7.6"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.6 12.2 11.2 14.8 15.6 9.4"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6h3.2l9.2-9.2-3.2-3.2-9.2 9.2zM14.6 6.2l3.2 3.2"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.8 7h14.4M9.4 7V4.8h5.2V7M6.6 7l.9 12.2h9l.9-12.2M10 10.6v5.4M14 10.6v5.4"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13.2" r="6.6"/><path d="M12 9.8v3.4l2.6 1.8M4.4 8.4 6.8 5.8M19.6 8.4 17.2 5.8"/></symbol>
+  <symbol id="i-calendar-add" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6M12 13.2v4.2M9.9 15.3h4.2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
+  <symbol id="i-sailboat-fill" viewBox="0 0 24 24"><path d="M12 3.6 17.6 15H12zM11 6.4V15H6.2z" fill="currentColor" stroke="none"/><path d="M3.8 16.6h16.4l-1.8 3.2H5.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11.4v4.6M12 8.2v.2"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+</svg>
+
+<div class="board" role="group" aria-label="Estados de Agenda">
+
+  <!-- ============ A · Carga ============ -->
+  <div class="frame">
+    <header class="cap">A · Carga · shimmer 1.4 s</header>
+    <main class="states" aria-label="Carga de Agenda">
+      <section class="state-sec" aria-labelledby="est-load">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>
+          <span class="sec-title" id="est-load">Carga · agenda semanal</span>
+          <span class="sec-note">Shimmer 1400 ms lineal</span>
+        </div>
+        <div role="status" aria-live="polite">
+          <span class="sr">Cargando agenda semanal</span>
+          <span class="skel skel-hero" role="img" aria-label="Cargando encabezado de agenda"></span>
+          <span class="skel skel-week" role="img" aria-label="Cargando semana"></span>
+          <span class="skel skel-prog" role="img" aria-label="Cargando progreso de hoy"></span>
+          <span class="skel skel-row" role="img" aria-label="Cargando actividades"></span>
+          <span class="skel skel-row" role="img" aria-label="Cargando actividades"></span>
+        </div>
+      </section>
+      <div class="divider" aria-hidden="true"></div>
+      <section class="state-sec" aria-labelledby="est-load-day">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-calendar-add"/></svg>
+          <span class="sec-title" id="est-load-day">Carga · agenda diaria</span>
+          <span class="sec-note">Skeletons de 72</span>
+        </div>
+        <div role="status" aria-live="polite">
+          <span class="sr">Cargando agenda</span>
+          <span class="skel skel-day" role="img" aria-label="Cargando agenda"></span>
+          <span class="skel skel-day" role="img" aria-label="Cargando agenda"></span>
+          <span class="skel skel-day" role="img" aria-label="Cargando agenda"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ B · Error ============ -->
+  <div class="frame">
+    <header class="cap">B · Error · ErrorShake 420 ms</header>
+    <main class="states" aria-label="Errores de Agenda">
+      <section class="state-sec" aria-labelledby="est-error">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
+          <span class="sec-title" id="est-error">Error de carga</span>
+          <span class="sec-note">ErrorShake 420 ms (8 px → 0)</span>
+        </div>
+        <div class="alert" role="alert">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>
+          <p>Error al cargar la agenda: no se pudo conectar con el almacén local.</p>
+        </div>
+        <div class="retry-row">
+          <button class="btn retry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar</button>
+        </div>
+        <div class="alert b" role="alert" style="margin-top:12px">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>
+          <p>Error al cargar la agenda diaria: no se pudo leer el calendario.</p>
+        </div>
+        <div class="retry-row">
+          <button class="btn retry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Reintentar</button>
+        </div>
+      </section>
+      <section class="state-sec" aria-labelledby="est-invalid">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>
+          <span class="sec-title" id="est-invalid">Validación del nombre</span>
+          <span class="sec-note">aria-invalid + ErrorShake</span>
+        </div>
+        <div class="field">
+          <label class="flabel" for="act-name"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Nombre de la actividad</label>
+          <div class="inputwrap">
+            <input id="act-name" type="text" placeholder="ej. Carrera matutina, Reunión..." aria-invalid="true" aria-describedby="act-name-err" autocomplete="off">
+            <span class="err-mark" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>
+          </div>
+          <p class="ferr" id="act-name-err" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>El nombre de la actividad es obligatorio.</p>
+        </div>
+      </section>
+      <section class="state-sec" aria-labelledby="est-error-snacks">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>
+          <span class="sec-title" id="est-error-snacks">Snack de error al actualizar</span>
+          <span class="sec-note">vidrio · aria-live="polite"</span>
+        </div>
+        <div class="snacks" role="status" aria-live="polite">
+          <div class="snack"><span class="snack-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>Ocurrió un error al actualizar.</div>
+        </div>
+      </section>
+      <section class="state-sec" aria-labelledby="est-error-note">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+          <span class="sec-title" id="est-error-note">Notas de interacción</span>
+        </div>
+        <div class="notecard">
+          <p>La tarjeta entra con ErrorShake de 420 ms (8 px → 0) y el botón Reintentar responde con press de 140 ms. El campo inválido conserva su etiqueta y anuncia el error con role="alert".</p>
+          <p>Con reduced motion las tarjetas de error quedan en su posición final, visibles y quietas.</p>
+          <div class="chiprow">
+            <span class="tchip">role="alert"</span>
+            <span class="tchip">aria-invalid="true"</span>
+            <span class="tchip">press 140 ms</span>
+            <span class="tchip">page 420 ms</span>
+            <span class="tchip">state 180 ms</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ C · Vacíos y snacks ============ -->
+  <div class="frame">
+    <header class="cap">C · Vacíos y snacks · aria-live</header>
+    <main class="states" aria-label="Vacíos y snacks de Agenda">
+      <section class="state-sec" aria-labelledby="est-empty">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-sailboat-fill"/></svg>
+          <span class="sec-title" id="est-empty">_EmptyAgenda</span>
+        </div>
+        <div class="empty-card">
+          <span class="empty-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-sailboat-fill"/></svg></span>
+          <div class="empty-txt">
+            <b>No hay actividades para mostrar.</b>
+          </div>
+          <button class="btn add" type="button"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg>Agregar actividad</button>
+        </div>
+      </section>
+      <section class="state-sec" aria-labelledby="est-empty-day">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+          <span class="sec-title" id="est-empty-day">Agenda diaria · día vacío</span>
+        </div>
+        <div class="empty-day">
+          <span class="empty-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <b>Sin actividades este día</b>
+          <p>Navegá hacia un nuevo rumbo<br>agregando una actividad.</p>
+        </div>
+      </section>
+      <section class="state-sec" aria-labelledby="est-empty-alarm">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-alarm"/></svg>
+          <span class="sec-title" id="est-empty-alarm">Alarmas y Recordatorios</span>
+        </div>
+        <div class="empty-alarm">
+          <span class="empty-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-alarm"/></svg></span>
+          <p>Sin alarmas programadas. Tocá "Agregar" para recibir notificaciones.</p>
+        </div>
+      </section>
+      <section class="state-sec" aria-labelledby="est-snacks">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+          <span class="sec-title" id="est-snacks">Snacks de resultado</span>
+          <span class="sec-note">aria-live="polite"</span>
+        </div>
+        <div class="snacks" role="status" aria-live="polite" aria-atomic="false">
+          <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>Actividad creada exitosamente.</div>
+          <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-edit"/></svg></span>Actividad actualizada.</div>
+          <div class="snack"><span class="snack-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-delete"/></svg></span>Actividad eliminada.</div>
+          <div class="snack"><span class="snack-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>Ocurrió un error al guardar.</div>
+          <div class="snack"><span class="snack-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-warning"/></svg></span>Ocurrió un error al eliminar.</div>
+          <div class="snack"><span class="snack-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-alarm"/></svg></span>Actividad guardada, pero sin permiso de notificaciones la alarma puede no sonar. Activalo en Ajustes.</div>
+          <div class="snack"><span class="snack-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-alarm"/></svg></span>Actividad guardada, pero todas las alarmas ya quedaron en el pasado y no se programó ningún aviso.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+</div>
+</body>
+</html>
