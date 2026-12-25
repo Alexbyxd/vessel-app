@@ -9,7 +9,7 @@ import 'package:vessel_app/features/calendar/viewmodel/calendar_vm.dart';
 import 'package:vessel_app/shared/ui/app_alert.dart';
 import 'package:vessel_app/shared/ui/glass_surface.dart';
 import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -111,7 +111,7 @@ Activity _activity({
     activityTime: time,
     description: description,
     location: location,
-    color: color ?? AppColors.primary.toARGB32(),
+    color: color ?? FaroColors.purple.toARGB32(),
     icon: icon ?? 'sailboat',
     isCompleted: isCompleted,
     alarmsJson: alarmsJson,
@@ -209,7 +209,7 @@ void main() {
       );
       final box = tester.widget<Container>(find.byKey(boxKey));
       final decoration = box.decoration! as BoxDecoration;
-      expect(decoration.color, AppColors.primary);
+      expect(decoration.color, FaroColors.purple);
 
       expect(find.bySemanticsLabel('Mes anterior'), findsOneWidget);
       expect(find.bySemanticsLabel('Mes siguiente'), findsOneWidget);
@@ -264,8 +264,8 @@ void main() {
         find.byKey(const ValueKey('agenda_progress_bar')),
       );
       expect(bar.value, closeTo(0.5, 0.001));
-      expect(bar.backgroundColor, AppColors.surfaceContainerHighest);
-      expect(bar.color, AppColors.primary);
+      expect(bar.backgroundColor, FaroColors.surfaceContainerHighest);
+      expect(bar.color, FaroColors.orangeDeep);
       handle.dispose();
     });
 
@@ -279,7 +279,7 @@ void main() {
           title: 'Revisar gastos del día',
           time: DateTime(today.year, today.month, today.day, 8),
           location: 'Escritorio',
-          color: AppColors.primary.toARGB32(),
+          color: FaroColors.purple.toARGB32(),
           isCompleted: true,
         ),
         _activity(
@@ -287,7 +287,7 @@ void main() {
           title: 'Caminata por la costanera',
           time: DateTime(today.year, today.month, today.day, 14),
           location: 'Costanera',
-          color: AppColors.tertiary.toARGB32(),
+          color: FaroColors.orangeDeep.toARGB32(),
         ),
       ];
       final vm = _FakeCalendarVm(() async => _state(activities: activities));
@@ -314,6 +314,36 @@ void main() {
       await tester.pump();
 
       expect(vm.toggleCalls, <(int, bool)>[(2, false)]);
+    });
+
+    testWidgets('activity rows stamp the next pending activity and later ones',
+        (tester) async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final activities = <Activity>[
+        _activity(
+          id: 1,
+          title: 'Revisar gastos del día',
+          time: DateTime(today.year, today.month, today.day, 8),
+          isCompleted: true,
+        ),
+        _activity(
+          id: 2,
+          title: 'Bloque de enfoque',
+          time: DateTime(today.year, today.month, today.day, 10, 30),
+        ),
+        _activity(
+          id: 3,
+          title: 'Caminata por la costanera',
+          time: DateTime(today.year, today.month, today.day, 14),
+        ),
+      ];
+      final vm = _FakeCalendarVm(() async => _state(activities: activities));
+      await _pumpCalendar(tester, vm);
+      await tester.pump();
+
+      expect(find.text('Próxima'), findsOneWidget);
+      expect(find.text('Más tarde'), findsOneWidget);
     });
 
     testWidgets('renders the glass FAB with semantics', (tester) async {
