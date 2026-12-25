@@ -11,13 +11,9 @@ import 'package:vessel_app/features/settings/models/settings_state.dart';
 import 'package:vessel_app/features/settings/services/backup_service.dart';
 import 'package:vessel_app/features/settings/services/preferences_service.dart';
 import 'package:vessel_app/features/settings/view/settings_screen.dart';
+import 'package:vessel_app/features/settings/view/widgets/faro_settings_primitives.dart';
 import 'package:vessel_app/features/settings/viewmodel/settings_vm.dart';
-import 'package:vessel_app/shared/ui/app_alert.dart';
-import 'package:vessel_app/shared/ui/app_button.dart';
-import 'package:vessel_app/shared/ui/app_sheet.dart';
-import 'package:vessel_app/shared/ui/glass_surface.dart';
-import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -103,7 +99,7 @@ void main() {
 
       // Glass floating header.
       expect(find.byKey(const ValueKey('settings_glass_header')), findsOneWidget);
-      expect(find.byType(GlassSurface), findsOneWidget);
+      expect(find.byType(FaroSettingsGlass), findsOneWidget);
       expect(find.text('Ajustes'), findsOneWidget);
       expect(find.text('Configuración y gestión de bitácora.'), findsOneWidget);
 
@@ -132,13 +128,10 @@ void main() {
       expect(find.text('100% Local-First'), findsOneWidget);
 
       // Danger zone and about section.
-      final danger = tester.widget<Container>(
+      final danger = tester.widget<FaroSettingsDangerCard>(
         find.byKey(const ValueKey('settings_danger_zone')),
       );
-      expect(
-        (danger.decoration! as BoxDecoration).color,
-        AppColors.errorContainer,
-      );
+      expect(danger.background, FaroColors.pinkSoft);
       expect(find.text('Zona de peligro'), findsOneWidget);
       expect(find.text('Restablecer de Fábrica'), findsOneWidget);
       expect(find.text('Acerca de la Bitácora'), findsOneWidget);
@@ -154,13 +147,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
 
-      expect(find.byType(AppAlert), findsOneWidget);
+      expect(find.byType(FaroSettingsAlert), findsOneWidget);
       expect(
         find.text('Ingresá un monto de presupuesto válido.'),
         findsOneWidget,
       );
 
-      final node = tester.getSemantics(find.byKey(AppAlert.semanticsKey));
+      final node = tester.getSemantics(
+        find.byKey(FaroSettingsAlert.semanticsKey),
+      );
       expect(node.flagsCollection.isLiveRegion, isTrue);
 
       final shake = tester.widget<Transform>(
@@ -168,7 +163,7 @@ void main() {
       );
       expect(shake.transform.getTranslation().x, isNot(0));
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       final settled = tester.widget<Transform>(
         find.byKey(const ValueKey('settings_budget_error_shake')),
       );
@@ -192,7 +187,7 @@ void main() {
       await tester.pump();
 
       expect(tester.widget<TextField>(field).controller?.text, isEmpty);
-      expect(find.byType(AppAlert), findsNothing);
+      expect(find.byType(FaroSettingsAlert), findsNothing);
       handle.dispose();
     });
 
@@ -205,7 +200,7 @@ void main() {
       );
 
       expect(find.text('Tamaño en disco (SQLite)'), findsOneWidget);
-      expect(find.byType(ShimmerSkeleton), findsOneWidget);
+      expect(find.byType(FaroSettingsShimmer), findsOneWidget);
       expect(find.text('Calculando…'), findsOneWidget);
     });
 
@@ -221,7 +216,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(ShimmerSkeleton), findsNothing);
+      expect(find.byType(FaroSettingsShimmer), findsNothing);
       expect(find.text('2.0 KB'), findsOneWidget);
     });
 
@@ -230,21 +225,24 @@ void main() {
       await pumpSettings(tester);
 
       await tester.ensureVisible(find.text('Restablecer de Fábrica'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
       await tester.tap(find.text('Restablecer de Fábrica'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 650));
 
-      expect(find.byKey(AppSheet.sheetKey), findsOneWidget);
+      expect(find.byKey(FaroSettingsSheet.sheetKey), findsOneWidget);
       expect(find.text('¿Restablecer de Fábrica?'), findsOneWidget);
       expect(find.textContaining('irreversible'), findsOneWidget);
 
-      final dangerButton = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Sí, borrar todo'),
+      final dangerButton = tester.widget<FaroSettingsButton>(
+        find.widgetWithText(FaroSettingsButton, 'Sí, borrar todo'),
       );
-      expect(dangerButton.variant, AppButtonVariant.danger);
+      expect(dangerButton.variant, FaroSettingsButtonVariant.danger);
 
       await tester.tap(find.text('Cancelar'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
 
       expect(find.text('¿Restablecer de Fábrica?'), findsNothing);
       expect(find.text('Capitán Barbosa'), findsOneWidget);
@@ -268,7 +266,7 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pump();
 
-      expect(find.byType(AppAlert), findsOneWidget);
+      expect(find.byType(FaroSettingsAlert), findsOneWidget);
       final shake = tester.widget<Transform>(
         find.byKey(const ValueKey('settings_budget_error_shake')),
       );
