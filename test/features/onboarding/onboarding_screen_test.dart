@@ -6,11 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/onboarding/view/onboarding_screen.dart';
-import 'package:vessel_app/shared/ui/app_alert.dart';
-import 'package:vessel_app/shared/ui/app_button.dart';
-import 'package:vessel_app/shared/ui/app_text_field.dart';
-import 'package:vessel_app/shared/ui/glass_surface.dart';
-import 'package:vessel_app/shared/ui/tokens.dart';
+import 'package:vessel_app/features/onboarding/view/widgets/faro_onboarding_primitives.dart';
+import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -77,21 +74,38 @@ void main() {
       expect(find.text('Vessel'), findsOneWidget);
       expect(find.text('PASO 1 DE 3'), findsOneWidget);
       expect(find.text('Perfil del Capitán'), findsOneWidget);
-      expect(find.text('Perfil'), findsOneWidget);
-      expect(find.text('Tesorería'), findsOneWidget);
-      expect(find.text('Bitácora'), findsOneWidget);
+      final pills = find.byType(OnboardingProgressPills);
+      expect(
+        find.descendant(of: pills, matching: find.text('Perfil')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: pills, matching: find.text('Tesorería')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: pills, matching: find.text('Bitácora')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(FaroOnboardingConstellation),
+          matching: find.text('Perfil'),
+        ),
+        findsOneWidget,
+      );
 
       expect(find.text('NOMBRE COMPLETO'), findsOneWidget);
       expect(find.text('EDAD (AÑOS)'), findsOneWidget);
       expect(find.text('FECHA DE NACIMIENTO'), findsOneWidget);
-      expect(find.byType(AppTextField), findsNWidgets(2));
+      expect(find.byType(FaroOnboardingTextField), findsNWidgets(2));
       expect(find.text('Continuar'), findsOneWidget);
       expect(find.text('Atrás'), findsNothing);
 
-      final pills = tester.widget<OnboardingProgressPills>(
+      final progress = tester.widget<OnboardingProgressPills>(
         find.byType(OnboardingProgressPills),
       );
-      expect(pills.currentStep, 0);
+      expect(progress.currentStep, 0);
       for (var i = 0; i < 3; i++) {
         expect(find.byKey(OnboardingProgressPills.stepKey(i)), findsOneWidget);
       }
@@ -131,12 +145,12 @@ void main() {
       );
       expect(
         (done.decoration! as BoxDecoration).color,
-        AppColors.tertiaryFixed,
+        FaroColors.mint,
       );
-      expect((now.decoration! as BoxDecoration).color, AppColors.primary);
+      expect((now.decoration! as BoxDecoration).color, FaroColors.purple);
       expect(
         (pending.decoration! as BoxDecoration).color,
-        AppColors.surfaceContainerLowest,
+        FaroColors.paper,
       );
     });
 
@@ -154,14 +168,23 @@ void main() {
       expect(find.text('Fondos de Apertura'), findsOneWidget);
       expect(find.text('Efectivo en Mano'), findsOneWidget);
       expect(find.text('Cuentas y Tarjetas'), findsOneWidget);
-      expect(find.text('Bs.'), findsNWidgets(2));
-      expect(find.text('Comida'), findsOneWidget);
-      expect(find.text('Transporte'), findsOneWidget);
-      expect(find.text('Entretenimiento'), findsOneWidget);
-      expect(find.text('Servicios'), findsOneWidget);
-      expect(find.text('Salud'), findsOneWidget);
-      expect(find.text('Salario'), findsOneWidget);
-      expect(find.text('Freelance'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(FaroOnboardingBalanceField),
+          matching: find.text('Bs.'),
+        ),
+        findsNWidgets(2),
+      );
+      expect(find.text('SE CREAN TUS CATEGORÍAS BASE'), findsOneWidget);
+      // Cada categoría base aparece dos veces: auto-etiqueta de la card héroe
+      // + chip de la fila compacta `SE CREAN TUS CATEGORÍAS BASE`.
+      expect(find.text('Comida'), findsNWidgets(2));
+      expect(find.text('Transporte'), findsNWidgets(2));
+      expect(find.text('Entretenimiento'), findsNWidgets(2));
+      expect(find.text('Servicios'), findsNWidgets(2));
+      expect(find.text('Salud'), findsNWidgets(2));
+      expect(find.text('Salario'), findsNWidgets(2));
+      expect(find.text('Freelance'), findsNWidgets(2));
       expect(find.text('Atrás'), findsOneWidget);
       expect(find.text('Continuar'), findsOneWidget);
 
@@ -171,7 +194,7 @@ void main() {
       expect(find.text('Perfil del Capitán'), findsOneWidget);
     });
 
-    testWidgets('shows a live-region AppAlert when profile validation fails',
+    testWidgets('shows a live-region Faro alert when profile validation fails',
         (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpOnboarding(tester, disableAnimations: true);
@@ -180,10 +203,12 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AppAlert), findsOneWidget);
+      expect(find.byType(FaroOnboardingAlert), findsOneWidget);
       expect(find.text('El nombre no puede estar vacío.'), findsOneWidget);
 
-      final node = tester.getSemantics(find.byKey(AppAlert.semanticsKey));
+      final node = tester.getSemantics(
+        find.byKey(FaroOnboardingAlert.semanticsKey),
+      );
       expect(node.flagsCollection.isLiveRegion, isTrue);
       handle.dispose();
     });
@@ -210,7 +235,13 @@ void main() {
 
       expect(find.text('PASO 3 DE 3'), findsOneWidget);
       expect(find.text('Bitácora de Registro'), findsOneWidget);
-      expect(find.text('NOMBRE'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(OnboardingScreen.reviewCardKey),
+          matching: find.text('NOMBRE'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Alejandro Valdés'), findsWidgets);
       expect(find.text('Finalizar'), findsOneWidget);
       expect(find.text('Atrás'), findsOneWidget);
@@ -238,7 +269,19 @@ void main() {
 
       expect(find.text('Perfil del Capitán'), findsOneWidget);
       expect(find.text('NOMBRE COMPLETO'), findsOneWidget);
-      expect(find.byType(GlassSurface), findsNothing);
+      expect(find.byType(FaroOnboardingGlass), findsNothing);
+
+      // Pose estática ensamblada: nada en opacidad 0 inicial.
+      final opacities = tester.widgetList<Opacity>(
+        find.descendant(
+          of: find.byType(FaroOnboardingConstellation),
+          matching: find.byType(Opacity),
+        ),
+      );
+      expect(opacities, isNotEmpty);
+      for (final opacity in opacities) {
+        expect(opacity.opacity, greaterThan(0));
+      }
 
       final fades = tester.widgetList<FadeTransition>(
         find.descendant(
@@ -254,10 +297,13 @@ void main() {
     testWidgets('uses the glass footer strip when motion is enabled',
         (tester) async {
       await _pumpOnboarding(tester);
-      await tester.pumpAndSettle();
+      // La constelación corre bucles ambientales lentos (órbita/sheen/latido),
+      // así que se avanza con pumps acotados en vez de pumpAndSettle.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
 
-      expect(find.byType(GlassSurface), findsOneWidget);
-      expect(find.byType(AppButton), findsWidgets);
+      expect(find.byType(FaroOnboardingGlass), findsOneWidget);
+      expect(find.byType(FaroOnboardingButton), findsWidgets);
     });
   });
 }
