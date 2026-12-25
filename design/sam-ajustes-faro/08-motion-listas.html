@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>08 · Motion — entrada de contenido — Ajustes · Sam Faro Pastel</title>
+<!-- Ajustes Faro Pastel · lámina 08: entrada de contenido (S2, S4, S5, S6, S8, S10–S12, T6).
+     Cinco demos autocontenidas, cada una con botón «Reproducir» y auto-reproducción al cargar:
+       1. Reveal escalonado de las secciones de Ajustes → page 420 ms FadeInUp 8 px + stagger 60 ms
+          (masthead → alertas → perfil → finanzas → datos → peligro → acerca)
+       2. Filas de Datos y respaldo → stagger 60 ms + press .985 + chevron 2 px con state 180 ms
+       3. Tarjeta de perfil → avatar con aro apricot, nombre, cumpleaños y botón de editar
+       4. Tamaño en disco (SQLite), Zona de peligro y Acerca de la Bitácora
+       5. Fila de chips de moneda con entrada escalonada → stagger 60 ms + selección state 180 ms
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; todo en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Ajustes / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input{font-family:inherit}
+  button{cursor:pointer}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- encabezado de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:12px 16px 7px}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:5px 0 0;font-size:20px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:3px 0 0;font-size:10px;line-height:1.3;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 5px 10px -8px rgba(43,44,49,.5)}
+  .hint{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 8px;border-radius:999px;font-size:8px;font-weight:800;color:var(--purple-ink);background:rgba(217,215,251,.62);border:1px solid rgba(128,127,213,.28)}
+  .hint .dot{width:5px;height:5px;border-radius:50%;background:var(--lav-deep)}
+
+  /* ---------- columna de demos con scroll interno ---------- */
+  .demos{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 16px 16px;
+    display:grid;gap:10px;align-content:start}
+  .demos::-webkit-scrollbar{width:0;height:0}
+
+  .card{padding:10px 12px 11px;border-radius:26px;background:var(--paper);
+    border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-title{display:flex;align-items:center;gap:7px;min-width:0}
+  .chead-ico{width:25px;height:25px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .chead-ico .ic{width:13px;height:13px;stroke-width:2.4}
+  .chead-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .chead-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .chead-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .chead-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .card-title>div{display:grid;gap:1px;min-width:0}
+  .micro{font-size:8px;line-height:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:12.5px;line-height:15px;font-weight:850;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;
+    border-radius:999px;border:0;cursor:pointer;font-family:inherit;font-size:9.5px;font-weight:850;color:var(--paper);
+    background:var(--ink);box-shadow:0 8px 14px -10px rgba(43,44,49,.8);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-6px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:12px;height:12px;stroke-width:2.4;color:var(--spark)}
+  .spec-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .spec{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{margin-top:7px;padding:7px;border-radius:20px;background:var(--paper-pill);position:relative;overflow:hidden}
+
+  @keyframes fadeUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+  @keyframes springPop{0%{transform:scale(.6)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+
+  /* ---------- demo 1 · reveal escalonado de las secciones ---------- */
+  .secs{display:grid;gap:4px}
+  .secs.run .rsec{animation:fadeUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .rsec{position:relative;display:flex;align-items:center;gap:6px;min-height:26px;padding:3px 7px;border-radius:11px;background:var(--paper);border:1px solid rgba(43,44,49,.05);overflow:hidden}
+  .rsec .idx{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lav-deep);border-radius:0 3px 3px 0}
+  .rsec:nth-child(3n+2) .idx{background:var(--mint-deep)}
+  .rsec:nth-child(3n+3) .idx{background:var(--orange-deep)}
+  .rname{width:62px;flex:none;font-size:6.5px;line-height:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--meta);white-space:nowrap}
+  .rbody{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;overflow:hidden}
+  .rs-title{font-size:9px;line-height:11px;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .rsub{font-size:6.8px;line-height:9px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .rpill{display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 6px;border-radius:999px;font-size:6.6px;line-height:9px;font-weight:850;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .rpill.lav{background:var(--lav);color:var(--purple-ink)}
+  .rpill.mint{background:var(--mint);color:var(--mint-ink)}
+  .rpill.paper{background:var(--paper-pill);color:var(--meta);border:1px solid rgba(43,44,49,.06)}
+  .rpill.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .rpill .ic{width:8px;height:8px;stroke-width:2.6}
+  .r-dot{width:5px;height:5px;border-radius:50%;background:var(--mint-deep);flex:none;box-shadow:0 0 0 2px rgba(47,143,115,.18)}
+
+  /* ---------- demo 2 · filas de Datos y respaldo ---------- */
+  .data-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+  .data-head h3{margin:0;font-size:11.5px;line-height:14px;font-weight:900;letter-spacing:-.015em}
+  .local-pill{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;background:var(--mint);color:var(--mint-ink);font-size:6.8px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .row-list{display:grid;gap:5px;margin-top:6px}
+  .row-list.run .data-row{animation:fadeUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .data-row{width:100%;display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 7px;border-radius:15px;border:1px solid rgba(43,44,49,.05);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .data-row.pressing,.data-row:active{transform:scale(.985)}
+  .row-ico{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .row-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .row-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .row-ico .ic{width:15px;height:15px;stroke-width:2.2}
+  .row-txt{flex:1;min-width:0;display:grid;gap:1px}
+  .row-txt strong{font-size:9.6px;line-height:12px;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-txt span{font-size:7.4px;line-height:9.5px;font-weight:700;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chev{flex:none;color:var(--muted);transition:transform var(--state) var(--ease),color var(--state) var(--ease)}
+  .chev .ic{width:13px;height:13px;stroke-width:2.4}
+  .data-row:hover .chev,.data-row:focus-visible .chev,.data-row.pressing .chev{transform:translateX(2px);color:var(--purple-ink)}
+
+  /* ---------- demo 3 · tarjeta de perfil ---------- */
+  .profile-card{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:22px;background:var(--paper);
+    border:1px solid rgba(255,255,255,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -22px rgba(43,44,49,.6)}
+  .profile-card.run{animation:fadeUp var(--page) var(--ease) both}
+  .avatar{width:44px;height:44px;flex:none;border-radius:16px;display:grid;place-items:center;color:var(--purple-ink);
+    background:linear-gradient(150deg,var(--lav),var(--lav-deep));
+    border:2px solid var(--apricot);
+    box-shadow:0 0 0 2px rgba(247,201,166,.55),inset 0 1px 0 rgba(255,255,255,.75);position:relative}
+  .avatar .ic{width:23px;height:23px;stroke-width:2}
+  .profile-txt{flex:1;min-width:0;display:grid;gap:2px}
+  .profile-txt strong{font-size:13px;line-height:16px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .profile-txt span{font-size:8.8px;line-height:12px;font-weight:700;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .edit-btn{position:relative;width:34px;height:34px;flex:none;border-radius:12px;border:1px solid rgba(43,44,49,.06);background:var(--track);color:var(--ink);display:grid;place-items:center;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .edit-btn::after{content:"";position:absolute;inset:-5px}
+  .edit-btn:active,.edit-btn.pressing{transform:scale(.94)}
+  .edit-btn .ic{width:16px;height:16px;stroke-width:2.2}
+  .profile-note{margin:6px 2px 0;font-size:7.6px;line-height:1.3;font-weight:750;color:var(--meta)}
+
+  /* ---------- demo 4 · disco, peligro y acerca ---------- */
+  .blocks{display:grid;gap:6px}
+  .blocks.run .block{animation:fadeUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .block{border-radius:16px;overflow:hidden}
+  .disk-box{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--paper);border:1px solid rgba(43,44,49,.05)}
+  .disk-ico{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .disk-ico .ic{width:15px;height:15px;stroke-width:2.2}
+  .disk-txt{flex:1;min-width:0;display:grid;gap:2px}
+  .disk-txt span{font-size:9.6px;line-height:12px;font-weight:850;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .disk-txt small{font-size:6.8px;line-height:9px;font-weight:750;color:var(--meta)}
+  .disk-value{font-size:10.5px;line-height:13px;font-weight:900;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);border-radius:999px;padding:3px 8px}
+  .danger{padding:8px 9px;background:var(--pink-soft);border:1px solid rgba(184,70,95,.22)}
+  .danger-head{display:flex;align-items:center;gap:6px;color:var(--pink-ink)}
+  .danger-head .ic{width:15px;height:15px;stroke-width:2.3}
+  .danger-head h3{margin:0;font-size:9.6px;line-height:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+  .danger p{margin:5px 0 7px;font-size:8.1px;line-height:1.35;font-weight:700;color:var(--pink-ink)}
+  .danger-btn{width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:999px;background:var(--pink-ink);color:var(--paper);font-family:inherit;font-size:8.8px;font-weight:900;letter-spacing:-.01em;box-shadow:0 8px 14px -10px rgba(184,70,95,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .danger-btn:active,.danger-btn.pressing{transform:scale(.96)}
+  .danger-btn .ic{width:13px;height:13px;stroke-width:2.3}
+  .about{padding:8px 9px;background:var(--paper);border:1px solid rgba(43,44,49,.05)}
+  .about-head{display:flex;align-items:center;gap:7px}
+  .about-head .about-ico{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--butter);color:var(--face-ink)}
+  .about-head .about-ico .ic{width:13px;height:13px;stroke-width:2.2}
+  .about-head h3{margin:0;flex:1;font-size:10.5px;line-height:13px;font-weight:900;letter-spacing:-.015em}
+  .about-head .ver{font-size:8px;line-height:10px;font-weight:850;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);border-radius:999px;padding:2px 7px}
+  .about-copy{display:flex;align-items:flex-start;gap:7px;margin-top:6px;padding:7px 8px;border-radius:12px;background:var(--paper-pill);border:1px solid rgba(43,44,49,.05)}
+  .about-copy .ic{width:14px;height:14px;margin-top:1px;color:var(--purple-ink);stroke-width:2.1}
+  .about-copy p{margin:0;font-size:7.9px;line-height:1.4;font-weight:700;color:var(--meta)}
+
+  /* ---------- demo 5 · chips de moneda ---------- */
+  .currency-label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px}
+  .currency-label span{font-size:7.6px;line-height:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--meta)}
+  .currency-note{margin:6px 2px 0;font-size:7.6px;line-height:1.25;font-weight:750;color:var(--meta)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .chips.run .chip{animation:fadeUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
+  .chip{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:38px;height:30px;padding:0 10px;border-radius:11px;border:1.5px solid rgba(43,44,49,.12);background:var(--paper);color:var(--ink);font-family:inherit;font-size:10.5px;line-height:13px;font-weight:850;
+    transition:background var(--state) var(--ease),border-color var(--state) var(--ease),box-shadow var(--state) var(--ease),color var(--state) var(--ease),transform var(--press) var(--ease)}
+  .chip:active{transform:scale(.96)}
+  .chip[aria-pressed="true"]{background:var(--lav);border-color:var(--lav-deep);color:var(--purple-ink);box-shadow:0 0 0 2px rgba(128,127,213,.32),inset 0 1px 0 rgba(255,255,255,.7)}
+  .chip .chk{display:none;width:12px;height:12px;border-radius:50%;align-items:center;justify-content:center;background:var(--lav-deep);color:var(--paper);flex:none}
+  .chip[aria-pressed="true"] .chk{display:inline-flex;animation:springPop var(--spring) var(--ease-spring) both}
+  .chip .chk .ic{width:8px;height:8px;stroke-width:3}
+
+  /* ---------- pie de lámina ---------- */
+  .tip{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:22px;color:var(--paper);background:var(--ink);box-shadow:0 16px 26px -20px rgba(43,44,49,.75)}
+  .tip .ti{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:var(--spark)}
+  .tip .ti .ic{width:13px;height:13px;stroke-width:2.2}
+  .tip p{margin:0;font-size:9.5px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.86)}
+  .tip b{color:var(--paper);font-weight:900}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .rsec,.data-row,.profile-card,.block,.chip{opacity:1;translate:0 0;transform:none}
+    .data-row.pressing,.data-row:active,.chip:active,.edit-btn:active,.edit-btn.pressing,.danger-btn:active,.danger-btn.pressing,.replay:active{transform:none}
+    .data-row:hover .chev,.data-row:focus-visible .chev,.data-row.pressing .chev{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.4 5.6 8 12l6.4 6.4"/></symbol>
+  <symbol id="i-sail" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6l1-4.2L16.8 4a2.2 2.2 0 0 1 3.2 3.2L9.6 17.6z"/><path d="M14.8 6l3.4 3.4"/></symbol>
+  <symbol id="i-forbid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.6 17.4 17.4 6.6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M8.4 10.6 12 14.2l3.6-3.6M5 18.6h14"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M6.2 4.8h7.4l4.2 4.2v10.2H6.2z"/><path d="M13.4 4.8v4.4h4.4M8.8 14.4l2.4 2.4 3.6-4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V5M8.4 8.6 12 5l3.6 3.6M5 18.8h14"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="6.6" rx="7" ry="2.8"/><path d="M5 6.6v10.8c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V6.6"/><path d="M5 12c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M9.6 5.6 16 12l-6.4 6.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M5.4 7.6h13.2M9.4 7.6V5.2h5.2v2.4M7 7.6l.8 11.2h8.4L17 7.6M10.4 11v4.6M13.6 11v4.6"/></symbol>
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19.2 4.8c-5.8.6-10 3.4-11.8 8.4l-1.4 5.8 4.6-2.8c2.5-1.5 6.6-5.6 8.6-11.4z"/><path d="M6 18l6.4-6.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-sec" viewBox="0 0 24 24"><rect x="4.2" y="4.6" width="15.6" height="5.4" rx="2"/><rect x="4.2" y="12.4" width="15.6" height="7" rx="2.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M5.6 7.6h12.8M5.6 12h12.8M5.6 16.4h8.2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.2 3.2-5 6.4-5s5.6 1.8 6.4 5"/></symbol>
+  <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="4.2" y="4.4" width="7" height="7" rx="2"/><rect x="12.8" y="4.4" width="7" height="7" rx="2"/><rect x="4.2" y="12.8" width="7" height="7" rx="2"/><rect x="12.8" y="12.8" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2 0 2.8 6 1.2 6 4 0 1.2-1.2 2-2.8 2-1.3 0-2.4-.5-3-1.4"/><path d="M12 6.4v11.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4c.7 4.4 2.2 5.9 6.6 6.6-4.4.7-5.9 2.2-6.6 6.6-.7-4.4-2.2-5.9-6.6-6.6 4.4-.7 5.9-2.2 6.6-6.6z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M7 10.2a5 5 0 0 1 10 0c0 4 1.4 5.4 1.4 5.4H5.6S7 14.2 7 10.2z"/><path d="M10.2 18.4a2 2 0 0 0 3.6 0"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">08 · Motion</span>
+      <span class="tag alt">Entrada de contenido</span>
+    </div>
+    <h1>Entrada de contenido de Ajustes</h1>
+    <p>Reveal escalonado de secciones, filas de Datos y respaldo, perfil, bloques de cierre y chips de moneda con las recetas del sistema.</p>
+    <div class="caps">
+      <span class="cap">page 420 ms</span>
+      <span class="cap">stagger 60 ms</span>
+      <span class="cap">press 140 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">spring 520 ms</span>
+      <span class="hint"><span class="dot" aria-hidden="true"></span>5 demos · deslizá la columna</span>
+    </div>
+  </header>
+
+  <main class="demos" aria-label="Demos de entrada de contenido de Ajustes">
+
+    <!-- 1 · Reveal escalonado de las secciones -->
+    <section class="card" aria-labelledby="t-reveal">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-sec"/></svg></span>
+          <div>
+            <span class="micro">Reveal · page 420 ms + stagger 60 ms · 7 secciones</span>
+            <h2 id="t-reveal">Reveal escalonado de Ajustes</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="reveal" aria-label="Reproducir el reveal escalonado de las secciones de Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">page 420 ms</span>
+        <span class="spec">stagger 60 ms · 7 secciones</span>
+        <span class="spec">FadeInUp 8 px</span>
+        <span class="spec">cubic-bezier(.2,0,0,1)</span>
+      </div>
+      <div class="stage">
+        <div class="secs" id="revealSecs" role="list" aria-label="Secciones de Ajustes en orden de entrada">
+          <div class="rsec" style="--i:0" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">01 Masthead</span>
+            <span class="rbody">
+              <span class="rs-title">Ajustes</span>
+              <span class="rpill paper"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Volver a Inicio</span>
+              <span class="rpill lav">LOCAL</span>
+              <span class="rsub">Configuración y gestión de bitácora.</span>
+            </span>
+          </div>
+          <div class="rsec" style="--i:1" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">02 Alertas</span>
+            <span class="rbody">
+              <span class="rpill mint"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Perfil actualizado con éxito.</span>
+              <span class="rpill paper" aria-hidden="true"><svg class="ic"><use href="#i-close"/></svg>Cerrar aviso de éxito</span>
+            </span>
+          </div>
+          <div class="rsec" style="--i:2" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">03 Perfil</span>
+            <span class="rbody">
+              <span class="rs-title">Capitán</span>
+              <span class="rsub">32 años • Cumpleaños: 15/06/1993</span>
+              <span class="rpill paper">Editar perfil del capitán</span>
+            </span>
+          </div>
+          <div class="rsec" style="--i:3" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">04 Finanzas</span>
+            <span class="rbody">
+              <span class="rs-title">Finanzas</span>
+              <span class="rpill lav">Sin límite</span>
+              <span class="rsub">Límite mensual (Paz Mental)</span>
+              <span class="rpill paper">Bs. 1000</span>
+              <span class="rpill paper">Guardar</span>
+            </span>
+          </div>
+          <div class="rsec" style="--i:4" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">05 Datos</span>
+            <span class="rbody">
+              <span class="rs-title">Datos y respaldo</span>
+              <span class="rpill mint">100% Local-First</span>
+              <span class="rsub">Tamaño en disco (SQLite): 2.0 KB</span>
+            </span>
+          </div>
+          <div class="rsec" style="--i:5" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">06 Peligro</span>
+            <span class="rbody">
+              <span class="rs-title">Zona de peligro</span>
+              <span class="rpill pink">Restablecer de Fábrica</span>
+            </span>
+          </div>
+          <div class="rsec" style="--i:6" role="listitem">
+            <span class="idx" aria-hidden="true"></span>
+            <span class="rname">07 Acerca</span>
+            <span class="rbody">
+              <span class="rs-title">Acerca de la Bitácora</span>
+              <span class="rpill paper">v1.0.0</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 · Filas de Datos y respaldo -->
+    <section class="card" aria-labelledby="t-rows">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+          <div>
+            <span class="micro">Filas · stagger 60 ms + press .985 + chevron 2 px</span>
+            <h2 id="t-rows">Filas de Datos y respaldo</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="rows" aria-label="Reproducir la entrada y el press de las filas de Datos y respaldo">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">stagger 60 ms</span>
+        <span class="spec">page 420 ms</span>
+        <span class="spec">press 140 ms · .985</span>
+        <span class="spec">state 180 ms · chevron 2 px</span>
+      </div>
+      <div class="stage">
+        <div class="data-head">
+          <h3>Datos y respaldo</h3>
+          <span class="local-pill">100% Local-First</span>
+        </div>
+        <div class="row-list" id="dataRows" role="list" aria-label="Acciones de Datos y respaldo">
+          <button class="data-row" style="--i:0" type="button" role="listitem" aria-label="Exportar copia de seguridad">
+            <span class="row-ico" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+            <span class="row-txt">
+              <strong>Exportar copia de seguridad</strong>
+              <span>Guarda todas las tablas en JSON o CSV</span>
+            </span>
+            <span class="chev" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+          </button>
+          <button class="data-row" style="--i:1" type="button" role="listitem" aria-label="Exportar transacciones (CSV)">
+            <span class="row-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-export"/></svg></span>
+            <span class="row-txt">
+              <strong>Exportar transacciones (CSV)</strong>
+              <span>Genera un archivo tabular para Excel o bitácoras externas</span>
+            </span>
+            <span class="chev" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+          </button>
+          <button class="data-row" style="--i:2" type="button" role="listitem" aria-label="Restaurar copia de seguridad">
+            <span class="row-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-upload"/></svg></span>
+            <span class="row-txt">
+              <strong>Restaurar copia de seguridad</strong>
+              <span>Restaura un respaldo JSON con validación</span>
+            </span>
+            <span class="chev" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 · Tarjeta de perfil -->
+    <section class="card" aria-labelledby="t-profile">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span>
+          <div>
+            <span class="micro">Perfil · page 420 ms + press 140 ms · .94</span>
+            <h2 id="t-profile">Tarjeta de perfil con avatar y editar</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="profile" aria-label="Reproducir la entrada de la tarjeta de perfil y el press de editar">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">page 420 ms</span>
+        <span class="spec">FadeInUp 8 px</span>
+        <span class="spec">press 140 ms · .94</span>
+        <span class="spec">avatar 44 · aro apricot</span>
+      </div>
+      <div class="stage">
+        <div class="profile-card" id="profileCard">
+          <span class="avatar" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+          <span class="profile-txt">
+            <strong>Capitán</strong>
+            <span>32 años • Cumpleaños: 15/06/1993</span>
+          </span>
+          <button class="edit-btn" id="editProfile" type="button" aria-label="Editar perfil del capitán">
+            <svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>
+          </button>
+        </div>
+        <p class="profile-note">Avatar con aro apricot y botón de editar con press .94; el tap abre la hoja «Editar perfil del capitán».</p>
+      </div>
+    </section>
+
+    <!-- 4 · Tamaño en disco, Zona de peligro y Acerca de la Bitácora -->
+    <section class="card" aria-labelledby="t-blocks">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-blocks"/></svg></span>
+          <div>
+            <span class="micro">Bloques · page 420 ms + stagger 60 ms + press 140 ms</span>
+            <h2 id="t-blocks">Disco, Zona de peligro y Acerca de</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="blocks" aria-label="Reproducir la entrada de Tamaño en disco, Zona de peligro y Acerca de la Bitácora">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">stagger 60 ms</span>
+        <span class="spec">page 420 ms</span>
+        <span class="spec">press 140 ms · .96</span>
+        <span class="spec">state 180 ms</span>
+      </div>
+      <div class="stage">
+        <div class="blocks" id="closingBlocks">
+          <div class="block" style="--i:0">
+            <div class="disk-box" role="group" aria-label="Tamaño en disco SQLite">
+              <span class="disk-ico" aria-hidden="true"><svg class="ic"><use href="#i-storage"/></svg></span>
+              <span class="disk-txt">
+                <span>Tamaño en disco (SQLite)</span>
+                <small>Valor final legible · 1.4 KB resuelto con state 180 ms</small>
+              </span>
+              <span class="disk-value">2.0 KB</span>
+            </div>
+          </div>
+          <div class="block" style="--i:1">
+            <div class="danger">
+              <div class="danger-head">
+                <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+                <h3>Zona de peligro</h3>
+              </div>
+              <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+              <button class="danger-btn" id="dangerBtn" type="button">
+                <svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica
+              </button>
+            </div>
+          </div>
+          <div class="block" style="--i:2">
+            <div class="about">
+              <div class="about-head">
+                <span class="about-ico" aria-hidden="true"><svg class="ic"><use href="#i-sail"/></svg></span>
+                <h3>Acerca de la Bitácora</h3>
+                <span class="ver">v1.0.0</span>
+              </div>
+              <div class="about-copy">
+                <svg class="ic" aria-hidden="true"><use href="#i-quill"/></svg>
+                <p>Vessel opera de manera 100% autónoma en tu dispositivo. Tu tesorería, diario, metas y agenda nunca abandonan tu puerto sin tu consentimiento explícito.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Chips de moneda -->
+    <section class="card" aria-labelledby="t-chips">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="chead-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+          <div>
+            <span class="micro">Moneda · stagger 60 ms + state 180 ms + spring 520 ms</span>
+            <h2 id="t-chips">Fila de chips de moneda</h2>
+          </div>
+        </div>
+        <button class="replay" type="button" data-run="chips" aria-label="Reproducir la entrada escalonada de los chips de moneda">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">stagger 60 ms · 6 chips</span>
+        <span class="spec">page 420 ms</span>
+        <span class="spec">state 180 ms · fondo/anillo</span>
+        <span class="spec">spring 520 ms · check</span>
+      </div>
+      <div class="stage">
+        <div class="currency-label">
+          <span>Símbolo de moneda</span>
+          <span class="rpill lav">Símbolo Bs.</span>
+        </div>
+        <div class="chips" id="chipsRow" role="group" aria-label="Símbolo de moneda">
+          <button class="chip" style="--i:0" type="button" data-symbol="Bs." aria-label="Símbolo Bs." aria-pressed="true">Bs.<span class="chk" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button class="chip" style="--i:1" type="button" data-symbol="$" aria-label="Símbolo $" aria-pressed="false">$<span class="chk" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button class="chip" style="--i:2" type="button" data-symbol="USD" aria-label="Símbolo USD" aria-pressed="false">USD<span class="chk" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button class="chip" style="--i:3" type="button" data-symbol="EUR" aria-label="Símbolo EUR" aria-pressed="false">EUR<span class="chk" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button class="chip" style="--i:4" type="button" data-symbol="€" aria-label="Símbolo €" aria-pressed="false">€<span class="chk" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+          <button class="chip" style="--i:5" type="button" data-symbol="S/." aria-label="Símbolo S/." aria-pressed="false">S/.<span class="chk" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span></button>
+        </div>
+        <p class="currency-note" id="currencyNote" aria-live="polite">Seleccionada: Bs.</p>
+      </div>
+    </section>
+
+    <aside class="tip" aria-label="Nota de reduced motion">
+      <span class="ti" aria-hidden="true"><svg class="ic"><use href="#i-spark"/></svg></span>
+      <p>Con <b>prefers-reduced-motion: reduce</b> no corre ninguna animación y todo queda en su estado final: secciones y filas visibles, perfil con su avatar, bloques legibles con <b>2.0 KB</b> y chip de moneda activo con su anillo.</p>
+    </aside>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function rerun(el){
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+  function pulse(el, cls, ms){
+    if(!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    window.setTimeout(function(){ el.classList.remove(cls); }, ms);
+  }
+
+  /* ---------- 1 · reveal de secciones ---------- */
+  var revealSecs = document.getElementById('revealSecs');
+  function playReveal(){
+    if(reduce){ revealSecs.classList.remove('run'); return; }
+    clearKey('reveal');
+    rerun(revealSecs);
+    after('reveal', 900, function(){ revealSecs.classList.remove('run'); });
+  }
+
+  /* ---------- 2 · filas de Datos y respaldo ---------- */
+  var dataRows = document.getElementById('dataRows');
+  var rowEls = Array.prototype.slice.call(dataRows.querySelectorAll('.data-row'));
+  rowEls.forEach(function(row){
+    row.addEventListener('pointerdown', function(){ if(!reduce) row.classList.add('pressing'); });
+    row.addEventListener('pointerup', function(){ window.setTimeout(function(){ row.classList.remove('pressing'); }, 120); });
+    row.addEventListener('pointerleave', function(){ row.classList.remove('pressing'); });
+    row.addEventListener('pointercancel', function(){ row.classList.remove('pressing'); });
+  });
+  function playRows(){
+    if(reduce){ dataRows.classList.remove('run'); return; }
+    clearKey('rows');
+    rerun(dataRows);
+    after('rows', 520, function(){ pulse(rowEls[0], 'pressing', 220); });
+    after('rows', 1000, function(){ dataRows.classList.remove('run'); });
+  }
+
+  /* ---------- 3 · tarjeta de perfil ---------- */
+  var profileCard = document.getElementById('profileCard');
+  var editProfile = document.getElementById('editProfile');
+  function playProfile(){
+    if(reduce){ profileCard.classList.remove('run'); return; }
+    clearKey('profile');
+    profileCard.classList.remove('run');
+    void profileCard.offsetWidth;
+    profileCard.classList.add('run');
+    after('profile', 480, function(){ pulse(editProfile, 'pressing', 200); });
+    after('profile', 900, function(){ profileCard.classList.remove('run'); });
+  }
+
+  /* ---------- 4 · bloques de cierre ---------- */
+  var closingBlocks = document.getElementById('closingBlocks');
+  var dangerBtn = document.getElementById('dangerBtn');
+  function playBlocks(){
+    if(reduce){ closingBlocks.classList.remove('run'); return; }
+    clearKey('blocks');
+    rerun(closingBlocks);
+    after('blocks', 560, function(){ pulse(dangerBtn, 'pressing', 220); });
+    after('blocks', 1100, function(){ closingBlocks.classList.remove('run'); });
+  }
+
+  /* ---------- 5 · chips de moneda ---------- */
+  var chipsRow = document.getElementById('chipsRow');
+  var currencyNote = document.getElementById('currencyNote');
+  var chipEls = Array.prototype.slice.call(chipsRow.querySelectorAll('.chip'));
+  function selectSymbol(symbol){
+    chipEls.forEach(function(chip){
+      var active = chip.getAttribute('data-symbol') === symbol;
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if(active){
+        chip.classList.remove('selected');
+        void chip.offsetWidth;
+        chip.classList.add('selected');
+      } else {
+        chip.classList.remove('selected');
+      }
+    });
+    currencyNote.textContent = 'Seleccionada: ' + symbol;
+  }
+  chipEls.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      selectSymbol(chip.getAttribute('data-symbol'));
+    });
+  });
+  function playChips(){
+    selectSymbol('Bs.');
+    if(reduce){ chipsRow.classList.remove('run'); return; }
+    clearKey('chips');
+    rerun(chipsRow);
+    after('chips', 1000, function(){ chipsRow.classList.remove('run'); });
+  }
+
+  /* ---------- botones Reproducir ---------- */
+  var runners = {
+    reveal: playReveal,
+    rows: playRows,
+    profile: playProfile,
+    blocks: playBlocks,
+    chips: playChips
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    /* estado final visible y estático */
+    selectSymbol('Bs.');
+  } else {
+    after('auto', 220, playReveal);
+    after('auto', 720, playRows);
+    after('auto', 1180, playProfile);
+    after('auto', 1560, playBlocks);
+    after('auto', 1960, playChips);
+  }
+})();
+</script>
+</body>
+</html>

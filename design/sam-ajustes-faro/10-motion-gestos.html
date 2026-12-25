@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>10 · Motion — gestos y física — Ajustes · Sam Faro Pastel</title>
+<!-- Ajustes Faro Pastel · lámina 10: gestos reales con pointer events + alternativa de botón/teclado (S2, S4, S6, S8, S10–S12, T6).
+     Cuatro demos apiladas, autocontenidas, cada una con botón «Reproducir» y su spec-row:
+       1. Swipe para cerrar hoja / date picker → arrastre 1:1 hacia abajo, umbral 30 % de alto o 900 px/s,
+                                                  cierre sheet-close 260 ms; botón Cerrar / Cancelar
+       2. Scrim / Escape                        → cierre sheet-close 260 ms con Escape real y scrim clicable sobre
+                                                  ¿Restablecer de Fábrica? y Editar perfil del capitán
+       3. Pull to refresh                       → arrastre con resistencia .5 sobre Ajustes, indicador girando 1400 ms,
+                                                  snap sheet 420 ms y loadSettings() que cambia el valor visible
+       4. Scroll con masthead flotante de vidrio → columna scrolleable interna bajo el masthead (Ajustes ·
+                                                  Configuración y gestión de bitácora. · LOCAL) que ajusta blur/sombra
+                                                  con state 180 ms; reveal de secciones que no se re-dispara
+     Solo tokens de design/system.md; sin URLs externas ni fuentes remotas; JS vanilla.
+     prefers-reduced-motion: reduce → sin animaciones; cada demo reposa en su estado final visible
+     (hoja cerrada, superficies cerradas, Ajustes recargados con 2.4 KB, scroll arriba con todas las secciones). -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Ajustes / sistema (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --shimmer:1400ms; --pulse:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  button,input{font-family:inherit}
+  button{cursor:pointer}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de lámina ---------- */
+  .top{position:relative;z-index:2;flex:none;padding:8px 16px 0}
+  .eyebrow{display:flex;align-items:center;gap:6px}
+  .tag{display:inline-flex;align-items:center;height:19px;padding:0 9px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);background:rgba(217,215,251,.72)}
+  .tag.alt{color:var(--mint-ink);background:var(--mint)}
+  .top h1{margin:3px 0 0;font-size:19px;line-height:1.05;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:9.5px;line-height:1.25;font-weight:650;color:var(--meta)}
+  .caps{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+  .cap{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:.02em;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;padding:6px 12px 6px;display:grid;gap:4px;align-content:start;overflow:hidden}
+  .card{padding:4px 7px 5px;border-radius:22px;background:var(--paper);border:1px solid rgba(255,255,255,.92);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;margin-bottom:2px}
+  .card-title{display:grid;gap:0;min-width:0}
+  .micro{font-size:7.5px;line-height:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10.5px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .replay{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:22px;padding:0 8px;border-radius:999px;border:0;font-size:9px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);box-shadow:0 8px 16px -12px rgba(43,44,49,.9);transition:transform var(--press) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-10px -4px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:11px;height:11px;stroke-width:2.2;color:var(--spark)}
+  .spec-row{display:flex;flex-wrap:nowrap;gap:4px;margin-top:2px;height:15px;overflow:hidden;align-items:center}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;font-size:7px;font-weight:800;letter-spacing:.01em;color:var(--meta);background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);white-space:nowrap}
+  .spec.em{background:var(--lav);color:var(--purple-ink)}
+  .stage{position:relative;border-radius:17px;overflow:hidden;background:var(--track);border:1px solid rgba(43,44,49,.08)}
+
+  /* ---------- piezas compartidas ---------- */
+  .xbtn{position:relative;width:20px;height:20px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:var(--paper-pill);color:var(--ink);transition:transform var(--press) var(--ease)}
+  .xbtn::after{content:"";position:absolute;inset:-11px}
+  .xbtn:active{transform:scale(.96)}
+  .xbtn .ic{width:11px;height:11px;stroke-width:2.4}
+  .ov-chip{display:inline-flex;align-items:center;height:14px;padding:0 5px;border-radius:999px;background:var(--paper-pill);font-size:6.5px;font-weight:800;color:var(--meta);white-space:nowrap}
+
+  .mini-bg{position:absolute;inset:0;padding:5px 8px;display:grid;gap:3px;align-content:start;
+    background:
+      radial-gradient(130px 100px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(130px 100px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .mb-mast{display:flex;align-items:center;gap:5px;height:16px}
+  .mb-arrow{width:14px;height:14px;flex:none;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--ink);box-shadow:0 6px 10px -9px rgba(43,44,49,.5)}
+  .mb-arrow .ic{width:8px;height:8px;stroke-width:2.4}
+  .mb-t{display:grid;gap:0;min-width:0}
+  .mb-t small{display:block;font-size:5px;line-height:6px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .mb-t b{display:block;font-size:8px;line-height:9px;font-weight:900;letter-spacing:-.03em}
+  .mb-local{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:11px;padding:0 4px;border-radius:999px;background:rgba(255,255,255,.66);border:1px solid rgba(43,44,49,.08);font-size:5px;font-weight:850;letter-spacing:.08em;color:var(--meta)}
+  .mb-local .dot{width:4px;height:4px;border-radius:50%;background:var(--mint-deep)}
+  .mb-card{height:17px;border-radius:9px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .mb-card.lav{background:linear-gradient(135deg,var(--lav) 0%,var(--purple-tint) 100%);border:1px solid rgba(128,127,213,.22)}
+  .mb-card.pink{background:var(--pink-soft)}
+  .mb-row{height:12px;border-radius:8px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .openers{position:absolute;left:0;right:0;bottom:5px;z-index:2;display:flex;justify-content:center;gap:4px;transition:opacity var(--state) var(--ease)}
+  .is-open .openers{opacity:0;pointer-events:none}
+  .opener{position:relative;height:22px;padding:0 8px;border:0;border-radius:999px;font-size:7px;font-weight:850;color:var(--ink);background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5);transition:transform var(--press) var(--ease)}
+  .opener::after{content:"";position:absolute;inset:-10px -2px}
+  .opener:active{transform:scale(.96)}
+  .opener.primary{background:var(--ink);color:#FFFFFF}
+  .scrim{position:absolute;inset:0;z-index:3;border:0;padding:0;background:rgba(43,44,49,.42);opacity:0;pointer-events:none;transition:opacity var(--state) var(--ease)}
+  .is-open .scrim{opacity:1;pointer-events:auto}
+
+  /* ---------- 1 · swipe para cerrar hoja / date picker ---------- */
+  #closeStage{height:138px;background:var(--cream)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:4px 8px 6px;border-radius:16px 16px 0 0;background:var(--paper);
+    box-shadow:0 -14px 26px -20px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95);
+    transform:translateY(100%);visibility:hidden;touch-action:none;
+    transition:transform var(--sheet-close) var(--ease-sheet),visibility 0s linear var(--sheet-close)}
+  .sheet.open{transform:translateY(0);visibility:visible;
+    transition:transform var(--sheet) var(--ease-sheet),visibility 0s}
+  .sheet.dragging{transition:none}
+  .grabber{display:block;width:32px;height:3px;margin:0 auto 3px;border-radius:999px;background:var(--hair)}
+  .sheet-head{display:flex;align-items:center;gap:5px;height:22px}
+  .sheet-ico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .sheet-ico .ic{width:11px;height:11px;stroke-width:2.2}
+  .sheet-head strong{flex:1;min-width:0;font-size:9.5px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-meta{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+  .sheet-actions{display:flex;gap:4px;margin-top:4px}
+  .sheet-actions button{flex:1;min-height:22px;border:0;border-radius:999px;font-size:7px;font-weight:850;padding:0 5px;transition:transform var(--press) var(--ease)}
+  .sheet-actions button:active{transform:scale(.96)}
+  .sheet-actions .ghost{background:var(--paper-pill);color:var(--ink)}
+  .sheet-actions .primary{background:var(--ink);color:#FFFFFF}
+
+  /* ---------- 2 · scrim / Escape ---------- */
+  #escapeStage{height:148px;background:var(--cream);outline:none}
+  #escapeStage:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .ov-card{position:absolute;left:50%;top:50%;z-index:5;width:308px;max-height:calc(100% - 8px);overflow:hidden;padding:5px 8px 6px;border-radius:15px;background:var(--paper);
+    box-shadow:0 16px 30px -18px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95);
+    transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;
+    transition:transform var(--sheet-close) var(--ease-sheet),opacity var(--state) var(--ease),visibility 0s linear var(--sheet-close)}
+  .ov-card.show{transform:translate(-50%,-50%) scale(1);opacity:1;visibility:visible;pointer-events:auto;
+    transition:transform var(--sheet) var(--ease-sheet),opacity var(--state) var(--ease),visibility 0s}
+  .ov-head{display:flex;align-items:center;gap:5px;height:22px}
+  .ovico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink)}
+  .ovico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .ovico .ic{width:11px;height:11px;stroke-width:2.2}
+  .ov-head strong{flex:1;min-width:0;font-size:9.5px;font-weight:900;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ov-body{margin:3px 0 0;font-size:6.8px;line-height:1.3;font-weight:700;color:var(--meta);white-space:pre-line}
+  .ov-meta{margin-top:3px;display:flex;flex-wrap:wrap;gap:3px}
+  .ov-actions{display:flex;gap:4px;margin-top:4px}
+  .ov-actions button{flex:1;min-height:22px;border:0;border-radius:999px;font-size:7px;font-weight:850;padding:0 5px;transition:transform var(--press) var(--ease)}
+  .ov-actions button:active{transform:scale(.96)}
+  .ov-actions .ghost{background:var(--paper-pill);color:var(--ink)}
+  .ov-actions .primary{background:var(--ink);color:#FFFFFF}
+  .ov-actions .danger{background:var(--pink-soft);color:var(--pink-ink)}
+
+  /* ---------- 3 · pull to refresh ---------- */
+  #pullStage{height:148px;background:var(--cream)}
+  .pull-ind{position:absolute;left:50%;top:5px;z-index:5;width:20px;height:20px;margin-left:-10px;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--lav-deep);opacity:0;box-shadow:0 8px 14px -10px rgba(43,44,49,.55);transition:opacity var(--state) var(--ease);pointer-events:none}
+  .pull-ind .ic{width:11px;height:11px;stroke-width:2.4}
+  .pull-ind.spinning{animation:spin var(--shimmer) linear infinite}
+  .pull-wrap{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;outline:none;
+    background:
+      radial-gradient(120px 90px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(120px 90px at 100% 100%, rgba(247,215,176,.9), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .pull-wrap.dragging{cursor:grabbing}
+  .pull-wrap:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .pull-content{padding:5px 8px;display:grid;gap:3px;will-change:transform}
+  .dragging .pull-content{transition:none}
+  .pull-content.snap{transition:transform var(--sheet) var(--ease-sheet)}
+  .p-mast{display:flex;align-items:center;gap:5px;height:16px}
+  .p-mast-t{display:grid;gap:0;min-width:0}
+  .p-mast small{display:block;font-size:5px;line-height:6px;font-weight:850;letter-spacing:.12em;color:var(--meta)}
+  .p-mast b{display:block;font-size:8.5px;line-height:10px;font-weight:900;letter-spacing:-.03em}
+  .p-local{display:inline-flex;align-items:center;gap:3px;height:12px;padding:0 5px;border-radius:999px;background:rgba(255,255,255,.66);border:1px solid rgba(43,44,49,.08);font-size:5.2px;font-weight:850;letter-spacing:.08em;color:var(--meta)}
+  .p-local .dot{width:4px;height:4px;border-radius:50%;background:var(--mint-deep);animation:dotPulse var(--pulse) ease-in-out infinite}
+  .p-reload{position:relative;margin-left:auto;width:18px;height:18px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--ink);box-shadow:0 6px 10px -9px rgba(43,44,49,.5);transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .p-reload::after{content:"";position:absolute;inset:-11px}
+  .p-reload:active{transform:scale(.94)}
+  .p-reload .ic{width:10px;height:10px;stroke-width:2.4}
+  .p-row{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:10px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .p-ico{width:18px;height:18px;flex:none;border-radius:6px;display:grid;place-items:center}
+  .p-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .p-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .p-ico .ic{width:10px;height:10px;stroke-width:2.3}
+  .p-txt{min-width:0;display:grid;gap:0}
+  .p-txt strong{font-size:7.4px;line-height:10px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-txt span{font-size:6.6px;line-height:9px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-txt span.pop{animation:valueIn var(--state) var(--ease)}
+  .pull-note{display:block;padding:3px 6px;border-radius:999px;background:var(--paper-pill);border:1px solid rgba(43,44,49,.06);font-size:6.4px;line-height:9px;font-weight:800;color:var(--meta);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pull-note.done{background:var(--mint);color:var(--mint-ink)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes dotPulse{0%,100%{opacity:.45;transform:scale(.84)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes valueIn{from{opacity:.4;transform:translateY(3px) scale(.96)}to{opacity:1;transform:none}}
+
+  /* ---------- 4 · scroll con masthead flotante de vidrio ---------- */
+  #scrollStage{height:158px;background:var(--cream)}
+  .scrollport{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;touch-action:pan-y;outline:none;background:var(--cream)}
+  .scrollport::-webkit-scrollbar{width:0;height:0}
+  .scrollport:focus-visible{outline:2.5px solid var(--ink);outline-offset:-3px}
+  .scontent{padding:40px 8px 14px;display:grid;gap:4px}
+  .reveal{opacity:0;transform:translateY(8px);
+    transition:opacity var(--page) var(--ease),transform var(--page) var(--ease);
+    transition-delay:calc(var(--i) * var(--stagger))}
+  .reveal.shown{opacity:1;transform:none}
+  .rsec{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:11px;background:var(--paper);box-shadow:0 6px 10px -9px rgba(43,44,49,.4)}
+  .rsec-ico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center}
+  .rsec-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .rsec-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .rsec-ico.peach{background:var(--peach);color:var(--face-ink)}
+  .rsec-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .rsec-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .rsec-ico .ic{width:11px;height:11px;stroke-width:2.2}
+  .rsec-t{min-width:0;display:grid;gap:0}
+  .rsec-t strong{font-size:7.8px;line-height:10px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsec-t span{font-size:6.4px;line-height:8px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsec-val{margin-left:auto;font-size:6.8px;font-weight:900;color:var(--meta);white-space:nowrap}
+  .mast{position:absolute;left:6px;right:6px;top:5px;z-index:5;height:28px;padding:0 6px;border-radius:13px;
+    display:flex;align-items:center;gap:5px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 14px -12px rgba(43,44,49,.5);
+    -webkit-backdrop-filter:blur(10px) saturate(150%);
+    backdrop-filter:blur(10px) saturate(150%);
+    transition:background var(--state) var(--ease),border-color var(--state) var(--ease),box-shadow var(--state) var(--ease),-webkit-backdrop-filter var(--state) var(--ease),backdrop-filter var(--state) var(--ease)}
+  .scrolled .mast{background:rgba(255,255,255,.74);border-color:rgba(43,44,49,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -15px rgba(43,44,49,.68);
+    -webkit-backdrop-filter:blur(18px) saturate(180%);
+    backdrop-filter:blur(18px) saturate(180%)}
+  @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+    .mast{background:rgba(255,255,255,.92)}
+    .scrolled .mast{background:var(--paper)}
+  }
+  .mast-back{width:17px;height:17px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--ink);box-shadow:0 6px 10px -9px rgba(43,44,49,.5)}
+  .mast-back .ic{width:9px;height:9px;stroke-width:2.4}
+  .mast-t{min-width:0;display:grid;gap:0;flex:1}
+  .mast-t b{display:block;font-size:8.6px;line-height:10px;font-weight:900;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mast-t small{display:block;font-size:5.8px;line-height:7px;font-weight:750;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mast-local{flex:none;display:inline-flex;align-items:center;gap:3px;height:13px;padding:0 5px;border-radius:999px;background:rgba(255,255,255,.66);border:1px solid rgba(43,44,49,.08);font-size:5.4px;font-weight:850;letter-spacing:.08em;color:var(--meta)}
+  .mast-local .dot{width:4px;height:4px;border-radius:50%;background:var(--mint-deep);animation:dotPulse var(--pulse) ease-in-out infinite}
+
+  .art.no-trans *,.art.no-trans *::before,.art.no-trans *::after{transition:none!important}
+  .art.no-trans .reveal{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1!important;transform:none!important}
+    .sheet{visibility:hidden}
+    .sheet.open{visibility:visible}
+    .ov-card{visibility:hidden}
+    .ov-card.show{visibility:visible}
+    .pull-ind{display:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19.4 12H4.6M10.6 6l-6 6 6 6"/></symbol>
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 3.6v11.8M12 5.2 5.4 15.2H12M12 7.4l5.8 7.8H12M4.6 17.6h14.8l-2.1 2.8H6.7z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6l1-4.2L16.8 4a2.2 2.2 0 0 1 3.2 3.2L9.6 17.6z"/><path d="M14.8 6l3.4 3.4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6 3.8 18.6h16.4z"/><path d="M12 9.6v4.6M12 16.4h.01"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M5.4 7.4h13.2M9.4 7.4V5.2h5.2v2.2M7.4 7.4l.9 11.4h7.4l.9-11.4"/><path d="M10.4 10.6v5.4M13.6 10.6v5.4"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="6.4" rx="7" ry="2.8"/><path d="M5 6.4v11.2c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6.4"/><path d="M5 12c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.2 12a7.2 7.2 0 1 1-2.14-5.12"/><path d="M19.2 4.6V9h-4.4"/></symbol>
+  <symbol id="i-forbid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.6 6.6l10.8 10.8"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.6v10.2M7.8 10.8 12 15l4.2-4.2M5 19h14"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.3l2.5 2.5 4.7-5"/></symbol>
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M19 4.6c-6 1.2-9.8 4.4-11.4 9.2L5 19.4l5.6-2.6c4.8-1.6 8-5.8 8.4-12.2z"/><path d="M9.2 14.8 14 10"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">10 · Motion</span>
+      <span class="tag alt">Pointer · Touch</span>
+    </div>
+    <h1>Gestos y física</h1>
+    <p>Arrastrá, tirá o usá el teclado en cada gesto de Ajustes.</p>
+    <div class="caps" aria-label="Gestos de esta lámina">
+      <span class="cap">Swipe cerrar hoja</span>
+      <span class="cap">Scrim + Esc</span>
+      <span class="cap">Pull to refresh</span>
+      <span class="cap">Scroll + masthead</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ 1 · Swipe para cerrar hoja / date picker ============ -->
+    <section class="card" aria-labelledby="t-close">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Cerrar hoja · arrastre 1:1 · cierre 260 ms</span>
+          <h2 id="t-close">Arrastrá la hoja hacia abajo para cerrarla</h2>
+        </div>
+        <button class="replay" type="button" data-run="close" aria-label="Reproducir la apertura y el cierre por arrastre de las hojas de Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="closeStage">
+        <div class="mini-bg" aria-hidden="true">
+          <div class="mb-mast">
+            <span class="mb-arrow"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+            <span class="mb-t"><small>AJUSTES</small><b>Ajustes</b></span>
+            <span class="mb-local"><span class="dot"></span>LOCAL</span>
+          </div>
+          <span class="mb-card"></span>
+          <span class="mb-card lav"></span>
+          <span class="mb-row"></span>
+        </div>
+        <div class="openers">
+          <button class="opener primary" type="button" data-open-sheet="profile" aria-label="Abrir la hoja Editar perfil del capitán">Editar perfil</button>
+          <button class="opener" type="button" data-open-sheet="date" aria-label="Abrir el date picker Seleccionar fecha de nacimiento">Elegir fecha</button>
+        </div>
+        <button class="scrim" id="closeScrim" type="button" aria-label="Cerrar la hoja (scrim)"></button>
+        <div class="sheet" id="closeSheet" role="dialog" aria-modal="true" aria-labelledby="closeSheetTitle" aria-hidden="true">
+          <span class="grabber" aria-hidden="true"></span>
+          <div class="sheet-head">
+            <span class="sheet-ico" id="closeSheetIco" aria-hidden="true"><svg class="ic"><use href="#i-edit"/></svg></span>
+            <strong id="closeSheetTitle">Editar perfil del capitán</strong>
+            <button class="xbtn" type="button" data-close-sheet aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="sheet-meta" id="closeSheetMeta">
+            <span class="ov-chip">Nombre completo</span>
+            <span class="ov-chip">Edad</span>
+            <span class="ov-chip">Fecha de nacimiento</span>
+          </div>
+          <div class="sheet-actions">
+            <button class="ghost" type="button" data-close-sheet>Cancelar</button>
+            <button class="primary" type="button" id="closeSheetPrimary">Actualizar Perfil</button>
+          </div>
+        </div>
+        <span class="sr-only" id="closeStatus" aria-live="polite">Hoja cerrada</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Arrastre 1:1 · umbral 30 % alto · 900 px/s</span>
+        <span class="spec">Cierre sheet-close 260 ms</span>
+        <span class="spec">Cerrar · Cancelar</span>
+      </div>
+    </section>
+
+    <!-- ============ 2 · Scrim / Escape ============ -->
+    <section class="card" aria-labelledby="t-escape">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Scrim + Escape · sheet-close 260 ms</span>
+          <h2 id="t-escape">Cerrá la hoja con Escape o tocando el scrim</h2>
+        </div>
+        <button class="replay" type="button" data-run="escape" aria-label="Reproducir el cierre con Escape y con el scrim de las hojas de Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="escapeStage" tabindex="0"
+           aria-label="Superficies de Ajustes: tocá el fondo para cerrar o presioná Escape.">
+        <div class="mini-bg" aria-hidden="true">
+          <div class="mb-mast">
+            <span class="mb-arrow"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+            <span class="mb-t"><small>AJUSTES</small><b>Ajustes</b></span>
+            <span class="mb-local"><span class="dot"></span>LOCAL</span>
+          </div>
+          <span class="mb-card pink"></span>
+          <span class="mb-card"></span>
+          <span class="mb-row"></span>
+        </div>
+        <div class="openers">
+          <button class="opener primary" type="button" data-open-ov="reset" aria-label="Abrir el diálogo ¿Restablecer de Fábrica?">¿Restablecer de Fábrica?</button>
+          <button class="opener" type="button" data-open-ov="profile" aria-label="Abrir la hoja Editar perfil del capitán">Editar perfil</button>
+        </div>
+        <button class="scrim" id="ovScrim" type="button" aria-label="Cerrar superficie (scrim)"></button>
+
+        <div class="ov-card" id="ovReset" role="dialog" aria-modal="true" aria-labelledby="ovResetTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico pink" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <strong id="ovResetTitle">¿Restablecer de Fábrica?</strong>
+            <button class="xbtn" type="button" data-close-ov aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <p class="ov-body">Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local.
+
+¿Deseas continuar con el reinicio?</p>
+          <div class="ov-actions">
+            <button class="ghost" type="button" id="resetCancel" data-close-ov>Cancelar</button>
+            <button class="danger" type="button" data-close-ov>Sí, borrar todo</button>
+          </div>
+        </div>
+
+        <div class="ov-card" id="ovProfile" role="dialog" aria-modal="true" aria-labelledby="ovProfileTitle" aria-hidden="true">
+          <div class="ov-head">
+            <span class="ovico" aria-hidden="true"><svg class="ic"><use href="#i-edit"/></svg></span>
+            <strong id="ovProfileTitle">Editar perfil del capitán</strong>
+            <button class="xbtn" type="button" data-close-ov aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="ov-meta">
+            <span class="ov-chip">Nombre completo</span>
+            <span class="ov-chip">Edad</span>
+            <span class="ov-chip">Fecha de nacimiento</span>
+          </div>
+          <div class="ov-actions">
+            <button class="ghost" type="button" id="profileCancel" data-close-ov>Cancelar</button>
+            <button class="primary" type="button" data-close-ov>Actualizar Perfil</button>
+          </div>
+        </div>
+        <span class="sr-only" id="ovStatus" aria-live="polite">Superficie cerrada</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Scrim clicable · Escape real</span>
+        <span class="spec">Cierre sheet-close 260 ms</span>
+        <span class="spec">Scrim 180 ms · entrada 420 ms</span>
+      </div>
+    </section>
+
+    <!-- ============ 3 · Pull to refresh ============ -->
+    <section class="card" aria-labelledby="t-pull">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Pull to refresh · resistencia .5 · indicador 1400 ms</span>
+          <h2 id="t-pull">Tirá hacia abajo para recargar Ajustes</h2>
+        </div>
+        <button class="replay" type="button" data-run="pull" aria-label="Reproducir el gesto de tirar hacia abajo y recargar Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="pullStage">
+        <div class="pull-ind" id="pullInd" aria-hidden="true"><svg class="ic"><use href="#i-refresh"/></svg></div>
+        <div class="pull-wrap" id="pullWrap" tabindex="0" role="region"
+             aria-label="Pantalla de Ajustes: tirá hacia abajo con el dedo o el puntero para recargar; también podés usar el botón Recargar.">
+          <div class="pull-content" id="pullContent">
+            <div class="p-mast">
+              <span class="p-mast-t"><small>AJUSTES</small><b>Ajustes</b></span>
+              <span class="p-local"><i class="dot" aria-hidden="true"></i>LOCAL</span>
+              <button class="p-reload" id="pullReload" type="button" aria-label="Recargar Ajustes" title="Recargar Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="p-row">
+              <span class="p-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-sailboat"/></svg></span>
+              <span class="p-txt"><strong>Capitán</strong><span>32 años • Cumpleaños: 15/06/1993</span></span>
+            </div>
+            <div class="p-row">
+              <span class="p-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-storage"/></svg></span>
+              <span class="p-txt"><strong>Tamaño en disco (SQLite)</strong><span id="pullValue">2.0 KB</span></span>
+            </div>
+            <span class="pull-note" id="pullNote">Tirá hacia abajo para recargar</span>
+          </div>
+        </div>
+        <span class="sr-only" id="pullStatus" aria-live="polite">Ajustes cargados · Tamaño en disco 2.0 KB</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Arrastre resistencia .5</span>
+        <span class="spec">Indicador 1400 ms</span>
+        <span class="spec">Snap sheet 420 ms</span>
+        <span class="spec">loadSettings()</span>
+      </div>
+    </section>
+
+    <!-- ============ 4 · Scroll con masthead flotante de vidrio ============ -->
+    <section class="card" aria-labelledby="t-scroll">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">Scroll + masthead de vidrio · state 180 ms</span>
+          <h2 id="t-scroll">Scrolleá Ajustes bajo el masthead flotante</h2>
+        </div>
+        <button class="replay" type="button" data-run="scroll" aria-label="Reproducir el scroll de Ajustes bajo el masthead de vidrio flotante">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage" id="scrollStage">
+        <div class="scrollport" id="scrollPort" tabindex="0" role="region"
+             aria-label="Pantalla de Ajustes con scroll: la columna se desplaza bajo el masthead de vidrio flotante. Usá la rueda, el arrastre o las flechas.">
+          <div class="scontent">
+            <section class="reveal rsec" style="--i:0" aria-label="Perfil">
+              <span class="rsec-ico lav" aria-hidden="true"><svg class="ic"><use href="#i-sailboat"/></svg></span>
+              <span class="rsec-t"><strong>Capitán</strong><span>32 años • Cumpleaños: 15/06/1993</span></span>
+            </section>
+            <section class="reveal rsec" style="--i:1" aria-label="Finanzas">
+              <span class="rsec-ico peach" aria-hidden="true"><svg class="ic"><use href="#i-forbid"/></svg></span>
+              <span class="rsec-t"><strong>Finanzas</strong><span>Límite mensual (Paz Mental) · Bs. 1500 · Sin límite</span></span>
+            </section>
+            <section class="reveal rsec" style="--i:2" aria-label="Datos y respaldo">
+              <span class="rsec-ico butter" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+              <span class="rsec-t"><strong>Datos y respaldo</strong><span>Exportar copia de seguridad · Restaurar copia de seguridad</span></span>
+            </section>
+            <section class="reveal rsec" style="--i:3" aria-label="Zona de peligro">
+              <span class="rsec-ico pink" aria-hidden="true"><svg class="ic"><use href="#i-delete"/></svg></span>
+              <span class="rsec-t"><strong>Zona de peligro</strong><span>Restablecer de Fábrica</span></span>
+            </section>
+            <section class="reveal rsec" style="--i:4" aria-label="Acerca de la Bitácora">
+              <span class="rsec-ico mint" aria-hidden="true"><svg class="ic"><use href="#i-quill"/></svg></span>
+              <span class="rsec-t"><strong>Acerca de la Bitácora</strong><span>Vessel opera de manera 100% autónoma en tu dispositivo.</span></span>
+              <span class="rsec-val">v1.0.0</span>
+            </section>
+          </div>
+        </div>
+        <div class="mast" id="floatMast">
+          <span class="mast-back" aria-hidden="true"><svg class="ic"><use href="#i-arrow-left"/></svg></span>
+          <span class="mast-t"><b>Ajustes</b><small>Configuración y gestión de bitácora.</small></span>
+          <span class="mast-local"><i class="dot" aria-hidden="true"></i>LOCAL</span>
+        </div>
+        <span class="sr-only" id="scrollStatus" aria-live="polite">Masthead en reposo</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">Scroll interno · rueda · flechas</span>
+        <span class="spec">Masthead blur/sombra state 180 ms</span>
+        <span class="spec">Reveal page 420 ms + stagger 60 ms</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var timers = {};
+  var runners = {};
+  function clearKey(key){
+    if(!timers[key]) return;
+    timers[key].forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function tween(dur, fn, done){
+    var steps = Math.max(1, Math.round(dur / 16));
+    var n = 0, stopped = false, id = 0;
+    function step(){
+      if(stopped) return;
+      n++;
+      var t = Math.min(1, n / steps);
+      fn(t);
+      if(t < 1) id = window.setTimeout(step, 16);
+      else if(done) done();
+    }
+    id = window.setTimeout(step, 16);
+    return function(){ stopped = true; window.clearTimeout(id); };
+  }
+  function settleTransitions(){
+    var art = document.querySelector('.art');
+    if(!art) return;
+    art.classList.add('no-trans');
+    void art.offsetWidth;
+    art.classList.remove('no-trans');
+  }
+  function outQuad(t){ return 1 - (1 - t) * (1 - t); }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function isMainButton(e){ return e.button === undefined || e.button === 0; }
+  function capture(el, id){ try { el.setPointerCapture(id); } catch(err){} }
+
+  /* ===================== 1 · Swipe para cerrar hoja / date picker ===================== */
+  (function(){
+    var stage = document.getElementById('closeStage');
+    var sheet = document.getElementById('closeSheet');
+    var titleEl = document.getElementById('closeSheetTitle');
+    var metaEl = document.getElementById('closeSheetMeta');
+    var icoEl = document.getElementById('closeSheetIco');
+    var primaryEl = document.getElementById('closeSheetPrimary');
+    var statusEl = document.getElementById('closeStatus');
+    var scrim = document.getElementById('closeScrim');
+    var kinds = {
+      profile: {title:'Editar perfil del capitán', ico:'#i-edit', primary:'Actualizar Perfil',
+        meta:['Nombre completo','Edad','Fecha de nacimiento'],
+        status:'Hoja Editar perfil del capitán abierta'},
+      date: {title:'Seleccionar fecha de nacimiento', ico:'#i-cal', primary:'Aceptar',
+        meta:['Diciembre 2026','15/06/1993'],
+        status:'Date picker Seleccionar fecha de nacimiento abierto'}
+    };
+    var open = false, dragging = false;
+    var startY = 0, curY = 0, lastY = 0, lastT = 0, vel = 0;
+    var cancelTween = null;
+
+    function openSheet(kind){
+      var k = kinds[kind] || kinds.profile;
+      titleEl.textContent = k.title;
+      icoEl.innerHTML = '<svg class="ic" aria-hidden="true"><use href="' + k.ico + '"/></svg>';
+      primaryEl.textContent = k.primary;
+      metaEl.innerHTML = k.meta.map(function(m){ return '<span class="ov-chip">' + m + '</span>'; }).join('');
+      sheet.style.transform = '';
+      sheet.classList.remove('dragging');
+      sheet.classList.add('open');
+      stage.classList.add('is-open');
+      sheet.setAttribute('aria-hidden', 'false');
+      open = true;
+      statusEl.textContent = k.status;
+    }
+    function closeSheet(){
+      open = false;
+      dragging = false;
+      sheet.style.transform = '';
+      sheet.classList.remove('dragging');
+      sheet.classList.remove('open');
+      stage.classList.remove('is-open');
+      sheet.setAttribute('aria-hidden', 'true');
+      statusEl.textContent = 'Hoja cerrada';
+    }
+    sheet.addEventListener('pointerdown', function(e){
+      if(!open || reduce || !isMainButton(e)) return;
+      if(e.target && e.target.closest && e.target.closest('button')) return;
+      clearKey('close');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = true;
+      startY = e.clientY; curY = 0;
+      lastY = e.clientY; lastT = performance.now(); vel = 0;
+      sheet.classList.add('dragging');
+      capture(sheet, e.pointerId);
+    });
+    sheet.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      curY = clamp(e.clientY - startY, 0, sheet.offsetHeight + 24);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientY - lastY) / dt) * 1000;
+      lastY = e.clientY; lastT = now;
+      sheet.style.transform = 'translateY(' + curY.toFixed(1) + 'px)';
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      sheet.classList.remove('dragging');
+      var h = sheet.offsetHeight || 1;
+      if(curY >= h * 0.3 || vel >= 900){
+        closeSheet();
+      } else {
+        sheet.style.transform = '';
+        void sheet.offsetWidth;
+      }
+      curY = 0; vel = 0;
+    }
+    sheet.addEventListener('pointerup', endDrag);
+    sheet.addEventListener('pointercancel', endDrag);
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-open-sheet]'), function(btn){
+      btn.addEventListener('click', function(){ openSheet(btn.getAttribute('data-open-sheet')); });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-close-sheet]'), function(btn){
+      btn.addEventListener('click', function(){ closeSheet(); });
+    });
+    scrim.addEventListener('click', function(){ closeSheet(); });
+    stage.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && open){ e.preventDefault(); closeSheet(); }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && open){
+        if(stage.contains(document.activeElement) || document.activeElement === document.body){
+          e.preventDefault();
+          closeSheet();
+        }
+      }
+    });
+    function playClose(){
+      clearKey('close');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      closeSheet();
+      if(reduce) return;
+      after('close', 220, function(){ openSheet('profile'); });
+      after('close', 760, function(){
+        var h = sheet.offsetHeight || 84;
+        dragging = true;
+        sheet.classList.add('dragging');
+        cancelTween = tween(420, function(t){
+          curY = h * 0.34 * outQuad(t);
+          sheet.style.transform = 'translateY(' + curY.toFixed(1) + 'px)';
+        }, function(){
+          cancelTween = null;
+          dragging = false;
+          curY = 0;
+          closeSheet();
+          after('close', 460, function(){ openSheet('date'); });
+          after('close', 1160, function(){ closeSheet(); });
+        });
+      });
+    }
+    closeSheet();
+    runners.close = playClose;
+  })();
+
+  /* ===================== 2 · Scrim / Escape ===================== */
+  (function(){
+    var stage = document.getElementById('escapeStage');
+    var scrim = document.getElementById('ovScrim');
+    var statusEl = document.getElementById('ovStatus');
+    var cards = {
+      reset: document.getElementById('ovReset'),
+      profile: document.getElementById('ovProfile')
+    };
+    var focuses = {
+      reset: document.getElementById('resetCancel'),
+      profile: document.getElementById('profileCancel')
+    };
+    var names = {
+      reset: 'Confirmación ¿Restablecer de Fábrica? abierta',
+      profile: 'Hoja Editar perfil del capitán abierta'
+    };
+    var current = null;
+    var lastTrigger = null;
+
+    function openSurface(mode, trigger){
+      current = mode;
+      lastTrigger = trigger || lastTrigger;
+      stage.classList.add('is-open');
+      Object.keys(cards).forEach(function(key){
+        var on = key === mode;
+        cards[key].classList.toggle('show', on);
+        cards[key].setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      statusEl.textContent = names[mode];
+      if(focuses[mode]) focuses[mode].focus({preventScroll:true});
+    }
+    function closeSurface(){
+      var was = current;
+      current = null;
+      stage.classList.remove('is-open');
+      Object.keys(cards).forEach(function(key){
+        cards[key].classList.remove('show');
+        cards[key].setAttribute('aria-hidden', 'true');
+      });
+      statusEl.textContent = 'Superficie cerrada';
+      if(was && lastTrigger && lastTrigger.focus){
+        lastTrigger.focus({preventScroll:true});
+      }
+    }
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-open-ov]'), function(btn){
+      btn.addEventListener('click', function(){ openSurface(btn.getAttribute('data-open-ov'), btn); });
+    });
+    Array.prototype.forEach.call(stage.querySelectorAll('[data-close-ov]'), function(btn){
+      btn.addEventListener('click', function(){ closeSurface(); });
+    });
+    scrim.addEventListener('click', function(){ closeSurface(); });
+    stage.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && current){ e.preventDefault(); closeSurface(); }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && current){
+        if(stage.contains(document.activeElement) || document.activeElement === document.body){
+          e.preventDefault();
+          closeSurface();
+        }
+      }
+    });
+    function playEscape(){
+      clearKey('escape');
+      closeSurface();
+      if(reduce) return;
+      var resetOpener = stage.querySelector('[data-open-ov="reset"]');
+      var profileOpener = stage.querySelector('[data-open-ov="profile"]');
+      after('escape', 260, function(){ openSurface('reset', resetOpener); });
+      after('escape', 1000, function(){
+        var target = document.activeElement || stage;
+        try {
+          target.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+        } catch(err){
+          closeSurface();
+        }
+        if(current) closeSurface();
+      });
+      after('escape', 1320, function(){ openSurface('profile', profileOpener); });
+      after('escape', 1980, function(){ closeSurface(); });
+    }
+    closeSurface();
+    runners.escape = playEscape;
+  })();
+
+  /* ===================== 3 · Pull to refresh ===================== */
+  (function(){
+    var stage = document.getElementById('pullStage');
+    var wrap = document.getElementById('pullWrap');
+    var content = document.getElementById('pullContent');
+    var ind = document.getElementById('pullInd');
+    var valueEl = document.getElementById('pullValue');
+    var noteEl = document.getElementById('pullNote');
+    var statusEl = document.getElementById('pullStatus');
+    var reloadBtn = document.getElementById('pullReload');
+    var THRESH = 28, MAXPULL = 62, REST = 34;
+    var dragging = false, loading = false, pull = 0;
+    var startY = 0, lastY = 0, lastT = 0, vel = 0;
+    var cancelTween = null;
+
+    function paint(){
+      content.style.transform = 'translateY(' + pull.toFixed(1) + 'px)';
+      ind.style.opacity = String(clamp(pull / 24, 0, 1));
+      ind.style.transform = 'rotate(' + (pull * 4).toFixed(0) + 'deg)';
+    }
+    function resetState(){
+      clearKey('pull');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      dragging = false; loading = false; pull = 0;
+      stage.classList.remove('dragging');
+      content.classList.remove('snap');
+      content.style.transform = '';
+      ind.classList.remove('spinning');
+      ind.style.opacity = '0';
+      ind.style.transform = '';
+      valueEl.textContent = '2.0 KB';
+      valueEl.classList.remove('pop');
+      noteEl.textContent = 'Tirá hacia abajo para recargar';
+      noteEl.className = 'pull-note';
+      statusEl.textContent = 'Ajustes cargados · Tamaño en disco 2.0 KB';
+    }
+    function finishLoad(){
+      valueEl.textContent = '2.4 KB';
+      valueEl.classList.remove('pop');
+      void valueEl.offsetWidth;
+      valueEl.classList.add('pop');
+      noteEl.textContent = 'Ajustes recargados · Tamaño en disco 2.4 KB';
+      noteEl.className = 'pull-note done';
+      statusEl.textContent = 'Ajustes recargados · Tamaño en disco 2.4 KB';
+      ind.classList.remove('spinning');
+      ind.style.transform = '';
+      pull = 0;
+      paint();
+      loading = false;
+      after('pull', 420, function(){
+        content.classList.remove('snap');
+        ind.style.opacity = '0';
+      });
+    }
+    function startLoad(){
+      if(loading) return;
+      loading = true;
+      dragging = false;
+      stage.classList.remove('dragging');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      content.classList.add('snap');
+      pull = REST;
+      paint();
+      ind.style.transform = '';
+      ind.style.opacity = '1';
+      ind.classList.add('spinning');
+      noteEl.textContent = 'Calculando…';
+      noteEl.className = 'pull-note';
+      statusEl.textContent = 'Cargando configuración…';
+      after('pull', 1400, finishLoad);
+    }
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false;
+      stage.classList.remove('dragging');
+      if(pull >= THRESH){
+        startLoad();
+      } else {
+        if(cancelTween){ cancelTween(); cancelTween = null; }
+        content.classList.add('snap');
+        pull = 0;
+        paint();
+        ind.style.opacity = '0';
+        after('pull', 420, function(){
+          content.classList.remove('snap');
+          ind.style.transform = '';
+        });
+      }
+      vel = 0;
+    }
+    wrap.addEventListener('pointerdown', function(e){
+      if(reduce || loading || !isMainButton(e)) return;
+      if(e.target && e.target.closest && e.target.closest('button')) return;
+      clearKey('pull');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      content.classList.remove('snap');
+      dragging = true;
+      startY = e.clientY; pull = 0;
+      lastY = e.clientY; lastT = performance.now(); vel = 0;
+      stage.classList.add('dragging');
+      capture(wrap, e.pointerId);
+    });
+    wrap.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var now = performance.now();
+      var dy = Math.max(0, e.clientY - startY);
+      pull = Math.min(MAXPULL, dy * 0.5);
+      var dt = now - lastT;
+      if(dt > 0) vel = ((e.clientY - lastY) / dt) * 1000;
+      lastY = e.clientY; lastT = now;
+      paint();
+    });
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+    reloadBtn.addEventListener('click', function(){
+      clearKey('pull');
+      if(loading) return;
+      startLoad();
+    });
+    function playPull(){
+      resetState();
+      if(reduce){
+        valueEl.textContent = '2.4 KB';
+        noteEl.textContent = 'Ajustes recargados · Tamaño en disco 2.4 KB';
+        noteEl.className = 'pull-note done';
+        statusEl.textContent = 'Ajustes recargados · Tamaño en disco 2.4 KB';
+        return;
+      }
+      after('pull', 260, function(){
+        dragging = true;
+        stage.classList.add('dragging');
+        cancelTween = tween(420, function(t){
+          pull = 68 * 0.5 * outQuad(t);
+          paint();
+        }, function(){
+          cancelTween = null;
+          pull = 68 * 0.5;
+          endDrag();
+        });
+      });
+    }
+    resetState();
+    runners.pull = playPull;
+  })();
+
+  /* ===================== 4 · Scroll con masthead flotante de vidrio ===================== */
+  (function(){
+    var stage = document.getElementById('scrollStage');
+    var port = document.getElementById('scrollPort');
+    var statusEl = document.getElementById('scrollStatus');
+    var sections = Array.prototype.slice.call(port.querySelectorAll('.reveal'));
+    var obs = null;
+    if('IntersectionObserver' in window){
+      obs = new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(entry.isIntersecting){
+            var el = entry.target;
+            if(!el.classList.contains('shown')) el.classList.add('shown');
+            obs.unobserve(el);
+          }
+        });
+      }, {root: port, threshold: 0.12});
+    }
+    var cancelTween = null;
+
+    function showAll(){
+      sections.forEach(function(el){ el.classList.add('shown'); });
+    }
+    function observeAll(){
+      if(!obs){ showAll(); return; }
+      sections.forEach(function(el){
+        el.classList.remove('shown');
+        obs.observe(el);
+      });
+    }
+    function onScroll(){
+      var top = port.scrollTop;
+      var scrolled = top > 6;
+      stage.classList.toggle('scrolled', scrolled);
+      statusEl.textContent = scrolled ? 'Masthead compacto · blur y sombra ajustados' : 'Masthead en reposo';
+      if(reduce) showAll();
+    }
+    port.addEventListener('scroll', onScroll, {passive:true});
+    port.addEventListener('keydown', function(e){
+      var moved = false;
+      if(e.key === 'ArrowDown'){ port.scrollTop += 24; moved = true; }
+      else if(e.key === 'ArrowUp'){ port.scrollTop -= 24; moved = true; }
+      else if(e.key === 'PageDown'){ port.scrollTop += 80; moved = true; }
+      else if(e.key === 'PageUp'){ port.scrollTop -= 80; moved = true; }
+      else if(e.key === 'Home'){ port.scrollTop = 0; moved = true; }
+      else if(e.key === 'End'){ port.scrollTop = port.scrollHeight; moved = true; }
+      if(moved) e.preventDefault();
+    });
+    function playScroll(){
+      clearKey('scroll');
+      if(cancelTween){ cancelTween(); cancelTween = null; }
+      var art = document.querySelector('.art');
+      if(art) art.classList.add('no-trans');
+      sections.forEach(function(el){ el.classList.remove('shown'); });
+      port.scrollTop = 0;
+      if(art){ void art.offsetWidth; art.classList.remove('no-trans'); }
+      onScroll();
+      if(reduce){ showAll(); return; }
+      observeAll();
+      after('scroll', 240, function(){
+        var max = Math.max(0, port.scrollHeight - port.clientHeight);
+        cancelTween = tween(700, function(t){
+          port.scrollTop = max * outQuad(t);
+          onScroll();
+        }, function(){
+          cancelTween = null;
+          after('scroll', 420, function(){
+            var start = port.scrollTop;
+            cancelTween = tween(520, function(t){
+              port.scrollTop = start * (1 - outQuad(t));
+              onScroll();
+            }, function(){
+              cancelTween = null;
+              onScroll();
+            });
+          });
+        });
+      });
+    }
+    if(reduce) showAll(); else observeAll();
+    onScroll();
+    runners.scroll = playScroll;
+  })();
+
+  /* ---------- botones Reproducir ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-run]'), function(btn){
+    btn.addEventListener('click', function(){
+      var fn = runners[btn.getAttribute('data-run')];
+      if(fn) fn();
+    });
+  });
+
+  /* ---------- auto-reproducción al cargar ---------- */
+  if(reduce){
+    runners.close();
+    runners.escape();
+    runners.pull();
+    runners.scroll();
+  } else {
+    runners.close();
+    after('auto', 1600, runners.escape);
+    after('auto', 3600, runners.pull);
+    after('auto', 5600, runners.scroll);
+    after('auto', 7200, settleTransitions);
+  }
+})();
+</script>
+</body>
+</html>

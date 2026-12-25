@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>07 · Micro-interacciones — Sam · Ajustes Faro Pastel</title>
+<!-- Ajustes Faro Pastel · lámina de motion 2/2 (T5 · S10 y S11).
+     Micro-interacciones del feature Ajustes con las recetas de design/system.md (Motion · Ajustes):
+       1 · Press: `press` 140 ms con cubic-bezier(.2,0,0,1): .96 en botones de ícono, chips y acciones;
+           .985 en los tiles de Datos y respaldo
+       2 · Chip de moneda (Bs. $ USD EUR € S/.): AnimatedContainer con `state` 180 ms del fondo y el anillo
+           + `spring` 520 ms del check al seleccionar
+       3 · Chip Sin límite: `state` 180 ms del chip + `sheet` 420 ms del colapso del campo de límite a pill
+       4 · Foco del campo de límite mensual: `state` 180 ms del anillo lavender-deep, label y prefijo
+       5 · Copiar JSON: `press` + `bounce` 420 ms del icono de copiar + snack `sheet` 420 ms con aria-live
+       6 · Perfil actualizado: `spring` 520 ms de la tarjeta de perfil + `bounce` 420 ms del avatar
+       7 · Confirmación ¿Restablecer de Fábrica?: `sheet` 420 ms + `spring` 520 ms de Sí, borrar todo
+       8 · Alertas de éxito y error: `sheet` 420 ms de la pill + `bounce` 420 ms del icono + `sheet-close` 260 ms
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se auto-reproduce,
+     tiene «Reproducir» y con prefers-reduced-motion: reduce queda en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA; --container-highest:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --sheet:420ms; --close:260ms; --bounce:420ms; --spring:520ms;
+    --sheen:1500ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1.2fr 1fr 1.05fr 1.14fr .95fr;
+    grid-template-areas:"press press" "coin nolimit" "focus copyjson" "profile resetdlg" "alerts alerts";
+    gap:7px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-press{grid-area:press}.card-coin{grid-area:coin}.card-nolimit{grid-area:nolimit}
+  .card-focus{grid-area:focus}.card-copyjson{grid-area:copyjson}
+  .card-profile{grid-area:profile}.card-resetdlg{grid-area:resetdlg}.card-alerts{grid-area:alerts}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.4px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-press .card-title h2,.card-alerts .card-title h2{font-size:11px;line-height:13px}
+  .card-focus .card-title h2,.card-resetdlg .card-title h2{font-size:8.8px;line-height:10px}
+  .card-focus .replay,.card-resetdlg .replay{padding:0 6px;font-size:7.6px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--paper-warm);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px;flex:none;height:15px}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 5px;border-radius:999px;font-size:6.7px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+  .card-press .spec,.card-alerts .spec{font-size:7.2px;padding:0 6px}
+
+  /* ---------- 1 · press 140 ms (.96 / .985) ---------- */
+  .pr-stage{padding:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .pr-lbl{flex:none;font-size:5.4px;line-height:7px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pr-row{flex:none;display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:nowrap}
+  .pr-96,.pr-985{transition:transform var(--press) var(--ease)}
+  .pr-96:active{transform:scale(.96)}
+  .pr-985:active{transform:scale(.985)}
+  .pr-icon{width:24px;height:24px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.08);padding:0;cursor:pointer;
+    display:grid;place-items:center;color:var(--ink);background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 10px -10px rgba(43,44,49,.6)}
+  .pr-icon .ic{width:11px;height:11px;stroke-width:2.4}
+  .pr-chip{height:24px;flex:none;border-radius:999px;padding:0 6px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;
+    border:1px solid rgba(43,44,49,.08);font-size:6.4px;font-weight:850;white-space:nowrap;color:var(--ink-soft);
+    background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .pr-chip .ic{width:8px;height:8px;stroke-width:2.4}
+  .pr-btn{height:24px;flex:none;border:0;border-radius:999px;padding:0 8px;cursor:pointer;display:inline-flex;align-items:center;
+    font-size:6.4px;font-weight:850;white-space:nowrap;color:#FFFFFF;background:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 10px -9px rgba(43,44,49,.9)}
+  .pr-btn.danger{color:var(--pink-ink);background:var(--pink-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .pr-tile{position:relative;flex:1;min-width:0;height:38px;border-radius:12px;cursor:pointer;padding:0 6px;text-align:left;
+    display:flex;align-items:center;gap:5px;color:var(--ink);
+    border:1px solid rgba(255,255,255,.92);background:var(--paper);
+    box-shadow:0 10px 16px -14px rgba(43,44,49,.55)}
+  .pr-tile .pt-ico{width:22px;height:22px;flex:none;border-radius:8px;display:grid;place-items:center;color:var(--purple-ink);
+    background:var(--lav);border:1px solid rgba(255,255,255,.9)}
+  .pr-tile .pt-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .pr-tile .pt-ico .ic{width:11px;height:11px;stroke-width:2.3}
+  .pr-tile .pt-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .pr-tile .pt-txt b{font-size:6.6px;line-height:8px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .pr-tile .pt-txt small{font-size:5.2px;line-height:7px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .pr-tile .pt-chev{width:9px;height:9px;flex:none;margin-left:auto;color:var(--muted)}
+  #press.run .pr-96{animation:press96 var(--press) var(--ease) both}
+  #press.run .pr-985{animation:press985 var(--press) var(--ease) both}
+  @keyframes press96{0%{transform:scale(1)}45%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes press985{0%{transform:scale(1)}45%{transform:scale(.985)}100%{transform:scale(1)}}
+
+  /* ---------- 2 · chip de moneda ---------- */
+  .cc-stage{padding:6px 7px;display:flex;flex-direction:column;gap:5px;justify-content:center}
+  .cc-lbl{flex:none;font-size:5.4px;line-height:7px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cc-grid{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .cc-chip{position:relative;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:2px;
+    font-size:7px;font-weight:850;white-space:nowrap;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .cc-chip .ic{width:8px;height:8px;stroke-width:2.8;flex:none}
+  .cc-chip.old{color:var(--purple-ink);background:var(--lav);border-color:var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(128,127,213,.34)}
+  .cc-chip.new .cc-check{opacity:0;transform:scale(.4)}
+  #coin.run .cc-chip.old{animation:chipOff var(--state) var(--ease) 420ms both}
+  #coin.run .cc-chip.new{animation:chipOn var(--state) var(--ease) 420ms both}
+  #coin.run .cc-chip.new .cc-check{animation:checkPop var(--spring) var(--ease-spring) 420ms both}
+  @keyframes chipOff{
+    0%{color:var(--purple-ink);background-color:var(--lav);border-color:var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(128,127,213,.34)}
+    100%{color:var(--ink-soft);background-color:var(--paper);border-color:rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 0 rgba(128,127,213,0)}
+  }
+  @keyframes chipOn{
+    0%{color:var(--ink-soft);background-color:var(--paper);border-color:rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 0 rgba(128,127,213,0)}
+    100%{color:var(--purple-ink);background-color:var(--lav);border-color:var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(128,127,213,.34)}
+  }
+  @keyframes checkPop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.16)}100%{opacity:1;transform:scale(1)}}
+
+  /* ---------- 3 · chip Sin límite + colapso del campo ---------- */
+  .nl-stage{padding:6px 7px;display:flex;align-items:center}
+  .nl-card{width:100%;border-radius:13px;padding:6px 7px;display:flex;flex-direction:column;gap:4px;min-width:0;
+    background:var(--paper);border:1px solid rgba(43,44,49,.07);
+    box-shadow:0 12px 18px -16px rgba(43,44,49,.55)}
+  .nl-head{display:flex;align-items:center;gap:4px;min-width:0;flex:none;height:16px}
+  .nl-title{font-size:7.4px;line-height:1;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl-chip{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:3px;height:16px;padding:0 6px;border-radius:999px;
+    font-size:5.4px;font-weight:850;white-space:nowrap;color:var(--ink-soft);background:rgba(255,255,255,.6);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .nl-chip .ic{width:8px;height:8px;stroke-width:2.4}
+  #nolimit.run .nl-chip{animation:nlChipOn var(--state) var(--ease) both}
+  @keyframes nlChipOn{
+    0%{color:var(--ink-soft);background-color:rgba(255,255,255,.6);border-color:rgba(43,44,49,.08);
+       box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 0 rgba(128,127,213,0)}
+    100%{color:var(--purple-ink);background-color:var(--lav);border-color:var(--lav-deep);
+       box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(128,127,213,.34)}
+  }
+  .nl-lbl{flex:none;font-size:5.2px;line-height:7px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl-slot{position:relative;flex:none;height:22px}
+  #nolimit.run .nl-slot{animation:nlSlot var(--sheet) var(--ease-sheet) 420ms both}
+  @keyframes nlSlot{0%{height:22px}100%{height:14px}}
+  .nl-field{position:absolute;left:0;right:0;top:0;height:22px;display:flex;align-items:center;gap:4px;padding:0 6px;
+    border-radius:9px;background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .nl-field .nl-prefix{font-size:6.6px;font-weight:850;color:var(--muted);flex:none}
+  .nl-field .nl-value{font-size:7px;font-weight:900;letter-spacing:-.01em;color:var(--ink);flex:1;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl-field .nl-save{flex:none;height:16px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;
+    font-size:5.4px;font-weight:850;color:#FFFFFF;background:var(--ink);white-space:nowrap}
+  #nolimit.run .nl-field{animation:nlFieldOut var(--sheet) var(--ease-sheet) 420ms both}
+  @keyframes nlFieldOut{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.96)}}
+  .nl-pill{position:absolute;left:0;right:0;bottom:0;height:14px;display:inline-flex;align-items:center;gap:3px;padding:0 6px;
+    border-radius:999px;font-size:5.4px;font-weight:850;white-space:nowrap;color:var(--purple-ink);background:var(--lav);
+    border:1px solid var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.6);opacity:0;transform:translateY(4px);
+    overflow:hidden}
+  .nl-pill .ic{width:8px;height:8px;stroke-width:2.4;flex:none}
+  #nolimit.run .nl-pill{animation:nlPillIn var(--state) var(--ease) 900ms both}
+  @keyframes nlPillIn{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:none}}
+
+  /* ---------- 4 · foco del campo de límite ---------- */
+  .fc-stage{padding:6px 7px;display:flex;flex-direction:column;gap:5px;justify-content:center}
+  .fc-lbl{flex:none;font-size:5.4px;line-height:7px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fc-row{flex:none;display:flex;align-items:center;gap:5px;min-width:0}
+  .fc-field{flex:1;min-width:0;height:26px;border-radius:10px;display:flex;align-items:center;gap:4px;padding:0 7px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 0 rgba(128,127,213,0)}
+  .fc-field .fc-prefix{font-size:7.4px;font-weight:850;color:var(--muted);flex:none}
+  .fc-field .fc-value{font-size:8px;font-weight:900;letter-spacing:-.01em;color:var(--ink);flex:none}
+  .fc-field .fc-caret{width:1px;height:11px;flex:none;background:var(--lav-deep);border-radius:999px;opacity:0}
+  .fc-save{flex:none;height:26px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;font-size:6.6px;
+    font-weight:850;color:#FFFFFF;background:var(--ink);white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 10px -9px rgba(43,44,49,.9)}
+  #focus.run .fc-field{animation:fcRing var(--state) var(--ease) 180ms both}
+  #focus.run .fc-field .fc-prefix{animation:fcPrefix var(--state) var(--ease) 180ms both}
+  #focus.run .fc-field .fc-caret{animation:fcCaret var(--state) var(--ease) 180ms both}
+  #focus.run .fc-lbl{animation:fcLbl var(--state) var(--ease) 180ms both}
+  @keyframes fcRing{
+    0%{border-color:rgba(43,44,49,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 0 rgba(128,127,213,0)}
+    100%{border-color:var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(128,127,213,.38)}
+  }
+  @keyframes fcPrefix{0%{color:var(--muted)}100%{color:var(--purple-ink)}}
+  @keyframes fcCaret{0%{opacity:0}100%{opacity:1}}
+  @keyframes fcLbl{0%{color:var(--muted)}100%{color:var(--purple-ink)}}
+
+  /* ---------- 5 · copiar JSON ---------- */
+  .cj-stage{padding:5px 6px}
+  .cj-scene{position:relative;height:100%;border-radius:10px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .cj-sheet{position:absolute;left:4px;right:4px;top:4px;bottom:25px;border-radius:8px;background:var(--paper);padding:4px 5px;
+    display:flex;flex-direction:column;gap:2px;border:1px solid rgba(255,255,255,.86);overflow:hidden;
+    box-shadow:0 10px 16px -14px rgba(43,44,49,.85),inset 0 1px 0 rgba(255,255,255,.95)}
+  .cj-head{display:flex;align-items:center;gap:3px;flex:none;min-width:0}
+  .cj-ico{width:11px;height:11px;border-radius:4px;flex:none;display:grid;place-items:center;background:var(--mint);
+    color:var(--mint-ink)}
+  .cj-ico .ic{width:6px;height:6px;stroke-width:2.6}
+  .cj-head strong{font-size:5.6px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;min-width:0}
+  .cj-line{font-size:4.8px;line-height:1.15;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .cj-path{font-size:4.8px;line-height:1.15;font-weight:850;color:var(--purple-ink);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .cj-btn{position:relative;margin-top:auto;flex:none;height:18px;border-radius:999px;padding:0 7px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:3px;align-self:flex-start;font-size:5.4px;font-weight:850;white-space:nowrap;
+    color:var(--ink);background:var(--paper);border:1px solid rgba(43,44,49,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    transition:transform var(--press) var(--ease)}
+  .cj-btn .ic{width:9px;height:9px;stroke-width:2.4}
+  .cj-btn:active{transform:scale(.96)}
+  #copyjson.run .cj-btn{animation:press96 var(--press) var(--ease) both}
+  #copyjson.run .cj-btn .ic{animation:iconBounce var(--bounce) var(--ease-bounce) 140ms both}
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .cj-snack{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;gap:3px;padding:3px 4px;border-radius:8px;
+    background:rgba(255,255,255,.82);border:1px solid rgba(43,44,49,.08);opacity:0;transform:translateY(-8px) scale(.96);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7)}
+  .cj-snack .sn-ico{width:11px;height:11px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--mint);
+    color:var(--mint-ink)}
+  .cj-snack .sn-ico .ic{width:7px;height:7px;stroke-width:2.8}
+  .cj-snack span{font-size:5px;line-height:1.1;font-weight:850;color:var(--mint-ink);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  #copyjson.run .cj-snack{animation:snackIn var(--sheet) var(--ease-sheet) 700ms both}
+  @keyframes snackIn{0%{opacity:0;transform:translateY(-8px) scale(.96)}100%{opacity:1;transform:none}}
+
+  /* ---------- 6 · perfil actualizado ---------- */
+  .pf-stage{padding:6px 7px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .pf-card{position:relative;flex:none;display:flex;align-items:center;gap:6px;min-width:0;padding:6px 7px;border-radius:13px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 12px 20px -18px rgba(43,44,49,.55)}
+  .pf-ava{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--purple-ink);
+    background:linear-gradient(150deg,var(--paper) 0%,var(--lav) 58%,var(--mint) 100%);
+    border:1.5px solid rgba(255,255,255,.94);box-shadow:0 0 0 2px var(--apricot)}
+  .pf-ava .ic{width:14px;height:14px;stroke-width:2.2}
+  .pf-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .pf-name{position:relative;display:block;height:10px}
+  .pf-name span{position:absolute;left:0;top:0;font-size:7.6px;line-height:10px;font-weight:900;letter-spacing:-.015em;
+    color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-name-b{opacity:0}
+  .pf-txt small{font-size:5px;line-height:7px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .pf-edit{width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .pf-edit .ic{width:9px;height:9px;stroke-width:2.4}
+  #profile.run .pf-card{animation:cardSpring var(--spring) var(--ease-spring) both}
+  #profile.run .pf-ava{animation:iconBounce var(--bounce) var(--ease) 180ms both}
+  #profile.run .pf-name-a{animation:dpValOut var(--state) var(--ease) 420ms both}
+  #profile.run .pf-name-b{animation:dpValIn var(--state) var(--ease) 420ms both}
+  @keyframes cardSpring{0%{transform:scale(.97)}62%{transform:scale(1.02)}100%{transform:scale(1)}}
+  @keyframes dpValOut{0%{opacity:1}100%{opacity:0}}
+  @keyframes dpValIn{0%{opacity:0}100%{opacity:1}}
+  .pf-done{flex:none;display:inline-flex;align-items:center;gap:3px;height:14px;padding:0 5px;border-radius:999px;align-self:flex-start;
+    font-size:5.4px;font-weight:850;white-space:nowrap;color:var(--mint-ink);background:var(--mint);overflow:hidden}
+  .pf-done .ic{width:8px;height:8px;stroke-width:2.6;flex:none}
+
+  /* ---------- 7 · confirmación ¿Restablecer de Fábrica? ---------- */
+  .rd-stage{padding:5px 6px}
+  .rd-bg{position:absolute;inset:0;padding:5px 7px;display:flex;flex-direction:column;gap:4px;background:var(--cream)}
+  .rd-bg b{font-size:6.2px;line-height:1;font-weight:900;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;color:var(--pink-ink)}
+  .rd-bg i{display:block;height:8px;border-radius:5px;background:var(--paper);border:1px solid rgba(43,44,49,.05);
+    box-shadow:0 3px 5px -4px rgba(43,44,49,.4)}
+  .rd-bg i.short{width:66%}
+  .rd-scrim{position:absolute;inset:0;background:rgba(43,44,49,.26);
+    -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
+  .rd-dlg{position:absolute;left:5px;right:5px;top:6px;bottom:6px;border-radius:10px;background:var(--paper);
+    padding:5px 6px;display:flex;flex-direction:column;gap:4px;border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 12px 20px -16px rgba(43,44,49,.85),inset 0 1px 0 rgba(255,255,255,.95)}
+  .rd-head{display:flex;align-items:center;gap:3px;flex:none;min-width:0}
+  .rd-ico{width:11px;height:11px;border-radius:4px;flex:none;display:grid;place-items:center;background:var(--pink-soft);
+    color:var(--pink-ink)}
+  .rd-ico .ic{width:6px;height:6px;stroke-width:2.5}
+  .rd-head strong{font-size:6.2px;line-height:1;font-weight:900;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .rd-dlg p{margin:0;font-size:5.2px;line-height:1.3;font-weight:700;color:var(--ink-soft);overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+  .rd-btns{display:flex;gap:4px;margin-top:auto;flex:none}
+  .rd-btns button{flex:1;height:17px;border-radius:999px;border:0;cursor:pointer;padding:0 4px;display:grid;place-items:center;
+    font-size:5.4px;font-weight:850;white-space:nowrap;overflow:hidden;
+    transition:transform var(--press) var(--ease)}
+  .rd-cancel{color:var(--ink);background:var(--pill);box-shadow:0 0 0 2px var(--ink)}
+  .rd-danger{color:var(--pink-ink);background:var(--pink-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .rd-danger:active{transform:scale(.96)}
+  #resetdlg.run .rd-scrim{animation:fadeIn var(--state) var(--ease) both}
+  #resetdlg.run .rd-dlg{animation:dlgIn var(--sheet) var(--ease-sheet) both}
+  #resetdlg.run .rd-danger{animation:springPop var(--spring) var(--ease-spring) 260ms both}
+  @keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
+  @keyframes dlgIn{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+  @keyframes springPop{0%{transform:scale(.82)}62%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  /* ---------- 8 · alertas de éxito y error ---------- */
+  .al-stage{padding:6px 8px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px}
+  .al-pill{position:relative;flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-height:64px;
+    padding:6px 6px 6px 7px;border-radius:14px;border:1px solid rgba(255,255,255,.92);overflow:hidden;
+    box-shadow:0 12px 18px -16px rgba(43,44,49,.55)}
+  .al-pill.ok{background:var(--mint);color:var(--mint-ink)}
+  .al-pill.err{background:var(--pink-soft);color:var(--pink-ink)}
+  .al-ico{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .al-ico .ic{width:15px;height:15px;stroke-width:2.4}
+  .al-txt{flex:1;min-width:0;font-size:7.8px;line-height:10px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .al-closed{position:absolute;left:8px;right:8px;bottom:7px;text-align:center;font-size:6px;line-height:8px;font-weight:800;
+    color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0}
+  .al-close{width:20px;height:20px;flex:none;border-radius:50%;border:1px solid rgba(43,44,49,.08);padding:0;cursor:pointer;
+    display:grid;place-items:center;background:rgba(255,255,255,.66);color:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .al-close .ic{width:9px;height:9px;stroke-width:2.6}
+  #alerts.run .al-pill{animation:alIn var(--sheet) var(--ease-sheet) both}
+  #alerts.run .al-pill .al-ico{animation:iconBounce var(--bounce) var(--ease) 180ms both}
+  #alerts.run .al-pill.err{animation:alIn var(--sheet) var(--ease-sheet) both,alOut var(--close) var(--ease) 1400ms forwards}
+  #alerts.run .al-closed{animation:fadeIn var(--close) var(--ease) 1400ms both}
+  @keyframes alIn{0%{opacity:0;transform:translateY(-10px) scale(.97)}100%{opacity:1;transform:none}}
+  @keyframes alOut{
+    0%{opacity:1;transform:none;max-height:64px;padding-top:6px;padding-bottom:6px;border-width:1px}
+    55%{opacity:0;transform:translateY(-8px) scale(.98)}
+    100%{opacity:0;transform:translateY(-8px) scale(.98);max-height:0;padding-top:0;padding-bottom:0;border-width:0}
+  }
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .cj-snack{background:var(--mint)}
+    .rd-scrim{background:rgba(43,44,49,.44)}
+  }
+
+  /* ---------- reduced motion: nada corre, todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active,.pr-96:active,.pr-985:active,.cj-btn:active,.rd-danger:active{transform:none}
+    .cc-chip.old{color:var(--ink-soft);background:var(--paper);border-color:rgba(43,44,49,.08);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+    .cc-chip.new{color:var(--purple-ink);background:var(--lav);border-color:var(--lav-deep);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(128,127,213,.34)}
+    .cc-chip.new .cc-check{opacity:1;transform:scale(1)}
+    .nl-chip{color:var(--purple-ink);background:var(--lav);border-color:var(--lav-deep);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 2px rgba(128,127,213,.34)}
+    .nl-slot{height:14px}
+    .nl-field{opacity:0;transform:scale(.96)}
+    .nl-pill{opacity:1;transform:none}
+    .fc-field{border-color:var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(128,127,213,.38)}
+    .fc-field .fc-prefix,.fc-lbl{color:var(--purple-ink)}
+    .fc-field .fc-caret{opacity:1}
+    .cj-snack{opacity:1;transform:none}
+    .pf-card{transform:none}
+    .pf-ava{transform:none}
+    .pf-name-a{opacity:0}
+    .pf-name-b{opacity:1}
+    .rd-scrim{opacity:1}
+    .rd-dlg{opacity:1;transform:scale(1)}
+    .rd-danger{transform:none}
+    .al-pill{opacity:1;transform:none}
+    .al-pill.err{opacity:0;max-height:0;padding-top:0;padding-bottom:0;border-width:0}
+    .al-closed{opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="mgc_arrow_left_line" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="mgc_arrow_right_line" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="mgc_sailboat_line" viewBox="0 0 24 24"><path d="M12 3.4v9.8"/><path d="M12 5.4 17.6 12.6H12z"/><path d="M12 8.2 8 12.6h4z"/><path d="M4.6 15h14.8l-2 4.2a1.8 1.8 0 0 1-1.6 1H8.2a1.8 1.8 0 0 1-1.6-1z"/></symbol>
+  <symbol id="mgc_edit_line" viewBox="0 0 24 24"><path d="M14.8 5.6 18.4 9.2 9.4 18.2H5.8v-3.6z"/><path d="m13.2 7.2 3.6 3.6"/></symbol>
+  <symbol id="mgc_forbid_circle_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m7.2 16.8 9.6-9.6"/></symbol>
+  <symbol id="mgc_close_line" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="mgc_download_2_line" viewBox="0 0 24 24"><path d="M12 4.4v9.6M8 10.6l4 4 4-4M4.8 18.4h14.8"/></symbol>
+  <symbol id="mgc_upload_2_line" viewBox="0 0 24 24"><path d="M12 15V5.4M8 9.4l4-4 4 4M4.8 18.4h14.8"/></symbol>
+  <symbol id="mgc_alert_line" viewBox="0 0 24 24"><path d="M12 4.6a1.8 1.8 0 0 1 1.6.9l7.2 12.4a1.8 1.8 0 0 1-1.6 2.7H4.8a1.8 1.8 0 0 1-1.6-2.7L10.4 5.5A1.8 1.8 0 0 1 12 4.6z"/><path d="M12 9.6v4M12 16.2h.01"/></symbol>
+  <symbol id="mgc_delete_2_line" viewBox="0 0 24 24"><path d="M5 7h14M9.4 7V5.2h5.2V7M7.2 7l.8 12h8l.8-12M10.2 10.4v5.2M13.8 10.4v5.2"/></symbol>
+  <symbol id="mgc_check_circle_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4"/></symbol>
+  <symbol id="mgc_copy_line" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="10.2" height="11.2" rx="2.4"/><path d="M15.6 8.4V6.8A2.2 2.2 0 0 0 13.4 4.6H7.8A2.2 2.2 0 0 0 5.6 6.8v9.6a2.2 2.2 0 0 0 2.2 2.2h.6"/></symbol>
+  <symbol id="mgc_check_line" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">07 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las micro-interacciones de Ajustes de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Micro-interacciones</h1>
+    <p>Press, chips de moneda y Sin límite, campo de límite, copiar JSON, perfil, reset y alertas.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">press 140 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">spring 520 ms</span>
+      <span class="cap">sheet 420 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Press: .96 en íconos, chips y acciones; .985 en tiles -->
+    <section class="card card-press" aria-labelledby="t-press">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">press · 140 ms</span>
+          <h2 id="t-press">Press · botones, chips y tiles</h2>
+        </div>
+        <button class="replay" type="button" data-run="press" aria-label="Reproducir el press de botones de ícono, chips, acciones y tiles de Ajustes">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage pr-stage" id="press" role="group"
+        aria-label="Press de 140 milisegundos con cubic-bezier(.2,0,0,1) en controles reales de Ajustes: escala .96 en los botones de ícono Volver a Inicio, Editar perfil del capitán y Copiar contenido JSON, en el chip Sin límite, en el chip de moneda Bs., en el botón Guardar y en el botón de peligro Restablecer de Fábrica; escala .985 en los tiles de Datos y respaldo Exportar copia de seguridad y Restaurar copia de seguridad. Estado final: todos los controles en escala 1.">
+        <span class="pr-lbl">press 140 ms · .96 · botones de ícono, chips y acciones</span>
+        <div class="pr-row">
+          <button class="pr-96 pr-icon" type="button" aria-label="Volver a Inicio"><svg class="ic" aria-hidden="true"><use href="#mgc_arrow_left_line"/></svg></button>
+          <button class="pr-96 pr-icon" type="button" aria-label="Editar perfil del capitán"><svg class="ic" aria-hidden="true"><use href="#mgc_edit_line"/></svg></button>
+          <button class="pr-96 pr-icon" type="button" aria-label="Copiar contenido JSON"><svg class="ic" aria-hidden="true"><use href="#mgc_copy_line"/></svg></button>
+          <button class="pr-96 pr-chip" type="button" aria-label="Dejar el límite mensual sin límite"><svg class="ic" aria-hidden="true"><use href="#mgc_forbid_circle_line"/></svg>Sin límite</button>
+          <button class="pr-96 pr-chip" type="button" aria-label="Símbolo Bs.">Bs.</button>
+          <button class="pr-96 pr-btn" type="button" aria-label="Guardar">Guardar</button>
+          <button class="pr-96 pr-btn danger" type="button" aria-label="Restablecer de Fábrica">Restablecer de Fábrica</button>
+        </div>
+        <span class="pr-lbl">press 140 ms · .985 · tiles de Datos y respaldo y tarjetas</span>
+        <div class="pr-row">
+          <button class="pr-985 pr-tile" type="button" aria-label="Exportar copia de seguridad: guarda todas las tablas en JSON o CSV">
+            <span class="pt-ico"><svg class="ic" aria-hidden="true"><use href="#mgc_download_2_line"/></svg></span>
+            <span class="pt-txt">
+              <b>Exportar copia de seguridad</b>
+              <small>Guarda todas las tablas en JSON o CSV</small>
+            </span>
+            <svg class="ic pt-chev" aria-hidden="true"><use href="#mgc_arrow_right_line"/></svg>
+          </button>
+          <button class="pr-985 pr-tile" type="button" aria-label="Restaurar copia de seguridad: restaura un respaldo JSON con validación">
+            <span class="pt-ico butter"><svg class="ic" aria-hidden="true"><use href="#mgc_upload_2_line"/></svg></span>
+            <span class="pt-txt">
+              <b>Restaurar copia de seguridad</b>
+              <small>Restaura un respaldo JSON con validación</small>
+            </span>
+            <svg class="ic pt-chev" aria-hidden="true"><use href="#mgc_arrow_right_line"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">press 140 ms · cubic-bezier(.2,0,0,1) · .96 íconos/chips/acciones · .985 tiles</span>
+      </div>
+    </section>
+
+    <!-- 2 · Chip de moneda -->
+    <section class="card card-coin" aria-labelledby="t-coin">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + spring</span>
+          <h2 id="t-coin">Chip de moneda</h2>
+        </div>
+        <button class="replay" type="button" data-run="coin" aria-label="Reproducir la selección del chip de moneda con su anillo y el check">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage cc-stage" id="coin" role="img"
+        aria-label="Símbolo de moneda con los seis chips Bs., $, USD, EUR, € y S/. El chip activo Bs. tiene fondo lavanda y anillo; al elegir USD el fondo y el anillo del chip saliente se apagan con state en 180 milisegundos, el chip USD se activa con state en 180 milisegundos y su check entra con spring de 520 milisegundos, cubic-bezier(.3,1.28,.52,1). Estado final: chip USD activo con su anillo y su check.">
+        <span class="cc-lbl">Símbolo de moneda</span>
+        <div class="cc-grid" aria-hidden="true">
+          <span class="cc-chip old">Bs.</span>
+          <span class="cc-chip">$</span>
+          <span class="cc-chip new">USD<svg class="ic cc-check"><use href="#mgc_check_line"/></svg></span>
+          <span class="cc-chip">EUR</span>
+          <span class="cc-chip">€</span>
+          <span class="cc-chip">S/.</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms · anillo · spring 520 ms del check</span>
+      </div>
+    </section>
+
+    <!-- 3 · Chip Sin límite + colapso del campo -->
+    <section class="card card-nolimit" aria-labelledby="t-nolimit">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + sheet</span>
+          <h2 id="t-nolimit">Chip Sin límite</h2>
+        </div>
+        <button class="replay" type="button" data-run="nolimit" aria-label="Reproducir el chip Sin límite con el colapso del campo de límite mensual">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage nl-stage" id="nolimit" role="img"
+        aria-label="Tarjeta Finanzas de Ajustes con el chip Sin límite, la etiqueta Límite mensual (Paz Mental), el campo con prefijo Bs., el valor 1500 y el botón Guardar. Al tocar Sin límite el chip se activa con state en 180 milisegundos y el campo de límite se colapsa a una pill con el icono de prohibido y el texto Sin límite con sheet de 420 milisegundos, cubic-bezier(.05,.7,.1,1). Estado final: chip activo con su anillo y el campo colapsado en la pill Sin límite.">
+        <div class="nl-card" aria-hidden="true">
+          <div class="nl-head">
+            <span class="nl-title">Finanzas</span>
+            <span class="nl-chip"><svg class="ic"><use href="#mgc_forbid_circle_line"/></svg>Sin límite</span>
+          </div>
+          <span class="nl-lbl">Límite mensual (Paz Mental)</span>
+          <div class="nl-slot">
+            <div class="nl-field">
+              <span class="nl-prefix">Bs.</span>
+              <span class="nl-value">1500</span>
+              <span class="nl-save">Guardar</span>
+            </div>
+            <div class="nl-pill"><svg class="ic"><use href="#mgc_forbid_circle_line"/></svg>Sin límite</div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms · colapso sheet 420 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Foco del campo de límite -->
+    <section class="card card-focus" aria-labelledby="t-focus">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · 180 ms</span>
+          <h2 id="t-focus">Foco del campo de límite</h2>
+        </div>
+        <button class="replay" type="button" data-run="focus" aria-label="Reproducir el foco del campo de límite mensual con su anillo lavanda">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage fc-stage" id="focus" role="img"
+        aria-label="Campo de Límite mensual (Paz Mental) con prefijo Bs., valor 1500 y su botón Guardar. Al enfocar, el borde del campo pasa a lavender-deep con un anillo de 2 píxeles, la etiqueta y el prefijo cambian de tono y aparece el cursor, todo con state de 180 milisegundos. Estado final: campo enfocado con su valor 1500 y el anillo lavanda visible.">
+        <span class="fc-lbl" aria-hidden="true">Límite mensual (Paz Mental)</span>
+        <div class="fc-row" aria-hidden="true">
+          <span class="fc-field">
+            <span class="fc-prefix">Bs.</span>
+            <span class="fc-value">1500</span>
+            <span class="fc-caret"></span>
+          </span>
+          <span class="fc-save">Guardar</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">foco state 180 ms · anillo lavender-deep</span>
+      </div>
+    </section>
+
+    <!-- 5 · Copiar JSON -->
+    <section class="card card-copyjson" aria-labelledby="t-copyjson">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">press + bounce</span>
+          <h2 id="t-copyjson">Copiar JSON</h2>
+        </div>
+        <button class="replay" type="button" data-run="copyjson" aria-label="Reproducir el copiado del contenido JSON con el rebote del icono y el snack">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage cj-stage" id="copyjson" role="group"
+        aria-label="Hoja Copia de seguridad generada con el texto El archivo de respaldo fue guardado localmente en, su ruta y el botón Copiar contenido JSON. Al tocar el botón responde con press de 140 milisegundos en escala .96, el icono de copiar hace bounce de 420 milisegundos de 1 a 1.16 y a 1, y el snack de vidrio JSON copiado al portapapeles. entra con sheet de 420 milisegundos y aria-live. Estado final: snack visible con el icono en reposo.">
+        <div class="cj-scene">
+          <div class="cj-sheet">
+            <div class="cj-head" aria-hidden="true">
+              <span class="cj-ico"><svg class="ic"><use href="#mgc_check_circle_line"/></svg></span>
+              <strong>Copia de seguridad generada</strong>
+            </div>
+            <span class="cj-line" aria-hidden="true">El archivo de respaldo fue guardado localmente en:</span>
+            <span class="cj-path" aria-hidden="true">/vessel/backup.json</span>
+            <button class="cj-btn" type="button" aria-label="Copiar contenido JSON">
+              <svg class="ic"><use href="#mgc_copy_line"/></svg>Copiar contenido JSON
+            </button>
+          </div>
+          <span class="cj-snack" aria-live="polite">
+            <span class="sn-ico"><svg class="ic"><use href="#mgc_check_line"/></svg></span>
+            <span>JSON copiado al portapapeles.</span>
+          </span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">press 140 ms · icono bounce 420 ms · snack sheet 420 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Perfil actualizado -->
+    <section class="card card-profile" aria-labelledby="t-profile">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">spring + bounce</span>
+          <h2 id="t-profile">Perfil actualizado</h2>
+        </div>
+        <button class="replay" type="button" data-run="profile" aria-label="Reproducir la confirmación del perfil actualizado con el spring de la tarjeta y el bounce del avatar">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage pf-stage" id="profile" role="img"
+        aria-label="Tarjeta de perfil de Ajustes con el avatar de velero con aro apricot, el nombre Capitán, la línea 32 años • Cumpleaños: 15/06/1993 y el botón de editar. Al confirmar el perfil actualizado la tarjeta hace spring de 520 milisegundos con cubic-bezier(.3,1.28,.52,1), el avatar hace bounce de 420 milisegundos de 1 a 1.16 y a 1 y el nombre cambia con state de 180 milisegundos a Alejandro Valdés. Estado final: tarjeta en reposo con el nombre nuevo y el mensaje Perfil actualizado con éxito.">
+        <div class="pf-card" aria-hidden="true">
+          <span class="pf-ava"><svg class="ic"><use href="#mgc_sailboat_line"/></svg></span>
+          <span class="pf-txt">
+            <strong class="pf-name">
+              <span class="pf-name-a">Capitán</span>
+              <span class="pf-name-b">Alejandro Valdés</span>
+            </strong>
+            <small>32 años • Cumpleaños: 15/06/1993</small>
+          </span>
+          <span class="pf-edit"><svg class="ic"><use href="#mgc_edit_line"/></svg></span>
+        </div>
+        <span class="pf-done" aria-hidden="true"><svg class="ic"><use href="#mgc_check_line"/></svg>Perfil actualizado con éxito.</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">spring 520 ms tarjeta · bounce 420 ms avatar</span>
+      </div>
+    </section>
+
+    <!-- 7 · Confirmación ¿Restablecer de Fábrica? -->
+    <section class="card card-resetdlg" aria-labelledby="t-resetdlg">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet + spring</span>
+          <h2 id="t-resetdlg">¿Restablecer de Fábrica?</h2>
+        </div>
+        <button class="replay" type="button" data-run="resetdlg" aria-label="Reproducir la confirmación de restablecer de fábrica con el spring de Sí, borrar todo">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage rd-stage" id="resetdlg" role="group"
+        aria-label="Diálogo de confirmación ¿Restablecer de Fábrica? sobre la Zona de peligro atenuada, con el texto Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local. ¿Deseas continuar con el reinicio? y los botones Cancelar y Sí, borrar todo. Entra con sheet de 420 milisegundos escalando de .94 a 1 con fade y scrim de 180 milisegundos; el botón Sí, borrar todo hace spring de 520 milisegundos con cubic-bezier(.3,1.28,.52,1) y Cancelar queda con el foco inicial. Estado final: diálogo visible con Cancelar enfocado.">
+        <div class="rd-bg" aria-hidden="true">
+          <b>Zona de peligro</b><i></i><i class="short"></i>
+        </div>
+        <span class="rd-scrim" aria-hidden="true"></span>
+        <div class="rd-dlg" role="dialog" aria-modal="true" aria-labelledby="rd-title">
+          <div class="rd-head">
+            <span class="rd-ico" aria-hidden="true"><svg class="ic"><use href="#mgc_alert_line"/></svg></span>
+            <strong id="rd-title">¿Restablecer de Fábrica?</strong>
+          </div>
+          <p>Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local.<br><br>¿Deseas continuar con el reinicio?</p>
+          <div class="rd-btns">
+            <button class="rd-cancel" type="button" aria-label="Cancelar">Cancelar</button>
+            <button class="rd-danger" type="button" aria-label="Sí, borrar todo">Sí, borrar todo</button>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · spring 520 ms en Sí, borrar todo</span>
+      </div>
+    </section>
+
+    <!-- 8 · Alertas de éxito y error -->
+    <section class="card card-alerts" aria-labelledby="t-alerts">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet + bounce + sheet-close</span>
+          <h2 id="t-alerts">Alertas de éxito y error</h2>
+        </div>
+        <button class="replay" type="button" data-run="alerts" aria-label="Reproducir las alertas de éxito y error con su entrada, rebote del icono y cierre">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage al-stage" id="alerts" role="group"
+        aria-label="Dos alertas de Ajustes. La de éxito en mint dice Perfil actualizado con éxito. con su icono de check y su botón Cerrar aviso de éxito; la de error en pink-soft dice Error al actualizar el presupuesto: database is locked con su icono de alerta y su botón Cerrar aviso de error. Ambas entran con sheet de 420 milisegundos y aria-live, su icono hace bounce de 420 milisegundos de 1 a 1.16 y a 1, y la de error se cierra con sheet-close de 260 milisegundos. Estado final: la alerta de éxito visible y la de error cerrada.">
+        <div class="al-pill ok" role="status" aria-live="polite">
+          <span class="al-ico" aria-hidden="true"><svg class="ic"><use href="#mgc_check_circle_line"/></svg></span>
+          <span class="al-txt">Perfil actualizado con éxito.</span>
+          <button class="al-close" type="button" aria-label="Cerrar aviso de éxito"><svg class="ic" aria-hidden="true"><use href="#mgc_close_line"/></svg></button>
+        </div>
+        <div class="al-pill err" role="alert" aria-live="assertive">
+          <span class="al-ico" aria-hidden="true"><svg class="ic"><use href="#mgc_alert_line"/></svg></span>
+          <span class="al-txt">Error al actualizar el presupuesto: database is locked</span>
+          <button class="al-close" type="button" aria-label="Cerrar aviso de error"><svg class="ic" aria-hidden="true"><use href="#mgc_close_line"/></svg></button>
+        </div>
+        <span class="al-closed" aria-hidden="true">Aviso de error cerrado con sheet-close 260 ms</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms · icono bounce 420 ms · cierre sheet-close 260 ms · aria-live</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['press','coin','nolimit','focus','copyjson','profile','resetdlg','alerts'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 180);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

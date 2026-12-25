@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Hojas de respaldo · Ajustes — Sam · Faro Pastel</title>
+<!-- Ajustes Faro Pastel · artboard 03 (T4 · S1/S2/S4/S5/S6/S7/S8/S11/S12).
+     A · Copia de seguridad generada (AppSheet): ruta local en chip tabular,
+         preview del contenido JSON real, Copiar contenido JSON + Cerrar y snack
+         de vidrio «JSON copiado al portapapeles.».
+     B · Restaurar copia de seguridad (AppSheet) vacío: aviso pink-soft, textarea
+         con placeholder, Pegar Portapapeles + Restaurar Datos y error
+         «El contenido JSON está vacío.» con aria-invalid + ErrorShake 420 ms.
+     C · Restaurar con JSON pegado: contenido real listo para restaurar,
+         variante de error de formato y snack «Copia de seguridad restaurada con éxito.».
+     Tres frames 430×932 sobre la pantalla de Ajustes atenuada; solo tokens de
+     design/system.md; sin URLs externas; reduced-motion deja todo visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --shimmer:1400ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;line-height:12px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .has-focus{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- fondo: Ajustes atenuada ------- */
+  .bg{position:absolute;inset:0;padding:44px 16px 96px;overflow:hidden;display:flex;flex-direction:column;gap:10px;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), rgba(249,214,224,0) 70%),
+      var(--cream)}
+  .mast{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:22px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55)}
+  .mback{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;
+    background:rgba(43,44,49,.06);border:1px solid rgba(43,44,49,.08);color:var(--ink)}
+  .mback .ic{width:18px;height:18px}
+  .who{flex:1;min-width:0}
+  .who .eyebrow{display:block;font-size:8px;line-height:11px;font-weight:800;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--purple-ink)}
+  .who h1{margin:1px 0 0;font-size:19px;line-height:1.05;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .who .sub{margin:2px 0 0;font-size:10px;line-height:13px;font-weight:700;color:var(--muted)}
+  .local{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;
+    font-size:8.5px;font-weight:850;letter-spacing:.1em;color:var(--mint-ink);
+    background:rgba(255,255,255,.72);border:1px solid rgba(47,143,115,.22)}
+  .local i{width:6px;height:6px;border-radius:50%;background:var(--mint-deep);
+    box-shadow:0 0 0 3px rgba(47,143,115,.16);animation:live-pulse var(--live) var(--ease) infinite}
+  @keyframes live-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .bcard{padding:11px 12px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .profile{display:flex;align-items:center;gap:10px}
+  .avatar{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--butter),var(--apricot));color:var(--face-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+  .avatar .ic{width:22px;height:22px}
+  .bwho{flex:1;min-width:0}
+  .bwho b{display:block;font-size:14px;line-height:1.1;font-weight:850;letter-spacing:-.02em}
+  .bwho small{display:block;margin-top:3px;font-size:10px;line-height:1.2;font-weight:700;color:var(--muted)}
+  .bedit{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;flex:none;
+    background:var(--paper-pill);color:var(--ink)}
+  .bedit .ic{width:15px;height:15px}
+  .bhead{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .btitle{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:15px;font-weight:850;
+    letter-spacing:-.01em;color:var(--ink)}
+  .btitle .ic{width:15px;height:15px;color:var(--purple-ink);stroke-width:2.2}
+  .bpill{margin-left:auto;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+    font-size:8.5px;font-weight:800;color:var(--purple-ink);background:var(--container)}
+  .blabel{display:block;font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .binput{display:flex;align-items:center;gap:7px;height:38px;margin-top:5px;padding:0 6px 0 10px;
+    border-radius:16px;background:var(--container);border:1px solid rgba(43,44,49,.06)}
+  .binput span:first-child{font-size:10px;font-weight:850;color:var(--muted)}
+  .binput b{flex:1;font-size:12px;font-weight:850}
+  .bgo{font-size:9px;font-weight:850;color:var(--paper);background:var(--ink);padding:6px 10px;border-radius:999px}
+  .bchips{display:flex;gap:5px;margin-top:7px}
+  .bchip{height:22px;padding:0 8px;border-radius:10px;display:inline-flex;align-items:center;
+    font-size:9px;font-weight:800;color:var(--ink);background:var(--paper-warm);border:1px solid rgba(43,44,49,.06)}
+  .bchip.on{background:var(--lav);color:var(--purple-ink);border-color:rgba(128,127,213,.35)}
+  .brow{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:18px;background:var(--container);
+    margin-top:5px}
+  .brow b{font-size:10.5px;font-weight:800}
+  .bico{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center}
+  .bico .ic{width:14px;height:14px;stroke-width:2.2}
+  .bico.lav{background:var(--lav);color:var(--purple-ink)}
+  .bico.butter{background:var(--butter);color:var(--face-ink)}
+  .bico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .bdanger p{margin:0;font-size:10px;line-height:1.4;font-weight:700;color:var(--pink-ink)}
+  .bdanger span{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;margin-top:8px;
+    border-radius:999px;background:var(--pink-soft);color:var(--pink-ink);font-size:10px;font-weight:850}
+  .bdanger .ic{width:14px;height:14px;stroke-width:2.3}
+
+  /* ------- scrim, hojas y controles ------- */
+  .scrim{position:absolute;inset:0;z-index:10;background:rgba(43,44,49,.34);
+    -webkit-backdrop-filter:blur(4px) saturate(1.06);backdrop-filter:blur(4px) saturate(1.06);
+    animation:scrim-in var(--state) var(--ease) both}
+  @keyframes scrim-in{from{opacity:.8}to{opacity:1}}
+  .sheet{position:absolute;z-index:20;left:0;right:0;bottom:0;border-radius:38px 38px 0 0;
+    background:var(--paper);overflow:hidden;display:flex;flex-direction:column;
+    border:1.5px solid rgba(255,255,255,.95);border-bottom:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 -18px 40px -26px rgba(43,44,49,.6),
+      0 0 0 5px rgba(255,255,255,.24),0 -12px 38px -8px rgba(128,127,213,.38);
+    animation:sheet-in var(--sheet) var(--ease-sheet) both}
+  .sheet.generated{
+    background:
+      radial-gradient(250px 170px at 86% -6%, rgba(205,233,223,.58), rgba(205,233,223,0) 72%),
+      radial-gradient(220px 160px at 6% 0%, rgba(253,227,184,.42), rgba(253,227,184,0) 72%),
+      linear-gradient(180deg, rgba(255,255,255,.98), var(--paper) 44%)}
+  .sheet.restore{
+    background:
+      radial-gradient(250px 180px at 88% -6%, rgba(217,215,251,.62), rgba(217,215,251,0) 72%),
+      radial-gradient(220px 160px at 6% 0%, rgba(249,214,224,.38), rgba(249,214,224,0) 72%),
+      linear-gradient(180deg, rgba(255,255,255,.98), var(--paper) 44%)}
+  @keyframes sheet-in{from{transform:translateY(28px)}to{transform:translateY(0)}}
+  .handle{width:48px;height:5px;border-radius:999px;margin:10px auto 0;flex:none;
+    background:linear-gradient(180deg, rgba(231,229,203,.98), rgba(231,229,203,.55));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 1px 2px rgba(43,44,49,.10)}
+  .sheet-head{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;flex:none}
+  .shead-ico{width:54px;height:54px;flex:none;border-radius:19px;display:grid;place-items:center;
+    background:linear-gradient(150deg, rgba(217,215,251,.98), rgba(217,215,251,.62));
+    color:var(--purple-ink);border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -14px rgba(128,127,213,.55),
+      0 0 0 4px rgba(217,215,251,.30)}
+  .shead-ico.mint{background:
+      radial-gradient(120% 120% at 20% 0%, rgba(255,255,255,.82), rgba(255,255,255,0) 56%),
+      linear-gradient(150deg, rgba(205,233,223,.98), rgba(205,233,223,.62));
+    color:var(--mint-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -14px rgba(47,143,115,.55),
+      0 0 0 4px rgba(205,233,223,.30)}
+  .shead-ico.lav{background:
+      radial-gradient(120% 120% at 20% 0%, rgba(255,255,255,.82), rgba(255,255,255,0) 56%),
+      linear-gradient(150deg, rgba(217,215,251,.98), rgba(217,215,251,.62));
+    color:var(--purple-ink)}
+  .shead-ico .ic{width:27px;height:27px;stroke-width:2}
+  .sheet-head h2{flex:1;min-width:0;margin:0;font-size:26px;line-height:28px;font-weight:900;
+    letter-spacing:-.03em;color:var(--ink);text-wrap:balance}
+  .xbtn{width:44px;height:44px;flex:none;border-radius:999px;border:1px solid rgba(43,44,49,.12);
+    display:grid;place-items:center;color:var(--ink);background:var(--paper);cursor:pointer;padding:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .xbtn .ic{width:17px;height:17px;stroke-width:2.4}
+  .xbtn:active{transform:scale(.96)}
+  .sheet-body{padding:10px 16px 18px;display:flex;flex-direction:column;gap:11px}
+  .sheet-body.with-snack{padding-bottom:82px}
+  .lead{margin:0;font-size:12.5px;line-height:1.4;font-weight:700;color:var(--muted)}
+
+  .path-card{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:22px;
+    background:linear-gradient(160deg, rgba(255,255,255,.98), var(--paper) 62%);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -22px rgba(43,44,49,.5),
+      0 0 0 4px rgba(217,215,251,.18)}
+  .path-card .mini-ico{margin-top:1px}
+  .path-card code{flex:1;min-width:0;font-family:inherit;font-size:11px;line-height:1.45;font-weight:800;
+    color:var(--ink);letter-spacing:-.01em;word-break:break-all;font-variant-numeric:tabular-nums;
+    padding:6px 9px;border-radius:12px;background:rgba(255,255,255,.72);
+    border:1px solid rgba(43,44,49,.06);box-shadow:inset 0 1px 2px rgba(43,44,49,.05)}
+  .mini-ico{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--lav);
+    color:var(--purple-ink);border:1px solid rgba(128,127,213,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 10px -8px rgba(43,44,49,.5)}
+  .mini-ico .ic{width:16px;height:16px;stroke-width:2.3}
+  .mini-ico.lav{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--lav);
+    color:var(--purple-ink);border-color:rgba(128,127,213,.22)}
+  .mini-ico.mint{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--mint);
+    color:var(--mint-ink);border-color:rgba(47,143,115,.22)}
+  .mini-ico.butter{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--butter);
+    color:var(--face-ink);border-color:rgba(238,141,63,.24)}
+  .mini-ico.pink{background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,0) 55%),var(--pink-soft);
+    color:var(--pink-ink);border-color:rgba(184,70,95,.24)}
+
+  .json-card{padding:12px;border-radius:26px;
+    background:
+      radial-gradient(220px 150px at 100% 0%, rgba(217,215,251,.30), rgba(217,215,251,0) 72%),
+      linear-gradient(165deg, rgba(255,255,255,.96), var(--paper) 58%);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 0 0 4px rgba(217,215,251,.18)}
+  .json-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .json-head b{font-size:10px;line-height:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(43,44,49,.72)}
+  .json-head .ver{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:9.5px;font-weight:850;
+    color:var(--purple-ink);background:rgba(255,255,255,.82);border:1px solid rgba(128,127,213,.22);
+    border-radius:999px;padding:3px 8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    font-variant-numeric:tabular-nums}
+  .json-head .ver .ic{width:11px;height:11px;stroke-width:2.4}
+  .json-code{margin:0;font-family:inherit;font-size:10px;line-height:1.5;font-weight:700;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word;font-variant-numeric:tabular-nums;
+    padding:10px 11px;border-radius:16px;
+    background:linear-gradient(180deg, rgba(242,240,224,.85), rgba(255,255,255,.92));
+    border:1px solid rgba(43,44,49,.06);
+    box-shadow:inset 0 2px 4px rgba(43,44,49,.06),inset 0 1px 0 rgba(255,255,255,.95)}
+
+  .btn{min-height:50px;border-radius:999px;border:1px solid transparent;cursor:pointer;
+    font-family:inherit;font-size:12.5px;font-weight:850;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  .btn .ic{width:22px;height:22px;padding:3px;border-radius:8px;stroke-width:2.3}
+  .btn:active{transform:scale(.96)}
+  .btn.primary{
+    background:
+      radial-gradient(120% 140% at 15% 0%, rgba(255,255,255,.24), rgba(255,255,255,0) 55%),
+      linear-gradient(135deg, var(--ink) 0%, rgba(43,44,49,.94) 56%, rgba(75,63,134,.96) 100%);
+    color:#FFFFFF;border-color:rgba(255,255,255,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 16px 26px -14px rgba(43,44,49,.9),
+      0 0 0 4px rgba(217,215,251,.26),0 0 22px -6px rgba(128,127,213,.5)}
+  .btn.primary .ic{background:rgba(255,255,255,.20);color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn.glass{
+    background:rgba(255,255,255,.55);color:var(--purple-ink);
+    border-color:rgba(255,255,255,.92);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 20px -14px rgba(43,44,49,.5),
+      0 0 0 3px rgba(217,215,251,.26)}
+  .btn.glass .ic{background:linear-gradient(145deg, rgba(217,215,251,.92), rgba(255,255,255,.82));
+    color:var(--purple-ink);border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .btn.outline{background:var(--paper);color:var(--ink);border-color:rgba(43,44,49,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .btn.outline .ic{background:var(--container);color:var(--purple-ink)}
+  .btn.tonal{background:var(--paper-pill);color:var(--ink);border-color:rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .btn.tonal .ic{background:var(--paper);color:var(--ink)}
+  .stack{display:flex;flex-direction:column;gap:9px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .row2 .btn{padding:0 9px;font-size:11.5px;gap:6px}
+
+  .alert{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:24px;
+    background:linear-gradient(150deg, var(--pink-soft) 0%, rgba(249,214,224,.72) 62%, rgba(255,255,255,.58) 100%);
+    border:1.5px solid rgba(184,70,95,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 12px 22px -20px rgba(184,70,95,.55)}
+  .alert-ico{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(145deg, rgba(255,255,255,.98), rgba(249,214,224,.75));
+    color:var(--pink-ink);border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -10px rgba(184,70,95,.5)}
+  .alert-ico .ic{width:19px;height:19px;stroke-width:2.4}
+  .alert p{margin:0;font-size:11.5px;line-height:1.45;font-weight:750;color:var(--ink)}
+
+  .field{display:flex;flex-direction:column;gap:8px}
+  .json-zone{position:relative;display:flex;flex-direction:column;gap:8px;padding:11px;
+    border-radius:26px;
+    background:
+      radial-gradient(220px 150px at 100% 0%, rgba(217,215,251,.28), rgba(217,215,251,0) 72%),
+      linear-gradient(165deg, rgba(255,255,255,.96), var(--paper) 58%);
+    border:1.5px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 0 0 4px rgba(217,215,251,.20),0 0 22px -10px rgba(128,127,213,.35);
+    transition:border-color var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .json-zone:focus-within{border-color:var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 0 0 4px rgba(128,127,213,.28),0 0 24px -8px rgba(128,127,213,.55)}
+  .zone-head{display:flex;align-items:center;gap:8px;padding:0 1px}
+  .zone-label{display:inline-flex;align-items:center;gap:8px;margin:0;
+    font-size:10px;line-height:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(43,44,49,.72)}
+  .zone-label .mini-ico{width:28px;height:28px;border-radius:10px}
+  .zone-label .mini-ico .ic{width:15px;height:15px}
+  .zone-bar{display:flex;align-items:center;gap:8px;padding:0 1px 1px}
+  .zone-pill{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 9px 0 5px;
+    border-radius:999px;font-size:9.5px;font-weight:850;letter-spacing:.08em;
+    font-variant-numeric:tabular-nums;color:var(--purple-ink);
+    background:rgba(255,255,255,.82);border:1px solid rgba(128,127,213,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .zone-pill .mini-ico{width:18px;height:18px;border-radius:6px;border:0;box-shadow:none}
+  .zone-pill .mini-ico .ic{width:11px;height:11px;stroke-width:2.4}
+  .zone-count{margin-left:auto;font-size:9.5px;line-height:12px;font-weight:800;color:var(--muted);
+    font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .json-field{position:relative}
+  .json-field textarea{display:block;width:100%;height:146px;resize:none;border-radius:20px;
+    border:1.5px solid rgba(231,229,203,.95);color:var(--ink);
+    background:linear-gradient(180deg, rgba(242,240,224,.92) 0%, rgba(255,255,255,.96) 54%);
+    font-family:inherit;font-size:11px;line-height:1.5;font-weight:700;padding:11px 13px;outline:none;
+    font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 2px 5px rgba(43,44,49,.08),inset 0 1px 0 rgba(255,255,255,.95);
+    transition:border-color var(--state) var(--ease),background var(--state) var(--ease),
+      box-shadow var(--state) var(--ease)}
+  .json-field textarea::placeholder{color:rgba(43,44,49,.62);font-weight:650;opacity:1}
+  .json-field textarea:focus-visible{border-color:var(--lav-deep);
+    outline:3px solid rgba(128,127,213,.30);outline-offset:1px;
+    box-shadow:inset 0 2px 5px rgba(43,44,49,.06),0 0 0 3px rgba(128,127,213,.16)}
+  .json-zone.filled{
+    background:
+      radial-gradient(220px 150px at 100% 0%, rgba(217,215,251,.42), rgba(217,215,251,0) 72%),
+      linear-gradient(165deg, rgba(255,255,255,.98), var(--paper) 58%);
+    border-color:rgba(128,127,213,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55),
+      0 0 0 4px rgba(217,215,251,.28),0 0 22px -9px rgba(128,127,213,.45)}
+  .json-zone.filled .json-field textarea{height:184px;font-size:10.5px;line-height:1.5;
+    background:
+      linear-gradient(180deg, rgba(217,215,251,.34) 0, rgba(217,215,251,.34) 29px, rgba(217,215,251,0) 29px),
+      linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(244,240,220,.72) 100%);
+    border-color:rgba(128,127,213,.22)}
+  .field.invalid .json-zone{border-color:rgba(184,70,95,.38);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 4px rgba(184,70,95,.16),
+      0 14px 26px -22px rgba(184,70,95,.55);
+    animation:error-shake 420ms var(--ease) both}
+  .field.invalid .json-field textarea{border-color:var(--pink-ink);
+    background:linear-gradient(180deg, rgba(249,214,224,.42) 0%, rgba(255,255,255,.92) 58%)}
+  .field.invalid .zone-pill{color:var(--pink-ink);border-color:rgba(184,70,95,.26)}
+  .field.invalid .zone-pill .mini-ico{background:var(--pink-soft);color:var(--pink-ink)}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)} 20%{transform:translateX(7px)} 40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)} 80%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+  }
+  .ferr{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 11px 6px 7px;
+    border-radius:14px;width:max-content;max-width:100%;
+    font-size:11.5px;line-height:15px;font-weight:800;color:var(--pink-ink);
+    background:rgba(249,214,224,.66);border:1px solid rgba(184,70,95,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .ferr .ic{width:15px;height:15px;padding:3px;border-radius:6px;background:var(--paper);
+    stroke-width:2.4;box-sizing:content-box}
+
+  .ready-row{display:flex;align-items:center;gap:9px;padding:9px 12px 9px 9px;border-radius:20px;
+    background:linear-gradient(150deg, rgba(205,233,223,.55), rgba(255,255,255,.92) 68%, var(--paper));
+    border:1px solid rgba(47,143,115,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -20px rgba(47,143,115,.55)}
+  .ready-row .mini-ico{width:32px;height:32px;border-radius:11px}
+  .ready-row b{font-size:11.5px;line-height:14px;font-weight:850;color:var(--mint-ink)}
+  .ready-row small{margin-left:auto;font-size:9.5px;font-weight:800;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .variant-card{padding:11px 12px;border-radius:22px;border:1.5px dashed rgba(184,70,95,.34);
+    background:linear-gradient(150deg, rgba(249,214,224,.40), rgba(255,255,255,.70) 70%, var(--paper));
+    display:flex;align-items:flex-start;gap:10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .variant-card .mini-ico{width:34px;height:34px;border-radius:12px}
+  .variant-card .mini-ico .ic{width:16px;height:16px}
+  .variant-card b{display:block;font-size:9.5px;line-height:12px;font-weight:800;letter-spacing:.16em;
+    text-transform:uppercase;color:rgba(43,44,49,.72)}
+  .variant-card p{margin:4px 0 0;font-size:11.5px;line-height:1.4;font-weight:800;color:var(--pink-ink)}
+
+  /* ------- snack de vidrio ------- */
+  .snacks{position:absolute;left:14px;right:14px;bottom:16px;z-index:30;display:flex;flex-direction:column;
+    align-items:flex-start;gap:8px}
+  .snack{display:inline-flex;align-items:center;gap:9px;min-height:44px;max-width:100%;
+    padding:6px 14px 6px 7px;border-radius:999px;background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    font-size:11.5px;line-height:1.3;font-weight:850;color:var(--ink);text-align:left;
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .snack .snack-ico{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center}
+  .snack .snack-ico .ic{width:16px;height:16px;stroke-width:2.4}
+  .snack-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .snack-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .snack-ico.butter{background:var(--butter);color:var(--face-ink)}
+  @keyframes snack-in{0%{transform:translateY(8px)}100%{transform:translateY(0)}}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .scrim{opacity:1}
+    .sheet{transform:none}
+    .snack,.field.invalid .json-zone,.field.invalid .json-field,.alert{transform:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.6 5.6 8.2 12l6.4 6.4"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M9.4 5.6 15.8 12l-6.4 6.4"/></symbol>
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 4.2 17.2 14H12zM11 7v7H6.6z"/><path d="M4.4 15.6h15.2l-1.6 3.2H6z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6h3.2l9.2-9.2-3.2-3.2-9.2 9.2zM14.6 6.2l3.2 3.2"/></symbol>
+  <symbol id="i-forbid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.6 6.6l10.8 10.8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.4v10.8M8 11.4l4 4 4-4M5 19.6h14"/></symbol>
+  <symbol id="i-file-export" viewBox="0 0 24 24"><path d="M6.4 4.4h7l4.6 4.6v10.6H6.4z"/><path d="M13.4 4.4V9H18"/><path d="M12 11.4v5M9.8 14.4l2.2 2.2 2.2-2.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19.6V8.8M8 12.8l4-4 4 4M5 4.4h14"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><path d="M4.8 6.4c0-1.2 3.2-2.2 7.2-2.2s7.2 1 7.2 2.2-3.2 2.2-7.2 2.2-7.2-1-7.2-2.2z"/><path d="M4.8 6.4v11.2c0 1.2 3.2 2.2 7.2 2.2s7.2-1 7.2-2.2V6.4"/><path d="M4.8 12c0 1.2 3.2 2.2 7.2 2.2s7.2-1 7.2-2.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.8 7h14.4M9.4 7V4.8h5.2V7M6.6 7l.9 12.2h9l.9-12.2M10 10.6v5.4M14 10.6v5.4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.6 12.2 11.2 14.8 15.6 9.4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="10" height="10" rx="2.4"/><path d="M15.4 8.4V6.8a2 2 0 0 0-2-2H6.8a2 2 0 0 0-2 2v6.6a2 2 0 0 0 2 2h1.6"/></symbol>
+</svg>
+
+<main class="board" aria-label="Hojas de respaldo de Ajustes">
+
+  <!-- ============ A · Copia de seguridad generada ============ -->
+  <div class="frame">
+    <header class="cap">A · Copia de seguridad generada</header>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="mback"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">CONFIGURACIÓN</span>
+          <h1>Ajustes</h1>
+          <p class="sub">Configuración y gestión de bitácora.</p>
+        </div>
+        <span class="local"><i></i>LOCAL</span>
+      </header>
+      <div class="bcard profile">
+        <span class="avatar"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <div class="bwho"><b>Capitán</b><small>32 años • Cumpleaños: 15/06/1993</small></div>
+        <span class="bedit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span>
+      </div>
+      <div class="bcard fin">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Finanzas</span><span class="bpill">Sin límite</span></div>
+        <small class="blabel">Límite mensual (Paz Mental)</small>
+        <div class="binput"><span>Bs.</span><b>1500</b><span class="bgo">Guardar</span></div>
+        <div class="bchips"><span class="bchip on">Bs.</span><span class="bchip">$</span><span class="bchip">USD</span><span class="bchip">EUR</span></div>
+      </div>
+      <div class="bcard data">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>Datos y respaldo</span><span class="bpill">100% Local-First</span></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><b>Exportar copia de seguridad</b></div>
+        <div class="brow"><span class="bico butter"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><b>Exportar transacciones (CSV)</b></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><b>Restaurar copia de seguridad</b></div>
+      </div>
+      <div class="bcard danger">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Zona de peligro</span></div>
+        <div class="bdanger">
+          <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="sheet generated" role="dialog" aria-modal="true" aria-labelledby="save-title" aria-describedby="save-desc">
+      <span class="handle" aria-hidden="true"></span>
+      <header class="sheet-head">
+        <span class="shead-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+        <h2 id="save-title">Copia de seguridad generada</h2>
+        <button class="xbtn" type="button" aria-label="Cerrar hoja de copia de seguridad"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="sheet-body with-snack">
+        <p class="lead" id="save-desc">El archivo de respaldo fue guardado localmente en:</p>
+        <div class="path-card">
+          <span class="mini-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg></span>
+          <code>/storage/emulated/0/Android/data/com.vessel.app/files/backup_vessel_20261220_181530.json</code>
+        </div>
+        <div class="json-card">
+          <div class="json-head">
+            <span class="mini-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span>
+            <b>Contenido JSON</b>
+            <span class="ver"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg>version: 1</span>
+          </div>
+          <pre class="json-code">{
+  "version": 1,
+  "exportedAt": "2026-12-20T18:15:30.000-03:00",
+  "tables": {
+    "userProfiles": [{ "id": 1, "fullName": "Capitán" }],
+    "balances": [{ "id": 1, "stormLimit": 1500.0 }],
+    "monthlyBudgets": [{ "id": 1, "limitAmount": 1500.0, "year": 2026, "month": 12 }],
+    "transactions": [{ "id": 128, "amount": 85.5, "type": "expense" }],
+    "diaryEntries": [{ "id": 24, "mood": "Calmado" }]
+  }
+}</pre>
+        </div>
+        <div class="stack">
+          <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar contenido JSON</button>
+          <button class="btn glass" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div class="snacks" role="status" aria-live="polite" aria-atomic="false">
+      <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>JSON copiado al portapapeles.</div>
+    </div>
+  </div>
+
+  <!-- ============ B · Restaurar vacío + error ============ -->
+  <div class="frame">
+    <header class="cap">B · Restaurar copia de seguridad · vacío</header>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="mback"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">CONFIGURACIÓN</span>
+          <h1>Ajustes</h1>
+          <p class="sub">Configuración y gestión de bitácora.</p>
+        </div>
+        <span class="local"><i></i>LOCAL</span>
+      </header>
+      <div class="bcard profile">
+        <span class="avatar"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <div class="bwho"><b>Capitán</b><small>32 años • Cumpleaños: 15/06/1993</small></div>
+        <span class="bedit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span>
+      </div>
+      <div class="bcard fin">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Finanzas</span><span class="bpill">Sin límite</span></div>
+        <small class="blabel">Límite mensual (Paz Mental)</small>
+        <div class="binput"><span>Bs.</span><b>1500</b><span class="bgo">Guardar</span></div>
+        <div class="bchips"><span class="bchip on">Bs.</span><span class="bchip">$</span><span class="bchip">USD</span><span class="bchip">EUR</span></div>
+      </div>
+      <div class="bcard data">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>Datos y respaldo</span><span class="bpill">100% Local-First</span></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><b>Exportar copia de seguridad</b></div>
+        <div class="brow"><span class="bico butter"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><b>Exportar transacciones (CSV)</b></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><b>Restaurar copia de seguridad</b></div>
+      </div>
+      <div class="bcard danger">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Zona de peligro</span></div>
+        <div class="bdanger">
+          <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="sheet restore" role="dialog" aria-modal="true" aria-labelledby="restore-b-title" aria-describedby="restore-b-alert">
+      <span class="handle" aria-hidden="true"></span>
+      <header class="sheet-head">
+        <span class="shead-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span>
+        <h2 id="restore-b-title">Restaurar copia de seguridad</h2>
+        <button class="xbtn" type="button" aria-label="Cerrar hoja de restauración"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <div class="alert" id="restore-b-alert" role="note">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          <p>Pega el contenido JSON de tu respaldo. Advertencia: todos los registros actuales se sobrescribirán de forma atómica.</p>
+        </div>
+        <div class="field invalid">
+          <div class="json-zone">
+            <div class="zone-head">
+              <label class="zone-label" for="restore-empty-json"><span class="mini-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span>Contenido JSON del respaldo</label>
+            </div>
+            <div class="json-field">
+              <textarea id="restore-empty-json" placeholder="Pega aquí el JSON del respaldo..." aria-label="Contenido JSON del respaldo" aria-invalid="true" aria-describedby="restore-empty-err" spellcheck="false"></textarea>
+            </div>
+            <div class="zone-bar">
+              <span class="zone-pill"><span class="mini-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span>JSON</span>
+              <span class="zone-count" aria-live="polite">0 caracteres</span>
+            </div>
+          </div>
+          <p class="ferr" id="restore-empty-err" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>El contenido JSON está vacío.</p>
+        </div>
+        <div class="row2">
+          <button class="btn glass" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Pegar Portapapeles</button>
+          <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Restaurar Datos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ C · Restaurar con JSON pegado ============ -->
+  <div class="frame">
+    <header class="cap">C · Restaurar · JSON pegado y validación</header>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="mback"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">CONFIGURACIÓN</span>
+          <h1>Ajustes</h1>
+          <p class="sub">Configuración y gestión de bitácora.</p>
+        </div>
+        <span class="local"><i></i>LOCAL</span>
+      </header>
+      <div class="bcard profile">
+        <span class="avatar"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <div class="bwho"><b>Capitán</b><small>32 años • Cumpleaños: 15/06/1993</small></div>
+        <span class="bedit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span>
+      </div>
+      <div class="bcard fin">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Finanzas</span><span class="bpill">Sin límite</span></div>
+        <small class="blabel">Límite mensual (Paz Mental)</small>
+        <div class="binput"><span>Bs.</span><b>1500</b><span class="bgo">Guardar</span></div>
+        <div class="bchips"><span class="bchip on">Bs.</span><span class="bchip">$</span><span class="bchip">USD</span><span class="bchip">EUR</span></div>
+      </div>
+      <div class="bcard data">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>Datos y respaldo</span><span class="bpill">100% Local-First</span></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><b>Exportar copia de seguridad</b></div>
+        <div class="brow"><span class="bico butter"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><b>Exportar transacciones (CSV)</b></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><b>Restaurar copia de seguridad</b></div>
+      </div>
+      <div class="bcard danger">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Zona de peligro</span></div>
+        <div class="bdanger">
+          <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="sheet restore" role="dialog" aria-modal="true" aria-labelledby="restore-c-title" aria-describedby="restore-c-alert">
+      <span class="handle" aria-hidden="true"></span>
+      <header class="sheet-head">
+        <span class="shead-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span>
+        <h2 id="restore-c-title">Restaurar copia de seguridad</h2>
+        <button class="xbtn" type="button" aria-label="Cerrar hoja de restauración"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="sheet-body with-snack">
+        <div class="alert" id="restore-c-alert" role="note">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          <p>Pega el contenido JSON de tu respaldo. Advertencia: todos los registros actuales se sobrescribirán de forma atómica.</p>
+        </div>
+        <div class="field">
+          <div class="json-zone filled">
+            <div class="zone-head">
+              <label class="zone-label" for="restore-filled-json"><span class="mini-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span>Contenido JSON del respaldo</label>
+            </div>
+            <div class="json-field">
+              <textarea id="restore-filled-json" aria-label="Contenido JSON del respaldo" aria-invalid="false" spellcheck="false">{
+  "version": 1,
+  "exportedAt": "2026-12-20T18:15:30.000-03:00",
+  "tables": {
+    "userProfiles": [{ "id": 1, "fullName": "Capitán" }],
+    "balances": [{ "id": 1, "stormLimit": 1500.0 }],
+    "monthlyBudgets": [{ "id": 1, "limitAmount": 1500.0, "year": 2026, "month": 12 }],
+    "transactions": [{ "id": 128, "amount": 85.5, "type": "expense" }]
+  }
+}</textarea>
+            </div>
+            <div class="zone-bar">
+              <span class="zone-pill"><span class="mini-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span>JSON pegado</span>
+              <span class="zone-count" aria-live="polite">355 caracteres</span>
+            </div>
+          </div>
+          <div class="ready-row">
+            <span class="mini-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+            <b>Listo para restaurar</b>
+            <small>11 tablas · version 1</small>
+          </div>
+        </div>
+        <aside class="variant-card" aria-label="Variante de error de formato">
+          <span class="mini-ico pink" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          <div>
+            <b>Variante de error de formato</b>
+            <p>El formato JSON no es válido: se esperaba un objeto raíz.</p>
+          </div>
+        </aside>
+        <div class="row2">
+          <button class="btn glass" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Pegar Portapapeles</button>
+          <button class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>Restaurar Datos</button>
+        </div>
+      </div>
+    </div>
+    <div class="snacks" role="status" aria-live="polite" aria-atomic="false">
+      <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>Copia de seguridad restaurada con éxito.</div>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>

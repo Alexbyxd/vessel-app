@@ -241,3 +241,33 @@ Contrato de animación del feature Agenda. Cada entrada nombra el gesto, el toke
 | Scrim / Escape | Cierre `sheet` inverso 260 ms | Diálogo cerrado |
 | Scroll con dock flotante | Dock se oculta/reaparece con `state` 180 ms (`extendBody`) | Contenido desplazado, dock visible |
 | Alarma del sistema (planner) | Sin animación nueva: ids `activityId*10+i` hasta 10 alarmas, hasta 10 cancelaciones por actividad | — |
+
+## Motion · Ajustes (capa de animación)
+
+Contrato de animación del feature Ajustes. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Push a Ajustes | SharedAxis X `page` 420 ms desde Inicio / Diario / Enfoque / Agenda: Ajustes entra desde la derecha, la pantalla origen sale a la izquierda; volver invierte | Ajustes activa |
+| Masthead de vidrio | Entrada con `page` FadeInUp 8 px y sheen diagonal 1500 ms sobre el título; dot `LOCAL` latiendo 1000 ms | Masthead y dot encendidos, quietos |
+| Reveal de secciones | `page` FadeInUp 8 px + `stagger` 60 ms por índice (masthead → alertas → perfil → finanzas → datos → peligro → acerca). Claves estables `settings_section_fade_0..4` | Todo visible, sin desplazamiento |
+| Alertas de éxito/error | `sheet` 420 ms de la pill + icono con `bounce` 420 ms; cierre con `sheet-close` 260 ms; `aria-live` | Alerta visible o cerrada |
+| Press | `press` 140 ms: `.96` botones de ícono, chips, FAB-less actions; `.985` tiles de `Datos y respaldo` y tarjetas | Sin escala |
+| Chip de moneda (`Bs.` `$` `USD` `EUR` `€` `S/.`) | `AnimatedContainer` con `state` 180 ms del fondo/anillo y `spring` 520 ms del check al seleccionar | Chip activo con su anillo |
+| Chip `Sin límite` | `state` 180 ms del chip y `sheet` 420 ms del colapso del campo de límite a pill | Chip activo y campo vacío/colapsado |
+| Campo de límite mensual | Foco con `state` 180 ms (anillo `lavender-deep`); error con ErrorShake 420 ms (8 px → 0) y `aria-invalid` | Campo con su valor y su error si lo hay |
+| Tiles de `Datos y respaldo` | `stagger` 60 ms por fila + press `.985` + chevron que se desplaza 2 px con `state` 180 ms | Tiles visibles y en reposo |
+| Tamaño en disco (`Calculando…`) | Shimmer 1400 ms en el bloque + dots latiendo 1000 ms; al resolver, `state` 180 ms del valor | Skeletons quietos / valor final |
+| Copiar JSON | `press` + `bounce` 420 ms del icono de copiar; snack `sheet` 420 ms con `aria-live` | Snack visible, icono en reposo |
+| Hojas (`Editar perfil`, `Copia generada`, `Restaurar`, `¿Restablecer?`) | `sheet` 420 ms `cubic-bezier(.05,.7,.1,1)` translateY 100 % → 0; scrim 180 ms; cierre `sheet-close` 260 ms | Hoja abierta, scrim aplicado |
+| Date picker (`Fecha de nacimiento`) | `sheet` 420 ms del diálogo + `state` 180 ms del valor de fecha elegido en la fila | Fecha elegida visible |
+| Vidrio al abrir hoja | Blur y saturación del fondo profundizan con `state` 180 ms | Fondo atenuado y difuso |
+| Perfil actualizado | `spring` 520 ms de la tarjeta de perfil + `bounce` 420 ms del avatar al confirmar | Tarjeta en reposo con el nombre nuevo |
+| Confirmación `¿Restablecer de Fábrica?` | `sheet` 420 ms + `spring` 520 ms del botón `Sí, borrar todo`; `Cancelar` con foco inicial | Diálogo visible |
+| Reset ejecutado | Salida `page` 420 ms hacia `/onboarding` con el copy de éxito como snack `sheet` 420 ms | Onboarding activo |
+| Validación (`El nombre no puede estar vacío.`, `Ingresa una edad válida.`, `El contenido JSON está vacío.`, `Ingresá un monto de presupuesto válido.`) | ErrorShake 420 ms (8 px → 0) en el campo + `aria-invalid` + `aria-live` del mensaje | Campo con su error visible |
+| Snackbars (`JSON copiado al portapapeles.`, `CSV guardado en: $path`, mensajes del VM) | `sheet` 420 ms de la pill de vidrio + check con `bounce` 420 ms; `aria-live` | Snack visible |
+| Pull to refresh | Arrastre con resistencia .5, faro/velero girando 1400 ms, snap `sheet` 420 ms al soltar `loadSettings()` | Lista en estado final, indicador quieto |
+| Swipe para cerrar hoja / date picker | Arrastre 1:1, umbral 30 % de alto o 900 px/s, cierre `sheet-close` 260 ms | Hoja cerrada |
+| Scrim / Escape | Cierre `sheet-close` inverso 260 ms | Diálogo cerrado |
+| Scroll de la pantalla | Columna scrollea bajo el masthead de vidrio flotante con `state` 180 ms del blur/sombra | Contenido desplazado, masthead fijo |

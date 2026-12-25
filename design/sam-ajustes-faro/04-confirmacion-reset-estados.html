@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Confirmación de reset y estados · Ajustes — Sam · Faro Pastel</title>
+<!-- Ajustes Faro Pastel · artboard 04 (T4 · S1/S2/S4/S5/S6/S7/S8/S11/S12).
+     A · Confirmación destructiva ¿Restablecer de Fábrica?: icono alert en
+         squircle pink/rose con glow, copy literal, Cancelar con foco inicial y
+         Sí, borrar todo con gradiente rose/pink + spring 520 ms.
+     B · Carga y valor en disco: bloque Calculando… con ShimmerSkeleton
+         (1400 ms) + etiqueta Cargando tamaño de base de datos, variante 2.0 KB
+         y alertas de éxito/error dismisibles con Cerrar aviso de éxito/error.
+     C · Validaciones y avisos del VM: campo de límite con aria-invalid y
+         ErrorShake, aviso El presupuesto debe ser mayor a cero. y la pila de
+         snacks de vidrio con aria-live.
+     Tres frames 430×932 sobre la pantalla de Ajustes atenuada; solo tokens de
+     design/system.md; sin URLs externas; reduced-motion deja todo visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --sheet-close:260ms; --spring:520ms;
+    --shimmer:1400ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .frame .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;line-height:12px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;
+    color:#FFFFFF;background:rgba(43,44,49,.72)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .has-focus{outline:3px solid var(--lav-deep);outline-offset:2px}
+  .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ------- fondo: Ajustes atenuada ------- */
+  .bg{position:absolute;inset:0;padding:44px 16px 96px;overflow:hidden;display:flex;flex-direction:column;gap:10px;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), rgba(249,214,224,0) 70%),
+      var(--cream)}
+  .mast{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:22px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55)}
+  .mback{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;
+    background:rgba(43,44,49,.06);border:1px solid rgba(43,44,49,.08);color:var(--ink)}
+  .mback .ic{width:18px;height:18px}
+  .who{flex:1;min-width:0}
+  .who .eyebrow{display:block;font-size:8px;line-height:11px;font-weight:800;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--purple-ink)}
+  .who h1{margin:1px 0 0;font-size:19px;line-height:1.05;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .who .sub{margin:2px 0 0;font-size:10px;line-height:13px;font-weight:700;color:var(--muted)}
+  .local{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;
+    font-size:8.5px;font-weight:850;letter-spacing:.1em;color:var(--mint-ink);
+    background:rgba(255,255,255,.72);border:1px solid rgba(47,143,115,.22)}
+  .local i{width:6px;height:6px;border-radius:50%;background:var(--mint-deep);
+    box-shadow:0 0 0 3px rgba(47,143,115,.16);animation:live-pulse var(--live) var(--ease) infinite}
+  @keyframes live-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .bcard{padding:11px 12px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .profile{display:flex;align-items:center;gap:10px}
+  .avatar{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--butter),var(--apricot));color:var(--face-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+  .avatar .ic{width:22px;height:22px}
+  .bwho{flex:1;min-width:0}
+  .bwho b{display:block;font-size:14px;line-height:1.1;font-weight:850;letter-spacing:-.02em}
+  .bwho small{display:block;margin-top:3px;font-size:10px;line-height:1.2;font-weight:700;color:var(--muted)}
+  .bedit{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;flex:none;
+    background:var(--paper-pill);color:var(--ink)}
+  .bedit .ic{width:15px;height:15px}
+  .bhead{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .btitle{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:15px;font-weight:850;
+    letter-spacing:-.01em;color:var(--ink)}
+  .btitle .ic{width:15px;height:15px;color:var(--purple-ink);stroke-width:2.2}
+  .bpill{margin-left:auto;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;
+    font-size:8.5px;font-weight:800;color:var(--purple-ink);background:var(--container)}
+  .blabel{display:block;font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(43,44,49,.62)}
+  .binput{display:flex;align-items:center;gap:7px;height:38px;margin-top:5px;padding:0 6px 0 10px;
+    border-radius:16px;background:var(--container);border:1px solid rgba(43,44,49,.06)}
+  .binput span:first-child{font-size:10px;font-weight:850;color:var(--muted)}
+  .binput b{flex:1;font-size:12px;font-weight:850}
+  .bgo{font-size:9px;font-weight:850;color:var(--paper);background:var(--ink);padding:6px 10px;border-radius:999px}
+  .bchips{display:flex;gap:5px;margin-top:7px}
+  .bchip{height:22px;padding:0 8px;border-radius:10px;display:inline-flex;align-items:center;
+    font-size:9px;font-weight:800;color:var(--ink);background:var(--paper-warm);border:1px solid rgba(43,44,49,.06)}
+  .bchip.on{background:var(--lav);color:var(--purple-ink);border-color:rgba(128,127,213,.35)}
+  .brow{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:18px;background:var(--container);
+    margin-top:5px}
+  .brow b{font-size:10.5px;font-weight:800}
+  .bico{width:28px;height:28px;flex:none;border-radius:10px;display:grid;place-items:center}
+  .bico .ic{width:14px;height:14px;stroke-width:2.2}
+  .bico.lav{background:var(--lav);color:var(--purple-ink)}
+  .bico.butter{background:var(--butter);color:var(--face-ink)}
+  .bico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .bdanger p{margin:0;font-size:10px;line-height:1.4;font-weight:700;color:var(--pink-ink)}
+  .bdanger span{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;margin-top:8px;
+    border-radius:999px;background:var(--pink-soft);color:var(--pink-ink);font-size:10px;font-weight:850}
+  .bdanger .ic{width:14px;height:14px;stroke-width:2.3}
+
+  /* ------- scrim y diálogo de confirmación ------- */
+  .scrim{position:absolute;inset:0;z-index:10;background:rgba(43,44,49,.32);
+    -webkit-backdrop-filter:blur(3.5px) saturate(1.05);backdrop-filter:blur(3.5px) saturate(1.05);
+    animation:scrim-in var(--state) var(--ease) both}
+  @keyframes scrim-in{from{opacity:.8}to{opacity:1}}
+  .dialog.confirm{position:absolute;z-index:20;left:22px;right:22px;top:50%;transform:translateY(-50%);
+    padding:26px 22px 22px;text-align:center;border-radius:34px;overflow:hidden;
+    background:linear-gradient(174deg,rgba(249,214,224,.55) 0%,rgba(255,255,255,.95) 42%,var(--paper) 70%);
+    border:1px solid rgba(184,70,95,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 34px -24px rgba(43,44,49,.55),0 34px 64px -30px rgba(184,70,95,.35);
+    animation:dialog-confirm var(--sheet) var(--ease-sheet) both}
+  .dialog.confirm::before{content:"";position:absolute;left:50%;top:-44px;width:240px;height:190px;
+    transform:translateX(-50%);pointer-events:none;
+    background:radial-gradient(closest-side,rgba(236,106,133,.28),rgba(236,106,133,0) 72%)}
+  .dialog.confirm > *{position:relative;z-index:1}
+  @keyframes dialog-confirm{from{transform:translateY(-50%) scale(.965)}to{transform:translateY(-50%) scale(1)}}
+  .dlg-head{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .warn-tile{position:relative;width:68px;height:68px;flex:none;border-radius:22px;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--pink) 0%,var(--rose) 100%);
+    color:#FFFFFF;border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 6px rgba(236,106,133,.14),
+      0 18px 30px -14px rgba(232,97,127,.72)}
+  .warn-tile::after{content:"";position:absolute;inset:5px;border-radius:17px;
+    border:1px solid rgba(255,255,255,.22);pointer-events:none}
+  .warn-tile .ic{width:31px;height:31px;stroke-width:2.2}
+  .dlg-head h2{margin:0;font-size:23px;line-height:27px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .dg-body{margin:10px auto 0;max-width:290px;font-size:12.5px;line-height:1.5;font-weight:650;
+    color:rgba(43,44,49,.8);white-space:pre-line}
+  .dlg-ctx{display:inline-flex;align-items:center;gap:8px;margin:12px auto 0;padding:6px 12px 6px 6px;
+    border-radius:999px;background:rgba(255,255,255,.86);border:1px solid rgba(184,70,95,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.4)}
+  .dlg-ctx-ico{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+    background:var(--butter);color:var(--face-ink)}
+  .dlg-ctx-ico .ic{width:15px;height:15px;stroke-width:2.1}
+  .dlg-ctx-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+  .dlg-ctx-txt b{font-size:11.5px;font-weight:850;color:var(--ink)}
+  .dlg-ctx-txt small{font-size:10px;font-weight:750;color:var(--muted)}
+
+  .btn{min-height:44px;border-radius:999px;border:1px solid transparent;cursor:pointer;
+    font-family:inherit;font-size:12.5px;font-weight:850;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 16px;
+    transition:transform var(--press) var(--ease),filter var(--state) var(--ease),box-shadow var(--state) var(--ease)}
+  .btn .ic{width:24px;height:24px;padding:4px;border-radius:8px;stroke-width:2.3}
+  .btn:active{transform:scale(.96)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .dialog.confirm .btn{min-height:54px;font-size:13px;gap:8px}
+  .btn.tonal{background:var(--paper);color:var(--ink);border-color:rgba(43,44,49,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 18px -14px rgba(43,44,49,.35)}
+  .btn.tonal .ic{background:var(--container);color:var(--ink)}
+  .btn.danger.strong{position:relative;overflow:hidden;
+    background:linear-gradient(140deg,var(--rose) 0%,var(--pink) 100%);color:#FFFFFF;border-color:transparent;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 26px -14px rgba(232,97,127,.85)}
+  .btn.danger.strong::after{content:"";position:absolute;left:10px;right:10px;top:2px;height:1px;
+    border-radius:999px;background:rgba(255,255,255,.55);pointer-events:none}
+  .btn.danger.strong .ic{background:rgba(255,255,255,.2);color:#FFFFFF}
+  .btn.spring{animation:spring-pop var(--spring) var(--ease-spring) 260ms both}
+  @keyframes spring-pop{0%{transform:scale(.88)}65%{transform:scale(1.045)}100%{transform:scale(1)}}
+
+  /* ------- B/C · estados y validaciones ------- */
+  .states{position:absolute;inset:0;z-index:20;padding:44px 14px 14px;display:flex;flex-direction:column;
+    gap:11px;overflow:hidden}
+  .sec-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .sec-head .ic{width:13px;height:13px;stroke-width:2.3;color:var(--purple-ink)}
+  .sec-title{font-size:10px;line-height:12px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(43,44,49,.62)}
+  .sec-note{margin-left:auto;font-size:10.5px;line-height:14px;font-weight:750;color:rgba(43,44,49,.72)}
+  .panel-card{padding:12px 13px;border-radius:28px;background:var(--paper);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.55)}
+  .panel-card + .panel-card{margin-top:8px}
+  .size-row{display:flex;align-items:center;gap:10px}
+  .row-ico{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .row-ico .ic{width:21px;height:21px;stroke-width:2.1}
+  .row-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .row-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .row-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .row-txt{flex:1;min-width:0}
+  .row-txt b{display:block;font-size:12.5px;line-height:15px;font-weight:800;letter-spacing:-.01em}
+  .row-txt small{display:block;margin-top:3px;font-size:10px;line-height:13px;font-weight:750;color:var(--muted)}
+  .calc{flex:none;font-size:11px;line-height:14px;font-weight:800;color:var(--muted)}
+  .size-val{flex:none;font-size:14px;line-height:18px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+  .skel{display:block;width:118px;height:10px;border-radius:6px;margin-top:6px;
+    background:linear-gradient(100deg,var(--container) 26%,var(--container-high) 42%,rgba(255,255,255,.9) 50%,var(--container-high) 58%,var(--container) 74%);
+    background-size:280% 100%;animation:shimmer var(--shimmer) linear infinite}
+  @keyframes shimmer{0%{background-position:120% 0}100%{background-position:-160% 0}}
+
+  .alert{display:flex;align-items:flex-start;gap:9px;padding:10px 10px 10px 11px;border-radius:22px}
+  .alert + .alert{margin-top:8px}
+  .alert.success{background:rgba(205,233,223,.68);border:1px solid rgba(47,143,115,.24);
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .alert.error{background:rgba(249,214,224,.68);border:1px solid rgba(184,70,95,.24);
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .alert-ico{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:var(--paper);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .alert-ico .ic{width:17px;height:17px;stroke-width:2.4}
+  .alert.success .alert-ico{color:var(--mint-ink)}
+  .alert.error .alert-ico{color:var(--pink-ink)}
+  .alert p{flex:1;min-width:0;margin:0;font-size:11.5px;line-height:1.42;font-weight:750;color:var(--ink)}
+  .xbtn{width:44px;height:44px;flex:none;border-radius:999px;border:1px solid rgba(43,44,49,.12);
+    display:grid;place-items:center;color:var(--ink);background:var(--paper);cursor:pointer;padding:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 14px -12px rgba(43,44,49,.5);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .xbtn .ic{width:16px;height:16px;stroke-width:2.4}
+  .xbtn:active{transform:scale(.96)}
+  .alert .xbtn{width:44px;height:44px;margin:-4px -2px -4px 0;background:rgba(255,255,255,.82)}
+
+  .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .tchip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 9px;border-radius:999px;
+    font-size:10px;font-weight:800;color:var(--ink);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .tchip .ic{width:12px;height:12px;stroke-width:2.4;color:var(--lav-deep)}
+  .notecard{margin-top:2px;padding:11px 12px;border-radius:22px;background:var(--paper);
+    border:1px dashed rgba(43,44,49,.16);display:flex;flex-direction:column;gap:7px}
+  .notecard p{margin:0;font-size:11px;line-height:1.45;font-weight:700;color:rgba(43,44,49,.78)}
+
+  .field-card{padding:11px 12px 12px;border-radius:28px;
+    background:linear-gradient(155deg,rgba(249,214,224,.40),var(--paper) 90%);
+    border:1px solid rgba(184,70,95,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -24px rgba(43,44,49,.5)}
+  .field-card.invalid{animation:error-shake var(--page) var(--ease) both}
+  @keyframes error-shake{
+    0%{transform:translateX(-8px)} 20%{transform:translateX(7px)} 40%{transform:translateX(-5px)}
+    60%{transform:translateX(4px)} 80%{transform:translateX(-2px)} 100%{transform:translateX(0)}
+  }
+  .flabel{display:inline-flex;align-items:center;gap:6px;margin-bottom:7px;font-size:11px;line-height:14px;
+    font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(43,44,49,.86)}
+  .flabel .ic{width:14px;height:14px;stroke-width:2.3;color:var(--pink-ink)}
+  .money-field{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:20px;
+    background:rgba(249,214,224,.32);border:1.5px solid var(--pink-ink)}
+  .money-prefix{flex:none;font-size:12px;font-weight:850;color:var(--pink-ink)}
+  .money-field input{flex:1;min-width:0;height:44px;border:0;background:transparent;outline:none;font-family:inherit;
+    font-size:13px;font-weight:700;color:var(--ink);padding:0}
+  .money-field input:focus-visible{border-radius:6px;outline:3px solid rgba(128,127,213,.28);outline-offset:2px}
+  .ferr{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;font-size:11.5px;line-height:15px;
+    font-weight:800;color:var(--pink-ink)}
+  .ferr .ic{width:14px;height:14px;stroke-width:2.4}
+
+  .snacks{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .snack{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;
+    padding:6px 14px 6px 7px;border-radius:999px;background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+    border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 22px -18px rgba(43,44,49,.55);
+    font-size:11.5px;line-height:1.3;font-weight:850;color:var(--ink);text-align:left;
+    animation:snack-in var(--sheet) var(--ease-sheet) both}
+  .snack:nth-child(2){animation-delay:var(--stagger)}
+  .snack:nth-child(3){animation-delay:calc(var(--stagger) * 2)}
+  .snack:nth-child(4){animation-delay:calc(var(--stagger) * 3)}
+  .snack:nth-child(5){animation-delay:calc(var(--stagger) * 4)}
+  .snack:nth-child(6){animation-delay:calc(var(--stagger) * 5)}
+  .snack > span:last-child{min-width:0;overflow-wrap:anywhere}
+  .snack .snack-ico{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center}
+  .snack .snack-ico .ic{width:16px;height:16px;stroke-width:2.4}
+  .snack-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .snack-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .snack-ico.butter{background:var(--butter);color:var(--face-ink)}
+  @keyframes snack-in{0%{transform:translateY(8px)}100%{transform:translateY(0)}}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .scrim{opacity:1}
+    .dialog.confirm{transform:translateY(-50%)}
+    .skel{background:var(--container)}
+    .snack,.alert,.field-card.invalid,.btn.spring{transform:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M14.6 5.6 8.2 12l6.4 6.4"/></symbol>
+  <symbol id="i-sailboat" viewBox="0 0 24 24"><path d="M12 4.2 17.2 14H12zM11 7v7H6.6z"/><path d="M4.4 15.6h15.2l-1.6 3.2H6z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5.4 18.6h3.2l9.2-9.2-3.2-3.2-9.2 9.2zM14.6 6.2l3.2 3.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6 17.4 17.4M17.4 6.6 6.6 17.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.4v10.8M8 11.4l4 4 4-4M5 19.6h14"/></symbol>
+  <symbol id="i-file-export" viewBox="0 0 24 24"><path d="M6.4 4.4h7l4.6 4.6v10.6H6.4z"/><path d="M13.4 4.4V9H18"/><path d="M12 11.4v5M9.8 14.4l2.2 2.2 2.2-2.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19.6V8.8M8 12.8l4-4 4 4M5 4.4h14"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><path d="M4.8 6.4c0-1.2 3.2-2.2 7.2-2.2s7.2 1 7.2 2.2-3.2 2.2-7.2 2.2-7.2-1-7.2-2.2z"/><path d="M4.8 6.4v11.2c0 1.2 3.2 2.2 7.2 2.2s7.2-1 7.2-2.2V6.4"/><path d="M4.8 12c0 1.2 3.2 2.2 7.2 2.2s7.2-1 7.2-2.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.4 20.2 18.6a1.4 1.4 0 0 1-1.2 2H5a1.4 1.4 0 0 1-1.2-2z"/><path d="M12 9.6v4.4M12 17.3v.1"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.8 7h14.4M9.4 7V4.8h5.2V7M6.6 7l.9 12.2h9l.9-12.2M10 10.6v5.4M14 10.6v5.4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.6 12.2 11.2 14.8 15.6 9.4"/></symbol>
+</svg>
+
+<main class="board" aria-label="Confirmación de reset y estados de Ajustes">
+
+  <!-- ============ A · ¿Restablecer de Fábrica? ============ -->
+  <div class="frame">
+    <header class="cap">A · ¿Restablecer de Fábrica?</header>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="mback"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">CONFIGURACIÓN</span>
+          <h1>Ajustes</h1>
+          <p class="sub">Configuración y gestión de bitácora.</p>
+        </div>
+        <span class="local"><i></i>LOCAL</span>
+      </header>
+      <div class="bcard profile">
+        <span class="avatar"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <div class="bwho"><b>Capitán</b><small>32 años • Cumpleaños: 15/06/1993</small></div>
+        <span class="bedit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span>
+      </div>
+      <div class="bcard fin">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Finanzas</span><span class="bpill">Sin límite</span></div>
+        <small class="blabel">Límite mensual (Paz Mental)</small>
+        <div class="binput"><span>Bs.</span><b>1500</b><span class="bgo">Guardar</span></div>
+        <div class="bchips"><span class="bchip on">Bs.</span><span class="bchip">$</span><span class="bchip">USD</span><span class="bchip">EUR</span></div>
+      </div>
+      <div class="bcard data">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>Datos y respaldo</span><span class="bpill">100% Local-First</span></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><b>Exportar copia de seguridad</b></div>
+        <div class="brow"><span class="bico butter"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><b>Exportar transacciones (CSV)</b></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><b>Restaurar copia de seguridad</b></div>
+      </div>
+      <div class="bcard danger">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Zona de peligro</span></div>
+        <div class="bdanger">
+          <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="dialog confirm" role="dialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-desc">
+      <div class="dlg-head">
+        <span class="warn-tile" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+        <h2 id="reset-title">¿Restablecer de Fábrica?</h2>
+      </div>
+      <p class="dg-body" id="reset-desc">Esta acción es irreversible y eliminará todos tus registros, transacciones, metas y diario local.
+
+¿Deseas continuar con el reinicio?</p>
+      <div class="dlg-ctx">
+        <span class="dlg-ctx-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg></span>
+        <span class="dlg-ctx-txt"><b>app.db · 11 tablas</b><small>2.0 KB en disco</small></span>
+      </div>
+      <div class="btn-row">
+        <button class="btn tonal has-focus" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>Cancelar</button>
+        <button class="btn danger strong spring" type="button"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Sí, borrar todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ B · Carga y valor en disco + alertas ============ -->
+  <div class="frame">
+    <header class="cap">B · Carga y valor en disco · alertas</header>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="mback"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">CONFIGURACIÓN</span>
+          <h1>Ajustes</h1>
+          <p class="sub">Configuración y gestión de bitácora.</p>
+        </div>
+        <span class="local"><i></i>LOCAL</span>
+      </header>
+      <div class="bcard profile">
+        <span class="avatar"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <div class="bwho"><b>Capitán</b><small>32 años • Cumpleaños: 15/06/1993</small></div>
+        <span class="bedit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span>
+      </div>
+      <div class="bcard fin">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Finanzas</span><span class="bpill">Sin límite</span></div>
+        <small class="blabel">Límite mensual (Paz Mental)</small>
+        <div class="binput"><span>Bs.</span><b>1500</b><span class="bgo">Guardar</span></div>
+        <div class="bchips"><span class="bchip on">Bs.</span><span class="bchip">$</span><span class="bchip">USD</span><span class="bchip">EUR</span></div>
+      </div>
+      <div class="bcard data">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>Datos y respaldo</span><span class="bpill">100% Local-First</span></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><b>Exportar copia de seguridad</b></div>
+        <div class="brow"><span class="bico butter"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><b>Exportar transacciones (CSV)</b></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><b>Restaurar copia de seguridad</b></div>
+      </div>
+      <div class="bcard danger">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Zona de peligro</span></div>
+        <div class="bdanger">
+          <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="states" role="region" aria-label="Carga y valor del tamaño en disco, alertas dismisibles">
+      <section aria-labelledby="disk-title">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>
+          <span class="sec-title" id="disk-title">Tamaño en disco (SQLite)</span>
+          <span class="sec-note">Shimmer 1400 ms</span>
+        </div>
+        <div class="panel-card" role="status" aria-live="polite">
+          <div class="size-row">
+            <span class="row-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg></span>
+            <div class="row-txt">
+              <b>Tamaño en disco (SQLite)</b>
+              <small>Cargando tamaño de base de datos</small>
+              <span class="skel" role="img" aria-label="Cargando tamaño de base de datos"></span>
+            </div>
+            <span class="calc">Calculando…</span>
+          </div>
+        </div>
+        <div class="panel-card" aria-label="Variante con valor resuelto">
+          <div class="size-row">
+            <span class="row-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg></span>
+            <div class="row-txt">
+              <b>Tamaño en disco (SQLite)</b>
+              <small>Valor formateado desde bytes</small>
+            </div>
+            <span class="size-val">2.0 KB</span>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="alerts-title">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+          <span class="sec-title" id="alerts-title">Alertas dismisibles</span>
+          <span class="sec-note">aria-live</span>
+        </div>
+        <div class="alert success" role="status" aria-live="polite">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+          <p>Presupuesto mensual actualizado correctamente.</p>
+          <button class="xbtn" type="button" aria-label="Cerrar aviso de éxito"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="alert error" role="alert" aria-live="assertive">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          <p>Error al exportar la copia de seguridad: no se pudo escribir el archivo.</p>
+          <button class="xbtn" type="button" aria-label="Cerrar aviso de error"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="tag-row">
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>ShimmerSkeleton 1400 ms</span>
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>sheet-close 260 ms</span>
+          <span class="tchip"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>state 180 ms</span>
+        </div>
+      </section>
+      <div class="notecard">
+        <p>El bloque de tamaño en disco conserva la etiqueta <b>Tamaño en disco (SQLite)</b>; mientras carga muestra el shimmer lineal de 1400 ms y <b>Calculando…</b>, y al resolver reemplaza el skeleton por <b>2.0 KB</b>.</p>
+        <p>Con <b>prefers-reduced-motion: reduce</b> el skeleton queda quieto y las alertas y snacks permanecen visibles en su estado final.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ C · Validaciones y avisos del VM ============ -->
+  <div class="frame">
+    <header class="cap">C · Validaciones y avisos del VM</header>
+    <div class="bg" aria-hidden="true">
+      <header class="mast">
+        <span class="mback"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg></span>
+        <div class="who">
+          <span class="eyebrow">CONFIGURACIÓN</span>
+          <h1>Ajustes</h1>
+          <p class="sub">Configuración y gestión de bitácora.</p>
+        </div>
+        <span class="local"><i></i>LOCAL</span>
+      </header>
+      <div class="bcard profile">
+        <span class="avatar"><svg class="ic" aria-hidden="true"><use href="#i-sailboat"/></svg></span>
+        <div class="bwho"><b>Capitán</b><small>32 años • Cumpleaños: 15/06/1993</small></div>
+        <span class="bedit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span>
+      </div>
+      <div class="bcard fin">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Finanzas</span><span class="bpill">Sin límite</span></div>
+        <small class="blabel">Límite mensual (Paz Mental)</small>
+        <div class="binput"><span>Bs.</span><b>1500</b><span class="bgo">Guardar</span></div>
+        <div class="bchips"><span class="bchip on">Bs.</span><span class="bchip">$</span><span class="bchip">USD</span><span class="bchip">EUR</span></div>
+      </div>
+      <div class="bcard data">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg>Datos y respaldo</span><span class="bpill">100% Local-First</span></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><b>Exportar copia de seguridad</b></div>
+        <div class="brow"><span class="bico butter"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><b>Exportar transacciones (CSV)</b></div>
+        <div class="brow"><span class="bico lav"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><b>Restaurar copia de seguridad</b></div>
+      </div>
+      <div class="bcard danger">
+        <div class="bhead"><span class="btitle"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Zona de peligro</span></div>
+        <div class="bdanger">
+          <p>El reinicio de fábrica borrará permanentemente todas tus transacciones, sesiones de enfoque, diario y metas.</p>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg>Restablecer de Fábrica</span>
+        </div>
+      </div>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="states" role="region" aria-label="Validaciones y avisos del VM de Ajustes">
+      <section aria-labelledby="budget-title">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>
+          <span class="sec-title" id="budget-title">Validación del límite</span>
+          <span class="sec-note">aria-invalid + ErrorShake 420 ms</span>
+        </div>
+        <div class="field-card invalid">
+          <label class="flabel" for="limit-input"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Límite mensual (Paz Mental)</label>
+          <div class="money-field">
+            <span class="money-prefix" aria-hidden="true">Bs.</span>
+            <input id="limit-input" type="text" inputmode="decimal" value="0" aria-invalid="true" aria-describedby="limit-err" aria-label="Límite mensual (Paz Mental)">
+          </div>
+          <p class="ferr" id="limit-err" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Ingresá un monto de presupuesto válido.</p>
+        </div>
+      </section>
+      <section aria-labelledby="vm-title">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+          <span class="sec-title" id="vm-title">Aviso del VM</span>
+          <span class="sec-note">aria-live="assertive"</span>
+        </div>
+        <div class="alert error" role="alert" aria-live="assertive">
+          <span class="alert-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span>
+          <p>El presupuesto debe ser mayor a cero.</p>
+        </div>
+      </section>
+      <section aria-labelledby="snacks-title">
+        <div class="sec-head">
+          <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>
+          <span class="sec-title" id="snacks-title">Pila de snacks de vidrio</span>
+          <span class="sec-note">aria-live="polite"</span>
+        </div>
+        <div class="snacks" role="status" aria-live="polite" aria-atomic="false">
+          <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg></span><span>Presupuesto mensual actualizado correctamente.</span></div>
+          <div class="snack"><span class="snack-ico butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></span><span>Símbolo monetario actualizado a $symbol</span></div>
+          <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span><span>Copia de seguridad exportada con éxito.</span></div>
+          <div class="snack"><span class="snack-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file-export"/></svg></span><span>Transacciones exportadas a CSV con éxito.</span></div>
+          <div class="snack"><span class="snack-ico butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-storage"/></svg></span><span>CSV guardado en: /storage/emulated/0/Android/data/com.vessel.app/files/transacciones_vessel_20261220_181530.csv</span></div>
+          <div class="snack"><span class="snack-ico pink" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg></span><span>Datos restablecidos de fábrica con éxito.</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>
