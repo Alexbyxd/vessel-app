@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>06 · Transiciones y superficies — Sam · Onboarding Faro Pastel</title>
+<!-- Onboarding Faro Pastel · lámina de motion 1/2 (T6 · S10 y S11).
+     Transiciones y superficies del Onboarding, traducidas del video a Faro claro con las recetas
+     de la tabla «Motion · Onboarding» de design/system.md:
+       1 · Entrada de paso (FadeThrough): salida 90 ms + entrada 210 ms con `state`;
+           el contenido entra con `page` 420 ms FadeInUp 8 px + `stagger` 60 ms
+       2 · Fly-in de la constelación: cada tarjeta náutica entra desde un offset disperso con `page`
+           420 ms (escala .82 → 1) y `stagger` 60 ms por índice; la pill central aparece al último
+       3 · Zoom-through entre pasos: `page` 420 ms con las tarjetas 1 → 1.9 hacia la cámara y fade;
+           el paso siguiente entra con `state` 180 ms
+       4 · Pills de progreso (Perfil · Tesorería · Bitácora): `AnimatedContainer` con `state` 180 ms;
+           paso completado con check `bounce` 420 ms
+       5 · Footer de vidrio con scroll (`extendBody`): la columna scrollea bajo el footer flotante;
+           blur y sombra profundizan con `state` 180 ms
+       6 · Botón Continuar → Finalizar: `state` 180 ms de etiqueta, icono y ancho; Guardando... con
+           dots latiendo 1000 ms y botón deshabilitado
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se reproduce con
+     «Reproducir», tiene spec-row con token y duración y con prefers-reduced-motion: reduce queda
+     en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA; --container-highest:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --leave:90ms; --enter:210ms; --sheet:420ms; --close:260ms; --bounce:420ms; --spring:520ms;
+    --sheen:1500ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(217,215,251,.95), rgba(217,215,251,.5) 42%, rgba(217,215,251,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(122,131,195,.18), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr 1.4fr 1.15fr 1fr;
+    grid-template-areas:"fade fade" "flyin zoom" "pills footer" "save save";
+    gap:7px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-fade{grid-area:fade}.card-flyin{grid-area:flyin}.card-zoom{grid-area:zoom}
+  .card-pills{grid-area:pills}.card-footer{grid-area:footer}.card-save{grid-area:save}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.4px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-fade .card-title h2,.card-save .card-title h2{font-size:11px;line-height:13px}
+  .card-flyin .card-title h2,.card-zoom .card-title h2,.card-pills .card-title h2,.card-footer .card-title h2{font-size:9.2px;line-height:11px}
+  .card-flyin .replay,.card-zoom .replay,.card-pills .replay,.card-footer .replay{padding:0 6px;font-size:7.6px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px;flex:none;height:15px}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 5px;border-radius:999px;font-size:6.7px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+  .card-fade .spec,.card-save .spec{font-size:7.2px;padding:0 6px}
+
+  /* ---------- 1 · entrada de paso: FadeThrough 90 ms + 210 ms ---------- */
+  .fd-stage{padding:6px 8px}
+  .fd-box{position:relative;height:100%;border-radius:10px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .fd-panel{position:absolute;inset:0;padding:7px 9px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+  .fd-panel.out{background:var(--paper-warm)}
+  .fd-panel.in{background:var(--paper);box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .fd-flag{position:absolute;top:5px;right:7px;display:inline-flex;align-items:center;height:11px;padding:0 4px;border-radius:999px;
+    font-size:5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--pill);
+    border:1px solid rgba(43,44,49,.08);white-space:nowrap}
+  .fd-flag.in{color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .fd-step{display:inline-flex;align-items:center;height:11px;padding:0 4px;border-radius:999px;font-size:5px;font-weight:850;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav);align-self:flex-start;
+    white-space:nowrap}
+  .fd-panel strong{font-size:9.4px;line-height:11px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .fd-sub{font-size:5.6px;line-height:1.2;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;max-width:92%}
+  .fd-rows{display:flex;flex-direction:column;gap:3px;margin-top:3px}
+  .fd-rows i{display:block;height:6px;border-radius:4px;background:var(--pill);border:1px solid rgba(43,44,49,.05)}
+  .fd-rows i:nth-child(2){width:72%}
+  .fd-rows i:nth-child(3){width:48%}
+  #fade.run .fd-panel.out{animation:fdOut var(--leave) var(--ease) both}
+  #fade.run .fd-panel.in{animation:fdIn var(--enter) var(--ease) var(--leave) both}
+  #fade.run .fd-rows i{animation:fadeUp var(--page) var(--ease) calc(var(--enter) + var(--i) * var(--stagger)) both}
+  @keyframes fdOut{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.98)}}
+  @keyframes fdIn{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:none}}
+  @keyframes fadeUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+
+  /* ---------- 2 · fly-in de la constelación: page 420 ms + stagger 60 ms ---------- */
+  .fly-stage{padding:0}
+  .fly-scene{position:relative;height:100%;overflow:hidden;background:
+    radial-gradient(110px 90px at 50% 48%, rgba(217,215,251,.85), rgba(217,215,251,0) 78%), var(--cream)}
+  .fly-card{position:absolute;width:27px;height:31px;border-radius:8px;display:grid;place-items:center;
+    background:var(--bg,var(--paper));color:var(--fg,var(--purple-ink));
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 8px 14px -12px rgba(43,44,49,.65),inset 0 1px 0 rgba(255,255,255,.9);
+    transform:rotate(var(--rot,0deg))}
+  .fly-card .ic{width:13px;height:13px;stroke-width:2.1}
+  .fc1{left:14px;top:26px}.fc2{left:58px;top:14px}.fc3{left:112px;top:16px}.fc4{left:136px;top:58px}
+  .fc5{left:132px;top:118px}.fc6{left:92px;top:138px}.fc7{left:42px;top:136px}.fc8{left:14px;top:92px}
+  .fly-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:20px;padding:0 8px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:3px;font-size:6.4px;font-weight:850;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7),0 0 0 4px rgba(128,127,213,.16)}
+  .fly-pill .ic{width:9px;height:9px}
+  #flyin.run .fly-card{animation:flyIn var(--page) var(--ease) calc(var(--i) * var(--stagger)) both}
+  #flyin.run .fly-pill{animation:flyPillIn var(--state) var(--ease) calc(8 * var(--stagger)) both}
+  @keyframes flyIn{
+    0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.82) rotate(var(--rot))}
+    100%{opacity:1;transform:rotate(var(--rot))}
+  }
+  @keyframes flyPillIn{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}
+    100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  }
+
+  /* ---------- 3 · zoom-through entre pasos: page 420 ms + state 180 ms ---------- */
+  .zm-stage{padding:0}
+  .zm-scene{position:relative;height:100%;overflow:hidden;background:var(--cream);display:none;z-index:2}
+  #zoom.run .zm-scene{display:block}
+  .zm-cluster{position:absolute;inset:0;transform-origin:50% 52%}
+  .zm-card{position:absolute;width:30px;height:34px;border-radius:9px;display:grid;place-items:center;
+    background:var(--bg,var(--lav));color:var(--fg,var(--purple-ink));
+    border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 8px 14px -12px rgba(43,44,49,.65),inset 0 1px 0 rgba(255,255,255,.9)}
+  .zm-card .ic{width:14px;height:14px;stroke-width:2.1}
+  .zc1{left:26px;top:38px;--rot:-10deg}.zc2{left:112px;top:26px;--rot:9deg}
+  .zc3{left:120px;top:106px;--rot:-6deg}.zc4{left:32px;top:112px;--rot:12deg}
+  .zm-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:20px;padding:0 8px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:3px;font-size:6.2px;font-weight:850;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7),0 0 0 4px rgba(128,127,213,.2)}
+  .zm-next{position:absolute;inset:6px;z-index:1;border-radius:10px;background:var(--paper);padding:7px 8px;display:flex;
+    flex-direction:column;justify-content:center;gap:1px;border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 8px 14px -12px rgba(43,44,49,.5),inset 0 1px 0 rgba(255,255,255,.95)}
+  .zm-flag{position:absolute;top:6px;right:7px;display:inline-flex;align-items:center;height:11px;padding:0 4px;border-radius:999px;
+    font-size:5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--purple-ink);
+    background:rgba(122,131,195,.14);white-space:nowrap}
+  .zm-next strong{font-size:9px;line-height:11px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .zm-rows{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+  .zm-rows i{display:block;height:6px;border-radius:4px;background:var(--pill);border:1px solid rgba(43,44,49,.05)}
+  .zm-rows i:nth-child(2){width:70%}
+  .zm-rows i:nth-child(3){width:44%}
+  #zoom.run .zm-cluster{animation:zoomThrough var(--page) var(--ease) both}
+  #zoom.run .zm-next{animation:nextIn var(--state) var(--ease) 260ms both}
+  @keyframes zoomThrough{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+  @keyframes nextIn{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:none}}
+
+  /* ---------- 4 · pills de progreso: state 180 ms + check bounce 420 ms ---------- */
+  .pp-stage{padding:8px;display:flex;flex-direction:column;gap:6px}
+  .pp-row{flex:none;display:flex;gap:4px}
+  .pill{flex:1;min-width:0;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:2px;
+    font-size:6px;font-weight:850;white-space:nowrap;border:1.2px solid rgba(43,44,49,.14);overflow:hidden}
+  .pill .ic{width:7px;height:7px;stroke-width:3}
+  .pill .pp-dot{display:block;width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+  .pill .pp-dot.ring{background:transparent;border:1.2px solid currentColor}
+  .pill.done{background:var(--mint);border-color:var(--mint-deep);color:var(--mint-ink)}
+  .pill.active{background:var(--purple);border-color:var(--purple);color:#FFFFFF}
+  .pill.idle{background:var(--paper);border-color:rgba(43,44,49,.14);color:var(--muted)}
+  .pp-ctx{position:relative;flex:1;min-height:0;border-radius:12px;padding:7px 8px;display:flex;flex-direction:column;
+    justify-content:center;gap:1px;background:var(--paper);border:1px solid rgba(43,44,49,.07);
+    box-shadow:0 10px 16px -14px rgba(43,44,49,.5),inset 0 1px 0 rgba(255,255,255,.95)}
+  .pp-step{display:inline-flex;align-items:center;height:11px;padding:0 4px;border-radius:999px;font-size:5px;font-weight:850;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav);align-self:flex-start;
+    white-space:nowrap;margin-bottom:2px}
+  .pp-ctx strong{font-size:8.6px;line-height:10px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .pp-ctx small{font-size:5.4px;line-height:1.2;font-weight:750;color:var(--muted);overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #pills.run .pill.done{animation:pillDone var(--state) var(--ease) 260ms both}
+  #pills.run .pill.active{animation:pillActive var(--state) var(--ease) 260ms both}
+  #pills.run .pill.done .pp-check{animation:checkBounce var(--bounce) var(--ease-bounce) 260ms both}
+  @keyframes pillDone{
+    0%{background-color:var(--paper);border-color:rgba(43,44,49,.14);color:var(--muted)}
+    100%{background-color:var(--mint);border-color:var(--mint-deep);color:var(--mint-ink)}
+  }
+  @keyframes pillActive{
+    0%{background-color:var(--paper);border-color:rgba(43,44,49,.14);color:var(--muted)}
+    100%{background-color:var(--purple);border-color:var(--purple);color:#FFFFFF}
+  }
+  @keyframes checkBounce{
+    0%{opacity:0;transform:scale(.4)}
+    45%{opacity:1;transform:scale(1.16)}
+    100%{opacity:1;transform:scale(1)}
+  }
+
+  /* ---------- 5 · footer de vidrio con scroll (extendBody) ---------- */
+  .ft-stage{padding:0}
+  .ft-scene{position:relative;height:100%;overflow:hidden;background:var(--cream)}
+  .ft-scroll{position:absolute;left:0;right:0;top:0;padding:8px 8px 46px;display:flex;flex-direction:column;gap:3px;
+    transform:translateY(-10px)}
+  .ft-mast{display:flex;align-items:center;gap:4px;min-width:0}
+  .ft-brand{display:inline-flex;align-items:center;gap:2px;font-size:7.6px;font-weight:900;letter-spacing:-.03em;
+    white-space:nowrap;color:var(--ink)}
+  .ft-brand .ic{width:10px;height:10px}
+  .ft-step{margin-left:auto;display:inline-flex;align-items:center;height:11px;padding:0 4px;border-radius:999px;
+    font-size:4.6px;font-weight:850;letter-spacing:.08em;color:var(--purple-ink);background:var(--lav);white-space:nowrap}
+  .ft-title{font-size:8.8px;line-height:10px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .ft-sub{font-size:5.4px;line-height:1.25;font-weight:750;color:var(--muted);overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .ft-row{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 5px;border-radius:9px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);box-shadow:0 6px 10px -9px rgba(43,44,49,.45)}
+  .ft-row>span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .ft-row b{font-size:5.8px;line-height:7px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ft-row small{font-size:4.8px;line-height:6px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .ft-ico{width:17px;height:17px;flex:none;border-radius:6px;display:grid;place-items:center;color:var(--mint-ink);
+    background:var(--mint);border:1px solid rgba(255,255,255,.9)}
+  .ft-ico .ic{width:9px;height:9px;stroke-width:2.3}
+  .ft-ico.lav{background:var(--lav);color:var(--purple-ink)}
+  .ft-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .ft-footer{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;gap:4px;padding:5px 6px;
+    border-radius:12px;background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 18px -14px rgba(43,44,49,.75)}
+  .ft-back{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 5px;border-radius:999px;
+    font-size:5.8px;font-weight:850;color:var(--ink-soft);background:rgba(255,255,255,.62);
+    border:1px solid rgba(43,44,49,.08);white-space:nowrap}
+  .ft-back .ic{width:7px;height:7px;stroke-width:2.5}
+  .ft-next{flex:1;height:22px;border-radius:999px;display:grid;place-items:center;font-size:5.8px;font-weight:850;
+    color:#FFFFFF;background:var(--ink);white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+  #footer.run .ft-scroll{animation:ftScroll var(--page) var(--ease) both}
+  #footer.run .ft-footer{animation:ftGlass var(--state) var(--ease) 420ms both}
+  @keyframes ftScroll{0%{transform:translateY(0)}100%{transform:translateY(-10px)}}
+  @keyframes ftGlass{
+    0%{background-color:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 10px -12px rgba(43,44,49,.4)}
+    100%{background-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 18px -14px rgba(43,44,49,.75)}
+  }
+
+  /* ---------- 6 · botón Continuar → Finalizar y Guardando... ---------- */
+  .sv-stage{padding:6px 8px;display:grid;grid-template-columns:1.25fr 1fr;gap:7px}
+  .sv-pane{min-width:0;border-radius:10px;padding:6px 7px;display:flex;flex-direction:column;justify-content:center;gap:4px;
+    background:var(--cream);border:1px solid rgba(43,44,49,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+  .sv-cap{flex:none;font-size:5.2px;line-height:7px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--purple-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sv-row{flex:none;display:flex;align-items:center;gap:4px;min-width:0}
+  .sv-back{display:inline-flex;align-items:center;gap:1px;height:26px;padding:0 4px;border-radius:999px;
+    font-size:5.8px;font-weight:850;color:var(--ink-soft);background:var(--pill);border:1px solid rgba(43,44,49,.08);
+    white-space:nowrap;flex:none}
+  .sv-back .ic{width:7px;height:7px;stroke-width:2.5}
+  .sv-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:26px;width:112px;
+    padding:0 8px;border-radius:999px;background:var(--ink);color:#FFFFFF;font-size:6.8px;font-weight:850;white-space:nowrap;
+    overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 12px -10px rgba(43,44,49,.9);
+    transition:width var(--state) var(--ease)}
+  .sv-btn.wide{width:148px}
+  .sv-btn .ic{width:9px;height:9px;stroke-width:2.4}
+  .sv-btn .sv-ico.fin{width:10px;height:10px}
+  .sv-btn .sv-ico.cont{display:none}
+  .sv-btn.cont-mode .sv-ico.cont{display:block}
+  .sv-btn.cont-mode .sv-ico.fin{display:none}
+  .sv-label{display:block;line-height:1;white-space:nowrap}
+  .sv-btn.out .sv-label{animation:lblOut var(--state) var(--ease) both}
+  .sv-btn.in .sv-label{animation:lblIn var(--state) var(--ease) both}
+  .guard-btn{width:auto;align-self:flex-start;padding:0 10px;background:rgba(43,44,49,.58);box-shadow:none}
+  .sv-gl{display:inline-flex;align-items:center;gap:1.5px;line-height:1;white-space:nowrap}
+  .gd{display:inline-block;width:3px;height:3px;border-radius:50%;background:#FFFFFF}
+  #save.run .gd{animation:dotLive var(--live) ease-in-out infinite;animation-delay:calc(var(--k) * 140ms)}
+  @keyframes lblOut{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-4px)}}
+  @keyframes lblIn{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:none}}
+  @keyframes dotLive{0%,100%{opacity:.4;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .fly-pill,.zm-pill,.ft-footer{background:var(--paper)}
+  }
+
+  /* ---------- reduced motion: todo salta al estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active{transform:none}
+    #zoom.run .zm-scene{display:none}
+    #zoom.run .zm-next{opacity:1;transform:none}
+    #fade.run .fd-panel.out{opacity:0}
+    #fade.run .fd-panel.in{opacity:1;transform:none}
+    .ft-scroll{transform:translateY(-10px)}
+    .sv-btn{width:148px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="mgc_arrow_left_line" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="mgc_arrow_right_line" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="mgc_sailboat_fill" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="mgc_user_3_line" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.4 19.2a6.6 6.6 0 0 1 13.2 0"/></symbol>
+  <symbol id="mgc_wallet_line" viewBox="0 0 24 24"><rect x="4.2" y="6.4" width="15.6" height="12.2" rx="3.6"/><path d="M4.2 10.4h15.6M15.6 12.6h4.2v3.2h-4.2a1.6 1.6 0 0 1 0-3.2z"/></symbol>
+  <symbol id="mgc_coin_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 8.2v7.6M9.6 9.8h4.8M9.6 14.2h4.8"/></symbol>
+  <symbol id="mgc_bank_card_line" viewBox="0 0 24 24"><rect x="3.6" y="6" width="16.8" height="12" rx="3.4"/><path d="M3.6 10.2h16.8M7 14.2h4"/></symbol>
+  <symbol id="mgc_compass_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></symbol>
+  <symbol id="mgc_check_line" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="mgc_check_circle_fill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="currentColor" stroke="none"/><path d="M8.4 12.2 10.9 14.7 15.8 9.4" stroke="#FFFFFF" stroke-width="2.2" fill="none"/></symbol>
+  <symbol id="mgc_calendar_line" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="mgc_time_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="mgc_cake_line" viewBox="0 0 24 24"><path d="M5 19.6h14M6.4 19.6v-5.4a1.6 1.6 0 0 1 1.6-1.6h8a1.6 1.6 0 0 1 1.6 1.6v5.4"/><path d="M6.4 16.2c1.6 1 3.2 1 4.8 0s3.2-1 4.8 0 3.2 1 4 0"/><path d="M12 12.4V9.6M9.6 12.4V10M14.4 12.4V10"/></symbol>
+  <symbol id="mgc_shield_line" viewBox="0 0 24 24"><path d="M12 4.2 18.6 6.4v5.4c0 4-2.8 6.8-6.6 8-3.8-1.2-6.6-4-6.6-8V6.4z"/><path d="M9.2 12.2 11.4 14.4 15 10.4"/></symbol>
+  <symbol id="mgc_certificate_line" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2.8"/><path d="M8 9h8M8 12.2h5"/><circle cx="16" cy="16.8" r="2.6"/><path d="M14.8 18.8 14.4 21l2.2-1.2 2.2 1.2-.4-2.2"/></symbol>
+  <symbol id="mgc_quill_pen_line" viewBox="0 0 24 24"><path d="M18.8 5.2C13.4 5.6 9.2 8.4 7.4 12.8c-.8 2-.8 4-.4 5.6 1.6.4 3.6.4 5.6-.4 4.4-1.8 7.2-6 7.6-11.4z"/><path d="M5.2 19.2c3-5.2 6.4-8.4 10.8-10.6"/></symbol>
+  <symbol id="mgc_search_line" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="5.8"/><path d="m15 15 4.4 4.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">06 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las transiciones y superficies del Onboarding de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Transiciones y superficies</h1>
+    <p>Entrada de paso, fly-in de la constelación, zoom-through, pills, footer de vidrio y botón.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">page 420 ms</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">stagger 60 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">dots 1000 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Entrada de paso: FadeThrough salida 90 ms + entrada 210 ms -->
+    <section class="card card-fade" aria-labelledby="t-fade">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">FadeThrough · 90 ms + 210 ms</span>
+          <h2 id="t-fade">Entrada de paso</h2>
+        </div>
+        <button class="replay" type="button" data-run="fade" aria-label="Reproducir la entrada de paso FadeThrough de Perfil del Capitán a Tesorería Inicial">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage fd-stage" id="fade" role="img"
+        aria-label="Contenido del paso que cambia de Perfil del Capitán a Tesorería Inicial con FadeThrough: el paso saliente se desvanece en 90 milisegundos y el entrante aparece en 210 milisegundos con el token state y cubic-bezier(.2,0,0,1); sus filas internas entran con FadeInUp de 8 píxeles en 420 milisegundos con page y stagger de 60 milisegundos. Estado final: el paso activo Tesorería Inicial visible con su subtítulo y filas.">
+        <div class="fd-box" aria-hidden="true">
+          <div class="fd-panel out">
+            <span class="fd-flag">salida 90 ms</span>
+            <span class="fd-step">PASO 1 DE 3</span>
+            <strong>Perfil del Capitán</strong>
+            <span class="fd-sub">Comencemos configurando tus credenciales de navegación.</span>
+          </div>
+          <div class="fd-panel in">
+            <span class="fd-flag in">entra 210 ms</span>
+            <span class="fd-step">PASO 2 DE 3</span>
+            <strong>Tesorería Inicial</strong>
+            <span class="fd-sub">Ingresá tus saldos iniciales para calibrar la tesorería.</span>
+            <div class="fd-rows">
+              <i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">salida 90 ms · entrada 210 ms · state 180 ms</span>
+        <span class="spec">filas page 420 ms · FadeInUp 8 px · stagger 60 ms</span>
+      </div>
+    </section>
+
+    <!-- 2 · Fly-in de la constelación: page 420 ms + stagger 60 ms -->
+    <section class="card card-flyin" aria-labelledby="t-flyin">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">fly-in · page + stagger</span>
+          <h2 id="t-flyin">Fly-in de la constelación</h2>
+        </div>
+        <button class="replay" type="button" data-run="flyin" aria-label="Reproducir el fly-in de la constelación de tarjetas náuticas con su pill central">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage fly-stage" id="flyin" role="img"
+        aria-label="Ocho tarjetas náuticas con iconos de perfil, barco, monedas, tarjeta, agenda, brújula y bitácora entran volando desde posiciones dispersas con page de 420 milisegundos, escala de .82 a 1, opacidad con state y stagger de 60 milisegundos por índice; la pill central de vidrio con el texto Perfil del Capitán aparece al último. Estado final: constelación ensamblada en su pose estática con la pill central visible.">
+        <div class="fly-scene" aria-hidden="true">
+          <span class="fly-pill"><svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Perfil del Capitán</span>
+          <span class="fly-card fc1" style="--i:0;--rot:-12deg;--dx:-22px;--dy:-20px;--bg:var(--lav);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_user_3_line"/></svg></span>
+          <span class="fly-card fc2" style="--i:1;--rot:6deg;--dx:-16px;--dy:-26px;--bg:var(--mint);--fg:var(--mint-ink)"><svg class="ic"><use href="#mgc_coin_line"/></svg></span>
+          <span class="fly-card fc3" style="--i:2;--rot:14deg;--dx:22px;--dy:-28px;--bg:var(--butter);--fg:var(--face-ink)"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span>
+          <span class="fly-card fc4" style="--i:3;--rot:-8deg;--dx:26px;--dy:-14px;--bg:var(--pink-soft);--fg:var(--pink-ink)"><svg class="ic"><use href="#mgc_cake_line"/></svg></span>
+          <span class="fly-card fc5" style="--i:4;--rot:10deg;--dx:24px;--dy:22px;--bg:var(--peach);--fg:var(--face-ink)"><svg class="ic"><use href="#mgc_wallet_line"/></svg></span>
+          <span class="fly-card fc6" style="--i:5;--rot:-14deg;--dx:12px;--dy:28px;--bg:var(--purple-tint);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_bank_card_line"/></svg></span>
+          <span class="fly-card fc7" style="--i:6;--rot:8deg;--dx:-18px;--dy:26px;--bg:var(--mint);--fg:var(--mint-ink)"><svg class="ic"><use href="#mgc_compass_line"/></svg></span>
+          <span class="fly-card fc8" style="--i:7;--rot:-6deg;--dx:-26px;--dy:16px;--bg:var(--paper);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_quill_pen_line"/></svg></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · escala .82 → 1</span>
+        <span class="spec">stagger 60 ms por índice · pill al último</span>
+      </div>
+    </section>
+
+    <!-- 3 · Zoom-through entre pasos: page 420 ms + state 180 ms -->
+    <section class="card card-zoom" aria-labelledby="t-zoom">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">zoom-through · page + state</span>
+          <h2 id="t-zoom">Zoom-through entre pasos</h2>
+        </div>
+        <button class="replay" type="button" data-run="zoom" aria-label="Reproducir el zoom-through de la constelación hacia el paso siguiente">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage zm-stage" id="zoom" role="img"
+        aria-label="La constelación del paso Perfil del Capitán escala de 1 a 1.9 hacia la cámara y se desvanece con page de 420 milisegundos; a continuación el paso siguiente, Tesorería Inicial, entra con state de 180 milisegundos escalando de .94 a 1. Estado final: Tesorería Inicial completo en su pose con su subtítulo Ingresá tus saldos iniciales para calibrar la tesorería.">
+        <div class="zm-scene" aria-hidden="true">
+          <div class="zm-cluster">
+            <span class="zm-card zc1" style="--bg:var(--lav);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_user_3_line"/></svg></span>
+            <span class="zm-card zc2" style="--bg:var(--mint);--fg:var(--mint-ink)"><svg class="ic"><use href="#mgc_coin_line"/></svg></span>
+            <span class="zm-card zc3" style="--bg:var(--butter);--fg:var(--face-ink)"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span>
+            <span class="zm-card zc4" style="--bg:var(--pink-soft);--fg:var(--pink-ink)"><svg class="ic"><use href="#mgc_quill_pen_line"/></svg></span>
+            <span class="zm-pill"><svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Perfil del Capitán</span>
+          </div>
+        </div>
+        <div class="zm-next" aria-hidden="true">
+          <span class="zm-flag">entra · state 180 ms</span>
+          <span class="fd-step">PASO 2 DE 3</span>
+          <strong>Tesorería Inicial</strong>
+          <span class="fd-sub">Ingresá tus saldos iniciales para calibrar la tesorería.</span>
+          <div class="zm-rows"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms · tarjetas 1 → 1.9 + fade</span>
+        <span class="spec">paso siguiente state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Pills de progreso: state 180 ms + check bounce 420 ms -->
+    <section class="card card-pills" aria-labelledby="t-pills">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">progress pills · state + bounce</span>
+          <h2 id="t-pills">Pills de progreso</h2>
+        </div>
+        <button class="replay" type="button" data-run="pills" aria-label="Reproducir el avance de las pills de progreso Perfil, Tesorería y Bitácora">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage pp-stage" id="pills" role="img"
+        aria-label="Pills de progreso Perfil, Tesorería y Bitácora. Al avanzar de paso, Perfil pasa a completado en mint con su check, Tesorería pasa a activa en purple y Bitácora queda pendiente, con AnimatedContainer de state en 180 milisegundos; el check de Perfil hace bounce de 420 milisegundos de 1 a 1.16 y a 1. Estado final: Perfil completado con su check, Tesorería activa y Bitácora pendiente, con el paso Tesorería Inicial debajo.">
+        <div class="pp-row" aria-hidden="true">
+          <span class="pill done"><svg class="ic pp-check"><use href="#mgc_check_line"/></svg>Perfil</span>
+          <span class="pill active"><i class="pp-dot"></i>Tesorería</span>
+          <span class="pill idle"><i class="pp-dot ring"></i>Bitácora</span>
+        </div>
+        <div class="pp-ctx" aria-hidden="true">
+          <span class="pp-step">PASO 2 DE 3</span>
+          <strong>Tesorería Inicial</strong>
+          <small>Ingresá tus saldos iniciales para calibrar la tesorería.</small>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">AnimatedContainer state 180 ms</span>
+        <span class="spec">check bounce 420 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Footer de vidrio con scroll (extendBody) -->
+    <section class="card card-footer" aria-labelledby="t-footer">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">extendBody · state 180 ms</span>
+          <h2 id="t-footer">Footer de vidrio</h2>
+        </div>
+        <button class="replay" type="button" data-run="footer" aria-label="Reproducir el scroll del contenido bajo el footer de vidrio del Onboarding">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage ft-stage" id="footer" role="img"
+        aria-label="Pantalla del paso Tesorería Inicial que scrollea bajo el footer flotante de vidrio con Atrás y Continuar, igual que extendBody; el blur y la sombra del footer profundizan con state de 180 milisegundos. Estado final: contenido desplazado y footer de vidrio fijo, legible y con sus botones Atrás y Continuar.">
+        <div class="ft-scene" aria-hidden="true">
+          <div class="ft-scroll">
+            <div class="ft-mast">
+              <span class="ft-brand"><svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Vessel</span>
+              <span class="ft-step">PASO 2 DE 3</span>
+            </div>
+            <strong class="ft-title">Tesorería Inicial</strong>
+            <span class="ft-sub">Ingresá tus saldos iniciales para calibrar la tesorería.</span>
+            <div class="ft-row">
+              <span class="ft-ico"><svg class="ic"><use href="#mgc_coin_line"/></svg></span>
+              <span><b>Efectivo en Mano</b><small>Billetes y monedas físicas</small></span>
+            </div>
+            <div class="ft-row">
+              <span class="ft-ico lav"><svg class="ic"><use href="#mgc_bank_card_line"/></svg></span>
+              <span><b>Cuentas y Tarjetas</b><small>Bancos, débito y billeteras</small></span>
+            </div>
+            <div class="ft-row">
+              <span class="ft-ico butter"><svg class="ic"><use href="#mgc_compass_line"/></svg></span>
+              <span><b>SE CREAN TUS CATEGORÍAS BASE</b><small>Comida · Transporte · Servicios</small></span>
+            </div>
+          </div>
+          <div class="ft-footer">
+            <span class="ft-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg>Atrás</span>
+            <span class="ft-next">Continuar</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">extendBody · scroll bajo el footer</span>
+        <span class="spec">blur + sombra state 180 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Botón Continuar → Finalizar y Guardando... -->
+    <section class="card card-save" aria-labelledby="t-save">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">botón · state + dots</span>
+          <h2 id="t-save">Continuar → Finalizar · Guardando...</h2>
+        </div>
+        <button class="replay" type="button" data-run="save" aria-label="Reproducir el cambio de etiqueta del botón Continuar a Finalizar y el estado Guardando...">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage sv-stage" id="save" role="img"
+        aria-label="Footer del Onboarding con el botón Atrás y el botón principal, que pasa de Continuar con flecha a Finalizar con check y de ancho angosto a ancho con state de 180 milisegundos en la etiqueta, el icono y el ancho; al lado, el estado Guardando... con tres dots latiendo con una duración de 1000 milisegundos y el botón deshabilitado. Estado final: el botón Finalizar con su check y el botón Guardando... con sus dots visibles.">
+        <div class="sv-pane" aria-hidden="true">
+          <span class="sv-cap">Continuar → Finalizar · state 180 ms</span>
+          <div class="sv-row">
+            <span class="sv-back"><svg class="ic"><use href="#mgc_arrow_left_line"/></svg>Atrás</span>
+            <span class="sv-btn wide" id="save-btn">
+              <svg class="ic sv-ico cont"><use href="#mgc_arrow_right_line"/></svg>
+              <span class="sv-label">Finalizar</span>
+              <svg class="ic sv-ico fin"><use href="#mgc_check_circle_fill"/></svg>
+            </span>
+          </div>
+        </div>
+        <div class="sv-pane" aria-hidden="true">
+          <span class="sv-cap">Guardando... · dots 1000 ms</span>
+          <span class="sv-btn guard-btn">
+            <span class="sv-gl">Guardando<i class="gd" style="--k:0"></i><i class="gd" style="--k:1"></i><i class="gd" style="--k:2"></i></span>
+          </span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">etiqueta + icono + ancho state 180 ms</span>
+        <span class="spec">Guardando... dots 1000 ms · botón deshabilitado</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['fade','flyin','zoom','pills','footer','save'];
+  var saveTimers = [];
+
+  function replaySave(el){
+    saveTimers.forEach(function(t){ clearTimeout(t); });
+    saveTimers = [];
+    var btn = el.querySelector('.sv-btn');
+    var lbl = el.querySelector('.sv-label');
+    if(!btn || !lbl) return;
+    btn.classList.remove('wide','out','in');
+    btn.classList.add('cont-mode');
+    lbl.textContent = 'Continuar';
+    void btn.offsetWidth;
+    saveTimers.push(setTimeout(function(){ btn.classList.add('out'); }, 420));
+    saveTimers.push(setTimeout(function(){
+      btn.classList.remove('out','cont-mode');
+      lbl.textContent = 'Finalizar';
+      btn.classList.add('in','wide');
+    }, 600));
+    saveTimers.push(setTimeout(function(){ btn.classList.remove('in'); }, 800));
+  }
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    if(id === 'save' && !(mq && mq.matches)){ replaySave(el); }
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

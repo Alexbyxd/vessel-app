@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Onboarding · Paso 3 Bitácora de Registro — Sam · Faro Pastel</title>
+<!-- Onboarding Faro Pastel · artboard 03 (T4 · S2/S3/S4/S5/S6/S7/S8/S9/S10/S11).
+     Paso 3 (índice 2) · Bitácora de Registro · 430×932 exactos, sin scroll.
+     Escena 3 del video traducida a Faro Pastel claro: nube de tarjetas náuticas
+     (faro, velero, bitácora, monedas, tarjeta, brújula, agenda, ánimo, mapa)
+     dispersas y atenuadas alrededor de una barra de vidrio central que escribe
+     CREDENCIALES DE A BORDO y filtra las etiquetas de datos reales. Copy literal
+     de lib/features/onboarding/view/onboarding_screen.dart. Solo tokens de
+     design/system.md; SVG inline; 0 URLs externas; reduced-motion deja la
+     escena filtrada, la barra con su texto y las filas visibles. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --spring:520ms;
+    --leave:90ms; --enter:210ms; --close:260ms; --container:480ms;
+    --bars:700ms; --celebrate:900ms; --shimmer:1400ms; --sheen:1500ms;
+    --live:1000ms; --sink:2500ms; --ring:700ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:430px;height:932px;overflow:hidden}
+  body{
+    background:var(--cream); color:var(--ink); font-family:var(--f);
+    font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    padding:12px 16px 0; display:flex; flex-direction:column;
+    background:
+      radial-gradient(290px 270px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 42%, rgba(205,233,223,0) 78%),
+      radial-gradient(290px 270px at 100% 100%, rgba(247,215,176,.92), rgba(247,215,176,.5) 42%, rgba(247,215,176,0) 78%),
+      radial-gradient(250px 220px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,.28) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(230px 210px at 0% 26%, rgba(249,214,224,.5), rgba(249,214,224,0) 74%),
+      radial-gradient(220px 200px at 100% 46%, rgba(253,227,184,.46), rgba(253,227,184,0) 74%),
+      var(--cream);
+  }
+  .bg-waves{position:absolute; left:0; pointer-events:none; z-index:0}
+  .wave-top{top:-2px; width:430px; height:150px; opacity:.5}
+  .wave-bottom{bottom:0; width:430px; height:250px; opacity:.55}
+  .stage > .head, .stage > main.content{position:relative; z-index:1}
+  .ic{width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2;
+    stroke-linecap:round; stroke-linejoin:round}
+  .ic.fill{fill:currentColor; stroke:none}
+  button{font-family:inherit; cursor:pointer}
+  :focus-visible{outline:3px solid var(--purple-ink); outline-offset:2px}
+
+  /* ---------- motion · recetas de design/system.md ---------- */
+  /* Reveal por desplazamiento (sin opacidad 0 inicial): la pose base ya es la
+     final visible; el stagger de 60 ms solo mueve la entrada. */
+  .reveal{animation:revealUp var(--page) var(--ease) both;
+    animation-delay:calc(var(--i,0) * var(--stagger))}
+  @keyframes revealUp{from{translate:0 8px}to{translate:0 0}}
+  @keyframes reflow{from{translate:0 10px; scale:.9}to{translate:0 0; scale:1}}
+  @keyframes typeIn{from{translate:0 4px}to{translate:0 0}}
+  @keyframes caretBlink{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes livePulse{0%,100%{opacity:1; scale:1}50%{opacity:.5; scale:.86}}
+  @keyframes checkPop{0%{scale:.5}60%{scale:1.16}100%{scale:1}}
+  @keyframes floatCard{0%,100%{translate:0 0}50%{translate:0 -4px}}
+  @keyframes waveDrift{0%{transform:translateX(0)}100%{transform:translateX(-24px)}}
+
+  /* ---------- masthead ---------- */
+  .head{
+    position:relative; overflow:hidden; flex:none; display:flex; flex-direction:column; gap:8px;
+    padding:10px 11px 10px 10px; border-radius:28px;
+    background:
+      radial-gradient(190px 120px at 92% -6%, rgba(253,227,184,.6), rgba(253,227,184,0) 72%),
+      radial-gradient(180px 120px at 0% 108%, rgba(249,214,224,.46), rgba(249,214,224,0) 74%),
+      rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55), 0 0 0 1px rgba(255,255,255,.32);
+  }
+  .head > *{position:relative; z-index:1}
+  .head-spark{position:absolute; right:-8px; top:-10px; width:96px; height:70px; z-index:0;
+    pointer-events:none; opacity:.62}
+  .brand-row{display:flex; align-items:center; gap:9px}
+  .brand-ico{width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--butter) 0%, var(--apricot) 100%); color:var(--face-ink);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 8px 14px -12px rgba(122,90,46,.7)}
+  .brand-ico .ic{width:19px; height:19px}
+  .brand{font-size:17px; line-height:20px; font-weight:900; letter-spacing:-.03em; color:var(--ink)}
+  .step-count{margin-left:auto; display:inline-flex; align-items:center; gap:6px; height:26px;
+    padding:0 10px 0 8px; border-radius:999px;
+    background:linear-gradient(140deg, rgba(253,227,184,.92), rgba(249,214,224,.72));
+    border:1px solid rgba(236,106,133,.24); color:var(--pink-ink);
+    font-size:8.5px; line-height:11px; font-weight:850; letter-spacing:.12em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 8px 12px -11px rgba(184,70,95,.6)}
+  .step-count i{width:6px; height:6px; border-radius:50%; background:var(--pink);
+    box-shadow:0 0 0 3px rgba(236,106,133,.16);
+    animation:livePulse var(--live) ease-in-out infinite}
+  .steps{list-style:none; display:flex; gap:7px; margin:0; padding:0}
+  .step{flex:1; min-width:0; height:28px; display:inline-flex; align-items:center;
+    justify-content:center; gap:5px; padding:0 7px; border-radius:999px;
+    font-size:11px; line-height:14px; font-weight:800; letter-spacing:.01em; white-space:nowrap;
+    transition:background var(--state) var(--ease), color var(--state) var(--ease)}
+  .step .step-ico{width:12px; height:12px; flex:none}
+  .step.done{background:var(--mint); color:var(--mint-ink); border:1px solid rgba(47,143,115,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .step.done .step-ico{animation:checkPop var(--bounce) var(--ease-spring) 420ms both}
+  .step.active{background:var(--purple); color:var(--paper); border:1px solid var(--purple-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.34), 0 10px 16px -12px rgba(102,111,176,.9)}
+  .step.active .dot{width:7px; height:7px; border-radius:50%; background:var(--paper); flex:none;
+    box-shadow:0 0 0 3px rgba(255,255,255,.22)}
+
+  /* ---------- escena 3 · nube + barra de revisión ---------- */
+  main.content{display:flex; flex-direction:column; min-height:0}
+  .scene{position:relative; width:398px; height:242px; flex:none; margin-top:8px}
+  .scene-glow{position:absolute; left:50%; top:102px; width:310px; height:120px; translate:-50% -50%;
+    border-radius:50%; pointer-events:none; z-index:0;
+    background:radial-gradient(closest-side, rgba(253,227,184,.6), rgba(249,214,224,.28) 52%, rgba(249,214,224,0) 78%)}
+
+  .mc{position:absolute; z-index:1; display:grid; place-items:center; padding:4px;
+    border-radius:13px; background:linear-gradient(160deg, var(--paper) 0%, rgba(255,255,255,.9) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 10px 16px -14px rgba(43,44,49,.55);
+    rotate:var(--rot,0deg);
+    animation:reflow var(--state) var(--ease) both;
+    animation-delay:calc(var(--stagger) * var(--i,0));
+  }
+  .mc svg{display:block; width:100%; height:100%;
+    animation:floatCard var(--float,9s) ease-in-out infinite}
+  .mc.dim{opacity:.58; filter:saturate(.72)}
+  .mc.hit{opacity:.96; box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(253,227,184,.78), 0 12px 18px -14px rgba(184,70,95,.5)}
+  .mc.hit.pink-ring{box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(236,106,133,.34), 0 12px 18px -14px rgba(184,70,95,.5)}
+
+  .mc-faro{left:116px; top:2px; width:46px; height:52px; --rot:-4deg; --i:0; --float:11s}
+  .mc-velero{left:170px; top:10px; width:38px; height:40px; --rot:3deg; --i:1; --float:9s}
+  .mc-bitacora{left:218px; top:4px; width:38px; height:44px; --rot:-2deg; --i:2; --float:13s}
+  .mc-brujula{left:124px; top:58px; width:34px; height:34px; --rot:4deg; --i:3; --float:10s}
+  .mc-monedas{left:170px; top:60px; width:42px; height:34px; --rot:-3deg; --i:4; --float:12s}
+  .mc-mapa{left:220px; top:58px; width:40px; height:38px; --rot:2deg; --i:5; --float:14s}
+  .mc-tarjeta{left:138px; top:198px; width:40px; height:32px; --rot:-3deg; --i:6; --float:9s}
+  .mc-agenda{left:184px; top:192px; width:32px; height:38px; --rot:2deg; --i:7; --float:11s}
+  .mc-animo{left:222px; top:198px; width:32px; height:32px; --rot:-2deg; --i:8; --float:13s}
+
+  .dtag{position:absolute; z-index:2; display:inline-flex; align-items:center; gap:4px;
+    height:26px; padding:0 9px 0 5px; border-radius:999px; white-space:nowrap;
+    background:rgba(255,255,255,.88); border:1px solid rgba(43,44,49,.10);
+    color:rgba(43,44,49,.82); font-size:8.5px; line-height:11px; font-weight:850;
+    letter-spacing:.06em; text-transform:uppercase;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(43,44,49,.5);
+    animation:reflow var(--state) var(--ease) both;
+    animation-delay:calc(var(--stagger) * var(--i,0));
+  }
+  .dtag .t-ico{width:16px; height:16px; flex:none; border-radius:6px; display:grid; place-items:center;
+    background:var(--container); color:var(--purple-ink)}
+  .dtag .t-ico .ic{width:10px; height:10px; stroke-width:2.4}
+  .dtag.active{border:1.5px solid var(--pink); padding:0 8px 0 4px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(236,106,133,.18), 0 10px 16px -12px rgba(184,70,95,.55)}
+  .dtag.active .t-ico{background:var(--pink-soft); color:var(--pink-ink)}
+  .dtag.total{background:linear-gradient(140deg, var(--butter) 0%, var(--butter-soft) 100%);
+    border-color:var(--butter); color:var(--ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 0 0 3px rgba(253,227,184,.72), 0 12px 18px -12px rgba(122,90,46,.5)}
+  .dtag.total .t-ico{background:rgba(255,255,255,.72); color:var(--face-ink)}
+  .t-nombre{left:8px; top:14px; --i:2}
+  .t-edad{right:8px; top:14px; --i:3}
+  .t-cumple{left:4px; top:58px; --i:4}
+  .t-efectivo{right:4px; top:58px; --i:5}
+  .t-tarjeta{left:6px; top:204px; --i:6}
+  .t-total{right:4px; top:200px; --i:7}
+
+  .bar{position:absolute; z-index:3; left:52px; top:104px; width:294px; height:46px;
+    display:flex; align-items:center; gap:8px; padding:0 8px 0 7px; border-radius:999px;
+    background:rgba(255,255,255,.56);
+    -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 26px -18px rgba(43,44,49,.55), 0 0 0 1px rgba(255,255,255,.3)}
+  .bar-ico{width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--butter) 0%, var(--pink-soft) 100%); color:var(--pink-ink);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 7px 12px -10px rgba(184,70,95,.65)}
+  .bar-ico .ic{width:17px; height:17px; stroke-width:2.2}
+  .bar-text{flex:1; min-width:0; display:flex; align-items:center; gap:4px; overflow:hidden}
+  .tw{display:inline-block; font-size:10px; line-height:13px; font-weight:850; letter-spacing:.12em;
+    color:rgba(43,44,49,.86); white-space:nowrap;
+    animation:typeIn var(--state) var(--ease) both;
+    animation-delay:calc(var(--stagger) * var(--i,0))}
+  .caret{width:1.5px; height:14px; flex:none; border-radius:2px; background:var(--pink);
+    animation:caretBlink var(--live) ease-in-out infinite}
+  .bar-shield{width:26px; height:26px; flex:none; border-radius:9px; display:grid; place-items:center;
+    background:var(--mint); color:var(--mint-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .bar-shield .ic{width:14px; height:14px; stroke-width:2.3}
+  .scene-sub{position:absolute; z-index:2; left:38px; right:38px; top:156px; margin:0;
+    text-align:center; font-size:10px; line-height:13px; font-weight:750;
+    color:rgba(43,44,49,.66)}
+
+  /* ---------- título del paso ---------- */
+  .step-head{flex:none; margin-top:8px}
+  .step-head h1{margin:0; font-size:30px; line-height:31px; font-weight:900;
+    letter-spacing:-.035em; color:var(--ink)}
+  .step-head p{margin:3px 0 0; font-size:12.5px; line-height:17px; font-weight:750;
+    color:var(--muted)}
+
+  /* ---------- card de credenciales ---------- */
+  .card{position:relative; overflow:hidden; flex:none; margin-top:10px; padding:12px 12px 12px;
+    border-radius:30px;
+    background:
+      radial-gradient(190px 140px at 96% -8%, rgba(253,227,184,.56), rgba(253,227,184,0) 72%),
+      radial-gradient(180px 140px at 0% 108%, rgba(249,214,224,.46), rgba(249,214,224,0) 74%),
+      linear-gradient(150deg, var(--paper) 0%, rgba(255,255,255,.96) 56%, rgba(217,215,251,.24) 100%);
+    border:1px solid rgba(255,255,255,.94);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 32px -24px rgba(102,111,176,.7), 0 10px 18px -18px rgba(43,44,49,.42)}
+  .card > *:not(.card-halo){position:relative; z-index:1}
+  .card-halo{position:absolute; left:-26px; top:-38px; width:146px; height:118px; border-radius:50%;
+    pointer-events:none; z-index:0;
+    background:radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,0) 72%)}
+  .card-head{display:flex; align-items:center; gap:9px; min-height:40px}
+  .head-ico{width:35px; height:35px; flex:none; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--butter) 0%, var(--paper) 52%, var(--pink-soft) 100%);
+    color:var(--pink-ink); border:1px solid rgba(255,255,255,.94);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 3px rgba(253,227,184,.4), 0 8px 14px -12px rgba(184,70,95,.7)}
+  .head-ico .ic{width:18px; height:18px; stroke-width:2.2}
+  .head-copy{flex:1; min-width:0}
+  .head-copy h2{margin:0; font-size:10px; line-height:13px; font-weight:850; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--pink-ink)}
+  .head-copy p{margin:3px 0 0; font-size:10.5px; line-height:14px; font-weight:700; color:var(--muted)}
+  .badge-ready{height:24px; flex:none; display:inline-flex; align-items:center; gap:3px; padding:0 9px 0 6px;
+    border-radius:999px; background:var(--mint); color:var(--mint-ink);
+    border:1px solid rgba(47,143,115,.24); font-size:8.5px; line-height:11px; font-weight:850;
+    letter-spacing:.1em; box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+  .badge-ready .ic{width:13px; height:13px;
+    animation:checkPop var(--bounce) var(--ease-spring) 420ms both}
+  .rule{height:1px; border:0; margin:8px 2px; background:var(--container-highest)}
+  .rows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px}
+  .row{display:flex; align-items:center; gap:10px; min-height:44px; padding:4px 6px; border-radius:15px}
+  .row-ico{width:30px; height:30px; flex:none; border-radius:10px; display:grid; place-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .row-ico .ic{width:16px; height:16px; stroke-width:2.15}
+  .row-ico.lav{background:var(--lav); color:var(--purple-ink)}
+  .row-ico.butter{background:var(--butter); color:var(--face-ink)}
+  .row-ico.pink{background:var(--pink-soft); color:var(--pink-ink)}
+  .row-ico.mint{background:var(--mint); color:var(--mint-ink)}
+  .row-ico.peach{background:var(--peach); color:var(--face-ink)}
+  .row-copy{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+  .row-label{font-size:9px; line-height:11px; font-weight:800; letter-spacing:.1em;
+    text-transform:uppercase; color:rgba(43,44,49,.62)}
+  .row-value{font-size:13px; line-height:16px; font-weight:800; letter-spacing:-.01em; color:var(--ink)}
+  .row.total{position:relative; overflow:hidden; min-height:56px; padding:6px 10px 6px 8px; margin-top:3px;
+    border-radius:19px;
+    background:linear-gradient(118deg, var(--butter) 0%, rgba(253,227,184,.78) 46%, rgba(249,214,224,.66) 100%);
+    border:1px solid rgba(236,106,133,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.82), 0 12px 20px -16px rgba(184,70,95,.55)}
+  .row.total::after{content:""; position:absolute; right:-18px; top:-22px; width:96px; height:70px;
+    border-radius:50%; pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,0) 72%)}
+  .row.total > *{position:relative; z-index:1}
+  .row.total .row-label{color:var(--purple-ink)}
+  .row.total .row-value{font-size:23px; line-height:24px; font-weight:900; letter-spacing:-.04em;
+    color:var(--ink)}
+  .total-check{width:26px; height:26px; flex:none; border-radius:999px; display:grid; place-items:center;
+    background:rgba(255,255,255,.78); color:var(--mint-ink);
+    border:1px solid rgba(47,143,115,.24); box-shadow:inset 0 1px 0 rgba(255,255,255,.95)}
+  .total-check .ic{width:15px; height:15px}
+
+  /* ---------- footer fijo de vidrio ---------- */
+  .foot{position:absolute; left:16px; right:16px; bottom:12px; z-index:5;
+    display:flex; align-items:center; gap:9px; padding:10px; border-radius:28px;
+    background:rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 30px -20px rgba(43,44,49,.6)}
+  .btn{min-height:48px; border-radius:999px; border:1px solid transparent; padding:0 16px;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    font-size:12.5px; line-height:16px; font-weight:850; letter-spacing:-.01em;
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease), box-shadow var(--state) var(--ease)}
+  .btn:active{transform:scale(.96)}
+  .btn .ic{width:20px; height:20px}
+  .btn-ghost{flex:none; background:rgba(255,255,255,.84); color:var(--ink);
+    border-color:rgba(43,44,49,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 14px -12px rgba(43,44,49,.45)}
+  .btn-ghost .ic{width:17px; height:17px; stroke-width:2.3}
+  .btn-primary{flex:1; background:linear-gradient(150deg, var(--ink) 0%, rgba(43,44,49,.94) 100%);
+    color:var(--paper); border-color:rgba(255,255,255,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 14px 24px -14px rgba(43,44,49,.8), 0 0 0 3px rgba(253,227,184,.5)}
+  .btn-primary .ic{color:var(--butter)}
+  .btn-primary:active{transform:scale(.96)}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .head,.bar,.foot{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    .reveal,.mc,.dtag{translate:0 0; scale:1}
+    .tw{translate:0 0}
+    .caret{opacity:1}
+    .step .step-ico,.badge-ready .ic{scale:1}
+    .mc svg{translate:0 0}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-sailboat-fill" data-mgc="mgc_sailboat_fill" viewBox="0 0 24 24"><path d="M12 3.2 5.4 14.8H12z" fill="currentColor"/><path d="M13.2 5.6 18.8 14.8h-5.6z" fill="currentColor" opacity=".74"/><path d="M3.8 16.2h16.4l-1.9 3.6H5.7z" fill="currentColor"/></symbol>
+  <symbol id="i-user-3" data-mgc="mgc_user_3_line" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.4"/><path d="M4.8 19.6c.7-3.6 3.5-5.6 7.2-5.6s6.5 2 7.2 5.6"/></symbol>
+  <symbol id="i-cake" data-mgc="mgc_cake_line" viewBox="0 0 24 24"><path d="M4.6 11.6h14.8v6.4a1.6 1.6 0 0 1-1.6 1.6H6.2a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M4.6 14.8c1.2 1 2.4 1 3.7 0s2.4-1 3.7 0 2.5 1 3.7 0 2.5-1 3.7 0"/><path d="M12 8.6V4.8M8.4 8.6V5.6M15.6 8.6V5.6"/></symbol>
+  <symbol id="i-calendar" data-mgc="mgc_calendar_line" viewBox="0 0 24 24"><rect x="4.2" y="5.4" width="15.6" height="14.8" rx="4"/><path d="M4.2 10.2h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/><path d="M8.6 14h2M13.4 14h2M8.6 17.2h2M13.4 17.2h2"/></symbol>
+  <symbol id="i-coin" data-mgc="mgc_coin_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.6 9.4c-.6-.8-1.6-1.2-2.8-1.2-1.7 0-2.8.9-2.8 2.1 0 1.3 1.1 1.7 2.8 2.1 1.9.5 3 .9 3 2.2 0 1.2-1.2 2.1-3 2.1-1.2 0-2.3-.4-2.9-1.3M12 6.6v10.8"/></symbol>
+  <symbol id="i-bank-card" data-mgc="mgc_bank_card_line" viewBox="0 0 24 24"><rect x="3.4" y="5.8" width="17.2" height="12.4" rx="3.4"/><path d="M3.4 9.8h17.2M7 14.6h3.4"/></symbol>
+  <symbol id="i-wallet" data-mgc="mgc_wallet_line" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-certificate" data-mgc="mgc_certificate_line" viewBox="0 0 24 24"><rect x="4" y="4.4" width="16" height="12.2" rx="2.6"/><path d="M7.2 8.4h9.6M7.2 11.4h6"/><circle cx="15.6" cy="15.4" r="2.4"/><path d="M14.2 17.4 13.8 20.6l1.8-1 1.8 1-.4-3.2"/></symbol>
+  <symbol id="i-shield" data-mgc="mgc_shield_line" viewBox="0 0 24 24"><path d="M12 3.8 5.4 6.2v5.4c0 4.2 2.6 7.4 6.6 8.6 4-1.2 6.6-4.4 6.6-8.6V6.2z"/><path d="M9.2 12.2 11.2 14.2 15 10.2"/></symbol>
+  <symbol id="i-check-circle-fill" data-mgc="mgc_check_circle_fill" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4zm4.3 6.9-5.1 5.4a1.2 1.2 0 0 1-1.7 0L7.7 13.2a1.2 1.2 0 1 1 1.7-1.7l1 1 4.2-4.5a1.2 1.2 0 0 1 1.7 1.7z"/></symbol>
+  <symbol id="i-check" data-mgc="mgc_check_line" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-arrow-left" data-mgc="mgc_arrow_left_line" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-time" data-mgc="mgc_time_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-bolt" data-mgc="mgc_bolt_line" viewBox="0 0 24 24"><path d="M13.4 3.6 6.6 13.4h4.8l-1 7 6.8-9.8h-4.8z"/></symbol>
+</svg>
+
+<div class="stage">
+  <svg class="bg-waves wave-top" viewBox="0 0 430 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 0h430v70c-64 20-134 18-198 0S96 48 0 74z" fill="var(--lav)" opacity=".42"/>
+    <path d="M0 0h430v42c-72 16-142 14-210-2S94 26 0 48z" fill="var(--mint)" opacity=".38"/>
+    <path d="M0 58c76-20 146-18 212 2s140 20 218-2v22c-74 20-144 18-210-2S78 62 0 82z" fill="var(--pink-soft)" opacity=".34"/>
+  </svg>
+  <svg class="bg-waves wave-bottom" viewBox="0 0 430 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 250h430v-84c-68-24-140-24-206-2s-138 20-224-6z" fill="var(--mint)" opacity=".5"/>
+    <path d="M0 250h430v-50c-74-20-146-18-212 4s-134 22-218-4z" fill="var(--peach)" opacity=".42"/>
+    <path d="M0 214c72 20 140 20 206 0s138-20 224 4v32H0z" fill="var(--lav)" opacity=".34"/>
+  </svg>
+
+  <!-- ============ masthead ============ -->
+  <header class="head reveal" style="--i:0">
+    <svg class="head-spark" viewBox="0 0 96 70" aria-hidden="true" focusable="false">
+      <path d="M72 10c1.2 7.4 3.6 9.8 11 11-7.4 1.2-9.8 3.6-11 11-1.2-7.4-3.6-9.8-11-11 7.4-1.2 9.8-3.6 11-11z" fill="var(--spark)" opacity=".86"/>
+      <path d="M42 22c.8 4.8 2.4 6.4 7.2 7.2-4.8.8-6.4 2.4-7.2 7.2-.8-4.8-2.4-6.4-7.2-7.2 4.8-.8 6.4-2.4 7.2-7.2z" fill="var(--pink)" opacity=".42"/>
+      <circle cx="88" cy="42" r="3" fill="var(--mint-deep)" opacity=".42"/>
+    </svg>
+    <div class="brand-row">
+      <span class="brand-ico" aria-hidden="true"><svg class="ic fill" aria-hidden="true"><use href="#i-sailboat-fill"/></svg></span>
+      <span class="brand">Vessel</span>
+      <span class="step-count"><i aria-hidden="true"></i>PASO 3 DE 3</span>
+    </div>
+    <ol class="steps" aria-label="Progreso del onboarding">
+      <li class="step done" aria-label="Paso 1 de 3: Perfil">
+        <svg class="ic fill step-ico" aria-hidden="true"><use href="#i-check-circle-fill"/></svg>
+        <span>Perfil</span>
+      </li>
+      <li class="step done" aria-label="Paso 2 de 3: Tesorería">
+        <svg class="ic fill step-ico" aria-hidden="true"><use href="#i-check-circle-fill"/></svg>
+        <span>Tesorería</span>
+      </li>
+      <li class="step active" aria-label="Paso 3 de 3: Bitácora" aria-current="step">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Bitácora</span>
+      </li>
+    </ol>
+  </header>
+
+  <main class="content">
+    <!-- ============ escena 3 · nube de tarjetas + barra que escribe/filtra ============ -->
+    <section class="scene reveal" style="--i:1" aria-label="Nube de tarjetas náuticas y barra de revisión de credenciales">
+      <span class="scene-glow" aria-hidden="true"></span>
+
+      <!-- nube de tarjetas náuticas atenuadas (las que no coinciden con la consulta) -->
+      <span class="mc mc-faro hit" aria-hidden="true">
+        <svg viewBox="0 0 48 56" aria-hidden="true" focusable="false">
+          <path d="M9 50c4-3 8-3 12 0s8 3 12 0 4-2 6-1" fill="none" stroke="var(--mint-deep)" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+          <path d="M19 22h10l3 24H16z" fill="var(--paper)" stroke="var(--peach)" stroke-width="1.4"/>
+          <path d="M18.6 29h10.8l.6 5H18zM17.8 40h12.4l.6 5H17.2z" fill="var(--pink-soft)"/>
+          <path d="M17 22h14v-4H17z" fill="var(--butter)"/>
+          <path d="M18.4 18h11.2l-2-6h-7.2z" fill="var(--pink)"/>
+          <circle cx="24" cy="14" r="2.6" fill="var(--spark)"/>
+          <path d="M28 13 44 7 42 16z" fill="var(--spark)" opacity=".72"/>
+          <path d="M13 48h22l-3 5H16z" fill="var(--peach)"/>
+        </svg>
+      </span>
+      <span class="mc mc-velero dim" aria-hidden="true">
+        <svg viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+          <path d="M6 36c5-3 10-3 15 0s10 3 15 0" fill="none" stroke="var(--lav-deep)" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+          <path d="M22 5v24" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M22 7 10 28h12z" fill="var(--paper)" stroke="var(--lav-deep)" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M24 11 35 28H24z" fill="var(--butter)" stroke="var(--orange)" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M8 29h30l-4 7H12z" fill="var(--purple-deep)"/>
+        </svg>
+      </span>
+      <span class="mc mc-bitacora hit pink-ring" aria-hidden="true">
+        <svg viewBox="0 0 44 48" aria-hidden="true" focusable="false">
+          <rect x="8" y="5" width="28" height="38" rx="6" fill="var(--purple-deep)"/>
+          <rect x="12" y="9" width="20" height="30" rx="3" fill="var(--paper)"/>
+          <path d="M16 15h12M16 20h12M16 25h8" stroke="var(--lav-deep)" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M29 5v10l-3-2-3 2V5" fill="var(--pink)"/>
+          <circle cx="21" cy="32" r="3.2" fill="var(--mint)" stroke="var(--mint-deep)" stroke-width="1.2"/>
+        </svg>
+      </span>
+      <span class="mc mc-brujula dim" aria-hidden="true">
+        <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <circle cx="20" cy="20" r="15" fill="var(--paper)" stroke="var(--lav-deep)" stroke-width="1.6"/>
+          <circle cx="20" cy="20" r="10.6" fill="none" stroke="var(--lav)" stroke-width="1.4" stroke-dasharray="2 2.6"/>
+          <path d="M20 9.4 23.4 20 20 30.6 16.6 20z" fill="var(--pink)"/>
+          <path d="M20 9.4 23.4 20 20 20z" fill="var(--rose)"/>
+          <circle cx="20" cy="20" r="2" fill="var(--ink)"/>
+        </svg>
+      </span>
+      <span class="mc mc-monedas dim" aria-hidden="true">
+        <svg viewBox="0 0 44 40" aria-hidden="true" focusable="false">
+          <ellipse cx="17" cy="30" rx="12" ry="5" fill="var(--butter-soft)" stroke="var(--face-ink)" stroke-width="1.4"/>
+          <ellipse cx="17" cy="24" rx="12" ry="5" fill="var(--butter)" stroke="var(--face-ink)" stroke-width="1.4"/>
+          <circle cx="31" cy="15" r="8.6" fill="var(--spark)" stroke="var(--face-ink)" stroke-width="1.4"/>
+          <path d="M31 10.8v8.4M28.8 13h4.4M28.8 17.4h4.4" stroke="var(--face-ink)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="mc mc-mapa dim" aria-hidden="true">
+        <svg viewBox="0 0 44 40" aria-hidden="true" focusable="false">
+          <path d="M5 10 17 6l10 4 12-4v24l-12 4-10-4-12 4z" fill="var(--paper)" stroke="var(--peach)" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M17 6v24M27 10v24" stroke="var(--container-highest)" stroke-width="1.4"/>
+          <path d="M9 24c3-4 6-4 8-1s5 2 7-2 5-4 8-2" fill="none" stroke="var(--mint-deep)" stroke-width="1.8" stroke-dasharray="2 2.4" stroke-linecap="round"/>
+          <path d="M30 9c2.6 0 4.4 2 4.4 4.4 0 3-4.4 7.2-4.4 7.2s-4.4-4.2-4.4-7.2C25.6 11 27.4 9 30 9z" fill="var(--pink)"/>
+          <circle cx="30" cy="13.4" r="1.6" fill="var(--paper)"/>
+        </svg>
+      </span>
+      <span class="mc mc-tarjeta dim" aria-hidden="true">
+        <svg viewBox="0 0 48 34" aria-hidden="true" focusable="false">
+          <rect x="3" y="4" width="42" height="26" rx="7" fill="var(--mint)" stroke="var(--mint-deep)" stroke-width="1.4"/>
+          <path d="M3 12h42" stroke="var(--mint-ink)" stroke-width="4" opacity=".55"/>
+          <rect x="8" y="17" width="10" height="7" rx="2.4" fill="var(--butter)"/>
+          <path d="M32 22h6M35 19.6v4.8" stroke="var(--paper)" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="mc mc-agenda dim" aria-hidden="true">
+        <svg viewBox="0 0 40 44" aria-hidden="true" focusable="false">
+          <rect x="6" y="5" width="28" height="34" rx="6" fill="var(--paper)" stroke="var(--peach)" stroke-width="1.4"/>
+          <path d="M6 13h28" stroke="var(--pink)" stroke-width="3"/>
+          <path d="M12 20h12M12 26h12M12 32h8" stroke="var(--container-highest)" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="27" cy="30" r="5" fill="var(--mint)" stroke="var(--mint-deep)" stroke-width="1.3"/>
+          <path d="M24.8 30.2 26.4 31.8 29.4 28.4" fill="none" stroke="var(--mint-ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="mc mc-animo dim" aria-hidden="true">
+        <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <path d="M20 4c9 0 15 6 15 15s-5 16-14 16S5 29 5 19 11 4 20 4z" fill="var(--mint)"/>
+          <path d="M14.4 17.6c.6-1 2-1 2.6 0M23 17.6c.6-1 2-1 2.6 0" stroke="var(--face-ink)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <path d="M15 23c1.4 2 3 3 5 3s3.6-1 5-3" stroke="var(--face-ink)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <circle cx="12.6" cy="21" r="1.8" fill="var(--pink)" opacity=".52"/>
+          <circle cx="27.4" cy="21" r="1.8" fill="var(--pink)" opacity=".52"/>
+        </svg>
+      </span>
+
+      <!-- etiquetas reales del paso que resaltan al filtrar -->
+      <span class="dtag active t-nombre"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user-3"/></svg></span>NOMBRE</span>
+      <span class="dtag t-edad"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cake"/></svg></span>EDAD</span>
+      <span class="dtag t-cumple"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>CUMPLEAÑOS</span>
+      <span class="dtag t-efectivo"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>SALDO EFECTIVO</span>
+      <span class="dtag t-tarjeta"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-bank-card"/></svg></span>SALDO TARJETA</span>
+      <span class="dtag total t-total"><span class="t-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>TOTAL INICIAL</span>
+
+      <!-- barra de vidrio central que escribe/filtra -->
+      <div class="bar" role="group" aria-label="Barra de revisión: CREDENCIALES DE A BORDO">
+        <span class="bar-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-certificate"/></svg></span>
+        <span class="bar-text" aria-hidden="true">
+          <span class="tw" style="--i:0">CREDENCIALES</span>
+          <span class="tw" style="--i:1">DE</span>
+          <span class="tw" style="--i:2">A</span>
+          <span class="tw" style="--i:3">BORDO</span>
+          <span class="caret"></span>
+        </span>
+        <span class="bar-shield" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span>
+      </div>
+      <p class="scene-sub reveal" style="--i:2">Revisá la información antes de guardar tu perfil definitivo.</p>
+    </section>
+
+    <!-- ============ título del paso ============ -->
+    <div class="step-head reveal" style="--i:2">
+      <h1>Bitácora de Registro</h1>
+      <p>Confirmá tus datos antes de zarpar en tu viaje.</p>
+    </div>
+
+    <!-- ============ card CREDENCIALES DE A BORDO ============ -->
+    <section class="card review reveal" style="--i:3" aria-labelledby="cred-title">
+      <span class="card-halo" aria-hidden="true"></span>
+      <div class="card-head">
+        <span class="head-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-certificate"/></svg></span>
+        <div class="head-copy">
+          <h2 id="cred-title">CREDENCIALES DE A BORDO</h2>
+          <p>Revisá la información antes de guardar tu perfil definitivo.</p>
+        </div>
+        <span class="badge-ready"><svg class="ic fill" aria-hidden="true"><use href="#i-check-circle-fill"/></svg>LISTO</span>
+      </div>
+      <hr class="rule">
+      <ul class="rows" aria-label="Datos personales">
+        <li class="row">
+          <span class="row-ico lav" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user-3"/></svg></span>
+          <span class="row-copy">
+            <span class="row-label">NOMBRE</span>
+            <span class="row-value">Alejandro Valdés</span>
+          </span>
+        </li>
+        <li class="row">
+          <span class="row-ico butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cake"/></svg></span>
+          <span class="row-copy">
+            <span class="row-label">EDAD</span>
+            <span class="row-value">26 años</span>
+          </span>
+        </li>
+        <li class="row">
+          <span class="row-ico pink" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <span class="row-copy">
+            <span class="row-label">CUMPLEAÑOS</span>
+            <span class="row-value">15/06/2000</span>
+          </span>
+        </li>
+      </ul>
+      <hr class="rule">
+      <ul class="rows" aria-label="Saldos iniciales">
+        <li class="row">
+          <span class="row-ico mint" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-coin"/></svg></span>
+          <span class="row-copy">
+            <span class="row-label">SALDO EFECTIVO</span>
+            <span class="row-value">2500.00 Bs.</span>
+          </span>
+        </li>
+        <li class="row">
+          <span class="row-ico peach" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-bank-card"/></svg></span>
+          <span class="row-copy">
+            <span class="row-label">SALDO TARJETA</span>
+            <span class="row-value">12000.00 Bs.</span>
+          </span>
+        </li>
+        <li class="row total">
+          <span class="row-ico butter" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+          <span class="row-copy">
+            <span class="row-label">TOTAL INICIAL</span>
+            <span class="row-value">14500.00 Bs.</span>
+          </span>
+          <span class="total-check" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- ============ footer fijo de vidrio ============ -->
+  <footer class="foot">
+    <button class="btn btn-ghost" type="button">
+      <svg class="ic" aria-hidden="true"><use href="#i-arrow-left"/></svg>Atrás
+    </button>
+    <button class="btn btn-primary" type="button">
+      <svg class="ic fill" aria-hidden="true"><use href="#i-check-circle-fill"/></svg>Finalizar
+    </button>
+  </footer>
+</div>
+</body>
+</html>

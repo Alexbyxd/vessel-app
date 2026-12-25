@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>07 · La escena del video en Faro — Sam · Onboarding Faro Pastel</title>
+<!-- Onboarding Faro Pastel · lámina de motion 2/2 (T6 · S10 y S11).
+     La escena del video `referencias/video/onboardign.mp4` traducida a Faro Pastel claro con las
+     recetas de la tabla «Motion · Onboarding» de design/system.md:
+       1 · Órbita / flote de la constelación: rotación lenta en segundos (14 s) y flote por tarjeta
+           en segundos (9 s), con rotaciones base distintas; los bucles no se auditan como ms
+       2 · Pill central que brilla (`Analysing`-style): sheen 1500 ms + halo con latido 1000 ms;
+           al completar la escena, bounce 420 ms
+       3 · Auto-etiquetas (chips pop): chips de vidrio con spring 520 ms (escala .6 → 1 con
+           overshoot) y stagger 60 ms; icono con bounce 420 ms
+       4 · Nube de tarjetas + barra de revisión: la barra enfoca con state 180 ms (lavender-deep),
+           escribe la consulta y al filtrar las tarjetas se reacomodan con state 180 ms y
+           stagger 60 ms; las descartadas se atenúan y salen con 210 ms
+       5 · Arrastre de la constelación: arrastre 1:1 y vuelta a la pose con spring 520 ms
+       6 · Estado final con prefers-reduced-motion: reduce: pose ensamblada estática, sin bucles
+     Solo tokens de design/system.md; sin URLs externas; 430×932; cada demo se reproduce con
+     «Reproducir», tiene spec-row con token y duración y con reduced motion queda en su estado
+     final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --ink-soft:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --track:#F2F0E0; --pill:#F4F0DC; --paper-warm:#F2F1DA; --container-highest:#E7E5CB;
+    --press:140ms; --state:180ms; --page:420ms; --container:480ms; --stagger:60ms;
+    --leave:90ms; --enter:210ms; --sheet:420ms; --close:260ms; --bounce:420ms; --spring:520ms;
+    --sheen:1500ms; --live:1000ms;
+    --orbit:14s; --float:9s;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --card:22px; --stage-r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(300px 250px at 50% 24%, rgba(217,215,251,.9), rgba(217,215,251,.4) 46%, rgba(217,215,251,0) 76%),
+      radial-gradient(280px 240px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.5) 42%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 240px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(230px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      var(--cream);
+  }
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1.05fr 1.3fr 1fr 1.15fr;
+    grid-template-areas:"orbit orbit" "pill labels" "cloud cloud" "drag reduced";
+    gap:7px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:var(--card);
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-orbit{grid-area:orbit}.card-pill{grid-area:pill}.card-labels{grid-area:labels}
+  .card-cloud{grid-area:cloud}.card-drag{grid-area:drag}.card-reduced{grid-area:reduced}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:26px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.4px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-orbit .card-title h2,.card-cloud .card-title h2{font-size:11px;line-height:13px}
+  .card-pill .card-title h2,.card-labels .card-title h2,.card-drag .card-title h2,.card-reduced .card-title h2{font-size:9.2px;line-height:11px}
+  .card-pill .replay,.card-labels .replay,.card-drag .replay,.card-reduced .replay{padding:0 6px;font-size:7.6px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:var(--stage-r);overflow:hidden;
+    background:var(--pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px;flex:none;height:15px}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 5px;border-radius:999px;font-size:6.7px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+  .card-orbit .spec,.card-cloud .spec{font-size:7.2px;padding:0 6px}
+
+  /* ---------- 1 · órbita / flote de la constelación ---------- */
+  .orb-stage{padding:0}
+  .orb-scene{position:relative;height:100%;overflow:hidden;background:
+    radial-gradient(210px 110px at 50% 50%, rgba(217,215,251,.85), rgba(217,215,251,0) 78%), var(--cream)}
+  .orb-ring{position:absolute;left:50%;top:50%;width:88px;height:88px;margin:-44px 0 0 -44px}
+  .orb-card{position:absolute;width:20px;height:24px}
+  .orb-float{width:100%;height:100%;border-radius:7px;display:grid;place-items:center;
+    background:var(--bg,var(--paper));color:var(--fg,var(--purple-ink));
+    border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 8px 14px -12px rgba(43,44,49,.65),inset 0 1px 0 rgba(255,255,255,.9);
+    transform:rotate(var(--rot,0deg))}
+  .orb-float .ic{width:10px;height:10px;stroke-width:2.2}
+  .oc1{left:77px;top:32px}.oc2{left:69px;top:57px}.oc3{left:47px;top:73px}.oc4{left:21px;top:73px}
+  .oc5{left:-1px;top:57px}.oc6{left:-9px;top:32px}.oc7{left:-1px;top:7px}.oc8{left:21px;top:-9px}
+  .oc9{left:47px;top:-9px}.oc10{left:69px;top:7px}
+  #orbit.run .orb-ring{animation:orbitSpin var(--orbit) linear infinite}
+  #orbit.run .orb-float{animation:orbitFloat var(--float) ease-in-out infinite alternate;animation-delay:calc(var(--k) * -1s)}
+  .orb-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;height:22px;padding:0 10px;
+    border-radius:999px;display:inline-flex;align-items:center;gap:3px;font-size:6.6px;font-weight:850;white-space:nowrap;
+    color:var(--purple-ink);background:rgba(255,255,255,.58);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7),
+      0 0 0 5px rgba(128,127,213,.2),0 0 14px 4px rgba(122,131,195,.24)}
+  .orb-pill .ic{width:9px;height:9px}
+  .orb-chip{position:absolute;left:10px;top:8px;display:inline-flex;align-items:center;height:13px;padding:0 5px;border-radius:999px;
+    font-size:5.2px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--purple-ink);
+    background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);white-space:nowrap;
+    box-shadow:0 6px 10px -9px rgba(43,44,49,.5)}
+  .orb-note{position:absolute;right:10px;bottom:8px;display:inline-flex;align-items:center;height:13px;padding:0 5px;
+    border-radius:999px;font-size:5.2px;font-weight:850;color:var(--muted);background:rgba(255,255,255,.7);
+    border:1px solid rgba(43,44,49,.08);white-space:nowrap}
+  @keyframes orbitSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+  @keyframes orbitFloat{
+    0%{transform:translateY(-2px) rotate(var(--rot))}
+    100%{transform:translateY(2px) rotate(var(--rot))}
+  }
+
+  /* ---------- 2 · pill central que brilla ---------- */
+  .pl-stage{padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+  .pl-chip{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:5.6px;font-weight:850;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav);white-space:nowrap;
+    border:1px solid rgba(255,255,255,.9)}
+  .pl-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center}
+  .pl-halo{position:absolute;inset:-8px -6px;border-radius:999px;background:rgba(128,127,213,.3);filter:blur(6px);
+    opacity:.75;transform:scale(1);z-index:0}
+  .pl-core{position:relative;z-index:1;height:30px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;
+    gap:4px;font-size:7.8px;font-weight:900;letter-spacing:-.01em;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);overflow:hidden;
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 18px -14px rgba(43,44,49,.75)}
+  .pl-core .ic{width:11px;height:11px}
+  .pl-sheen{display:none;position:absolute;top:-40%;bottom:-40%;left:-46%;width:46%;pointer-events:none;
+    background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.85) 48%,rgba(255,255,255,0) 100%);
+    transform:skewX(-20deg) translateX(0)}
+  .pl-cap{display:inline-flex;align-items:center;gap:4px;font-size:5.2px;font-weight:800;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .pl-cap i{display:block;width:5px;height:5px;border-radius:50%;background:var(--lav-deep);flex:none}
+  #pill.run .pl-halo{animation:haloPulse var(--live) ease-in-out infinite}
+  #pill.run .pl-sheen{display:block;animation:sheenSweep var(--sheen) var(--ease) both}
+  #pill.run .pl-core{animation:pillBounce var(--bounce) var(--ease-bounce) 1500ms both}
+  @keyframes haloPulse{
+    0%,100%{opacity:.55;transform:scale(.94)}
+    50%{opacity:.92;transform:scale(1.08)}
+  }
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:skewX(-20deg) translateX(0)}
+    12%{opacity:1}
+    70%{opacity:1}
+    100%{opacity:0;transform:skewX(-20deg) translateX(460%)}
+  }
+  @keyframes pillBounce{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+  /* ---------- 3 · pop de auto-etiquetas ---------- */
+  .lb-stage{padding:8px}
+  .lb-scene{position:relative;height:100%}
+  .lb-hero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:108px;border-radius:14px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;
+    background:linear-gradient(160deg,var(--lav) 0%,var(--paper) 52%,var(--mint) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 14px 22px -18px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.95)}
+  .lb-hero svg{width:56px;height:64px;display:block}
+  .tag-chip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 6px;
+    border-radius:999px;font-size:5.8px;font-weight:850;letter-spacing:-.01em;white-space:nowrap;color:var(--ink);
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7)}
+  .tag-chip .ic{width:8px;height:8px;stroke-width:2.4}
+  .lc1{left:2px;top:16px}.lc2{right:0;top:64px}.lc3{left:6px;bottom:16px}
+  #labels.run .tag-chip{animation:chipPop var(--spring) var(--ease-spring) calc(var(--i) * var(--stagger)) both}
+  #labels.run .tag-chip .ic{animation:iconBounce var(--bounce) var(--ease-bounce) calc(var(--i) * var(--stagger) + 180ms) both}
+  @keyframes chipPop{
+    0%{opacity:0;transform:scale(.6)}
+    62%{opacity:1;transform:scale(1.06)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ---------- 4 · nube + barra de revisión que escribe y filtra ---------- */
+  .cl-stage{padding:6px 8px}
+  .cl-bar{height:22px;border-radius:999px;display:flex;align-items:center;gap:4px;padding:0 7px;
+    background:var(--paper);border:1px solid var(--lav-deep);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(128,127,213,.36)}
+  .cl-mag{width:9px;height:9px;stroke-width:2.4;color:var(--purple-ink)}
+  .q{display:inline-flex;align-items:center;gap:1px;font-size:7px;font-weight:900;letter-spacing:.02em;color:var(--ink);
+    white-space:nowrap}
+  .q-txt{display:inline-block;white-space:nowrap}
+  .q-caret{display:inline-block;width:1px;height:10px;background:var(--lav-deep);border-radius:999px}
+  .cl-flag{margin-left:auto;display:inline-flex;align-items:center;height:13px;padding:0 5px;border-radius:999px;
+    font-size:5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--purple-ink);
+    background:rgba(122,131,195,.14);white-space:nowrap}
+  .cl-cloud{position:relative;height:70px;margin-top:4px}
+  .cl-card{position:absolute;height:20px;border-radius:8px;display:grid;place-items:center;padding:0 4px;
+    font-size:5.4px;font-weight:850;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border:1px solid rgba(43,44,49,.1);background:var(--paper);color:var(--ink-soft)}
+  .cl-card.is-hi{background:var(--butter);border-color:var(--pink);color:var(--ink);
+    box-shadow:0 8px 12px -10px rgba(43,44,49,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+  .cl-card.is-dim{opacity:.45;background:var(--paper);border-color:rgba(43,44,49,.1);color:var(--muted)}
+  #cloud.run .cl-bar{animation:barFocus var(--state) var(--ease) both}
+  #cloud.run .q-txt{animation:typeIn var(--live) steps(5) 180ms both}
+  #cloud.run .q-caret{animation:caretBlink var(--live) steps(2) infinite}
+  #cloud.run .cl-card.is-hi{animation:cloudMoveHi var(--state) var(--ease) calc(var(--live) + var(--close) + var(--i) * var(--stagger)) both}
+  #cloud.run .cl-card.is-dim{
+    animation:cloudMove var(--state) var(--ease) calc(var(--live) + var(--close) + var(--i) * var(--stagger)) both,
+      cloudDim var(--enter) var(--ease) calc(var(--live) + var(--close) + var(--i) * var(--stagger)) both}
+  @keyframes barFocus{
+    0%{border-color:rgba(43,44,49,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 0 rgba(128,127,213,0)}
+    100%{border-color:var(--lav-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 2px rgba(128,127,213,.36)}
+  }
+  @keyframes typeIn{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+  @keyframes caretBlink{0%,100%{opacity:1}50%{opacity:.2}}
+  @keyframes cloudMove{
+    0%{transform:translate(var(--ox),var(--oy)) rotate(var(--rot))}
+    100%{transform:none}
+  }
+  @keyframes cloudMoveHi{
+    0%{transform:translate(var(--ox),var(--oy)) rotate(var(--rot));background-color:var(--paper);
+      border-color:rgba(43,44,49,.1);color:var(--muted)}
+    100%{transform:none;background-color:var(--butter);border-color:var(--pink);color:var(--ink)}
+  }
+  @keyframes cloudDim{0%{opacity:1}100%{opacity:.45}}
+
+  /* ---------- 5 · arrastre de la constelación con vuelta spring ---------- */
+  .drg-stage{padding:0}
+  .drg-scene{position:relative;height:100%;overflow:hidden;background:
+    radial-gradient(120px 90px at 50% 50%, rgba(217,215,251,.85), rgba(217,215,251,0) 78%), var(--cream)}
+  .drg-trail{position:absolute;inset:0;width:100%;height:100%}
+  .drg-pose{position:absolute;left:50%;top:50%;width:112px;height:94px;margin:-47px 0 0 -56px}
+  .drg-card{position:absolute;width:18px;height:22px;border-radius:6px;display:grid;place-items:center;
+    background:var(--bg,var(--paper));color:var(--fg,var(--purple-ink));
+    border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 8px 14px -12px rgba(43,44,49,.65),inset 0 1px 0 rgba(255,255,255,.9);
+    transform:rotate(var(--rot,0deg))}
+  .drg-card .ic{width:9px;height:9px;stroke-width:2.2}
+  .dc1{left:4px;top:8px}.dc2{left:86px;top:6px}.dc3{left:88px;top:56px}.dc4{left:40px;top:68px}.dc5{left:2px;top:46px}
+  .drg-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:18px;padding:0 7px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:2px;font-size:5.6px;font-weight:850;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(255,255,255,.6);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7),0 0 0 4px rgba(128,127,213,.18)}
+  .drg-cap{position:absolute;left:8px;bottom:6px;display:inline-flex;align-items:center;gap:3px;height:13px;padding:0 5px;
+    border-radius:999px;font-size:5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+    background:rgba(255,255,255,.7);border:1px solid rgba(43,44,49,.08);white-space:nowrap}
+  #drag.run .drg-pose{animation:dragOut var(--container) var(--ease) both, dragBack var(--spring) var(--ease-spring) 700ms forwards}
+  @keyframes dragOut{0%{transform:none}100%{transform:translate(-20px,13px) rotate(-7deg)}}
+  @keyframes dragBack{0%{transform:translate(-20px,13px) rotate(-7deg)}100%{transform:none}}
+
+  /* ---------- 6 · reduced motion: pose ensamblada estática ---------- */
+  .rm-stage{padding:0}
+  .rm-scene{position:relative;height:100%;overflow:hidden;background:
+    radial-gradient(120px 90px at 50% 50%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%), var(--cream)}
+  .rm-card{position:absolute;width:18px;height:22px;border-radius:6px;display:grid;place-items:center;
+    background:var(--bg,var(--paper));color:var(--fg,var(--purple-ink));
+    border:1px solid rgba(255,255,255,.86);
+    box-shadow:0 8px 14px -12px rgba(43,44,49,.6),inset 0 1px 0 rgba(255,255,255,.9);
+    transform:rotate(var(--rot,0deg))}
+  .rm-card .ic{width:9px;height:9px;stroke-width:2.2}
+  .rc1{left:96px;top:50px}.rc2{left:86px;top:77px}.rc3{left:59px;top:88px}.rc4{left:32px;top:77px}
+  .rc5{left:22px;top:50px}.rc6{left:32px;top:23px}.rc7{left:59px;top:12px}.rc8{left:86px;top:23px}
+  .rm-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:20px;padding:0 8px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:3px;font-size:6px;font-weight:850;white-space:nowrap;color:var(--purple-ink);
+    background:rgba(255,255,255,.62);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7),0 0 0 4px rgba(128,127,213,.18)}
+  .rm-pill .ic{width:8px;height:8px}
+  .rm-flag{position:absolute;left:8px;top:6px;display:inline-flex;align-items:center;height:12px;padding:0 5px;border-radius:999px;
+    font-size:4.8px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--mint-ink);
+    background:var(--mint);white-space:nowrap}
+
+  /* ---------- fallbacks de vidrio ---------- */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .orb-pill,.pl-core,.tag-chip,.drg-pill,.rm-pill{background:var(--paper)}
+  }
+
+  /* ---------- reduced motion: todo en pose estática final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active{transform:none}
+    .orb-ring{transform:rotate(0deg)}
+    .orb-float{transform:rotate(var(--rot))}
+    .pl-halo{opacity:.75;transform:scale(1)}
+    .pl-sheen{display:none}
+    .pl-core{transform:none}
+    .tag-chip{opacity:1;transform:none}
+    .cl-card.is-hi{transform:none;background:var(--butter);border-color:var(--pink);color:var(--ink)}
+    .cl-card.is-dim{opacity:.45;transform:none}
+    .drg-pose{transform:none}
+    .rm-scene *{animation:none!important}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="mgc_arrow_left_line" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="mgc_arrow_right_line" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="mgc_sailboat_fill" viewBox="0 0 24 24"><path d="M12 4.2v11.2M12 5.4 5.2 15.4H12M12 7.6l6 7.8h-6M4.6 17.2h14.8l-2.1 3H6.7z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="mgc_user_3_line" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.4 19.2a6.6 6.6 0 0 1 13.2 0"/></symbol>
+  <symbol id="mgc_wallet_line" viewBox="0 0 24 24"><rect x="4.2" y="6.4" width="15.6" height="12.2" rx="3.6"/><path d="M4.2 10.4h15.6M15.6 12.6h4.2v3.2h-4.2a1.6 1.6 0 0 1 0-3.2z"/></symbol>
+  <symbol id="mgc_coin_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 8.2v7.6M9.6 9.8h4.8M9.6 14.2h4.8"/></symbol>
+  <symbol id="mgc_bank_card_line" viewBox="0 0 24 24"><rect x="3.6" y="6" width="16.8" height="12" rx="3.4"/><path d="M3.6 10.2h16.8M7 14.2h4"/></symbol>
+  <symbol id="mgc_compass_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/></symbol>
+  <symbol id="mgc_check_line" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="mgc_calendar_line" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="mgc_time_line" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="mgc_cake_line" viewBox="0 0 24 24"><path d="M5 19.6h14M6.4 19.6v-5.4a1.6 1.6 0 0 1 1.6-1.6h8a1.6 1.6 0 0 1 1.6 1.6v5.4"/><path d="M6.4 16.2c1.6 1 3.2 1 4.8 0s3.2-1 4.8 0 3.2 1 4 0"/><path d="M12 12.4V9.6M9.6 12.4V10M14.4 12.4V10"/></symbol>
+  <symbol id="mgc_quill_pen_line" viewBox="0 0 24 24"><path d="M18.8 5.2C13.4 5.6 9.2 8.4 7.4 12.8c-.8 2-.8 4-.4 5.6 1.6.4 3.6.4 5.6-.4 4.4-1.8 7.2-6 7.6-11.4z"/><path d="M5.2 19.2c3-5.2 6.4-8.4 10.8-10.6"/></symbol>
+  <symbol id="mgc_search_line" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="5.8"/><path d="m15 15 4.4 4.4"/></symbol>
+  <symbol id="mgc_shield_line" viewBox="0 0 24 24"><path d="M12 4.2 18.6 6.4v5.4c0 4-2.8 6.8-6.6 8-3.8-1.2-6.6-4-6.6-8V6.4z"/><path d="M9.2 12.2 11.4 14.4 15 10.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">07 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir todas las demos de la escena de constelación del Onboarding de la lámina">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>La escena del video en Faro</h1>
+    <p>Órbita y flote, pill que brilla, auto-etiquetas, nube que escribe/filtra y arrastre con vuelta.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">órbita 14 s</span>
+      <span class="cap">sheen 1500 ms</span>
+      <span class="cap">spring 520 ms</span>
+      <span class="cap">stagger 60 ms</span>
+      <span class="cap">reduce estático</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Órbita / flote de la constelación (bucles lentos en segundos) -->
+    <section class="card card-orbit" aria-labelledby="t-orbit">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">órbita 14 s · flote 9 s</span>
+          <h2 id="t-orbit">Órbita y flote de la constelación</h2>
+        </div>
+        <button class="replay" type="button" data-run="orbit" aria-label="Reproducir la órbita y el flote lento de la constelación alrededor de la pill central">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage orb-stage" id="orbit" role="img"
+        aria-label="Constelación orbital de diez tarjetas náuticas de colores pastel alrededor de la pill central de vidrio con el texto Perfil del Capitán. El anillo gira una vuelta completa en 14 segundos y cada tarjeta flota con rotaciones base distintas en un ciclo de 9 segundos; con prefers-reduced-motion: reduce la constelación queda quieta en su pose ensamblada. Estado final: constelación ensamblada alrededor de la pill central.">
+        <div class="orb-scene" aria-hidden="true">
+          <span class="orb-chip">PASO 1 DE 3</span>
+          <div class="orb-ring">
+            <span class="orb-card oc1"><span class="orb-float" style="--k:0;--rot:-8deg;--bg:var(--lav);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_user_3_line"/></svg></span></span>
+            <span class="orb-card oc2"><span class="orb-float" style="--k:1;--rot:6deg;--bg:var(--mint);--fg:var(--mint-ink)"><svg class="ic"><use href="#mgc_coin_line"/></svg></span></span>
+            <span class="orb-card oc3"><span class="orb-float" style="--k:2;--rot:12deg;--bg:var(--butter);--fg:var(--face-ink)"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span></span>
+            <span class="orb-card oc4"><span class="orb-float" style="--k:3;--rot:-6deg;--bg:var(--pink-soft);--fg:var(--pink-ink)"><svg class="ic"><use href="#mgc_cake_line"/></svg></span></span>
+            <span class="orb-card oc5"><span class="orb-float" style="--k:4;--rot:9deg;--bg:var(--peach);--fg:var(--face-ink)"><svg class="ic"><use href="#mgc_wallet_line"/></svg></span></span>
+            <span class="orb-card oc6"><span class="orb-float" style="--k:5;--rot:-11deg;--bg:var(--purple-tint);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_bank_card_line"/></svg></span></span>
+            <span class="orb-card oc7"><span class="orb-float" style="--k:6;--rot:7deg;--bg:var(--mint);--fg:var(--mint-ink)"><svg class="ic"><use href="#mgc_compass_line"/></svg></span></span>
+            <span class="orb-card oc8"><span class="orb-float" style="--k:7;--rot:-5deg;--bg:var(--paper);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_quill_pen_line"/></svg></span></span>
+            <span class="orb-card oc9"><span class="orb-float" style="--k:8;--rot:10deg;--bg:var(--lav-stream);--fg:var(--purple-ink)"><svg class="ic"><use href="#mgc_shield_line"/></svg></span></span>
+            <span class="orb-card oc10"><span class="orb-float" style="--k:9;--rot:-9deg;--bg:var(--butter-soft);--fg:var(--face-ink)"><svg class="ic"><use href="#mgc_time_line"/></svg></span></span>
+          </div>
+          <span class="orb-pill"><svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Perfil del Capitán</span>
+          <span class="orb-note">bucles en s · sin ms</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">órbita 14 s · flote 9 s por tarjeta · rotaciones base distintas</span>
+        <span class="spec">reduced motion: quieta en pose ensamblada</span>
+      </div>
+    </section>
+
+    <!-- 2 · Pill central que brilla: sheen 1500 ms + latido 1000 ms + bounce 420 ms -->
+    <section class="card card-pill" aria-labelledby="t-pill">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheen + latido + bounce</span>
+          <h2 id="t-pill">Pill central que brilla</h2>
+        </div>
+        <button class="replay" type="button" data-run="pill" aria-label="Reproducir la pill central con su sheen diagonal, el halo latiendo y el bounce final">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage pl-stage" id="pill" role="img"
+        aria-label="Pill central de vidrio con el texto Perfil del Capitán y el chip PASO 1 DE 3 encima. Un sheen diagonal recorre la pill en 1500 milisegundos, el halo lavanda late con un ciclo de 1000 milisegundos y al completar la escena la pill hace bounce de 420 milisegundos de 1 a 1.12 y a 1. Estado final: pill visible con su halo encendido y sin pulso con reduced motion.">
+        <span class="pl-chip" aria-hidden="true">PASO 1 DE 3</span>
+        <div class="pl-wrap" aria-hidden="true">
+          <span class="pl-halo"></span>
+          <span class="pl-core">
+            <span class="pl-sheen"></span>
+            <svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Perfil del Capitán
+          </span>
+        </div>
+        <span class="pl-cap" aria-hidden="true"><i></i>sheen 1500 ms · latido 1000 ms</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheen 1500 ms · latido 1000 ms</span>
+        <span class="spec">bounce 420 ms al completar</span>
+      </div>
+    </section>
+
+    <!-- 3 · Pop de auto-etiquetas: spring 520 ms + stagger 60 ms + icono bounce 420 ms -->
+    <section class="card card-labels" aria-labelledby="t-labels">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">spring + stagger + bounce</span>
+          <h2 id="t-labels">Pop de auto-etiquetas</h2>
+        </div>
+        <button class="replay" type="button" data-run="labels" aria-label="Reproducir el pop escalonado de las auto-etiquetas de vidrio con el rebote de sus iconos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage lb-stage" id="labels" role="img"
+        aria-label="Tarjeta héroe náutica con ilustración de faro en el centro y tres chips de vidrio de auto-etiquetas con datos reales del paso: Alejandro Valdés con icono de perfil, 26 años con icono de tiempo y 15/06/2000 con icono de cumpleaños. Cada chip hace pop con spring de 520 milisegundos escalando de .6 a 1 con overshoot y stagger de 60 milisegundos por índice, y su icono hace bounce de 420 milisegundos de 1 a 1.16 y a 1. Estado final: chips visibles en su lugar alrededor de la tarjeta.">
+        <div class="lb-scene" aria-hidden="true">
+          <div class="lb-hero">
+            <svg viewBox="0 0 64 72" aria-hidden="true">
+              <path d="M32 22 6 12v14z" fill="#FFD58A" opacity=".7"/>
+              <path d="M32 22 58 12v14z" fill="#FFD58A" opacity=".55"/>
+              <circle cx="32" cy="24" r="6" fill="#FFD58A" stroke="#7A5A2E" stroke-width="1.6"/>
+              <path d="M25 32h14l5 26H20z" fill="#FFFFFF" stroke="#2B2C31" stroke-opacity=".22" stroke-width="1.4"/>
+              <path d="M24.6 40h14.8l1 6H23.6z" fill="#EC6A85"/>
+              <path d="M22.4 50h19.2l1 8H21.4z" fill="#D9D7FB"/>
+              <path d="M12 60c6-5 13-5 20-2 7-3 14-3 20 2v6H12z" fill="#FDE3B8"/>
+              <path d="M10 67c6-3 12-3 18 0s14 3 26 0" fill="none" stroke="#2F8F73" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+            </svg>
+          </div>
+          <span class="tag-chip lc1" style="--i:0"><svg class="ic"><use href="#mgc_user_3_line"/></svg>Alejandro Valdés</span>
+          <span class="tag-chip lc2" style="--i:1"><svg class="ic"><use href="#mgc_time_line"/></svg>26 años</span>
+          <span class="tag-chip lc3" style="--i:2"><svg class="ic"><use href="#mgc_cake_line"/></svg>15/06/2000</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">spring 520 ms · .6 → 1 · stagger 60 ms</span>
+        <span class="spec">icono bounce 420 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Nube + barra que escribe y filtra/reacomoda -->
+    <section class="card card-cloud" aria-labelledby="t-cloud">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + stagger + salida 210 ms</span>
+          <h2 id="t-cloud">Nube de tarjetas y barra de revisión</h2>
+        </div>
+        <button class="replay" type="button" data-run="cloud" aria-label="Reproducir la barra de revisión que escribe SALDO y filtra la nube de datos del paso">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage cl-stage" id="cloud" role="img"
+        aria-label="Barra de revisión del paso 3 con el icono de búsqueda y la consulta SALDO escrita letra por letra; al enfocar, la barra toma el anillo lavender-deep con state de 180 milisegundos. La nube de seis tarjetas de datos del paso se filtra: SALDO EFECTIVO y SALDO TARJETA quedan resaltadas en butter y se reacomodan con state de 180 milisegundos y stagger de 60 milisegundos, mientras NOMBRE, EDAD, CUMPLEAÑOS y TOTAL INICIAL se atenúan y salen con 210 milisegundos. Estado final: barra con SALDO y las dos tarjetas de saldo resaltadas, con el resto atenuado.">
+        <div class="cl-bar" aria-hidden="true">
+          <svg class="ic cl-mag"><use href="#mgc_search_line"/></svg>
+          <span class="q"><span class="q-txt">SALDO</span><i class="q-caret"></i></span>
+          <span class="cl-flag">foco · state 180 ms</span>
+        </div>
+        <div class="cl-cloud" aria-hidden="true">
+          <span class="cl-card is-hi" style="left:62px;top:0;width:104px;--i:0;--ox:-20px;--oy:26px;--rot:-7deg">SALDO EFECTIVO</span>
+          <span class="cl-card is-hi" style="left:204px;top:0;width:104px;--i:1;--ox:22px;--oy:24px;--rot:6deg">SALDO TARJETA</span>
+          <span class="cl-card is-dim" style="left:4px;top:40px;width:58px;--i:2;--ox:6px;--oy:-36px;--rot:-5deg">NOMBRE</span>
+          <span class="cl-card is-dim" style="left:72px;top:40px;width:46px;--i:3;--ox:14px;--oy:-18px;--rot:4deg">EDAD</span>
+          <span class="cl-card is-dim" style="left:128px;top:40px;width:80px;--i:4;--ox:48px;--oy:-38px;--rot:8deg">CUMPLEAÑOS</span>
+          <span class="cl-card is-dim" style="left:228px;top:40px;width:86px;--i:5;--ox:34px;--oy:-18px;--rot:-6deg">TOTAL INICIAL</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">barra state 180 ms · escribe · reacomodo state 180 ms + stagger 60 ms</span>
+        <span class="spec">descartadas atenuadas 210 ms</span>
+      </div>
+    </section>
+
+    <!-- 5 · Arrastre de la constelación con vuelta spring 520 ms -->
+    <section class="card card-drag" aria-labelledby="t-drag">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">arrastre 1:1 · spring 520 ms</span>
+          <h2 id="t-drag">Arrastre de la constelación</h2>
+        </div>
+        <button class="replay" type="button" data-run="drag" aria-label="Reproducir el arrastre de la constelación con su vuelta elástica a la pose">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage drg-stage" id="drag" role="img"
+        aria-label="Constelación pequeña de cinco tarjetas náuticas y la pill central Perfil del Capitán. El gesto la arrastra en relación 1 a 1 hacia abajo y a la izquierda con una ligera rotación y, al soltar, vuelve a su pose con spring de 520 milisegundos usando cubic-bezier(.3,1.28,.52,1). Estado final: constelación en su pose ensamblada original.">
+        <div class="drg-scene" aria-hidden="true">
+          <svg class="drg-trail" viewBox="0 0 177 137" preserveAspectRatio="none">
+            <path d="M54 96 C 24 84, 20 50, 58 30" fill="none" stroke="rgba(43,44,49,.16)" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <path d="M54 96 C 70 104, 96 100, 104 78" fill="none" stroke="rgba(43,44,49,.10)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          </svg>
+          <div class="drg-pose">
+            <span class="drg-card dc1" style="--bg:var(--lav);--fg:var(--purple-ink);--rot:-8deg"><svg class="ic"><use href="#mgc_user_3_line"/></svg></span>
+            <span class="drg-card dc2" style="--bg:var(--mint);--fg:var(--mint-ink);--rot:7deg"><svg class="ic"><use href="#mgc_coin_line"/></svg></span>
+            <span class="drg-card dc3" style="--bg:var(--butter);--fg:var(--face-ink);--rot:-5deg"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span>
+            <span class="drg-card dc4" style="--bg:var(--pink-soft);--fg:var(--pink-ink);--rot:8deg"><svg class="ic"><use href="#mgc_cake_line"/></svg></span>
+            <span class="drg-card dc5" style="--bg:var(--purple-tint);--fg:var(--purple-ink);--rot:-7deg"><svg class="ic"><use href="#mgc_wallet_line"/></svg></span>
+            <span class="drg-pill"><svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Perfil del Capitán</span>
+          </div>
+          <span class="drg-cap">arrastre 1:1 → vuelta spring 520 ms</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">arrastre 1:1 con leve inercia</span>
+        <span class="spec">vuelta spring 520 ms</span>
+      </div>
+    </section>
+
+    <!-- 6 · Reduced motion: pose ensamblada estática -->
+    <section class="card card-reduced" aria-labelledby="t-reduced">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">prefers-reduced-motion: reduce</span>
+          <h2 id="t-reduced">Pose ensamblada estática</h2>
+        </div>
+        <button class="replay" type="button" data-run="reduced" aria-label="Reproducir la pose estática de reduced motion de la constelación">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage rm-stage" id="reduced" role="img"
+        aria-label="Estado final de la escena con prefers-reduced-motion: reduce activo: la constelación de ocho tarjetas náuticas queda ensamblada en su pose estática alrededor de la pill central Perfil del Capitán, sin órbita, sin flote, sin sheen y sin latido; todo es visible sin depender del movimiento. Estado final: pose ensamblada estática y legible.">
+        <div class="rm-scene" aria-hidden="true">
+          <span class="rm-flag">pose estática</span>
+          <span class="rm-card rc1" style="--bg:var(--lav);--fg:var(--purple-ink);--rot:-8deg"><svg class="ic"><use href="#mgc_user_3_line"/></svg></span>
+          <span class="rm-card rc2" style="--bg:var(--mint);--fg:var(--mint-ink);--rot:6deg"><svg class="ic"><use href="#mgc_coin_line"/></svg></span>
+          <span class="rm-card rc3" style="--bg:var(--butter);--fg:var(--face-ink);--rot:-5deg"><svg class="ic"><use href="#mgc_calendar_line"/></svg></span>
+          <span class="rm-card rc4" style="--bg:var(--pink-soft);--fg:var(--pink-ink);--rot:7deg"><svg class="ic"><use href="#mgc_cake_line"/></svg></span>
+          <span class="rm-card rc5" style="--bg:var(--purple-tint);--fg:var(--purple-ink);--rot:-6deg"><svg class="ic"><use href="#mgc_wallet_line"/></svg></span>
+          <span class="rm-card rc6" style="--bg:var(--peach);--fg:var(--face-ink);--rot:5deg"><svg class="ic"><use href="#mgc_bank_card_line"/></svg></span>
+          <span class="rm-card rc7" style="--bg:var(--lav-stream);--fg:var(--purple-ink);--rot:-7deg"><svg class="ic"><use href="#mgc_compass_line"/></svg></span>
+          <span class="rm-card rc8" style="--bg:var(--mint);--fg:var(--mint-ink);--rot:8deg"><svg class="ic"><use href="#mgc_quill_pen_line"/></svg></span>
+          <span class="rm-pill"><svg class="ic"><use href="#mgc_sailboat_fill"/></svg>Perfil del Capitán</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sin bucles · sin sheen · sin latido</span>
+        <span class="spec">todo visible en la pose ensamblada</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['orbit','pill','labels','cloud','drag','reduced'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 260);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
