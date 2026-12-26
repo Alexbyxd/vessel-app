@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/splash/view/splash_screen.dart';
-import 'package:vessel_app/shared/ui/custom_loader.dart';
+import 'package:vessel_app/features/splash/view/widgets/faro_splash_primitives.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -55,7 +55,7 @@ Future<GoRouter> _pumpSplash(
 
 void main() {
   group('SplashScreen', () {
-    testWidgets('renders wordmark, tagline and loader progress semantics',
+    testWidgets('renders wordmark, tagline and tide bar progress semantics',
         (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpSplash(tester, disableAnimations: true);
@@ -76,7 +76,11 @@ void main() {
         find.text('Rumbo sereno · 34° 36′ S, 58° 22′ W'),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel('Cargando tu bitácora'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Cargando tu bitácora'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Cargando'), findsOneWidget);
 
       final headers = tester
           .widgetList<Semantics>(
@@ -89,8 +93,14 @@ void main() {
           .toList();
       expect(headers, hasLength(1));
 
-      final loader = tester.widget<CustomLoader>(find.byType(CustomLoader));
-      expect(loader.size, 232);
+      final porthole = tester.widget<FaroSplashPorthole>(
+        find.byType(FaroSplashPorthole),
+      );
+      expect(porthole.size, 248);
+      expect(
+        tester.getSize(find.byType(FaroSplashPorthole)),
+        const Size(248, 248),
+      );
 
       final annotated = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
         find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
@@ -120,18 +130,40 @@ void main() {
         expect(fade.opacity.value, 1.0);
       }
 
-      final loaderPainter = tester
+      final portholeOpacity = tester.widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byType(FaroSplashPorthole),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(portholeOpacity.opacity, 1.0);
+
+      final portholePainter = tester
           .widgetList<CustomPaint>(
             find.descendant(
-              of: find.byType(SplashScreen),
+              of: find.byType(FaroSplashPorthole),
               matching: find.byType(CustomPaint),
             ),
           )
           .map((paint) => paint.painter)
-          .whereType<CustomLoaderPainter>()
+          .whereType<FaroPortholePainter>()
           .single;
-      expect(loaderPainter.arcProgress, closeTo(0.62, 0.0001));
-      expect(loaderPainter.beamAngle, 0);
+      expect(portholePainter.arcProgress, closeTo(0.62, 0.0001));
+      expect(portholePainter.beamAngle, 0);
+
+      final tideBarPainter = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.byType(FaroSplashTideBar),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((paint) => paint.painter)
+          .whereType<FaroTideBarPainter>()
+          .single;
+      expect(tideBarPainter.fillFraction, closeTo(0.62, 0.0001));
 
       await tester.pump(const Duration(milliseconds: 2800));
       await tester.pump();
