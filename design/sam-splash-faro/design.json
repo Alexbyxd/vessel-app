@@ -1,0 +1,63 @@
+{
+  "title": "Sam · Splash Faro Pastel (faro animado, marea, estados y motion)",
+  "brief": "Mockup del rediseño del Splash de Sam dentro del sistema Faro Pastel (DESIGN.md + design/system.md), siguiendo la anatomía real de lib/features/splash/view/splash_screen.dart: fondo crema con washes radiales, olas de 3 capas, héroe = ventana de puerto (porthole) de 248 px con marco de bronce y escena marina ilustrada (faro, velero, luna, estrellas, gaviotas, rosa de los vientos), título Vessel, hairline degradado, eyebrow BITÁCORA & CONTROL DE NAVEGACIÓN, subtítulo Tu tesorería, tu diario y tu agenda, en puerto seguro., barra de marea 188×16 con relleno degradado y velerito, Preparando tu puerto…, pill de vidrio 100% Local-First y coordenadas Rumbo sereno · 34° 36′ S, 58° 22′ W; más la anatomía del porthole y la marea, los estados de reduced motion y la salida de 2800 ms a /onboarding o /home, y la capa de animación completa en cinco láminas de motion.",
+  "feature": "odd/tasks/faro-pastel-splash.md",
+  "artboards": [
+    {
+      "file": "01-splash-principal.html",
+      "title": "01 · Splash — pantalla principal (faro animado, marea y espera)",
+      "tradeoff": "430×932 exactos sin scroll y sin controles táctiles: la escena del porthole (haz 360°, marea, velero) y la barra de marea son el protagonismo de la espera.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "02-splash-faro-y-marea.html",
+      "title": "02 · Anatomía: el porthole 248, la marea de 132 px, el hairline y la barra de marea",
+      "tradeoff": "Lámina documental 430×932 con call-outs del porthole (248 px, marco bronce 12 remaches, arco 270° 1400 ms, haz 360° 16 s, marea 7 s, velero 2500 ms, linterna 1000 ms, placa MingCute 18 px); los rótulos son anotación de diseño.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "03-estados-navegacion.html",
+      "title": "03 · Estados y navegación: reduced motion, espera de 2800 ms y salida a /onboarding o /home",
+      "tradeoff": "Tres frames 430×932: pose estática, contador de espera con las dos ramas reales y salida del faro 1 → 1.18 + fade con mini-previews rotuladas.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "04-motion-entrada.html",
+      "title": "04 · Motion — entrada escalonada de la portada (4 bloques, intervalos 180 ms, coreografía 1600 ms) y hairline con barrido",
+      "tradeoff": "Lámina 430×932 con demos compactas; la coreografía total se declara en 1600 ms y los retardos se calculan con los tokens de stagger.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "05-motion-faro.html",
+      "title": "05 · Motion — el porthole (haz 360° en 16 s, marea 7 s, velero 2500 ms, linterna 1000 ms, arco 270° en 1400 ms, placa y remaches)",
+      "tradeoff": "Grilla de 7 demos compactas con Reproducir; degradados con fills directos/CSS para no usar url(#id).",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "06-motion-marea-progreso.html",
+      "title": "06 · Motion — marea y progreso (olas 18 s en 3 capas, barra de marea 188×16, Preparando tu puerto… y pill del footer)",
+      "tradeoff": "Demos compactas con el porthole; con reduced motion las olas quedan quietas y la barra de marea al 62 %.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-salida.html",
+      "title": "07 · Motion — salida y navegación (espera 2800 ms, zoom del faro 1 → 1.18 + fade 420 ms, /onboarding o /home, pausa/reanudación)",
+      "tradeoff": "Demos con ramas reales rotuladas; la espera de 2.8 s se muestra con contador y barra.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-reduced-vida.html",
+      "title": "08 · Motion — reduced motion, pausa/reanudación del ciclo de vida y a11y de la espera",
+      "tradeoff": "Tres demos apiladas: pose estática (0.62 / 0° / 62 %), lectura en vivo de la fase al pausar y los atributos ARIA reales de la espera.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}

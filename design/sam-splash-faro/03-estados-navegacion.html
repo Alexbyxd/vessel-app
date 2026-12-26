@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Estados y navegación · Splash — Sam · Faro Pastel</title>
+<!-- Splash Faro Pastel · artboard 03 (T4 · S1/S2/S4/S5/S6/S7/S8/S11/S12).
+     Lámina multi-frame 1354×964: 3 frames 430×932 lado a lado.
+     A · Reduced motion (pose estática): arco 0.62, haz 0°, olas quietas,
+         barra al 62 %, entradas completas; prefers-reduced-motion: reduce.
+     B · Espera 2800 ms: Preparando tu puerto…, barra en dos posiciones del
+         ciclo 1800 ms, lectura de dbProvider.userProfileDao.getUserProfile()
+         y salidas /onboarding (sin perfil) · /home (con perfil).
+     C · Salida 2800 ms → /onboarding | /home: porthole 1 → 1.18 + fade con page
+         420 ms y mini-previews rotuladas de los destinos reales (Vessel /
+         Perfil del Capitán · Inicio / Hola, Capitán 👋).
+     Emblema héroe: porthole 248 con escena marina Faro (igual que 01).
+     Barra de progreso: barra de marea 188×16 (pista de vidrio, relleno
+         degradado purple → lavender-deep → spark, cresta con velerito y ticks).
+     Solo tokens de design/system.md; SVG inline aria-hidden; sin URLs. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F;
+    --container:#F2F0E0; --container-high:#F4F0DC; --container-highest:#E7E5CB;
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074;
+    --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6;
+    --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --spring:520ms;
+    --live:1000ms; --shimmer:1400ms; --sheen:1500ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none}
+  .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;
+    font-size:10px;line-height:12px;font-weight:850;letter-spacing:.06em;
+    color:#FFFFFF;background:rgba(43,44,49,.78)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+
+  /* ------- pantalla Splash compartida ------- */
+  .screen{position:absolute;inset:0;z-index:1}
+  .washes{position:absolute;inset:0;background:
+      radial-gradient(430px 390px at 100% 0%, rgba(217,215,251,.98), rgba(217,215,251,0) 72%),
+      radial-gradient(420px 380px at 0% 52%, rgba(247,215,176,.92), rgba(247,215,176,0) 72%),
+      radial-gradient(480px 460px at 50% 50%, rgba(255,255,255,.75), rgba(255,255,255,0) 72%),
+      radial-gradient(420px 360px at 84% 76%, rgba(253,227,184,.62), rgba(253,227,184,0) 72%),
+      radial-gradient(420px 360px at 8% 80%, rgba(141,149,214,.55), rgba(141,149,214,0) 72%),
+      var(--cream)}
+  .sea{position:absolute;left:0;right:0;bottom:0;height:132px;pointer-events:none}
+  .sea svg{display:block;width:430px;height:132px}
+
+  .splash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:44px 24px 84px;text-align:center}
+  .hero{position:relative;width:248px;height:248px;display:grid;place-items:center;flex:none}
+  /* emblema héroe: porthole 248 con escena marina Faro (igual que 01) */
+  .porthole{position:relative;flex:none;width:var(--ph,248px);height:var(--ph,248px);display:grid;place-items:center}
+  .ph-halo{position:absolute;inset:3%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(255,213,138,.44) 0%,rgba(217,215,251,.34) 46%,rgba(217,215,251,0) 76%);
+    filter:blur(2px);animation:phLampPulse 1000ms ease-in-out infinite}
+  .ph-scene,.ph-frame{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .ph-scene{clip-path:circle(35.48% at 50% 50%)}
+  .ph-tide{animation:phTideSwell 7s ease-in-out infinite alternate}
+  .ph-boat{transform-box:fill-box;transform-origin:center bottom;
+    animation:phBoatBob 2500ms ease-in-out infinite alternate}
+  .ph-beam{transform-box:view-box;transform-origin:96px 88px;
+    animation:phBeamSpin 16s linear infinite}
+  .ph-lantern{transform-box:fill-box;transform-origin:center;
+    animation:phLampPulse 1000ms ease-in-out infinite}
+  .ph-arc{stroke-dasharray:556.06;stroke-dashoffset:556.06;
+    animation:phArcGrow 1400ms var(--ease) infinite alternate;animation-delay:-700ms}
+  .ph-spark{position:absolute;display:block;fill:var(--spark);pointer-events:none;
+    transform-origin:center;transform-box:fill-box;
+    filter:drop-shadow(0 3px 5px rgba(238,141,63,.5));
+    animation:phSparkBounce 420ms var(--ease) infinite,phTwinkle 1000ms ease-in-out infinite;
+    animation-delay:calc(var(--i,0) * 60ms),calc(var(--i,0) * 60ms)}
+  .ph-spark.s1{left:80.65%;top:8.06%;width:6.45%;height:6.45%}
+  .ph-spark.s2{left:7.26%;top:22.58%;width:4.44%;height:4.44%}
+  .ph-spark.s3{left:83.87%;top:75.81%;width:4.84%;height:4.84%}
+  .ph-spark.s4{left:11.29%;top:79.03%;width:3.63%;height:3.63%}
+  @keyframes phBeamSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes phArcGrow{from{stroke-dashoffset:556.06px}to{stroke-dashoffset:211.3px}}
+  @keyframes phTideSwell{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+  @keyframes phBoatBob{from{transform:translateY(-1.6px) rotate(-1.6deg)}to{transform:translateY(1.6px) rotate(1.6deg)}}
+  @keyframes phLampPulse{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+  @keyframes phSparkBounce{0%,100%{transform:scale(1)}45%{transform:scale(1.16)}}
+  @keyframes phTwinkle{0%,100%{opacity:.56}50%{opacity:1}}
+  /* frame A (reduced pintado) y ghost de C: pose quieta del porthole */
+  .frame-a .ph-halo,.frame-a .ph-tide,.frame-a .ph-boat,.frame-a .ph-lantern,
+  .frame-a .ph-spark,.frame-a .ph-beam,.frame-a .ph-arc,
+  .frame-c .screen.ghost .ph-halo,.frame-c .screen.ghost .ph-tide,
+  .frame-c .screen.ghost .ph-boat,.frame-c .screen.ghost .ph-lantern,
+  .frame-c .screen.ghost .ph-spark,.frame-c .screen.ghost .ph-beam,
+  .frame-c .screen.ghost .ph-arc{animation:none}
+  .frame-a .ph-beam,.frame-c .screen.ghost .ph-beam{transform:rotate(0deg)}
+  .frame-a .ph-tide,.frame-a .ph-boat,.frame-a .ph-halo,.frame-a .ph-spark,
+  .frame-c .screen.ghost .ph-tide,.frame-c .screen.ghost .ph-boat,
+  .frame-c .screen.ghost .ph-halo,.frame-c .screen.ghost .ph-spark{transform:none;opacity:1}
+  .frame-a .ph-arc,.frame-c .screen.ghost .ph-arc{stroke-dasharray:556.06;stroke-dashoffset:211.3px}
+
+  .vessel-head{margin:24px 0 0}
+  .vessel{margin:0;font-size:40px;line-height:40px;font-weight:800;letter-spacing:-.04em;
+    color:var(--ink)}
+  .hairline{width:184px;height:2px;border-radius:2px;margin-top:14px;
+    background:linear-gradient(90deg,rgba(122,131,195,0),#6E78BC 22%,#D9D7FB 50%,#6E78BC 78%,rgba(122,131,195,0))}
+  .eyebrow{margin:12px 0 0;font-size:10px;line-height:13px;font-weight:800;letter-spacing:.18em;
+    color:rgba(43,44,49,.68)}
+  .subtitle{margin:10px 0 0;max-width:332px;font-size:13.5px;line-height:19px;font-weight:500;
+    text-wrap:balance;color:rgba(43,44,49,.7)}
+  .progress{margin-top:28px;display:flex;flex-direction:column;align-items:center}
+  /* barra de marea: pista pill de vidrio 188×16 con relleno degradado, cresta, velero y ticks */
+  .tidebar{position:relative;display:block;width:188px;height:16px;flex:none;padding:2px;
+    border-radius:999px;overflow:hidden;
+    background:linear-gradient(160deg,rgba(255,255,255,.66) 0%,rgba(244,240,220,.94) 62%,var(--paper-pill) 100%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 2px 4px rgba(43,44,49,.09),0 6px 12px -10px rgba(43,44,49,.45);
+    -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%)}
+  .tide-ticks{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.5;
+    background:repeating-linear-gradient(90deg,rgba(43,44,49,.16) 0 1px,rgba(43,44,49,0) 1px 26px);
+    -webkit-mask:linear-gradient(180deg,rgba(0,0,0,0) 0 42%,rgba(0,0,0,1) 42% 100%);
+    mask:linear-gradient(180deg,rgba(0,0,0,0) 0 42%,rgba(0,0,0,1) 42% 100%)}
+  .tide-body{position:relative;display:block;height:10px;width:62%;border-radius:999px;
+    background:linear-gradient(90deg,var(--purple) 0%,var(--lav-deep) 56%,var(--spark) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 6px -2px rgba(102,111,176,.8);
+    animation:tideFill 1800ms ease-in-out infinite alternate}
+  @keyframes tideFill{from{width:38%}to{width:86%}}
+  .tide-crest{position:absolute;right:-1px;bottom:0;width:18px;height:12px;display:block;overflow:visible}
+  .tide-boat{position:absolute;right:-3px;bottom:1px;width:11px;height:11px;display:block;
+    transform-origin:center bottom;animation:tideBob 2500ms ease-in-out infinite alternate}
+  @keyframes tideBob{from{transform:translateY(-.8px) rotate(-2deg)}to{transform:translateY(.8px) rotate(2deg)}}
+  .tide-spark{position:absolute;right:4px;top:1px;width:7px;height:7px;display:block;fill:var(--spark);
+    transform-origin:center;animation:phTwinkle 1000ms ease-in-out infinite alternate}
+  .frame-a .tide-body,.frame-c .screen.ghost .tide-body{animation:none;width:62%}
+  .frame-a .tide-boat,.frame-a .tide-spark,
+  .frame-c .screen.ghost .tide-boat,.frame-c .screen.ghost .tide-spark{animation:none;transform:none;opacity:1}
+  .wait{margin:10px 0 0;font-size:12px;line-height:15px;font-weight:600;letter-spacing:.12px;
+    color:rgba(43,44,49,.68)}
+
+  .foot{position:absolute;left:0;right:0;bottom:28px;z-index:3;display:flex;flex-direction:column;
+    align-items:center;gap:10px}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 28px -18px rgba(43,44,49,.75)}
+  .pill .ic{width:14px;height:14px;stroke-width:2.1;color:var(--purple-ink)}
+  .pill span{font-size:10.5px;line-height:13px;font-weight:800;letter-spacing:.1em;color:var(--ink)}
+  .coords{margin:0;font-size:10.5px;line-height:14px;font-weight:600;letter-spacing:.02em;
+    color:rgba(43,44,49,.66)}
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .pill{background:#FFFFFF}
+  }
+
+  /* ------- anotaciones de lámina ------- */
+  .annot{position:absolute;left:14px;right:14px;z-index:30;padding:9px 10px;border-radius:18px;
+    background:rgba(255,255,255,.9);border:1px dashed rgba(43,44,49,.2);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+    font-size:10px;line-height:14px;font-weight:700;color:rgba(43,44,49,.82);text-align:left}
+  .annot.top{top:38px}
+  .annot.bottom{bottom:94px}
+  .frame-c .annot.bottom{bottom:28px}
+  .annot p{margin:0}
+  .annot p + p{margin-top:5px}
+  .annot-head{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+  .tag{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;
+    background:var(--lav);color:var(--purple-ink);font-size:8px;line-height:10px;font-weight:850;
+    letter-spacing:.12em}
+  .tag-note{font-size:9px;line-height:12px;font-weight:800;letter-spacing:.04em;
+    color:rgba(43,44,49,.62)}
+  .annot code{font-family:var(--mono);font-size:9.5px;font-weight:700;color:var(--purple-ink);
+    background:rgba(221,224,255,.7);padding:1px 4px;border-radius:5px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:10px;
+    background:var(--paper-warm);border:1px solid rgba(43,44,49,.08);
+    font-size:9.5px;line-height:12px;font-weight:800;color:var(--ink)}
+
+  .bar-poses{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bar-pose{display:flex;flex-direction:column;gap:4px}
+  .mini-label{font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.08em;
+    color:rgba(43,44,49,.62)}
+  .tidebar.mini{width:100%;height:14px}
+  .tidebar.mini .tide-body{width:38%;animation:none}
+  .mini-vuelta .tide-body{width:86%}
+  .exits{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .exit-chip{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:0 8px;
+    border-radius:999px;background:#FFFFFF;border:1px solid rgba(43,44,49,.12);
+    font-size:9.5px;font-weight:750;color:rgba(43,44,49,.78)}
+  .exit-chip b{font-weight:850;color:var(--purple-ink);font-size:10px}
+  .annot-foot{margin-top:7px;font-size:9.5px;line-height:13px;color:rgba(43,44,49,.72)}
+
+  /* ------- C · salida y destinos ------- */
+  .ghost-clip{position:absolute;inset:0;z-index:1;overflow:hidden}
+  .frame-c .screen.ghost{transform:scale(1.18);opacity:.3;transform-origin:50% 46%}
+  .scale-badge{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:20;
+    display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;
+    background:var(--ink);color:#FFFFFF;font-size:9.5px;line-height:12px;font-weight:850;
+    letter-spacing:.04em;white-space:nowrap;
+    box-shadow:0 10px 18px -14px rgba(43,44,49,.75)}
+  .dest{position:absolute;left:14px;right:14px;z-index:20;padding:11px 12px 12px;border-radius:26px;
+    background:#FFFFFF;border:1px solid rgba(43,44,49,.1);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 30px -24px rgba(43,44,49,.6)}
+  .dest-onboarding{top:292px}
+  .dest-home{top:512px}
+  .dest-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .route{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+    background:var(--ink);color:#FFFFFF;font-family:var(--mono);font-size:9.5px;font-weight:700;
+    letter-spacing:.02em}
+  .preview-tag{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;
+    background:var(--mint);color:var(--mint-ink);font-size:8px;line-height:10px;font-weight:850;
+    letter-spacing:.1em}
+  .dest-name{font-size:11px;line-height:13px;font-weight:850;color:var(--ink)}
+  .dest-note{margin:6px 0 0;font-size:9.5px;line-height:13px;font-weight:750;
+    color:rgba(43,44,49,.66)}
+  .dest-note code{font-family:var(--mono);font-size:9px;font-weight:700;color:var(--purple-ink);
+    background:rgba(221,224,255,.7);padding:1px 4px;border-radius:5px}
+  .preview{margin-top:8px;padding:11px 12px;border-radius:18px;background:var(--cream);
+    border:1px solid rgba(43,44,49,.08);text-align:left}
+
+  .ob-brand{display:flex;align-items:center;gap:7px}
+  .brand-ico{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--purple),var(--lav-deep));color:#FFFFFF;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 16px -12px rgba(102,111,176,.85)}
+  .brand-ico .ic{width:18px;height:18px;stroke-width:2}
+  .ob-brand b{font-size:16px;line-height:20px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .ob-title{margin:8px 0 0;font-size:20px;line-height:23px;font-weight:900;letter-spacing:-.03em;
+    color:var(--ink)}
+  .ob-sub{margin:4px 0 0;font-size:11px;line-height:15px;font-weight:650;color:rgba(43,44,49,.7)}
+  .ob-pills{display:flex;gap:5px;margin-top:9px;flex-wrap:wrap}
+  .ob-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;
+    background:#FFFFFF;border:1px solid rgba(43,44,49,.1);font-size:9px;font-weight:800;
+    color:rgba(43,44,49,.7)}
+  .ob-pill.on{background:var(--lav);border-color:rgba(128,127,213,.35);color:var(--purple-ink)}
+
+  .home-row{display:flex;align-items:center;gap:10px}
+  .home-avatar{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--butter-soft),var(--apricot));border:2px solid #FFFFFF;
+    color:var(--face-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 16px -12px rgba(43,44,49,.5)}
+  .home-avatar .ic{width:22px;height:22px}
+  .home-hello{margin:0;font-size:20px;line-height:23px;font-weight:850;letter-spacing:-.03em;
+    color:var(--ink)}
+  .home-sub{margin:3px 0 0;font-size:10px;line-height:13px;font-weight:700;
+    color:rgba(43,44,49,.66)}
+
+  /* ------- reduced motion real: todo quieto y en estado final visible ------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .ph-beam{transform:rotate(0deg)!important}
+    .ph-arc{stroke-dashoffset:211.3px!important}
+    .ph-tide,.ph-boat,.ph-halo,.ph-spark{transform:none!important;opacity:1}
+    .tide-body{width:62%!important}
+    .tide-boat,.tide-spark{transform:none!important;opacity:1}
+    .tidebar.mini .tide-body{width:38%!important}
+    .mini-vuelta .tide-body{width:86%!important}
+    .pill,.annot,.dest,.scale-badge{opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-lock" viewBox="0 0 24 24">
+    <path d="M7.6 10.4V8a4.4 4.4 0 0 1 8.8 0v2.4"/>
+    <rect x="5.6" y="10.4" width="12.8" height="9" rx="2.2"/>
+    <path d="M12 14v2"/>
+  </symbol>
+  <symbol id="i-sailboat" viewBox="0 0 24 24">
+    <path d="M12 4.2 17.2 14H12zM11 7v7H6.6z"/>
+    <path d="M4.4 15.6h15.2l-1.6 3.2H6z"/>
+  </symbol>
+</svg>
+
+<main class="board" aria-label="Lámina de diseño: estados y navegación del Splash de Sam">
+
+  <!-- ============ A · Reduced motion (pose estática) ============ -->
+  <div class="frame frame-a">
+    <header class="cap" aria-label="Rótulo de lámina: A · REDUCED MOTION · POSE ESTÁTICA">A · REDUCED MOTION · POSE ESTÁTICA</header>
+
+    <div class="screen">
+      <div class="washes" aria-hidden="true"></div>
+      <div class="sea" aria-hidden="true">
+        <svg viewBox="0 0 430 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="wave wave-a" d="M0 94 C36 80 72 80 108 94 S180 108 216 94 S288 80 324 94 S396 108 430 94 L430 132 L0 132 Z" fill="#CDE9DF" fill-opacity=".52"/>
+          <path class="wave wave-b" d="M0 66 C40 48 80 48 120 66 S200 84 240 66 S320 48 360 66 S410 80 430 70 L430 132 L0 132 Z" fill="#D9D7FB" fill-opacity=".62"/>
+          <path class="wave wave-c" d="M0 104 C30 95 60 95 90 104 S150 113 180 104 S240 95 270 104 S330 113 360 104 S410 97 430 104 L430 132 L0 132 Z" fill="#FFFFFF" fill-opacity=".72"/>
+        </svg>
+      </div>
+
+      <div class="splash">
+        <div class="hero">
+          <div class="porthole" role="img" aria-label="Cargando">
+            <span class="ph-halo" aria-hidden="true"></span>
+            <svg class="ph-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+              <circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+              <ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+              <ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+              <ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+              <circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+              <circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+              <circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+              <ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+              <ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+              <ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+              <g opacity=".6">
+                <circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+                <circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+                <path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+                <circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+              </g>
+              <path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+              <path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+              <path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+              <g class="ph-tide">
+                <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+                <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+                <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+                <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+                <g class="ph-boat">
+                  <path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+                  <path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+                  <path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+                </g>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+                <path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+                <circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+                <circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+                <circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+                <path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+              </g>
+              <g class="ph-beam">
+                <path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+                <path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+                <path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+                <path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+              </g>
+              <path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+              <path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+              <path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+              <path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+              <path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+              <path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+              <path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+              <path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+              <path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+              <path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+              <path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+              <path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+              <path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+              <path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+              <rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+              <rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+              <rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+              <path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+              <rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+              <rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+              <path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+              <path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+              <path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+              <path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+              <circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+              <g class="ph-lantern">
+                <circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+                <circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+              </g>
+              <circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+              <path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+              <ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+            </svg>
+            <svg class="ph-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+              <path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+              <path class="ph-arc" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+              <circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+              <circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+              <circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+              <path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+              <path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+              <g>
+                <circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+                <circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+                <circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+                <circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+                <circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+                <circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+                <circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+                <circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+              </g>
+              <circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+              <circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+              <g transform="translate(115 211) scale(.75)" fill="none" stroke="#4b3f86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.2 20.8h5.6"/>
+                <path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+                <path d="M10.8 14.4h2.4"/>
+                <path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+                <path d="M10.4 11.2V8.8h3.2v2.4"/>
+                <path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+                <path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+                <path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+              </g>
+            </svg>
+            <svg class="ph-spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+          </div>
+        </div>
+
+        <header class="vessel-head"><h1 class="vessel">Vessel</h1></header>
+        <div class="hairline" aria-hidden="true"></div>
+        <p class="eyebrow">BITÁCORA &amp; CONTROL DE NAVEGACIÓN</p>
+        <p class="subtitle">Tu tesorería, tu diario y tu agenda, en puerto seguro.</p>
+
+        <div class="progress">
+          <span class="tidebar" role="progressbar" aria-label="Cargando tu bitácora" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-valuetext="Cargando tu bitácora">
+            <span class="tide-ticks" aria-hidden="true"></span>
+            <span class="tide-body" aria-hidden="true">
+              <svg class="tide-crest" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+                <path d="M1 13.6c1.4-6.4 5.4-10 10.4-10 2.8 0 5 1.2 7.6 3.4v6.6H1z" fill="#FFD58A"/>
+                <path d="M4 12.4c1.8-4 4.6-6 7.8-6.2" fill="none" stroke="#FDE3B8" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".9"/>
+              </svg>
+              <svg class="tide-boat" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.6V16" fill="none" stroke="#666FB0" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M12 2.4 15.8 3.6 12 5.2Z" fill="#EC6A85"/>
+                <path d="M10.8 4.6V15.4H5.2Z" fill="#D9D7FB" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M13.2 8.2V15.4H18.8Z" fill="#C9C6F6" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M4.4 15.6c4.8 2.6 10.4 2.6 15.2 0l-1.8 4.2c-3.6 1.4-8 1.4-11.6 0z" fill="#EE8D3F"/>
+              </svg>
+              <svg class="tide-spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M6 1c.5 3.1 1.6 4.2 4.7 4.7-3.1.5-4.2 1.6-4.7 4.7-.5-3.1-1.6-4.2-4.7-4.7C4.4 5.2 5.5 4.1 6 1z" fill="#FFD58A"/>
+              </svg>
+            </span>
+          </span>
+          <p class="wait" aria-live="polite">Preparando tu puerto…</p>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <div class="pill">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>
+          <span>100% Local-First</span>
+        </div>
+        <p class="coords">Rumbo sereno · 34° 36′ S, 58° 22′ W</p>
+      </footer>
+    </div>
+
+    <aside class="annot top" aria-label="Anotación de diseño: valores de reduced motion">
+      <div class="annot-head">
+        <span class="tag">ANOTACIÓN DE DISEÑO</span>
+        <span class="tag-note">prefers-reduced-motion: reduce forzado</span>
+      </div>
+      <div class="chips">
+        <span class="chip">arco 0.62 (167° de 270°)</span>
+        <span class="chip">haz 0°</span>
+        <span class="chip">barra 62 %</span>
+        <span class="chip">olas quietas</span>
+        <span class="chip">entradas completas</span>
+      </div>
+    </aside>
+
+    <aside class="annot bottom" aria-label="Anotación de diseño: pose estática">
+      <p><b>Pose estática:</b> animaciones detenidas y todo visible desde el inicio. <b>Barra de marea 188×16:</b> relleno al 62 % (112.8 px de la pista interior de 182 px). <b>Porthole:</b> arco 0.62, haz 0°, marea en su nivel, olas quietas y <b>entradas</b> completas.</p>
+    </aside>
+  </div>
+
+  <!-- ============ B · Espera 2800 ms ============ -->
+  <div class="frame frame-b">
+    <header class="cap" aria-label="Rótulo de lámina: B · ESPERA 2800 ms">B · ESPERA 2800 ms</header>
+
+    <div class="screen">
+      <div class="washes" aria-hidden="true"></div>
+      <div class="sea" aria-hidden="true">
+        <svg viewBox="0 0 430 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="wave wave-a" d="M0 94 C36 80 72 80 108 94 S180 108 216 94 S288 80 324 94 S396 108 430 94 L430 132 L0 132 Z" fill="#CDE9DF" fill-opacity=".52"/>
+          <path class="wave wave-b" d="M0 66 C40 48 80 48 120 66 S200 84 240 66 S320 48 360 66 S410 80 430 70 L430 132 L0 132 Z" fill="#D9D7FB" fill-opacity=".62"/>
+          <path class="wave wave-c" d="M0 104 C30 95 60 95 90 104 S150 113 180 104 S240 95 270 104 S330 113 360 104 S410 97 430 104 L430 132 L0 132 Z" fill="#FFFFFF" fill-opacity=".72"/>
+        </svg>
+      </div>
+
+      <div class="splash">
+        <div class="hero">
+          <div class="porthole" role="img" aria-label="Cargando">
+            <span class="ph-halo" aria-hidden="true"></span>
+            <svg class="ph-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+              <circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+              <ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+              <ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+              <ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+              <circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+              <circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+              <circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+              <ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+              <ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+              <ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+              <g opacity=".6">
+                <circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+                <circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+                <path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+                <circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+              </g>
+              <path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+              <path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+              <path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+              <g class="ph-tide">
+                <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+                <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+                <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+                <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+                <g class="ph-boat">
+                  <path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+                  <path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+                  <path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+                </g>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+                <path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+                <circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+                <circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+                <circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+                <path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+              </g>
+              <g class="ph-beam">
+                <path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+                <path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+                <path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+                <path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+              </g>
+              <path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+              <path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+              <path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+              <path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+              <path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+              <path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+              <path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+              <path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+              <path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+              <path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+              <path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+              <path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+              <path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+              <path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+              <rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+              <rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+              <rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+              <path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+              <rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+              <rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+              <path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+              <path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+              <path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+              <path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+              <circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+              <g class="ph-lantern">
+                <circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+                <circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+              </g>
+              <circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+              <path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+              <ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+            </svg>
+            <svg class="ph-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+              <path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+              <path class="ph-arc" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+              <circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+              <circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+              <circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+              <path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+              <path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+              <g>
+                <circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+                <circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+                <circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+                <circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+                <circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+                <circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+                <circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+                <circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+              </g>
+              <circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+              <circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+              <g transform="translate(115 211) scale(.75)" fill="none" stroke="#4b3f86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.2 20.8h5.6"/>
+                <path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+                <path d="M10.8 14.4h2.4"/>
+                <path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+                <path d="M10.4 11.2V8.8h3.2v2.4"/>
+                <path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+                <path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+                <path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+              </g>
+            </svg>
+            <svg class="ph-spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+          </div>
+        </div>
+
+        <header class="vessel-head"><h1 class="vessel">Vessel</h1></header>
+        <div class="hairline" aria-hidden="true"></div>
+        <p class="eyebrow">BITÁCORA &amp; CONTROL DE NAVEGACIÓN</p>
+        <p class="subtitle">Tu tesorería, tu diario y tu agenda, en puerto seguro.</p>
+
+        <div class="progress">
+          <span class="tidebar" role="progressbar" aria-label="Cargando tu bitácora" aria-valuetext="Cargando tu bitácora">
+            <span class="tide-ticks" aria-hidden="true"></span>
+            <span class="tide-body" aria-hidden="true">
+              <svg class="tide-crest" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+                <path d="M1 13.6c1.4-6.4 5.4-10 10.4-10 2.8 0 5 1.2 7.6 3.4v6.6H1z" fill="#FFD58A"/>
+                <path d="M4 12.4c1.8-4 4.6-6 7.8-6.2" fill="none" stroke="#FDE3B8" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".9"/>
+              </svg>
+              <svg class="tide-boat" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.6V16" fill="none" stroke="#666FB0" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M12 2.4 15.8 3.6 12 5.2Z" fill="#EC6A85"/>
+                <path d="M10.8 4.6V15.4H5.2Z" fill="#D9D7FB" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M13.2 8.2V15.4H18.8Z" fill="#C9C6F6" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M4.4 15.6c4.8 2.6 10.4 2.6 15.2 0l-1.8 4.2c-3.6 1.4-8 1.4-11.6 0z" fill="#EE8D3F"/>
+              </svg>
+              <svg class="tide-spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M6 1c.5 3.1 1.6 4.2 4.7 4.7-3.1.5-4.2 1.6-4.7 4.7-.5-3.1-1.6-4.2-4.7-4.7C4.4 5.2 5.5 4.1 6 1z" fill="#FFD58A"/>
+              </svg>
+            </span>
+          </span>
+          <p class="wait" aria-live="polite">Preparando tu puerto…</p>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <div class="pill">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>
+          <span>100% Local-First</span>
+        </div>
+        <p class="coords">Rumbo sereno · 34° 36′ S, 58° 22′ W</p>
+      </footer>
+    </div>
+
+    <aside class="annot top" aria-label="Anotación de diseño: temporizador de espera">
+      <div class="annot-head">
+        <span class="tag">ANOTACIÓN DE DISEÑO</span>
+        <span class="tag-note">_startNavigationTimer()</span>
+      </div>
+      <p><b>Espera fija de 2.8 s (2800 ms)</b> y luego lee <code>dbProvider.userProfileDao.getUserProfile()</code> antes de navegar.</p>
+    </aside>
+
+    <aside class="annot bottom" aria-label="Anotación de diseño: barra y salidas de la espera">
+      <div class="annot-head">
+        <span class="tag">ANOTACIÓN DE DISEÑO</span>
+        <span class="tag-note">barra de marea 188×16 · dos posiciones</span>
+      </div>
+      <div class="bar-poses">
+        <div class="bar-pose">
+          <span class="mini-label">ida · 38 %</span>
+          <span class="tidebar mini" aria-hidden="true">
+            <span class="tide-ticks"></span>
+            <span class="tide-body">
+              <svg class="tide-crest" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+                <path d="M1 13.6c1.4-6.4 5.4-10 10.4-10 2.8 0 5 1.2 7.6 3.4v6.6H1z" fill="#FFD58A"/>
+              </svg>
+              <svg class="tide-boat" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.6V16" fill="none" stroke="#666FB0" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M10.8 4.6V15.4H5.2Z" fill="#D9D7FB" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M13.2 8.2V15.4H18.8Z" fill="#C9C6F6" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M4.4 15.6c4.8 2.6 10.4 2.6 15.2 0l-1.8 4.2c-3.6 1.4-8 1.4-11.6 0z" fill="#EE8D3F"/>
+              </svg>
+            </span>
+          </span>
+        </div>
+        <div class="bar-pose mini-vuelta">
+          <span class="mini-label">vuelta · 86 %</span>
+          <span class="tidebar mini" aria-hidden="true">
+            <span class="tide-ticks"></span>
+            <span class="tide-body">
+              <svg class="tide-crest" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+                <path d="M1 13.6c1.4-6.4 5.4-10 10.4-10 2.8 0 5 1.2 7.6 3.4v6.6H1z" fill="#FFD58A"/>
+              </svg>
+              <svg class="tide-boat" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.6V16" fill="none" stroke="#666FB0" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M10.8 4.6V15.4H5.2Z" fill="#D9D7FB" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M13.2 8.2V15.4H18.8Z" fill="#C9C6F6" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M4.4 15.6c4.8 2.6 10.4 2.6 15.2 0l-1.8 4.2c-3.6 1.4-8 1.4-11.6 0z" fill="#EE8D3F"/>
+              </svg>
+            </span>
+          </span>
+        </div>
+      </div>
+      <div class="exits">
+        <span class="exit-chip"><b>/onboarding</b> perfil null</span>
+        <span class="exit-chip"><b>/home</b> con perfil</span>
+      </div>
+      <p class="annot-foot">Barra de marea 188×16: relleno 38 % ↔ 86 % en bucle ida y vuelta de 1.8 s (<code>easeInOut</code>). <b>Preparando tu puerto…</b> con <code>aria-live="polite"</code>.</p>
+    </aside>
+  </div>
+
+  <!-- ============ C · Salida 2800 ms → /onboarding | /home ============ -->
+  <div class="frame frame-c">
+    <header class="cap" aria-label="Rótulo de lámina: C · SALIDA 2800 ms → /onboarding | /home">C · SALIDA 2800 ms → /onboarding | /home</header>
+
+    <div class="ghost-clip" aria-hidden="true">
+    <div class="screen ghost">
+      <div class="washes"></div>
+      <div class="sea">
+        <svg viewBox="0 0 430 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="wave wave-a" d="M0 94 C36 80 72 80 108 94 S180 108 216 94 S288 80 324 94 S396 108 430 94 L430 132 L0 132 Z" fill="#CDE9DF" fill-opacity=".52"/>
+          <path class="wave wave-b" d="M0 66 C40 48 80 48 120 66 S200 84 240 66 S320 48 360 66 S410 80 430 70 L430 132 L0 132 Z" fill="#D9D7FB" fill-opacity=".62"/>
+          <path class="wave wave-c" d="M0 104 C30 95 60 95 90 104 S150 113 180 104 S240 95 270 104 S330 113 360 104 S410 97 430 104 L430 132 L0 132 Z" fill="#FFFFFF" fill-opacity=".72"/>
+        </svg>
+      </div>
+      <div class="splash">
+        <div class="hero">
+          <div class="porthole">
+            <span class="ph-halo" aria-hidden="true"></span>
+            <svg class="ph-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+              <circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+              <ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+              <ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+              <ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+              <circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+              <circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+              <circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+              <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+              <ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+              <ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+              <ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+              <g opacity=".6">
+                <circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+                <circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+                <path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+                <circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+              </g>
+              <path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+              <path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+              <path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+              <g class="ph-tide">
+                <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+                <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+                <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+                <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+                <g class="ph-boat">
+                  <path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+                  <path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+                  <path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+                </g>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+                <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+                <path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+                <circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+                <circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+                <circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+                <path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+              </g>
+              <g class="ph-beam">
+                <path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+                <path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+                <path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+                <path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+              </g>
+              <path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+              <path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+              <path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+              <path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+              <path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+              <path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+              <path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+              <path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+              <path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+              <path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+              <path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+              <path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+              <path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+              <path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+              <rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+              <rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+              <rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+              <path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+              <rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+              <rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+              <path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+              <path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+              <path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+              <path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+              <circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+              <g class="ph-lantern">
+                <circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+                <circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+              </g>
+              <circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+              <path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+              <ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+            </svg>
+            <svg class="ph-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+              <path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+              <path class="ph-arc" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+              <circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+              <circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+              <circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+              <path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+              <path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+              <g>
+                <circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+                <circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+                <circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+                <circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+                <circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+                <circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+                <circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+                <circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+                <circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+              </g>
+              <circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+              <circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+              <g transform="translate(115 211) scale(.75)" fill="none" stroke="#4b3f86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.2 20.8h5.6"/>
+                <path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+                <path d="M10.8 14.4h2.4"/>
+                <path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+                <path d="M10.4 11.2V8.8h3.2v2.4"/>
+                <path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+                <path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+                <path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+              </g>
+            </svg>
+            <svg class="ph-spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+            <svg class="ph-spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+          </div>
+        </div>
+        <div class="vessel-head"><p class="vessel">Vessel</p></div>
+        <div class="hairline"></div>
+        <p class="eyebrow">BITÁCORA &amp; CONTROL DE NAVEGACIÓN</p>
+        <p class="subtitle">Tu tesorería, tu diario y tu agenda, en puerto seguro.</p>
+        <div class="progress">
+          <span class="tidebar">
+            <span class="tide-ticks" aria-hidden="true"></span>
+            <span class="tide-body" aria-hidden="true">
+              <svg class="tide-crest" viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+                <path d="M1 13.6c1.4-6.4 5.4-10 10.4-10 2.8 0 5 1.2 7.6 3.4v6.6H1z" fill="#FFD58A"/>
+                <path d="M4 12.4c1.8-4 4.6-6 7.8-6.2" fill="none" stroke="#FDE3B8" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".9"/>
+              </svg>
+              <svg class="tide-boat" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.6V16" fill="none" stroke="#666FB0" stroke-width="1.4" stroke-linecap="round"/>
+                <path d="M12 2.4 15.8 3.6 12 5.2Z" fill="#EC6A85"/>
+                <path d="M10.8 4.6V15.4H5.2Z" fill="#D9D7FB" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M13.2 8.2V15.4H18.8Z" fill="#C9C6F6" stroke="#BBB8F4" stroke-width=".8" stroke-linejoin="round"/>
+                <path d="M4.4 15.6c4.8 2.6 10.4 2.6 15.2 0l-1.8 4.2c-3.6 1.4-8 1.4-11.6 0z" fill="#EE8D3F"/>
+              </svg>
+              <svg class="tide-spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M6 1c.5 3.1 1.6 4.2 4.7 4.7-3.1.5-4.2 1.6-4.7 4.7-.5-3.1-1.6-4.2-4.7-4.7C4.4 5.2 5.5 4.1 6 1z" fill="#FFD58A"/>
+              </svg>
+            </span>
+          </span>
+          <p class="wait">Preparando tu puerto…</p>
+        </div>
+      </div>
+      <div class="foot">
+        <div class="pill">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>
+          <span>100% Local-First</span>
+        </div>
+        <p class="coords">Rumbo sereno · 34° 36′ S, 58° 22′ W</p>
+      </div>
+    </div>
+    </div>
+
+    <span class="scale-badge" aria-label="Salida del porthole: zoom 1 a 1.18 con fade en 420 ms">porthole 1 → 1.18 · fade · page 420 ms</span>
+
+    <aside class="annot top" aria-label="Anotación de diseño: transición de salida">
+      <div class="annot-head">
+        <span class="tag">ANOTACIÓN DE DISEÑO</span>
+        <span class="tag-note">context.go(destino)</span>
+      </div>
+      <p><b>Salida del porthole:</b> zoom 1 → 1.18 + fade con <b>page 420 ms</b>; la pantalla destino entra con <b>state 180 ms</b>.</p>
+    </aside>
+
+    <section class="dest dest-onboarding" aria-labelledby="dest-ob-title">
+      <div class="dest-head">
+        <span class="route">/onboarding</span>
+        <span class="preview-tag">PREVIEW DESTINO</span>
+      </div>
+      <p class="dest-note">Sin perfil (<code>null</code>) → <code>context.go('/onboarding')</code>. Rótulo de anotación; preview ilustrativa con literales reales.</p>
+      <div class="preview">
+        <div class="ob-brand">
+          <span class="brand-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sailboat"/></svg></span>
+          <b>Vessel</b>
+        </div>
+        <h2 class="ob-title" id="dest-ob-title">Perfil del Capitán</h2>
+        <p class="ob-sub">Comencemos configurando tus credenciales de navegación.</p>
+        <div class="ob-pills" aria-label="Pasos del onboarding">
+          <span class="ob-pill on">Perfil</span>
+          <span class="ob-pill">Tesorería</span>
+          <span class="ob-pill">Bitácora</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="dest dest-home" aria-labelledby="dest-home-title">
+      <div class="dest-head">
+        <span class="route">/home</span>
+        <span class="dest-name">Inicio</span>
+        <span class="preview-tag">PREVIEW DESTINO</span>
+      </div>
+      <p class="dest-note">Con perfil → <code>context.go('/home')</code>. Rótulo de anotación; preview ilustrativa con literales reales.</p>
+      <div class="preview">
+        <div class="home-row">
+          <span class="home-avatar" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sailboat"/></svg></span>
+          <div>
+            <h2 class="home-hello" id="dest-home-title">Hola, Capitán 👋</h2>
+            <p class="home-sub">⚡ Armonía: 78% · domingo, 20 de diciembre</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="annot bottom" aria-label="Anotación de diseño: salida sin gestos">
+      <div class="annot-head">
+        <span class="tag">ANOTACIÓN DE LÁMINA</span>
+        <span class="tag-note">sin gestos · initialLocation '/splash'</span>
+      </div>
+      <p><b>Sin controles táctiles:</b> la única salida es el temporizador de 2800 ms + la lectura del perfil. <b>Reduced motion:</b> salto directo al destino sin animación. Fecha anclada: domingo 20 de diciembre de 2026.</p>
+    </aside>
+  </div>
+
+</main>
+</body>
+</html>

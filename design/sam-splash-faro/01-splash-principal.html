@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Splash · Faro Pastel — Sam</title>
+<!-- Pantalla Splash de Sam en Faro Pastel (design/system.md).
+     Artboard final 430×932, sin scroll ni controles táctiles.
+     Solo tokens Faro, SVG/CSS inline, sin URLs externas, con reduced motion. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8;
+    --paper:#ffffff;
+    --ink:#2b2c31;
+    --muted:#8a8a7f;
+    --container-high:#f4f0dc;
+    --container-highest:#e7e5cb;
+    --purple:#7a83c3;
+    --purple-deep:#6e78bc;
+    --purple-deepest:#666fb0;
+    --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86;
+    --purple-tint:#dde0ff;
+    --lav:#d9d7fb;
+    --lav-deep:#807fd5;
+    --lav-stream:#c9c6f6;
+    --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0;
+    --orange:#f8a65f;
+    --orange-hot:#f6933f;
+    --orange-deep:#ee8d3f;
+    --pink:#ec6a85;
+    --pink-soft:#f9d6e0;
+    --pink-ink:#b8465f;
+    --rose:#e8617f;
+    --green:#388074;
+    --mint:#cde9df;
+    --mint-deep:#2f8f73;
+    --mint-ink:#1f6b50;
+    --butter:#fde3b8;
+    --butter-soft:#fce1a6;
+    --apricot:#f7c9a6;
+    --apricot-deep:#f3c9a9;
+    --spark:#ffd58a;
+    --face-ink:#7a5a2e;
+    --paper-warm:#f2f1da;
+    --paper-pill:#f4f0dc;
+    --page:420ms;
+    --state:180ms;
+    --bounce:420ms;
+    --sheen:1500ms;
+    --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    padding:204px 24px 0;
+    display:flex; flex-direction:column; align-items:center;
+    background:
+      radial-gradient(280px 250px at 100% 0%, rgba(217,215,251,.96), rgba(217,215,251,.34) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(250px 225px at 0% 4%, rgba(249,214,224,.68), rgba(249,214,224,0) 76%),
+      radial-gradient(235px 220px at 88% 34%, rgba(247,215,176,.56), rgba(247,215,176,0) 76%),
+      radial-gradient(280px 250px at 0% 100%, rgba(205,233,223,.96), rgba(205,233,223,.48) 44%, rgba(205,233,223,0) 78%),
+      radial-gradient(300px 270px at 100% 100%, rgba(253,227,184,.95), rgba(253,227,184,.46) 46%, rgba(253,227,184,0) 78%),
+      var(--cream);
+  }
+  .ic{width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+  :focus-visible{outline:2px solid var(--purple-ink); outline-offset:2px}
+
+  /* ---------- motion: recetas Faro Pastel · Splash ---------- */
+  .enter{
+    animation:enterUp var(--page) var(--ease) both;
+    animation-delay:calc(var(--i,0) * 180ms);
+  }
+  @keyframes enterUp{from{transform:translateY(8px)}to{transform:translateY(0)}}
+  @keyframes beamSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes arcGrow{from{stroke-dashoffset:556.06px}to{stroke-dashoffset:211.3px}}
+  @keyframes tideSwell{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+  @keyframes boatBob{from{transform:translateY(-1.6px) rotate(-1.6deg)}to{transform:translateY(1.6px) rotate(1.6deg)}}
+  @keyframes lampPulse{
+    0%,100%{transform:scale(.94); opacity:.7}
+    50%{transform:scale(1.06); opacity:1}
+  }
+  @keyframes textSheen{from{background-position:100% 0}to{background-position:0% 0}}
+  @keyframes ruleSweep{from{transform:translateX(-130%) rotate(16deg)}to{transform:translateX(130%) rotate(16deg)}}
+  @keyframes pillSheen{from{transform:translateX(-180%) rotate(16deg)}to{transform:translateX(430%) rotate(16deg)}}
+  @keyframes sparkBounce{0%,100%{transform:scale(1)}45%{transform:scale(1.16)}}
+  @keyframes twinkle{0%,100%{opacity:.56}50%{opacity:1}}
+  @keyframes tideFlow{from{width:44%}to{width:78%}}
+  @keyframes tideSheen{from{transform:translateX(-44px)}to{transform:translateX(204px)}}
+  @keyframes tideSpark{0%,100%{transform:scale(.86); opacity:.72}50%{transform:scale(1.12); opacity:1}}
+  @keyframes dotsPulse{0%,100%{opacity:.45; transform:translateY(0)}50%{opacity:1; transform:translateY(-1px)}}
+  @keyframes seaDrift{from{transform:translateX(0)}to{transform:translateX(-430px)}}
+
+  /* ---------- mar / olas inferiores ---------- */
+  .sea-wrap{
+    position:absolute; z-index:1; left:0; right:0; bottom:0; height:132px;
+    overflow:hidden; pointer-events:none;
+  }
+  .sea-layer{
+    position:absolute; left:0; bottom:0; width:860px; height:132px;
+    animation:seaDrift 18s linear infinite;
+    will-change:transform;
+  }
+  .sea-layer.sea-mid{animation-direction:reverse}
+  .sea-layer.sea-front{animation-delay:-6s}
+  .sea{display:block; width:860px; height:132px}
+  .sea .foam{fill:none; stroke:var(--paper); stroke-linecap:round}
+  .sea .glint{fill:none; stroke:var(--paper); stroke-linecap:round}
+  .sea .bubble{fill:var(--paper)}
+  .sea .star{fill:var(--spark)}
+
+  /* ornamentos náuticos inline (tokens Faro) */
+  .gull{position:absolute; z-index:2; pointer-events:none; fill:none; stroke:var(--purple-soft); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.58}
+  .gull.g1{left:54px; top:152px; width:30px; height:12px}
+  .gull.g2{right:54px; top:176px; width:22px; height:10px; opacity:.48}
+  .compass{position:absolute; z-index:2; right:48px; top:704px; width:42px; height:42px; opacity:.6; pointer-events:none}
+
+  /* ---------- hero: ventana de puerto (porthole) con escena marina Faro ---------- */
+  .branding{
+    position:relative; z-index:3; width:100%;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .emblem{
+    position:relative; width:248px; height:248px; flex:none;
+    display:grid; place-items:center;
+  }
+  .hero-halo{
+    position:absolute; width:240px; height:240px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(255,213,138,.44) 0%, rgba(217,215,251,.34) 46%, rgba(217,215,251,0) 76%);
+    filter:blur(2px);
+    animation:lampPulse var(--live) ease-in-out infinite;
+  }
+  .porthole-scene,.porthole-frame{
+    position:absolute; inset:0; width:248px; height:248px; display:block;
+  }
+  /* el vidrio de la ventana de puerto recorta la escena al círculo de 88 */
+  .porthole-scene{clip-path:circle(88px at 124px 124px)}
+  /* marea: el mar entero sube y baja con vaivén lento */
+  .tide{animation:tideSwell 7s ease-in-out infinite alternate}
+  .boat{
+    transform-box:fill-box; transform-origin:center bottom;
+    animation:boatBob 2500ms ease-in-out infinite alternate;
+  }
+  /* haz del faro: barrido 360° lento en bucle */
+  .beam-turn{
+    transform-box:view-box; transform-origin:96px 88px;
+    animation:beamSpin 16s linear infinite;
+  }
+  .lantern-glow{
+    transform-box:fill-box; transform-origin:center;
+    animation:lampPulse var(--live) ease-in-out infinite;
+  }
+  /* arco fino de progreso en el marco (270°, 62 % en reduced motion) */
+  .arc-fill{
+    stroke-dasharray:556.06; stroke-dashoffset:556.06;
+    animation:arcGrow 1400ms var(--ease) infinite alternate;
+  }
+  .spark{
+    position:absolute; z-index:4; display:block; fill:var(--spark); pointer-events:none;
+    transform-origin:center; transform-box:fill-box;
+    filter:drop-shadow(0 3px 5px rgba(238,141,63,.5));
+    animation:sparkBounce var(--bounce) var(--ease) infinite, twinkle var(--live) ease-in-out infinite;
+    animation-delay:calc(var(--i,0) * 60ms), calc(var(--i,0) * 60ms);
+  }
+  .spark.s1{left:200px; top:20px; width:16px; height:16px}
+  .spark.s2{left:18px; top:56px; width:11px; height:11px}
+  .spark.s3{left:208px; top:188px; width:12px; height:12px}
+  .spark.s4{left:28px; top:196px; width:9px; height:9px}
+
+  /* ---------- título + hairline + copy ---------- */
+  .word{
+    margin:24px 0 0; font-size:40px; line-height:1; font-weight:900;
+    letter-spacing:-.04em; font-variant-numeric:tabular-nums; color:var(--ink);
+    text-align:center;
+  }
+  .sheen-text{
+    display:inline-block; color:transparent;
+    background-image:linear-gradient(100deg, var(--ink) 0%, var(--ink) 41%, var(--purple-deep) 50%, var(--ink) 59%, var(--ink) 100%);
+    background-size:300% 100%; background-repeat:no-repeat; background-position:100% 0;
+    -webkit-background-clip:text; background-clip:text;
+    animation:textSheen var(--sheen) var(--ease) 180ms both;
+  }
+  .rule{
+    position:relative; width:184px; height:2px; margin-top:14px; border-radius:2px; overflow:hidden;
+    background:linear-gradient(90deg, var(--lav) 0%, var(--purple) 55%, rgba(122,131,195,0) 100%);
+  }
+  .rule::after{
+    content:""; position:absolute; top:-4px; bottom:-4px; left:-42%; width:42%; pointer-events:none;
+    background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.92) 50%, rgba(255,255,255,0));
+    animation:ruleSweep var(--sheen) var(--ease) 180ms both;
+  }
+  .eyebrow{
+    margin:12px 0 0; font-size:10px; line-height:13px; font-weight:800;
+    letter-spacing:.18em; text-transform:uppercase; text-align:center;
+    color:rgba(43,44,49,.74);
+  }
+  .tagline{
+    margin:10px 0 0; max-width:286px; font-size:11.5px; line-height:16px; font-weight:700;
+    letter-spacing:-.002em; text-align:center; text-wrap:balance;
+    color:rgba(43,44,49,.72);
+  }
+
+  /* ---------- grupo de progreso ---------- */
+  .progress-wrap{
+    position:relative; z-index:3; margin-top:28px;
+    display:grid; justify-items:center; gap:10px;
+  }
+  /* barra de marea: pista pill de vidrio 188×16 con ticks, relleno degradado
+     purple → lavender-deep → spark, cresta ondulada, velerito y destello */
+  .track{
+    position:relative; width:188px; height:16px; border-radius:999px;
+    background:linear-gradient(180deg, var(--container-highest) 0%, var(--paper-pill) 48%, var(--paper-pill) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:
+      inset 0 2px 4px rgba(43,44,49,.14),
+      inset 0 -1px 0 rgba(255,255,255,.9),
+      0 1px 2px rgba(43,44,49,.08);
+  }
+  .track-glass{
+    position:absolute; inset:0; border-radius:999px; overflow:hidden; pointer-events:none;
+  }
+  .tide-ticks{
+    position:absolute; left:13px; right:13px; top:5px; bottom:5px;
+    background:repeating-linear-gradient(90deg, rgba(43,44,49,.18) 0 1px, rgba(43,44,49,0) 1px 20px);
+  }
+  .tide-sheen{
+    position:absolute; top:-2px; bottom:-2px; left:0; width:34px;
+    background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75) 50%, rgba(255,255,255,0));
+    animation:tideSheen var(--sheen) var(--ease) infinite;
+  }
+  .tide-rim{
+    position:absolute; inset:0; border-radius:999px; pointer-events:none;
+    border:1px solid rgba(255,255,255,.7);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .tide-head{
+    position:absolute; left:0; top:0; bottom:0; width:44%;
+    animation:tideFlow 1800ms ease-in-out infinite alternate;
+  }
+  .tide-fill{
+    position:absolute; inset:0; border-radius:999px;
+    background:linear-gradient(90deg, var(--purple) 0%, var(--lav-deep) 56%, var(--spark) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.62), 0 2px 5px -2px rgba(102,111,176,.8);
+  }
+  .tide-crest{
+    position:absolute; right:-7px; top:0; width:14px; height:16px; display:block; overflow:visible;
+  }
+  .tide-boat{
+    position:absolute; right:-6px; top:-11px; width:17px; height:14px; display:block;
+    transform-box:fill-box; transform-origin:center bottom;
+    animation:boatBob 2500ms ease-in-out infinite alternate;
+    filter:drop-shadow(0 1px 1.5px rgba(102,111,176,.35));
+  }
+  .tide-spark{
+    position:absolute; right:-9px; top:1px; width:8px; height:8px; display:block;
+    transform-box:fill-box; transform-origin:center;
+    animation:tideSpark var(--live) ease-in-out infinite;
+    filter:drop-shadow(0 0 2px rgba(255,213,138,.9));
+  }
+  .loading{
+    margin:0; font-size:12px; line-height:16px; font-weight:650; letter-spacing:.012em;
+    color:rgba(43,44,49,.74); text-align:center;
+  }
+  .loading .dots{display:inline-block; animation:dotsPulse var(--live) ease-in-out infinite}
+
+  /* ---------- footer de vidrio ---------- */
+  .foot{
+    position:absolute; z-index:5; left:0; right:0; bottom:28px;
+    display:grid; justify-items:center; gap:10px; text-align:center;
+  }
+  .glass-pill{
+    position:relative; isolation:isolate; overflow:hidden;
+    display:inline-flex; align-items:center; gap:7px;
+    height:34px; padding:0 14px 0 7px; border-radius:999px;
+    background:linear-gradient(158deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.46) 100%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.95),
+      0 16px 30px -24px rgba(43,44,49,.55),
+      0 8px 16px -14px rgba(102,111,176,.7);
+  }
+  .glass-pill > *:not(.pill-sheen){position:relative; z-index:1}
+  .pill-sheen{
+    position:absolute; z-index:0; top:-50%; bottom:-50%; left:0; width:38%; pointer-events:none;
+    background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.62) 50%, rgba(255,255,255,0));
+    animation:pillSheen var(--sheen) var(--ease) infinite;
+  }
+  .lock-sq{
+    width:22px; height:22px; flex:none; border-radius:8px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--mint) 0%, var(--paper) 100%);
+    color:var(--mint-ink); border:1px solid rgba(255,255,255,.95);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 4px 8px -6px rgba(47,143,115,.72);
+  }
+  .lock-sq .ic{width:12px; height:12px; stroke-width:2.15}
+  .pill-label{
+    font-size:10px; line-height:13px; font-weight:800; letter-spacing:.11em;
+    text-transform:uppercase; color:var(--ink); white-space:nowrap;
+  }
+  .coords{
+    margin:0; font-size:10.5px; line-height:14px; font-weight:650; letter-spacing:.02em;
+    color:rgba(43,44,49,.72); white-space:nowrap;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .glass-pill{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    .enter{transform:none}
+    /* escena completa y quieta: haz en su pose, olas y marea en su nivel, arco al 62 % */
+    .porthole-scene{clip-path:circle(88px at 124px 124px)}
+    .beam-turn{transform:rotate(0deg)}
+    .tide{transform:none}
+    .boat{transform:none}
+    .arc-fill{stroke-dashoffset:211.3px}
+    .hero-halo,.lantern-glow,.spark{opacity:1; transform:none}
+    .sheen-text{background-position:100% 0}
+    .rule::after{display:none}
+    .pill-sheen{display:none}
+    .tide-head{width:62%; animation:none}
+    .tide-sheen{display:none}
+    .tide-boat,.tide-spark{animation:none}
+    .tide-boat{transform:none}
+    .tide-spark{transform:none; opacity:1}
+    .loading .dots{opacity:1; transform:none}
+    .sea-layer{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- olas inferiores: 3 capas en lavender / mint / purple-tint, con espuma y brillo -->
+  <div class="sea-wrap" aria-hidden="true">
+    <div class="sea-layer sea-back">
+      <svg class="sea" viewBox="0 0 860 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 55 Q53.75 37 107.50 55 T215.00 55 T322.50 55 T430.00 55 T537.50 55 T645.00 55 T752.50 55 T860.00 55 V132 H0 Z" fill="#dde0ff" fill-opacity=".64"/>
+        <path class="foam" d="M0 55 Q53.75 37 107.50 55 T215.00 55 T322.50 55 T430.00 55 T537.50 55 T645.00 55 T752.50 55 T860.00 55" stroke-opacity=".48" stroke-width="2.2"/>
+        <path class="glint" d="M0 55 Q53.75 37 107.50 55 T215.00 55 T322.50 55 T430.00 55 T537.50 55 T645.00 55 T752.50 55 T860.00 55" stroke-opacity=".82" stroke-width="2.2" stroke-dasharray="24 80"/>
+        <circle class="bubble" cx="76" cy="66" r="2.4" opacity=".58"/>
+        <circle class="bubble" cx="88" cy="62" r="1.5" opacity=".48"/>
+        <circle class="bubble" cx="516" cy="68" r="2.2" opacity=".52"/>
+      </svg>
+    </div>
+    <div class="sea-layer sea-mid">
+      <svg class="sea" viewBox="0 0 860 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 78 Q35.83 56 71.67 78 T143.33 78 T215.00 78 T286.67 78 T358.33 78 T430.00 78 T501.67 78 T573.33 78 T645.00 78 T716.67 78 T788.33 78 T860.00 78 V132 H0 Z" fill="#d9d7fb" fill-opacity=".76"/>
+        <path class="foam" d="M0 78 Q35.83 56 71.67 78 T143.33 78 T215.00 78 T286.67 78 T358.33 78 T430.00 78 T501.67 78 T573.33 78 T645.00 78 T716.67 78 T788.33 78 T860.00 78" stroke-opacity=".55" stroke-width="2.4"/>
+        <path class="glint" d="M0 78 Q35.83 56 71.67 78 T143.33 78 T215.00 78 T286.67 78 T358.33 78 T430.00 78 T501.67 78 T573.33 78 T645.00 78 T716.67 78 T788.33 78 T860.00 78" stroke-opacity=".86" stroke-width="2.2" stroke-dasharray="18 58"/>
+        <circle class="bubble" cx="126" cy="90" r="2.2" opacity=".54"/>
+        <circle class="bubble" cx="452" cy="88" r="2.6" opacity=".52"/>
+        <circle class="bubble" cx="466" cy="84" r="1.5" opacity=".46"/>
+      </svg>
+    </div>
+    <div class="sea-layer sea-front">
+      <svg class="sea" viewBox="0 0 860 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 99 Q26.88 83 53.75 99 T107.50 99 T161.25 99 T215.00 99 T268.75 99 T322.50 99 T376.25 99 T430.00 99 T483.75 99 T537.50 99 T591.25 99 T645.00 99 T698.75 99 T752.50 99 T806.25 99 T860.00 99 V132 H0 Z" fill="#cde9df" fill-opacity=".9"/>
+        <path class="foam" d="M0 99 Q26.88 83 53.75 99 T107.50 99 T161.25 99 T215.00 99 T268.75 99 T322.50 99 T376.25 99 T430.00 99 T483.75 99 T537.50 99 T591.25 99 T645.00 99 T698.75 99 T752.50 99 T806.25 99 T860.00 99" stroke-opacity=".8" stroke-width="2.8"/>
+        <path class="glint" d="M0 99 Q26.88 83 53.75 99 T107.50 99 T161.25 99 T215.00 99 T268.75 99 T322.50 99 T376.25 99 T430.00 99 T483.75 99 T537.50 99 T591.25 99 T645.00 99 T698.75 99 T752.50 99 T806.25 99 T860.00 99" stroke-opacity=".9" stroke-width="2.4" stroke-dasharray="14 42"/>
+        <circle class="bubble" cx="196" cy="112" r="2.3" opacity=".68"/>
+        <circle class="bubble" cx="212" cy="108" r="1.4" opacity=".58"/>
+        <circle class="bubble" cx="632" cy="114" r="2.1" opacity=".62"/>
+        <path class="star" d="M302 108c.6 3.4 1.4 4.2 4.8 4.8-3.4.6-4.2 1.4-4.8 4.8-.6-3.4-1.4-4.2-4.8-4.8 3.4-.6 4.2-1.4 4.8-4.8z" opacity=".72"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ornamentos náuticos: gaviotas y rosa de los vientos -->
+  <svg class="gull g1" viewBox="0 0 30 12" aria-hidden="true" focusable="false">
+    <path d="M2 8 Q7 2 12 8 Q17 2 22 8"/>
+  </svg>
+  <svg class="gull g2" viewBox="0 0 22 10" aria-hidden="true" focusable="false">
+    <path d="M2 7 Q5.5 2 9 7 Q12.5 2 16 7"/>
+  </svg>
+  <svg class="compass" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <circle cx="24" cy="24" r="19" fill="none" stroke="#807fd5" stroke-width="1.2"/>
+    <circle cx="24" cy="24" r="13.5" fill="none" stroke="#7a83c3" stroke-width="1" stroke-dasharray="1.5 4"/>
+    <path d="M24 6 27.4 20.6 42 24 27.4 27.4 24 42 20.6 27.4 6 24 20.6 20.6Z" fill="#d9d7fb" fill-opacity=".55" stroke="#807fd5" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M24 6 27.4 20.6 24 24 20.6 20.6Z" fill="#7a83c3"/>
+    <circle cx="24" cy="24" r="2.2" fill="#fcfee8" stroke="#7a83c3" stroke-width="1.2"/>
+  </svg>
+
+  <header class="branding" aria-label="Faro de Splash">
+    <!-- Hero: ventana de puerto de 248 px con escena marina Faro Pastel
+         (islote + faro ilustrado, velero, olas, gaviotas, estrellas, rosa de los vientos).
+         El haz barre 360° en bucle, la marea sube y baja, y el arco del marco marca el avance. -->
+    <div class="emblem enter" style="--i:0" role="img" aria-label="Cargando">
+      <span class="hero-halo" aria-hidden="true"></span>
+
+      <!-- escena dentro del vidrio (recortada al círculo de 88) -->
+      <svg class="porthole-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+        <!-- cielo Faro: purple-tint → lavender → pink → peach -->
+        <circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+        <ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+        <ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+        <ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+
+        <!-- luna con halo -->
+        <circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+        <circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+        <circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+
+        <!-- estrellas spark -->
+        <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+        <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+        <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+        <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+        <path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+
+        <!-- nubes finas -->
+        <ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+        <ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+        <ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+
+        <!-- rosa de los vientos sutil -->
+        <g opacity=".6">
+          <circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+          <circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+          <path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+          <path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+          <circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+        </g>
+
+        <!-- gaviotas -->
+        <path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+        <path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+        <path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+
+        <!-- mar: tres capas (purple-tint / lavender / mint) con marea y espuma -->
+        <g class="tide">
+          <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+          <path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+
+          <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+          <path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+
+          <!-- velero con vela lavender -->
+          <g class="boat">
+            <path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+            <path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+            <path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+            <path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+            <path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+          </g>
+
+          <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+          <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+          <path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+          <path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+          <circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+          <circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+          <circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+          <path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+        </g>
+
+        <!-- haz del faro: barrido 360° lento (spark / butter) -->
+        <g class="beam-turn">
+          <path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+          <path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+          <path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+          <path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+        </g>
+
+        <!-- islote rocoso -->
+        <path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+        <path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+        <path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+        <path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+        <path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+        <path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+        <path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+
+        <!-- faro ilustrado: torre con franjas butter/paper, linterna spark, techo pink/rose -->
+        <path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+        <path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+        <path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+        <path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+        <path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+        <path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+        <path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+        <rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+        <rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+        <rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+        <path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+        <rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+        <rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+        <path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+        <path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+        <path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+        <path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+
+        <!-- glow de la linterna (late) -->
+        <g class="lantern-glow">
+          <circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+          <circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+        </g>
+
+        <!-- vidrio Faro: sombra interna, borde y brillo -->
+        <circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+        <path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+        <ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+      </svg>
+
+      <!-- marco de bronce, remaches, arco de progreso 270° y placa con el faro MingCute -->
+      <svg class="porthole-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+        <!-- arco de progreso: riel de 270° + avance -->
+        <path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+        <path class="arc-fill" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- aro de bronce apricot / orange-deep -->
+        <circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+        <circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+        <circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+        <circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+        <path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+        <path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+
+        <!-- remaches -->
+        <g>
+          <circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+          <circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+          <circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+          <circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+          <circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+          <circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+          <circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+          <circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+          <circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+          <circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+          <circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+          <circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+        </g>
+
+        <!-- placa de bronce con el faro MingCute (mgc_lighthouse_line) -->
+        <circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+        <circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+        <g transform="translate(114.16 210.16) scale(.82)" fill="none" stroke="#4b3f86" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9.2 20.8h5.6"/>
+          <path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+          <path d="M10.8 14.4h2.4"/>
+          <path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+          <path d="M10.4 11.2V8.8h3.2v2.4"/>
+          <path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+          <path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+          <path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+        </g>
+      </svg>
+
+      <svg class="spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+      <svg class="spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+      <svg class="spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+      <svg class="spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+    </div>
+
+    <h1 class="word enter" style="--i:1"><span class="sheen-text">Vessel</span></h1>
+    <div class="rule enter" style="--i:2" aria-hidden="true"></div>
+    <p class="eyebrow enter" style="--i:2">BITÁCORA &amp; CONTROL DE NAVEGACIÓN</p>
+    <p class="tagline enter" style="--i:3">Tu tesorería, tu diario y tu agenda, en puerto seguro.</p>
+  </header>
+
+  <main class="progress-wrap enter" style="--i:4" aria-label="Cargando tu bitácora">
+    <div class="track" role="progressbar" aria-label="Cargando tu bitácora" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-valuetext="Cargando tu bitácora">
+      <span class="track-glass" aria-hidden="true">
+        <span class="tide-ticks"></span>
+        <span class="tide-sheen"></span>
+      </span>
+      <span class="tide-head" aria-hidden="true">
+        <span class="tide-fill"></span>
+        <svg class="tide-crest" viewBox="0 0 14 16" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M0 0 H6.4 C8.2 0 9.2 1.4 9.2 2.8 C9.2 4.2 10.6 5 12.2 4.6 L13.4 4.2 C12 6.6 12 9.4 13.8 12 C12.4 13.2 11.8 14.6 12.6 16 H0 Z" fill="#ffd58a"/>
+          <path d="M6.6 1.2 C8.2 1.6 8.6 2.6 8.6 3.4" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1" stroke-linecap="round"/>
+        </svg>
+        <svg class="tide-boat" viewBox="0 0 18 15" aria-hidden="true" focusable="false">
+          <path d="M9 1.8V11" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+          <path d="M9.6 2.2 L15 9.8 H9.6 Z" fill="#ffffff" stroke="#d9d7fb" stroke-width=".6" stroke-linejoin="round"/>
+          <path d="M8.4 4.6 V9.8 H4.9 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".6" stroke-linejoin="round"/>
+          <path d="M3 10.4 H15.2 L13.6 13.2 Q9 14.6 4.6 13.2 Z" fill="#ee8d3f"/>
+          <path d="M3.4 11.1 Q9 12.4 14.8 11" fill="none" stroke="#f7c9a6" stroke-width=".8" stroke-linecap="round" stroke-opacity=".8"/>
+        </svg>
+        <svg class="tide-spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+          <path d="M6 0.6c.6 3.1 1.7 4.2 4.8 4.8-3.1.6-4.2 1.7-4.8 4.8-.6-3.1-1.7-4.2-4.8-4.8 3.1-.6 4.2-1.7 4.8-4.8z" fill="#ffd58a" stroke="rgba(255,255,255,.9)" stroke-width=".7"/>
+        </svg>
+      </span>
+      <span class="tide-rim" aria-hidden="true"></span>
+    </div>
+    <p class="loading" aria-live="polite">Preparando tu puerto…</p>
+  </main>
+
+  <footer class="foot" aria-label="Seguridad y rumbo">
+    <span class="glass-pill">
+      <span class="pill-sheen" aria-hidden="true"></span>
+      <span class="lock-sq" aria-hidden="true">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="5.4" y="10.4" width="13.2" height="9.4" rx="2.8"/>
+          <path d="M8.6 10.4V8.2a3.4 3.4 0 0 1 6.8 0v2.2"/>
+        </svg>
+      </span>
+      <span class="pill-label">100% Local-First</span>
+    </span>
+    <p class="coords">Rumbo sereno · 34° 36′ S, 58° 22′ W</p>
+  </footer>
+</div>
+<script>
+(function(){
+  /* Los puntos del estado de espera laten sin cambiar el texto literal. */
+  var loading = document.querySelector('.loading');
+  if (loading) {
+    var parts = loading.textContent.split('…');
+    loading.textContent = '';
+    loading.appendChild(document.createTextNode(parts[0]));
+    var dots = document.createElement('span');
+    dots.className = 'dots';
+    dots.textContent = '…' + parts.slice(1).join('…');
+    loading.appendChild(dots);
+  }
+})();
+</script>
+</body>
+</html>
