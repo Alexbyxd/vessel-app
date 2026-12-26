@@ -1,0 +1,1291 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>07 · Motion — salida y navegación — Splash · Sam Faro Pastel</title>
+<!-- Splash Faro Pastel · lámina de motion 07 (T6 · S10 y S11).
+     Salida y ciclo de vida del Splash con las recetas de design/system.md (Motion · Splash):
+       1 · Espera de 2.8 s (2800 ms): contador tabular 0.0 → 2.8 s, barra de marea 188×16
+           de vidrio con cresta y velero animando 1800 ms ida y vuelta, «Preparando tu puerto…»
+           y nota de getUserProfile() antes de navegar
+       2 · Salida a /onboarding o /home: el porthole 248 escala 1 → 1.18 y se desvanece con
+           page 420 ms mientras el destino entra con state 180 ms; se muestran las dos ramas reales
+           (perfil == null → context.go('/onboarding'); perfil != null → context.go('/home'))
+       3 · Pausa / reanudación (AppLifecycleState): haz 360° 16 s, marea 7 s, velero 2500 ms,
+           linterna 1000 ms, arco 1400 ms y barra de marea congelados con animation-play-state
+           paused y reanudados desde la misma fase con state 180 ms, sin salto
+       4 · Reduced motion: swap directo sin animación tras la espera de 2.8 s
+     Solo tokens de design/system.md; sin URLs externas; 430×932; nada oculto al inicio;
+     cada demo se auto-reproduce, tiene «Reproducir» y con prefers-reduced-motion: reduce queda
+     en su estado final visible (espera completa, destino activo, pose estática de espera). -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    /* Colors · tokens de design/system.md */
+    --cream:#FCFEE8; --paper:#FFFFFF; --ink:#2B2C31; --muted:#8A8A7F; --meta:rgba(43,44,49,.72);
+    --purple:#7A83C3; --purple-deep:#6E78BC; --purple-deepest:#666FB0; --purple-soft:#8D95D6;
+    --purple-ink:#4B3F86; --purple-tint:#DDE0FF;
+    --lav:#D9D7FB; --lav-deep:#807FD5; --lav-stream:#C9C6F6; --lav-stream-deep:#BBB8F4;
+    --peach:#F7D7B0; --orange:#F8A65F; --orange-hot:#F6933F; --orange-deep:#EE8D3F;
+    --pink:#EC6A85; --pink-soft:#F9D6E0; --pink-ink:#B8465F; --rose:#E8617F;
+    --green:#388074; --mint:#CDE9DF; --mint-deep:#2F8F73; --mint-ink:#1F6B50;
+    --butter:#FDE3B8; --butter-soft:#FCE1A6; --apricot:#F7C9A6; --apricot-deep:#F3C9A9;
+    --spark:#FFD58A; --face-ink:#7A5A2E;
+    --paper-warm:#F2F1DA; --paper-pill:#F4F0DC; --track:#F2F0E0; --hair:#E7E5CB;
+    /* Motion · Splash (design/system.md) */
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms; --pulse:1000ms;
+    --live:1000ms; --bounce:420ms; --arc:1400ms; --bar:1800ms;
+    --wait:2.8s; --tide:7s; --sweep:16s;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px;height:932px;overflow:hidden;
+    background:var(--cream);color:var(--ink);
+    font-family:var(--f);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  }
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit;cursor:pointer}
+  button:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .art{
+    position:relative;width:430px;height:932px;overflow:hidden;isolation:isolate;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:4px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:9.8px;line-height:1.25;font-weight:700;color:var(--meta)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--meta);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:999px;
+    border:0;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#FFFFFF;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-9px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:10px;height:10px;stroke-width:2.3;color:var(--spark)}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all .ic{color:#FFFFFF}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr;
+    grid-template-rows:0.84fr 1.66fr 1.12fr;
+    gap:8px;padding:8px 14px 12px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 10px 9px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;height:28px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.6px;line-height:10px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:11px;line-height:13px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:16px;overflow:hidden;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:5px;flex:none;height:16px}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:7.1px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--meta);background:var(--paper-pill);
+    border:1px solid rgba(43,44,49,.09);overflow:hidden;text-overflow:ellipsis}
+  .spec.em{background:var(--lav);color:var(--purple-ink);border-color:rgba(128,127,213,.18)}
+
+  /* ---------- emblema héroe: porthole 248 de 01 con escena marina ---------- */
+  .porthole{position:relative;display:block;flex:none}
+  .porthole .hero-halo{position:absolute;inset:1.6%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle, rgba(255,213,138,.44) 0%, rgba(217,215,251,.34) 46%, rgba(217,215,251,0) 76%);
+    filter:blur(2px);animation:lampPulse var(--live) ease-in-out infinite}
+  .porthole .porthole-scene,.porthole .porthole-frame{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .porthole .porthole-scene{clip-path:circle(35.484% at 50% 50%)}
+  .porthole .tide{animation:tideSwell var(--tide) ease-in-out infinite alternate}
+  .porthole .boat{transform-box:fill-box;transform-origin:center bottom;
+    animation:boatBob 2500ms ease-in-out infinite alternate}
+  .porthole .beam-turn{transform-box:view-box;transform-origin:96px 88px;
+    animation:beamSpin var(--sweep) linear infinite}
+  .porthole .lantern-glow{transform-box:fill-box;transform-origin:center;
+    animation:lampPulse var(--live) ease-in-out infinite}
+  .porthole .arc-fill{stroke-dasharray:556.06;stroke-dashoffset:211.3px;
+    animation:arcGrow var(--arc) var(--ease) infinite alternate}
+  .porthole .spark{position:absolute;z-index:4;display:block;fill:var(--spark);pointer-events:none;
+    transform-origin:center;transform-box:fill-box;filter:drop-shadow(0 3px 5px rgba(238,141,63,.5));
+    animation:sparkBounce var(--bounce) var(--ease) infinite, twinkle var(--live) ease-in-out infinite;
+    animation-delay:calc(var(--i,0) * 60ms),calc(var(--i,0) * 60ms)}
+  .porthole .spark.s1{left:80.65%;top:8.06%;width:6.45%;height:6.45%}
+  .porthole .spark.s2{left:7.26%;top:22.58%;width:4.44%;height:4.44%}
+  .porthole .spark.s3{left:83.87%;top:75.81%;width:4.84%;height:4.84%}
+  .porthole .spark.s4{left:11.29%;top:79.03%;width:3.63%;height:3.63%}
+  @keyframes lampPulse{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+  @keyframes beamSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes tideSwell{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+  @keyframes boatBob{from{transform:translateY(-1.6px) rotate(-1.6deg)}to{transform:translateY(1.6px) rotate(1.6deg)}}
+  @keyframes arcGrow{from{stroke-dashoffset:556.06px}to{stroke-dashoffset:211.3px}}
+  @keyframes sparkBounce{0%,100%{transform:scale(1)}45%{transform:scale(1.16)}}
+  @keyframes twinkle{0%,100%{opacity:.56}50%{opacity:1}}
+
+  /* ---------- barra de marea: pista de vidrio 188×16 + cresta y velero ---------- */
+  .tidebar{position:relative;width:188px;height:16px;flex:none;border-radius:999px;overflow:hidden;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.10);
+    box-shadow:inset 0 1px 2px rgba(43,44,49,.14),inset 0 -1px 0 rgba(255,255,255,.92),0 1px 2px rgba(43,44,49,.06)}
+  .tidebar::before{content:"";position:absolute;z-index:4;left:4px;right:4px;top:1px;height:2px;border-radius:999px;
+    background:linear-gradient(90deg,rgba(255,255,255,.92),rgba(255,255,255,.28));pointer-events:none}
+  .tide-fill{position:absolute;left:2px;top:2px;bottom:2px;width:62%;border-radius:999px;
+    background:linear-gradient(90deg,var(--purple) 0%,var(--lav-deep) 54%,var(--spark) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.58),0 2px 7px -3px rgba(128,127,213,.9)}
+  .tidebar.active .tide-fill,.pause-stage .tidebar .tide-fill{animation:tideFill var(--bar) var(--ease) infinite alternate}
+  @keyframes tideFill{from{width:42%}to{width:82%}}
+  .tide-crest{position:absolute;right:-13px;top:50%;width:30px;height:19px;margin-top:-11px;pointer-events:none;
+    filter:drop-shadow(0 1px 2px rgba(238,141,63,.45))}
+  .tide-crest svg{display:block;width:100%;height:100%}
+  .tide-glint{position:absolute;right:7px;top:50%;width:7px;height:7px;margin-top:-7px;
+    background:var(--spark);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+    animation:twinkle var(--live) ease-in-out infinite}
+  .tide-ticks{position:absolute;z-index:3;inset:0;display:flex;align-items:flex-end;justify-content:space-between;
+    padding:0 9px 2px;pointer-events:none}
+  .tide-ticks i{display:block;width:1px;height:3px;border-radius:1px;background:rgba(43,44,49,.22)}
+  .tidebar.sm{width:100%;max-width:148px;height:12px}
+  .tidebar.sm .tide-crest{width:22px;height:14px;right:-9px;margin-top:-8px}
+  .tidebar.sm .tide-glint{width:5px;height:5px;right:5px;margin-top:-5px}
+  .tidebar.sm .tide-ticks{padding:0 6px 1px}
+  .tidebar.sm .tide-ticks i{height:2px}
+
+  /* ---------- 1 · espera de 2.8 s ---------- */
+  .wait-stage{padding:6px 14px;display:flex;flex-direction:column;justify-content:center;gap:4px;
+    background:
+      radial-gradient(150px 100px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,0) 78%),
+      radial-gradient(150px 100px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      var(--cream)}
+  .wait-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .wait-num{font-size:26px;line-height:26px;font-weight:900;letter-spacing:-.04em;color:var(--ink);
+    font-variant-numeric:tabular-nums}
+  .wait-chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;
+    background:rgba(255,255,255,.76);border:1px solid rgba(43,44,49,.07);
+    font-size:7.3px;font-weight:850;letter-spacing:.02em;color:var(--purple-ink);white-space:nowrap}
+  .wait-chip i{display:block;width:6px;height:6px;border-radius:50%;background:var(--mint-deep);flex:none;
+    box-shadow:0 0 0 2px rgba(47,143,115,.16)}
+  .wait-ticks{display:flex;justify-content:space-between;width:188px;align-self:center;
+    font-size:6.4px;line-height:8px;font-weight:800;color:var(--muted);margin-top:-1px}
+  .loading{margin:0;font-size:7.4px;line-height:9px;font-weight:750;letter-spacing:.012em;color:var(--meta);
+    text-align:center}
+  .wait-note{margin:0;font-size:8px;line-height:1.25;font-weight:750;color:var(--meta)}
+  .wait-note b{font-weight:900;color:var(--ink)}
+
+  /* ---------- 2 · salida a /onboarding o /home ---------- */
+  .branch-stage{padding:7px 8px 8px;
+    background:
+      radial-gradient(180px 120px at 0% 100%, rgba(205,233,223,.7), rgba(205,233,223,0) 78%),
+      radial-gradient(180px 120px at 100% 100%, rgba(247,215,176,.7), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  .branches{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .branch{display:flex;flex-direction:column;min-width:0;min-height:0;gap:4px}
+  .bcap{display:flex;align-items:center;justify-content:space-between;gap:3px;flex:none;min-height:14px;
+    font-size:6.4px;line-height:8px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden}
+  .bcap em{font-style:normal;font-weight:800;letter-spacing:.01em;text-transform:none;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bframe{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:var(--cream);
+    border:1px solid rgba(43,44,49,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.92)}
+  .dest{position:absolute;inset:0;padding:7px 8px;display:flex;flex-direction:column;justify-content:center;gap:4px;
+    background:var(--paper)}
+  #branch.run .dest{animation:destIn var(--state) var(--ease) 3.02s both}
+  @keyframes destIn{
+    from{opacity:0;transform:translateY(4px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  .onb-top{display:flex;align-items:center;gap:4px;min-width:0}
+  .onb-top b{font-size:10px;line-height:11px;font-weight:900;letter-spacing:-.03em}
+  .onb-top span{margin-left:auto;flex:none;display:inline-flex;align-items:center;height:12px;padding:0 5px;border-radius:999px;
+    background:rgba(122,131,195,.14);font-size:5.1px;font-weight:850;letter-spacing:.08em;color:var(--purple-ink);white-space:nowrap}
+  .onb-title{font-size:8.4px;line-height:10px;font-weight:900;letter-spacing:-.02em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .onb-sub{font-size:6.2px;line-height:1.25;font-weight:750;color:var(--meta)}
+  .onb-steps{display:flex;align-items:center;gap:3px;margin-top:2px}
+  .onb-steps i{display:block;height:3px;flex:1;border-radius:999px;background:var(--track)}
+  .onb-steps i.on{background:var(--lav-deep)}
+  .home-top{display:flex;align-items:center;gap:4px;min-width:0}
+  .home-av{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--face-ink);
+    background:var(--butter);border:1.5px solid var(--apricot-deep);font-size:7px;font-weight:900}
+  .home-t{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .home-t b{font-size:8.4px;line-height:10px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .home-t span{font-size:5.6px;line-height:7px;font-weight:800;color:var(--meta);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .home-hero{margin-top:3px;height:38px;border-radius:10px;padding:5px 6px;display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(140deg,var(--purple-soft) 0%,var(--purple-deep) 56%,var(--purple-deepest) 100%);
+    box-shadow:0 12px 20px -16px rgba(102,111,176,.9)}
+  .home-hero strong{font-size:16px;line-height:16px;font-weight:900;letter-spacing:-.05em;color:#FFFFFF}
+  .home-hero em{font-style:normal;font-size:6.8px;font-weight:850;color:var(--purple-tint)}
+  .home-row{display:flex;align-items:center;gap:4px;margin-top:3px;height:11px;padding:0 4px;border-radius:5px;
+    background:var(--cream);border:1px solid rgba(43,44,49,.05);font-size:5.4px;font-weight:800;color:var(--meta);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .home-row i{display:block;width:4px;height:4px;border-radius:50%;background:var(--mint-deep);flex:none}
+
+  .src{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    background:
+      radial-gradient(80px 70px at 0% 100%, rgba(205,233,223,.85), rgba(205,233,223,0) 78%),
+      radial-gradient(80px 70px at 100% 100%, rgba(247,215,176,.85), rgba(247,215,176,0) 78%),
+      var(--cream)}
+  #branch.run .src{animation:splashOut var(--page) var(--ease) var(--wait) both}
+  @keyframes splashOut{
+    from{opacity:1;transform:scale(1)}
+    to{opacity:0;transform:scale(1.18)}
+  }
+  .src-porthole{width:94px;height:94px}
+  .src-vessel{font-size:9.6px;line-height:10px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .src-sub{font-size:5.3px;line-height:7px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+  .broute{display:inline-flex;align-items:center;justify-content:center;flex:none;height:18px;padding:0 6px;border-radius:999px;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.08);
+    font-size:6.6px;line-height:1;font-weight:850;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .broute b{font-weight:900;color:var(--purple-ink)}
+
+  /* ---------- 3 · pausa / reanudación de ciclo de vida ---------- */
+  .bottom{display:grid;grid-template-columns:1.18fr 1fr;gap:8px;min-height:0}
+  .bottom .card{min-height:0}
+  .pause-stage{padding:8px 10px;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(120px 90px at 100% 0%, rgba(217,215,251,.72), rgba(217,215,251,0) 78%),
+      var(--cream)}
+  .pause-scene{display:flex;align-items:center;gap:9px;min-width:0}
+  .pause-porthole{width:62px;height:62px;flex:none}
+  .pause-info .tidebar{width:100%;max-width:148px;height:12px}
+  .pause-info{min-width:0;display:flex;flex-direction:column;gap:3px;flex:1}
+  .pstate{display:inline-flex;align-items:center;max-width:100%;align-self:flex-start;min-height:16px;padding:0 6px;
+    border-radius:999px;font-size:6.4px;font-weight:850;color:var(--mint-ink);background:var(--mint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    transition:background var(--state) var(--ease),color var(--state) var(--ease)}
+  .pause-stage.is-paused .pstate{background:var(--butter);color:var(--face-ink)}
+  .pphase{font-size:6.9px;line-height:9px;font-weight:800;color:var(--meta);white-space:nowrap}
+  .pphase b,.psame b{font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+  .psame{font-size:6.4px;line-height:8px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pause-stage.is-paused .porthole .beam-turn,
+  .pause-stage.is-paused .porthole .tide,
+  .pause-stage.is-paused .porthole .boat,
+  .pause-stage.is-paused .porthole .lantern-glow,
+  .pause-stage.is-paused .porthole .hero-halo,
+  .pause-stage.is-paused .porthole .arc-fill,
+  .pause-stage.is-paused .porthole .spark,
+  .pause-stage.is-paused .tidebar .tide-fill{animation-play-state:paused}
+
+  /* ---------- 4 · reduced motion: swap directo tras la espera ---------- */
+  .reduced-stage{padding:7px 8px;display:flex;align-items:center;
+    background:
+      radial-gradient(120px 90px at 100% 100%, rgba(205,233,223,.72), rgba(205,233,223,0) 78%),
+      var(--cream)}
+  .rflow{display:flex;align-items:stretch;gap:4px;width:100%;min-width:0}
+  .rf{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:5px 5px 6px;border-radius:10px;
+    background:var(--paper);border:1.5px solid rgba(43,44,49,.08);box-shadow:0 8px 14px -12px rgba(43,44,49,.5)}
+  .rf.on{border-color:var(--lav-deep);box-shadow:0 8px 14px -11px rgba(128,127,213,.85)}
+  .rftag{font-size:5.6px;line-height:7px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rfmini{flex:1;min-height:0;border-radius:8px;background:var(--cream);padding:4px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3px;border:1px solid rgba(43,44,49,.05);overflow:hidden}
+  .rf-porthole{width:32px;height:32px}
+  .rfmini b{font-size:7.2px;line-height:8px;font-weight:900;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+  .rfmini span{font-size:5.1px;line-height:6px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .rfmini .rfbar{width:84%;max-width:72px;height:10px}
+  .reduced-stage .porthole .beam-turn{animation:none;transform:rotate(0deg)}
+  .reduced-stage .porthole .tide,.reduced-stage .porthole .boat{animation:none;transform:none}
+  .reduced-stage .porthole .lantern-glow,.reduced-stage .porthole .hero-halo,.reduced-stage .porthole .spark{animation:none;transform:none;opacity:1}
+  .reduced-stage .porthole .arc-fill{animation:none;stroke-dashoffset:211.3px}
+  .rfmini-check{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--mint);color:var(--mint-ink);flex:none}
+  .rfmini-check .ic{width:9px;height:9px;stroke-width:2.6}
+  .rarrow{display:grid;place-items:center;flex:none;width:12px;font-size:13px;line-height:1;font-weight:900;color:var(--lav-deep)}
+  .rflabel{font-size:5.6px;line-height:7px;font-weight:800;color:var(--meta);text-align:center;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- reduced motion: todo en su estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active{transform:none}
+    .src{display:none}
+    .dest{animation:none!important;opacity:1!important;transform:none!important}
+    .tide-fill{width:62%!important}
+    .wait-num{opacity:1}
+    .porthole .beam-turn{transform:rotate(0deg)}
+    .porthole .tide,.porthole .boat{transform:none}
+    .porthole .lantern-glow,.porthole .hero-halo,.porthole .spark{transform:none;opacity:1}
+    .porthole .arc-fill{stroke-dashoffset:211.3px}
+    .pstate{background:var(--mint);color:var(--mint-ink)}
+    .pause-stage.is-paused .pstate{background:var(--mint);color:var(--mint-ink)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-lighthouse" viewBox="0 0 24 24">
+    <path d="M9.6 9.2h4.8l1.4 9.4H8.2z"/>
+    <path d="M9.2 9.2 8.6 5.8h6.8l-.6 3.4"/>
+    <path d="M7.6 18.6h8.8"/>
+    <path d="M12 5.8V3.6"/>
+    <path d="M8.6 5.6 5.4 6.9M15.4 5.6l3.2 1.3"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.4" y="10.4" width="13.2" height="9.2" rx="3"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/><path d="M12 14.2v2.2"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">07 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir la espera, la salida a onboarding o home, la pausa y el swap de reduced motion del Splash">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Salida y navegación</h1>
+    <p>Espera de 2.8 s con barra de marea, salida del porthole a /onboarding o /home con page 420 ms, pausa y reanudación.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">porthole 248</span>
+      <span class="cap">haz 360° · 16 s</span>
+      <span class="cap">marea 7 s · barra 1800 ms</span>
+      <span class="cap">page 420 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Espera de 2.8 s con contador y barra -->
+    <section class="card" aria-labelledby="t-wait">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">temporizador 2.8 s · barra de marea 1800 ms</span>
+          <h2 id="t-wait">Espera de 2.8 s y perfil</h2>
+        </div>
+        <button class="replay" type="button" data-run="wait" aria-label="Reproducir la espera de 2.8 segundos con la barra de marea avanzando y el contador">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage wait-stage" id="wait" role="group"
+        aria-label="Espera del Splash de 2800 milisegundos: un contador tabular avanza de 0.0 s a 2.8 s mientras la barra de marea de 188 por 16 píxeles avanza en 1800 milisegundos ida y vuelta y la nota recuerda que al cumplirse se lee getUserProfile para navegar a onboarding o home. Estado final: contador en 2.8 s, barra de marea en 62 por ciento y perfil resuelto.">
+        <div class="wait-top" aria-hidden="true">
+          <span class="wait-num" id="waitNum">2.8 s</span>
+          <span class="wait-chip"><i></i>getUserProfile()</span>
+        </div>
+        <div class="tidebar active" role="progressbar" aria-label="Cargando tu bitácora"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-valuetext="Cargando tu bitácora">
+          <span class="tide-fill">
+            <span class="tide-crest" aria-hidden="true">
+              <svg viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+                <path d="M2 13.2 Q7 7.6 12 12.4 T22 10.6 Q26.4 6.4 31 10.4 V18.4 H2 Z" fill="#FFD58A"/>
+                <path d="M2 13.2 Q7 7.6 12 12.4 T22 10.6 Q26.4 6.4 31 10.4" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"/>
+                <path d="M17.6 11.4 V4.6" fill="none" stroke="#666FB0" stroke-width="1" stroke-linecap="round"/>
+                <path d="M18 4.8 L22.8 6.6 L18 8.4 Z" fill="#EC6A85"/>
+                <path d="M17.2 7.4 V11.8 H12.6 Z" fill="#FFFFFF" stroke="#D9D7FB" stroke-width=".5"/>
+                <path d="M18.4 8.2 V11.8 H21.8 Z" fill="#D9D7FB"/>
+                <path d="M14 12.4 Q17 14.6 20 12.4 L19.2 14.4 Q17 15.6 14.8 14.4 Z" fill="#EE8D3F"/>
+              </svg>
+            </span>
+            <span class="tide-glint" aria-hidden="true"></span>
+          </span>
+          <span class="tide-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="wait-ticks" aria-hidden="true"><span>0.0 s</span><span>1.4 s</span><span>2.8 s</span></div>
+        <p class="loading" aria-live="polite">Preparando tu puerto…</p>
+        <p class="wait-note" id="waitNote">Espera cumplida: perfil resuelto → <b>context.go('/onboarding')</b> o <b>context.go('/home')</b>.</p>
+        <span class="sr-only" id="waitStatus" aria-live="polite">Espera de 2.8 segundos completada</span>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">temporizador 2.8 s · sin gestos</span>
+        <span class="spec">barra de marea 188×16 · 1800 ms</span>
+        <span class="spec">perfil → contexto de navegación</span>
+      </div>
+    </section>
+
+    <!-- 2 · Salida: faro 1 → 1.18 + fade page 420 ms → /onboarding o /home -->
+    <section class="card" aria-labelledby="t-branch">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">page 420 ms · porthole 1 → 1.18 · destino state 180 ms</span>
+          <h2 id="t-branch">Salida: /onboarding o /home</h2>
+        </div>
+        <button class="replay" type="button" data-run="branch" aria-label="Reproducir la salida del Splash hacia onboarding sin perfil y hacia home con perfil">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage branch-stage" id="branch" role="img"
+        aria-label="Dos ramas reales de la salida del Splash tras la espera de 2800 milisegundos. Rama A, sin perfil: el faro del Splash escala de 1 a 1.18 y se desvanece con page de 420 milisegundos mientras Onboarding entra con state de 180 milisegundos mostrando Vessel, PASO 1 DE 3, Perfil del Capitán y Comencemos configurando tus credenciales de navegación, con context.go a la ruta onboarding. Rama B, con perfil: el mismo faro escala y se desvanece mientras Home entra mostrando Hola, Capitán, Armonía 78 por ciento y la tarjeta del hero, con context.go a la ruta home. Estado final: pantalla destino activa en ambas ramas.">
+        <div class="branches" aria-hidden="true">
+          <div class="branch">
+            <span class="bcap">sin perfil <em>perfil == null</em></span>
+            <div class="bframe">
+              <div class="dest">
+                <div class="onb-top">
+                  <b>Vessel</b>
+                  <span>PASO 1 DE 3</span>
+                </div>
+                <span class="onb-title">Perfil del Capitán</span>
+                <span class="onb-sub">Comencemos configurando tus credenciales de navegación.</span>
+                <div class="onb-steps"><i class="on"></i><i></i><i></i></div>
+              </div>
+              <div class="src">
+                <div class="porthole src-porthole" aria-hidden="true"><span class="hero-halo" aria-hidden="true"></span>
+<svg class="porthole-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+<ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+<ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+<ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+<circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+<circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+<circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+<ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+<ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+<ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+<g opacity=".6">
+<circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+<circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+<path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+<circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+</g>
+<path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+<path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+<path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+<g class="tide">
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+<g class="boat">
+<path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+<path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+<path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+</g>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+<path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+<circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+<circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+<circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+<path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+</g>
+<g class="beam-turn">
+<path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+<path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+<path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+<path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+</g>
+<path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+<path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+<path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+<path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+<path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+<path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+<path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+<path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+<path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+<path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+<path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+<path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+<path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+<path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+<rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+<path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+<rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+<path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+<path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+<path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+<path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+<circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+<g class="lantern-glow">
+<circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+<circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+</g>
+<circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+<path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+<ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+</svg>
+<svg class="porthole-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+<path class="arc-fill" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+<circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+<circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+<circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+<circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+<path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+<path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+<g>
+<circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+</g>
+<circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+<circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+<g transform="translate(114.16 210.16) scale(.82)" fill="none" stroke="#4b3f86" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9.2 20.8h5.6"/>
+<path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+<path d="M10.8 14.4h2.4"/>
+<path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+<path d="M10.4 11.2V8.8h3.2v2.4"/>
+<path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+<path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+<path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+</g>
+</svg>
+<svg class="spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg></div>
+                <span class="src-vessel">Vessel</span>
+                <span class="src-sub">porthole · 248</span>
+              </div>
+            </div>
+            <span class="broute"><b>context.go</b>('/onboarding')</span>
+          </div>
+          <div class="branch">
+            <span class="bcap">con perfil <em>perfil != null</em></span>
+            <div class="bframe">
+              <div class="dest">
+                <div class="home-top">
+                  <span class="home-av">C</span>
+                  <span class="home-t"><b>Hola, Capitán 👋</b><span>⚡ Armonía: 78%</span></span>
+                </div>
+                <div class="home-hero"><strong>78%</strong><em>Tranquilo y calmo</em></div>
+                <div class="home-row"><i></i>Vessel · puerto seguro</div>
+              </div>
+              <div class="src">
+                <div class="porthole src-porthole" aria-hidden="true"><span class="hero-halo" aria-hidden="true"></span>
+<svg class="porthole-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+<ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+<ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+<ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+<circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+<circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+<circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+<ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+<ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+<ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+<g opacity=".6">
+<circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+<circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+<path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+<circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+</g>
+<path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+<path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+<path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+<g class="tide">
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+<g class="boat">
+<path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+<path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+<path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+</g>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+<path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+<circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+<circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+<circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+<path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+</g>
+<g class="beam-turn">
+<path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+<path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+<path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+<path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+</g>
+<path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+<path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+<path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+<path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+<path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+<path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+<path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+<path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+<path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+<path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+<path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+<path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+<path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+<path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+<rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+<path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+<rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+<path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+<path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+<path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+<path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+<circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+<g class="lantern-glow">
+<circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+<circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+</g>
+<circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+<path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+<ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+</svg>
+<svg class="porthole-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+<path class="arc-fill" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+<circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+<circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+<circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+<circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+<path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+<path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+<g>
+<circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+</g>
+<circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+<circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+<g transform="translate(114.16 210.16) scale(.82)" fill="none" stroke="#4b3f86" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9.2 20.8h5.6"/>
+<path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+<path d="M10.8 14.4h2.4"/>
+<path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+<path d="M10.4 11.2V8.8h3.2v2.4"/>
+<path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+<path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+<path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+</g>
+</svg>
+<svg class="spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg></div>
+                <span class="src-vessel">Vessel</span>
+                <span class="src-sub">porthole · 248</span>
+              </div>
+            </div>
+            <span class="broute"><b>context.go</b>('/home')</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec em">porthole scale 1 → 1.18 + fade · page 420 ms</span>
+        <span class="spec">destino entra state 180 ms</span>
+        <span class="spec">/onboarding sin perfil · /home con perfil</span>
+      </div>
+    </section>
+
+    <div class="bottom">
+      <!-- 3 · Pausa / reanudación de ciclo de vida -->
+      <section class="card" aria-labelledby="t-pause">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="micro">AppLifecycleState · state 180 ms</span>
+            <h2 id="t-pause">Pausa y reanudación</h2>
+          </div>
+          <button class="replay" type="button" data-run="pause" aria-label="Reproducir la pausa y reanudación de los AnimationController del Splash sin salto de fase">
+            <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+          </button>
+        </div>
+        <div class="stage pause-stage" id="pause" style="--p:0.62" role="img"
+          aria-label="Ciclo de vida del Splash: el porthole con su haz de 16 segundos, la marea de 7 segundos, el velero de 2500 milisegundos, la linterna de 1000 milisegundos, el arco de 1400 milisegundos y la barra de marea de 1800 milisegundos avanzan con el AnimationController; en la pausa los controladores se detienen con animation-play-state paused en una fase, la fase se congela y al reanudar continúa desde el mismo valor sin salto, con el chip de estado cambiando en 180 milisegundos. Estado final: pose de espera con la misma fase antes y después de reanudar.">
+          <div class="pause-scene" aria-hidden="true">
+            <div class="porthole pause-porthole"><span class="hero-halo" aria-hidden="true"></span>
+<svg class="porthole-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+<ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+<ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+<ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+<circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+<circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+<circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+<ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+<ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+<ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+<g opacity=".6">
+<circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+<circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+<path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+<circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+</g>
+<path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+<path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+<path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+<g class="tide">
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+<g class="boat">
+<path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+<path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+<path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+</g>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+<path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+<circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+<circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+<circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+<path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+</g>
+<g class="beam-turn">
+<path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+<path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+<path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+<path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+</g>
+<path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+<path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+<path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+<path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+<path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+<path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+<path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+<path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+<path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+<path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+<path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+<path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+<path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+<path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+<rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+<path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+<rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+<path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+<path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+<path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+<path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+<circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+<g class="lantern-glow">
+<circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+<circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+</g>
+<circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+<path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+<ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+</svg>
+<svg class="porthole-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+<path class="arc-fill" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+<circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+<circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+<circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+<circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+<path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+<path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+<g>
+<circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+</g>
+<circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+<circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+<g transform="translate(114.16 210.16) scale(.82)" fill="none" stroke="#4b3f86" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9.2 20.8h5.6"/>
+<path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+<path d="M10.8 14.4h2.4"/>
+<path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+<path d="M10.4 11.2V8.8h3.2v2.4"/>
+<path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+<path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+<path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+</g>
+</svg>
+<svg class="spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg></div>
+            <div class="pause-info">
+              <span class="pstate" id="pauseState">Reanudado · misma fase</span>
+              <span class="pphase">arco <b id="pausePhase">62 %</b> · haz <b id="pauseBeam">+0°</b></span>
+              <span class="psame">pausa en <b id="pauseSame">0.62</b> · retoma sin salto</span>
+              <div class="tidebar sm active">
+                <span class="tide-fill">
+            <span class="tide-crest" aria-hidden="true">
+              <svg viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+                <path d="M2 13.2 Q7 7.6 12 12.4 T22 10.6 Q26.4 6.4 31 10.4 V18.4 H2 Z" fill="#FFD58A"/>
+                <path d="M2 13.2 Q7 7.6 12 12.4 T22 10.6 Q26.4 6.4 31 10.4" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"/>
+                <path d="M17.6 11.4 V4.6" fill="none" stroke="#666FB0" stroke-width="1" stroke-linecap="round"/>
+                <path d="M18 4.8 L22.8 6.6 L18 8.4 Z" fill="#EC6A85"/>
+                <path d="M17.2 7.4 V11.8 H12.6 Z" fill="#FFFFFF" stroke="#D9D7FB" stroke-width=".5"/>
+                <path d="M18.4 8.2 V11.8 H21.8 Z" fill="#D9D7FB"/>
+                <path d="M14 12.4 Q17 14.6 20 12.4 L19.2 14.4 Q17 15.6 14.8 14.4 Z" fill="#EE8D3F"/>
+              </svg>
+            </span>
+            <span class="tide-glint" aria-hidden="true"></span>
+          </span>
+                <span class="tide-ticks"><i></i><i></i><i></i><i></i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec em">pausa / reanuda AnimationController</span>
+          <span class="spec">state 180 ms · misma fase</span>
+        </div>
+      </section>
+
+      <!-- 4 · Reduced motion: swap directo sin animación tras la espera -->
+      <section class="card" aria-labelledby="t-reduced">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="micro">prefers-reduced-motion · swap directo</span>
+            <h2 id="t-reduced">Sin animación tras la espera</h2>
+          </div>
+          <button class="replay" type="button" data-run="reduced" aria-label="Reproducir el swap directo de reduced motion tras la espera de 2.8 segundos">
+            <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+          </button>
+        </div>
+        <div class="stage reduced-stage" id="reduced" role="img"
+          aria-label="En prefers-reduced-motion, tras la espera de 2800 milisegundos el Splash hace un swap directo al destino sin animación de page ni escala ni fade: primero la pose estática de espera con el porthole de 248 píxeles, haz en 0 grados, marea quieta, arco y barra de marea al 62 por ciento, y después la pantalla destino activa. Estado final: destino activo, sin animación.">
+          <div class="rflow" aria-hidden="true">
+            <div class="rf" id="rfA">
+              <span class="rftag">1 · Espera 2.8 s</span>
+              <div class="rfmini">
+                <div class="porthole rf-porthole"><span class="hero-halo" aria-hidden="true"></span>
+<svg class="porthole-scene" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<circle cx="124" cy="124" r="88" fill="#dde0ff"/>
+<ellipse cx="124" cy="92" rx="96" ry="54" fill="#d9d7fb"/>
+<ellipse cx="124" cy="140" rx="100" ry="34" fill="#f9d6e0"/>
+<ellipse cx="124" cy="168" rx="100" ry="28" fill="#f7d7b0"/>
+<circle cx="172" cy="76" r="20" fill="#fde3b8" fill-opacity=".32"/>
+<circle cx="172" cy="76" r="11" fill="#fde3b8"/>
+<circle cx="168" cy="72" r="3.6" fill="#fce1a6"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".92" transform="translate(96.56 44.56) scale(.62)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".8" transform="translate(144 50) scale(.5)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".72" transform="translate(68.96 54.96) scale(.42)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".66" transform="translate(185.2 107.2) scale(.4)"/>
+<path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z" fill="#ffd58a" fill-opacity=".58" transform="translate(53.68 101.68) scale(.36)"/>
+<ellipse cx="104" cy="108" rx="24" ry="6" fill="#ffffff" fill-opacity=".42"/>
+<ellipse cx="158" cy="118" rx="18" ry="4.6" fill="#ffffff" fill-opacity=".38"/>
+<ellipse cx="130" cy="96" rx="26" ry="5" fill="#ffffff" fill-opacity=".26"/>
+<g opacity=".6">
+<circle cx="68" cy="88" r="12.5" fill="none" stroke="#8d95d6" stroke-width="1"/>
+<circle cx="68" cy="88" r="7.5" fill="none" stroke="#7a83c3" stroke-width=".8" stroke-dasharray="1 3"/>
+<path d="M68.00 76.50 L68.80 86.06 L72.38 83.62 L69.94 87.20 L79.50 88.00 L69.94 88.80 L72.38 92.38 L68.80 89.94 L68.00 99.50 L67.20 89.94 L63.62 92.38 L66.06 88.80 L56.50 88.00 L66.06 87.20 L63.62 83.62 L67.20 86.06 Z" fill="#ffffff" fill-opacity=".6" stroke="#8d95d6" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M68 76.8 69.6 88 68 86.4 66.4 88 Z" fill="#7a83c3"/>
+<circle cx="68" cy="88" r="1.6" fill="#fcfee8" stroke="#7a83c3" stroke-width=".8"/>
+</g>
+<path d="M134 98 Q137 94.4 140 98 Q143 94.4 146 98" fill="none" stroke="#6e78bc" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".62"/>
+<path d="M152 112 Q154 109.6 156 112 Q158 109.6 160 112" fill="none" stroke="#6e78bc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".5"/>
+<path d="M116.6 70 Q118.3 68.1 120 70 Q121.7 68.1 123.4 70" fill="none" stroke="#6e78bc" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".42"/>
+<g class="tide">
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00 L232.00 224 L16.00 224 Z" fill="#dde0ff"/>
+<path d="M16.00 150.00 Q25.00 146.60 34.00 150.00 T52.00 150.00 T70.00 150.00 T88.00 150.00 T106.00 150.00 T124.00 150.00 T142.00 150.00 T160.00 150.00 T178.00 150.00 T196.00 150.00 T214.00 150.00 T232.00 150.00" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 18" stroke-opacity=".78"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00 L232.00 224 L16.00 224 Z" fill="#c9c6f6"/>
+<path d="M16.00 161.00 Q26.80 156.80 37.60 161.00 T59.20 161.00 T80.80 161.00 T102.40 161.00 T124.00 161.00 T145.60 161.00 T167.20 161.00 T188.80 161.00 T210.40 161.00 T232.00 161.00" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="16 22" stroke-opacity=".8"/>
+<g class="boat">
+<path d="M164 164V138" fill="none" stroke="#666fb0" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M164 137.6 L170.4 139.8 L164 142 Z" fill="#ec6a85"/>
+<path d="M162.6 141 V162.6 H150.8 Z" fill="#d9d7fb" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M166 146.4 V162.6 H177.4 Z" fill="#c9c6f6" stroke="#bbb8f4" stroke-width=".7" stroke-linejoin="round"/>
+<path d="M152 164.6 Q164 171.6 176 164.6 L173.6 172 Q164 176.4 154.4 172 Z" fill="#ee8d3f"/>
+<path d="M152.4 166 Q164 172 175.6 166" fill="none" stroke="#f7c9a6" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".8"/>
+</g>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00 L232.00 224 L16.00 224 Z" fill="#cde9df"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="20 22" stroke-opacity=".85"/>
+<path d="M16.00 175.00 Q29.50 170.20 43.00 175.00 T70.00 175.00 T97.00 175.00 T124.00 175.00 T151.00 175.00 T178.00 175.00 T205.00 175.00 T232.00 175.00" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 96" stroke-opacity=".9"/>
+<path d="M16.00 196.00 Q32.00 191.40 48.00 196.00 T80.00 196.00 T112.00 196.00 T144.00 196.00 T176.00 196.00 T208.00 196.00 T232.00 196.00 L232.00 224 L16.00 224 Z" fill="#2f8f73" fill-opacity=".1"/>
+<circle cx="86" cy="192" r="1.9" fill="#ffffff" fill-opacity=".72"/>
+<circle cx="97" cy="187" r="1.2" fill="#ffffff" fill-opacity=".6"/>
+<circle cx="176" cy="196" r="1.7" fill="#ffffff" fill-opacity=".66"/>
+<path d="M132 200c.5 2.8 1.2 3.5 4 4-2.8.5-3.5 1.2-4 4-.5-2.8-1.2-3.5-4-4 2.8-.5 3.5-1.2 4-4z" fill="#ffd58a" fill-opacity=".8"/>
+</g>
+<g class="beam-turn">
+<path d="M96 88 L-42.28 109.90 A140 140 0 0 1 -42.28 66.10 Z" fill="#fde3b8" fill-opacity=".16"/>
+<path d="M96 88 L234.28 66.10 A140 140 0 0 1 234.28 109.90 Z" fill="#fde3b8" fill-opacity=".24"/>
+<path d="M96 88 L235.42 75.31 A140 140 0 0 1 235.42 100.69 Z" fill="#fce1a6" fill-opacity=".32"/>
+<path d="M96 88 L235.88 82.14 A140 140 0 0 1 235.88 93.86 Z" fill="#ffd58a" fill-opacity=".44"/>
+</g>
+<path d="M50 152 C52 147 57 143.5 63 143 C66 137 73 135 78.5 138 L84 142 L106 142 C110 136.5 118 135 123.5 139.5 C130 138.6 136 144 140 152 Z" fill="#8d95d6" stroke="#dde0ff" stroke-width="1.4" stroke-opacity=".55" stroke-linejoin="round"/>
+<path d="M63 143 C66 137.4 73 135.6 78.2 138.4 L74.6 141 C71 139 66.8 140.4 65 144.6 Z" fill="#dde0ff" fill-opacity=".8"/>
+<path d="M86 142 H104 L103.4 144.6 H86.8 Z" fill="#666fb0" fill-opacity=".3"/>
+<path d="M107 141.2 C111 136.6 117.4 135.6 121.6 139.2" fill="none" stroke="#dde0ff" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".72"/>
+<path d="M124 139.6 C130 138.8 136 144 140 152 L124 152 Z" fill="#666fb0" fill-opacity=".18"/>
+<path d="M70 142.4 l2 -2.6 1.6 2.6 M127 141 l1.8 -2.4 1.6 2.4" fill="none" stroke="#2f8f73" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".7"/>
+<path d="M52 152.4 Q64 156.6 76 153 M114 153 Q127 155.8 138 152.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".78"/>
+<path d="M90.6 96 L101.4 96 L102.6 108 L89.4 108 Z" fill="#ffffff"/>
+<path d="M89.4 108 L102.6 108 L103.7 119 L88.3 119 Z" fill="#fde3b8"/>
+<path d="M88.3 119 L103.7 119 L104.9 131 L87.1 131 Z" fill="#ffffff"/>
+<path d="M87.1 131 L104.9 131 L106 142 L86 142 Z" fill="#fde3b8"/>
+<path d="M99 96 L101.4 96 L106 142 L102.6 142 Z" fill="#666fb0" fill-opacity=".16"/>
+<path d="M91.2 96 L87 142" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-opacity=".5"/>
+<path d="M92.9 142 V136.4 a3.1 3.1 0 0 1 6.2 0 V142 Z" fill="#666fb0"/>
+<rect x="94.2" y="112" width="3.6" height="5.4" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="94.2" y="127.6" width="3.6" height="4.8" rx="1.8" fill="#666fb0" fill-opacity=".85"/>
+<rect x="88" y="92.6" width="16" height="3.6" rx="1.7" fill="#666fb0"/>
+<path d="M89.8 92.6 V89.8 M96 92.6 V89.8 M102.2 92.6 V89.8 M89.8 89.8 H102.2" fill="none" stroke="#666fb0" stroke-width="1.2" stroke-linecap="round"/>
+<rect x="91" y="83.4" width="10" height="9.2" rx="1.4" fill="#ffd58a"/>
+<rect x="93.2" y="85.4" width="5.6" height="5.4" rx="1.8" fill="#fcfee8"/>
+<path d="M96 83.4 V92.6" fill="none" stroke="#666fb0" stroke-width=".8" stroke-opacity=".5"/>
+<path d="M88.4 83.4 L96 73.2 L103.6 83.4 Z" fill="#ec6a85"/>
+<path d="M96 73.2 L103.6 83.4 L99.8 83.4 Z" fill="#e8617f" fill-opacity=".65"/>
+<path d="M96 73.2 V70.4" fill="none" stroke="#666fb0" stroke-width="1" stroke-linecap="round"/>
+<circle cx="96" cy="69.4" r="2" fill="#ffd58a"/>
+<g class="lantern-glow">
+<circle cx="96" cy="88" r="13" fill="#ffd58a" fill-opacity=".2"/>
+<circle cx="96" cy="88" r="7" fill="#fde3b8" fill-opacity=".32"/>
+</g>
+<circle cx="124" cy="124" r="84" fill="none" stroke="#666fb0" stroke-width="5" stroke-opacity=".1"/>
+<path d="M43.16 97.73 A85 85 0 0 1 103.44 41.52" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity=".28"/>
+<ellipse cx="76" cy="56" rx="24" ry="9" transform="rotate(-34 76 56)" fill="#ffffff" fill-opacity=".16"/>
+</svg>
+<svg class="porthole-frame" viewBox="0 0 248 248" aria-hidden="true" focusable="false">
+<path d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#e7e5cb" stroke-width="4" stroke-linecap="round" stroke-opacity=".85"/>
+<path class="arc-fill" d="M124.00 6.00 A118 118 0 1 1 6.00 124.00" fill="none" stroke="#807fd5" stroke-width="4" stroke-linecap="round"/>
+<circle cx="124" cy="124" r="99" fill="none" stroke="#ee8d3f" stroke-width="18"/>
+<circle cx="124" cy="124" r="108.6" fill="none" stroke="#f6933f" stroke-width="2.2" stroke-opacity=".9"/>
+<circle cx="124" cy="124" r="91.4" fill="none" stroke="#f8a65f" stroke-width="4.4"/>
+<circle cx="124" cy="124" r="88.6" fill="none" stroke="#f7c9a6" stroke-width="1.6"/>
+<path d="M24.03 95.33 A104 104 0 0 1 88.43 26.27" fill="none" stroke="#fde3b8" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".8"/>
+<path d="M221.73 159.57 A104 104 0 0 1 159.57 221.73" fill="none" stroke="#7a5a2e" stroke-width="2.4" stroke-linecap="round" stroke-opacity=".22"/>
+<g>
+<circle cx="219.63" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="219.63" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="219.63" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="219.63" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="194.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="194.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="194.00" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="149.62" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="149.62" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="149.62" r=".6" fill="#ee8d3f"/>
+<circle cx="28.37" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="28.37" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="28.37" cy="98.38" r=".6" fill="#ee8d3f"/>
+<circle cx="54.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="54.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="54.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="98.38" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="98.38" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="98.38" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="149.62" cy="28.37" r="2.7" fill="#f6933f"/><circle cx="149.62" cy="28.37" r="1.9" fill="#fde3b8"/><circle cx="149.62" cy="28.37" r=".6" fill="#ee8d3f"/>
+<circle cx="194.00" cy="54.00" r="2.7" fill="#f6933f"/><circle cx="194.00" cy="54.00" r="1.9" fill="#fde3b8"/><circle cx="194.00" cy="54.00" r=".6" fill="#ee8d3f"/>
+<circle cx="219.63" cy="98.38" r="2.7" fill="#f6933f"/><circle cx="219.63" cy="98.38" r="1.9" fill="#fde3b8"/><circle cx="219.63" cy="98.38" r=".6" fill="#ee8d3f"/>
+</g>
+<circle cx="124" cy="220" r="14" fill="#fde3b8" stroke="#ee8d3f" stroke-width="1.8"/>
+<circle cx="124" cy="220" r="11.6" fill="none" stroke="#f7c9a6" stroke-width="1"/>
+<g transform="translate(114.16 210.16) scale(.82)" fill="none" stroke="#4b3f86" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M9.2 20.8h5.6"/>
+<path d="M10.2 20.8l.9-6.4h1.8l.9 6.4"/>
+<path d="M10.8 14.4h2.4"/>
+<path d="M9.8 11.2h4.4l1 3.2H8.8l1-3.2z"/>
+<path d="M10.4 11.2V8.8h3.2v2.4"/>
+<path d="M9.8 8.8 12 6.2l2.2 2.6"/>
+<path d="M7.4 7.2 5.2 5.6M16.6 7.2l2.2-1.6M12 3.4v1.4"/>
+<path d="M5.2 20.8c1.5-1.1 3.1-1.6 4.7-1.6M18.8 20.8c-1.5-1.1-3.1-1.6-4.7-1.6"/>
+</g>
+</svg>
+<svg class="spark s1" style="--i:0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s2" style="--i:1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s3" style="--i:2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg>
+<svg class="spark s4" style="--i:3" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></svg></div>
+                <b>Vessel</b>
+                <div class="tidebar sm rfbar">
+                  <span class="tide-fill">
+            <span class="tide-crest" aria-hidden="true">
+              <svg viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+                <path d="M2 13.2 Q7 7.6 12 12.4 T22 10.6 Q26.4 6.4 31 10.4 V18.4 H2 Z" fill="#FFD58A"/>
+                <path d="M2 13.2 Q7 7.6 12 12.4 T22 10.6 Q26.4 6.4 31 10.4" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"/>
+                <path d="M17.6 11.4 V4.6" fill="none" stroke="#666FB0" stroke-width="1" stroke-linecap="round"/>
+                <path d="M18 4.8 L22.8 6.6 L18 8.4 Z" fill="#EC6A85"/>
+                <path d="M17.2 7.4 V11.8 H12.6 Z" fill="#FFFFFF" stroke="#D9D7FB" stroke-width=".5"/>
+                <path d="M18.4 8.2 V11.8 H21.8 Z" fill="#D9D7FB"/>
+                <path d="M14 12.4 Q17 14.6 20 12.4 L19.2 14.4 Q17 15.6 14.8 14.4 Z" fill="#EE8D3F"/>
+              </svg>
+            </span>
+            <span class="tide-glint" aria-hidden="true"></span>
+          </span>
+                  <span class="tide-ticks"><i></i><i></i><i></i><i></i></span>
+                </div>
+              </div>
+              <span class="rflabel">reduce · 62 %</span>
+            </div>
+            <span class="rarrow">→</span>
+            <div class="rf on" id="rfB">
+              <span class="rftag">2 · Swap directo</span>
+              <div class="rfmini">
+                <b>Destino activo</b>
+                <span>/onboarding o /home</span>
+                <span class="rfmini-check"><svg aria-hidden="true" class="ic"><use href="#i-check"/></svg></span>
+              </div>
+              <span class="rflabel">sin page · sin scale</span>
+            </div>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="spec em">sin page · sin scale · swap directo</span>
+          <span class="spec">tras espera de 2.8 s</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var reduce = !!(mq && mq.matches);
+  var timers = {};
+  var rafs = {};
+
+  function clearKey(key){
+    (timers[key] || []).forEach(function(t){ window.clearTimeout(t); });
+    timers[key] = [];
+    if(rafs[key]){
+      window.cancelAnimationFrame(rafs[key]);
+      rafs[key] = 0;
+    }
+  }
+  function after(key, ms, fn){
+    if(!timers[key]) timers[key] = [];
+    timers[key].push(window.setTimeout(fn, ms));
+  }
+  function addRun(id){
+    var el = document.getElementById(id);
+    if(!el) return null;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+    return el;
+  }
+
+  /* ---------- 1 · espera de 2.8 s ---------- */
+  var waitNum = document.getElementById('waitNum');
+  var waitNote = document.getElementById('waitNote');
+  var waitStatus = document.getElementById('waitStatus');
+  var waitFinalNote = waitNote ? waitNote.innerHTML : '';
+  function startWait(){
+    clearKey('wait');
+    if(reduce){
+      if(waitNum) waitNum.textContent = '2.8 s';
+      if(waitNote) waitNote.innerHTML = waitFinalNote;
+      if(waitStatus) waitStatus.textContent = 'Espera de 2.8 segundos completada sin animación';
+      return;
+    }
+    addRun('wait');
+    var start = performance.now();
+    if(waitStatus) waitStatus.textContent = 'Esperando 2.8 segundos para leer el perfil';
+    function tick(now){
+      var t = Math.max(0, Math.min(1, (now - start) / 2800));
+      if(waitNum) waitNum.textContent = (t * 2.8).toFixed(1) + ' s';
+      if(waitNote) waitNote.innerHTML = 'Esperando <b>2.8 s</b> · getUserProfile() en curso…';
+      if(t < 1){
+        rafs.wait = window.requestAnimationFrame(tick);
+      } else {
+        if(waitNum) waitNum.textContent = '2.8 s';
+        if(waitNote) waitNote.innerHTML = waitFinalNote;
+        if(waitStatus) waitStatus.textContent = 'Espera de 2.8 segundos completada; perfil resuelto';
+      }
+    }
+    rafs.wait = window.requestAnimationFrame(tick);
+  }
+
+  /* ---------- 2 · salida a /onboarding o /home ---------- */
+  function startBranch(){
+    clearKey('branch');
+    if(reduce){
+      var br = document.getElementById('branch');
+      if(br) br.classList.add('run');
+      return;
+    }
+    addRun('branch');
+  }
+
+  /* ---------- 3 · pausa / reanudación ---------- */
+  var pauseEl = document.getElementById('pause');
+  var pauseState = document.getElementById('pauseState');
+  var pausePhase = document.getElementById('pausePhase');
+  var pauseBeam = document.getElementById('pauseBeam');
+  var pauseSame = document.getElementById('pauseSame');
+  var p = { running: false, paused: false, phase: 0.62, pausedAt: 0.62, last: 0, elapsed: 0 };
+
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+  function renderPause(){
+    if(pauseEl) pauseEl.style.setProperty('--p', p.phase.toFixed(3));
+    var pct = Math.round(p.phase * 62);
+    var deg = ((p.elapsed / 16000) * 360) % 360;
+    var signed = deg > 180 ? deg - 360 : deg;
+    if(pausePhase) pausePhase.textContent = pad2(pct) + ' %';
+    if(pauseBeam) pauseBeam.textContent = (signed >= 0 ? '+' : '') + signed.toFixed(0) + '°';
+  }
+  function framePause(ts){
+    if(!p.running) return;
+    if(p.last && !p.paused && !reduce){
+      p.elapsed += ts - p.last;
+      p.phase = (p.elapsed / 1400) % 1;
+    }
+    p.last = ts;
+    renderPause();
+    rafs.pause = window.requestAnimationFrame(framePause);
+  }
+  function pauseControllers(){
+    if(!p.running || p.paused) return;
+    p.paused = true;
+    p.pausedAt = p.phase;
+    if(pauseEl) pauseEl.classList.add('is-paused');
+    if(pauseState) pauseState.textContent = 'Pausado · AppLifecycleState.paused';
+    if(pauseSame) pauseSame.textContent = p.pausedAt.toFixed(3);
+    if(pausePhase) pausePhase.textContent = p.pausedAt.toFixed(3);
+  }
+  function resumeControllers(){
+    if(!p.running || !p.paused) return;
+    p.paused = false;
+    if(pauseEl) pauseEl.classList.remove('is-paused');
+    if(pauseState) pauseState.textContent = 'Reanudado · misma fase';
+    if(pauseSame) pauseSame.textContent = p.pausedAt.toFixed(3);
+  }
+  function startPause(){
+    clearKey('pause');
+    if(reduce){
+      p.running = false;
+      p.paused = false;
+      p.phase = 0.62;
+      p.pausedAt = 0.62;
+      if(pauseEl){
+        pauseEl.classList.remove('is-paused');
+        pauseEl.style.setProperty('--p', '0.620');
+      }
+      if(pauseState) pauseState.textContent = 'Pose estática de espera';
+      if(pausePhase) pausePhase.textContent = '62 %';
+      if(pauseBeam) pauseBeam.textContent = '+0°';
+      if(pauseSame) pauseSame.textContent = '0.62';
+      return;
+    }
+    p.running = true;
+    p.paused = false;
+    p.phase = 0;
+    p.elapsed = 0;
+    p.pausedAt = 0;
+    p.last = 0;
+    if(pauseEl) pauseEl.classList.remove('is-paused');
+    if(pauseState) pauseState.textContent = 'Animando · AnimationController';
+    if(pausePhase) pausePhase.textContent = '00 %';
+    if(pauseBeam) pauseBeam.textContent = '+0°';
+    if(pauseSame) pauseSame.textContent = '—';
+    renderPause();
+    rafs.pause = window.requestAnimationFrame(framePause);
+    after('pause', 650, pauseControllers);
+    after('pause', 1550, resumeControllers);
+    after('pause', 2600, function(){
+      p.running = false;
+      p.paused = false;
+      if(rafs.pause) window.cancelAnimationFrame(rafs.pause);
+      if(pauseEl && pauseSame) pauseSame.textContent = p.pausedAt.toFixed(3);
+      renderPause();
+    });
+  }
+
+  /* ---------- 4 · reduced motion: swap directo tras la espera ---------- */
+  var rfA = document.getElementById('rfA');
+  var rfB = document.getElementById('rfB');
+  function startReduced(){
+    clearKey('reduced');
+    if(!rfA || !rfB) return;
+    if(reduce){
+      rfA.classList.remove('on');
+      rfB.classList.add('on');
+      return;
+    }
+    rfA.classList.add('on');
+    rfB.classList.remove('on');
+    after('reduced', 2800, function(){
+      rfA.classList.remove('on');
+      rfB.classList.add('on');
+    });
+  }
+
+  var demos = {wait: startWait, branch: startBranch, pause: startPause, reduced: startReduced};
+  function replayAll(){
+    Object.keys(demos).forEach(function(k){ demos[k](); });
+  }
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(reduce){
+        if(id === 'all'){ replayAll(); } else if(demos[id]) { demos[id](); }
+        return;
+      }
+      if(id === 'all'){ replayAll(); } else if(demos[id]) { demos[id](); }
+    });
+  });
+
+  if(reduce){
+    replayAll();
+  } else {
+    setTimeout(replayAll, 300);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      reduce = e.matches;
+      replayAll();
+    });
+  }
+})();
+</script>
+</body>
+</html>

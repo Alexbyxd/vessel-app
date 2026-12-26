@@ -295,3 +295,24 @@ Contrato de animación del feature Onboarding, traducido del video al sistema Fa
 | Swipe entre pasos | Arrastre horizontal 1:1, umbral 25 % o 600 px/s, snap `sheet` 420 ms; alternativa `Atrás`/`Continuar` | Paso elegido visible |
 | Arrastre de la constelación | Arrastre 1:1 con leve inercia y vuelta a la pose con `spring` 520 ms; alternativa sin gesto | Constelación en su pose |
 | Scroll con footer de vidrio `extendBody` | La columna scrollea bajo el footer flotante; blur/sombra del footer con `state` 180 ms | Contenido desplazado, footer fijo |
+
+## Motion · Splash (capa de animación)
+
+Contrato de animación del feature Splash (pantalla de espera del faro). Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Entrada escalonada de la portada | `_FadeInUp`: coreografía 1600 ms con intervalos de 180 ms y 600 ms por bloque, `pageCurve`; 4 bloques: faro (squircle + loader) → `Vessel` → hairline + eyebrow → subtítulo → grupo de progreso | Todo visible en su lugar, opacidad 1 |
+| Hairline degradado | Barrido de brillo 1500 ms (sheen diagonal) una vez al entrar; reposo con el degradado `lavender`/`purple`/`transparent` | Línea visible en reposo |
+| Faro — arco del anillo | Anillo de 270° con arco degradado avanzando en 1400 ms lineal en bucle; en reduced motion fijo a 0.62 | Arco quieto en 0.62 |
+| Faro — haz de la lámpara | Cuña de luz oscilando ±17° con vaivén de 2.8 s (`s`) `easeInOut`; en reduced motion en 0° | Haz en 0°, lámpara encendida |
+| Faro — lámpara y halo | Núcleo de la lámpara latiendo 1000 ms y halo del squircle respirando con `state` 180 ms; destellos `spark` con `bounce` 420 ms al entrar | Lámpara y halo estáticos |
+| Squircle del hero | Flote vertical suave en bucle de 4.2 s (`s`) y especular; press no aplica (sin tap) | Squircle en su pose |
+| Olas del mar (3 capas) | `SplashSeaPainter` con traslación horizontal en bucle de 18 s (`s`, capas a distinta fase y velocidad); espuma con brillo 1500 ms | Tres olas quietas en su fase final |
+| Destellos y estrellas | Estrellas `spark` y reflejos de marea titilando 1000 ms con `stagger` 60 ms | Destellos fijos |
+| Barra de progreso | Segmento deslizante 1800 ms ida y vuelta (`easeInOut`) dentro de la pista de 156×4; en reduced motion al 62 % | Barra quieta al 62 % |
+| `Preparando tu puerto…` | Puntos latiendo 1000 ms + `aria-live` con el estado de carga | Texto visible y quieto |
+| Pill de vidrio del footer | Sheen 1500 ms sobre `100% Local-First`; coordenadas `Rumbo sereno · 34° 36′ S, 58° 22′ W` tabulares con `state` 180 ms | Pill visible en reposo |
+| Salida a `/onboarding` o `/home` (2800 ms) | Transición `page` 420 ms: el faro escala 1 → 1.18 y se desvanece mientras la pantalla siguiente entra con `state` 180 ms (`context.go`) | Pantalla destino activa sin animación |
+| Pausa / reanudación (ciclo de vida) | `AppLifecycleState` pausa todos los `AnimationController` y los reanuda desde la misma fase con `state` 180 ms; sin saltos | Pose estática de espera |
+| Sin gestos (pantalla de espera) | No hay swipe/tap: la única salida es el temporizador de 2800 ms y el perfil; `SystemUiOverlayStyle` transparente fijo | Sin interacción requerida |

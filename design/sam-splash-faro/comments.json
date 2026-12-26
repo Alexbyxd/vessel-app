@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "fplryify",
+      "file": "01-splash-principal.html",
+      "selector": "body > div > header > div:nth-of-type(1) > svg:nth-of-type(1)",
+      "excerpt": "",
+      "comment": "se ve re simple cambialo a otro diseño",
+      "createdAt": "2026-12-26T00:14:41.638Z",
+      "status": "resolved",
+      "sentAt": "2026-12-26T00:14:44.835Z",
+      "resolvedAt": "2026-12-26T00:22:39.590Z",
+      "resolution": "Emblema héroe reemplazado por una ventana de puerto (porthole) de 248 px con escena marina ilustrada: islote con faro, velero, olas, luna, estrellas, gaviotas y rosa de los vientos; haz barriendo 360°, marea con vaivén, arco de progreso de 270° en el marco y placa MingCute"
+    },
+    {
+      "id": "jlq27qpu",
+      "file": "02-splash-faro-y-marea.html",
+      "selector": "body > div > main > section:nth-of-type(1) > div:nth-of-type(2) > svg:nth-of-type(2)",
+      "excerpt": "",
+      "comment": "igual cambia esto porque se ve muy smple",
+      "createdAt": "2026-12-26T00:24:58.592Z",
+      "status": "resolved",
+      "sentAt": "2026-12-26T00:26:00.032Z",
+      "resolvedAt": "2026-12-26T00:38:13.792Z",
+      "resolution": "Porthole de 01 ahora es el emblema único en los 8 boards (anatomía nueva en 02 con call-outs del porthole 248); barra de progreso reemplazada en todos por la «barra de marea» 188×16 con cresta de ola y velerito; jerarquía de texto de 02 enriquecida"
+    },
+    {
+      "id": "su79y536",
+      "file": "02-splash-faro-y-marea.html",
+      "selector": "body > div > main > section:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > div",
+      "excerpt": "",
+      "comment": "esto se ve muy simple, en toddos cambialo",
+      "createdAt": "2026-12-26T00:25:26.256Z",
+      "status": "resolved",
+      "sentAt": "2026-12-26T00:26:00.032Z",
+      "resolvedAt": "2026-12-26T00:38:13.792Z",
+      "resolution": "Porthole de 01 ahora es el emblema único en los 8 boards (anatomía nueva en 02 con call-outs del porthole 248); barra de progreso reemplazada en todos por la «barra de marea» 188×16 con cresta de ola y velerito; jerarquía de texto de 02 enriquecida"
+    },
+    {
+      "id": "v1n7dthk",
+      "file": "02-splash-faro-y-marea.html",
+      "selector": "body > div > main > section:nth-of-type(1) > div:nth-of-type(2) > svg:nth-of-type(2) > g:nth-of-type(5) > path:nth-of-type(1)",
+      "excerpt": "",
+      "comment": "en todos los scrren debe ir el de 01 el mismo diseño",
+      "createdAt": "2026-12-26T00:25:57.796Z",
+      "status": "resolved",
+      "sentAt": "2026-12-26T00:26:00.032Z",
+      "resolvedAt": "2026-12-26T00:38:13.792Z",
+      "resolution": "Porthole de 01 ahora es el emblema único en los 8 boards (anatomía nueva en 02 con call-outs del porthole 248); barra de progreso reemplazada en todos por la «barra de marea» 188×16 con cresta de ola y velerito; jerarquía de texto de 02 enriquecida"
+    }
+  ]
+}
