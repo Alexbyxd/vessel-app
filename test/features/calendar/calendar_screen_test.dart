@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/calendar/view/calendar_screen.dart';
 import 'package:vessel_app/features/calendar/viewmodel/calendar_vm.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/app_alert.dart';
 import 'package:vessel_app/shared/ui/glass_surface.dart';
 import 'package:vessel_app/shared/ui/shimmer_skeleton.dart';
@@ -149,6 +150,9 @@ void main() {
       await tester.pump();
 
       expect(find.text('Agenda'), findsOneWidget);
+      final avatar = tester.widget<FaroAvatar>(find.byType(FaroAvatar));
+      expect(avatar.size, 52);
+      expect(avatar.outfit.bodyId, 'body_fem');
       expect(find.text('Organizá tu día de manera consciente.'), findsOneWidget);
       expect(find.textContaining('Buen'), findsOneWidget);
       expect(find.textContaining('Capitán'), findsOneWidget);
@@ -438,6 +442,9 @@ void main() {
       await tester.pump();
 
       expect(find.text('Agenda'), findsOneWidget);
+      final avatar = tester.widget<FaroAvatar>(find.byType(FaroAvatar));
+      expect(avatar.size, 52);
+      expect(avatar.outfit.bodyId, 'body_fem');
       expect(find.text('Organizá tu día de manera consciente.'), findsOneWidget);
       expect(find.text('Caminata por la costanera'), findsOneWidget);
       expect(find.text('Lugar: Costanera'), findsOneWidget);

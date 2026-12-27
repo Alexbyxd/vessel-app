@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
@@ -123,17 +124,19 @@ void main() {
       bool disableAnimations = false,
       EdgeInsets? padding,
     }) {
-      return MaterialApp.router(
-        routerConfig: router,
-        builder: (context, child) {
-          final data = MediaQuery.of(context).copyWith(
-            disableAnimations: disableAnimations
-                ? true
-                : MediaQuery.of(context).disableAnimations,
-            padding: padding ?? MediaQuery.of(context).padding,
-          );
-          return MediaQuery(data: data, child: child!);
-        },
+      return ProviderScope(
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) {
+            final data = MediaQuery.of(context).copyWith(
+              disableAnimations: disableAnimations
+                  ? true
+                  : MediaQuery.of(context).disableAnimations,
+              padding: padding ?? MediaQuery.of(context).padding,
+            );
+            return MediaQuery(data: data, child: child!);
+          },
+        ),
       );
     }
 

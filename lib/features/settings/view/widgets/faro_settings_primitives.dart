@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
@@ -1037,14 +1040,17 @@ class FaroSettingsAvatar extends StatelessWidget {
     super.key,
     this.size = 68,
     this.showSpark = true,
+    this.outfit,
   });
 
   final double size;
   final bool showSpark;
+  final AvatarOutfit? outfit;
 
   @override
   Widget build(BuildContext context) {
     final ring = size + 8;
+    final effectiveOutfit = outfit ?? defaultOutfit('body_fem');
     return SizedBox(
       width: ring,
       height: ring,
@@ -1106,10 +1112,9 @@ class FaroSettingsAvatar extends StatelessWidget {
               ],
             ),
             child: Center(
-              child: Icon(
-                MingCuteIcons.mgc_sailboat_line,
-                size: size * 0.47,
-                color: FaroColors.purpleInk,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: FaroAvatar(outfit: effectiveOutfit, size: size),
               ),
             ),
           ),
@@ -1142,12 +1147,14 @@ class FaroSettingsAvatar extends StatelessWidget {
 }
 
 class FaroSettingsSheetAvatar extends StatelessWidget {
-  const FaroSettingsSheetAvatar({super.key, this.size = 44});
+  const FaroSettingsSheetAvatar({super.key, this.size = 44, this.outfit});
 
   final double size;
+  final AvatarOutfit? outfit;
 
   @override
   Widget build(BuildContext context) {
+    final effectiveOutfit = outfit ?? defaultOutfit('body_fem');
     return Container(
       width: size,
       height: size,
@@ -1167,10 +1174,9 @@ class FaroSettingsSheetAvatar extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: Icon(
-          MingCuteIcons.mgc_sailboat_line,
-          size: size * 0.5,
-          color: FaroColors.faceInk,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: FaroAvatar(outfit: effectiveOutfit, size: size),
         ),
       ),
     );

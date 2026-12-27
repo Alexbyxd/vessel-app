@@ -7,6 +7,10 @@ import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/calendar/widgets/faro_agenda_primitives.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/avatar_providers.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/app_alert.dart';
 import 'package:vessel_app/shared/ui/app_snack_bar.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
@@ -343,6 +347,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final userName = (state.userProfile?.fullName.trim().isNotEmpty ?? false)
         ? state.userProfile!.fullName.trim()
         : 'Capitán';
+    final outfit =
+        ref.watch(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
     final firstPendingIndex = dayActivities.indexWhere(
       (activity) => !activity.isCompleted,
     );
@@ -364,6 +370,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               userName: userName,
               onSettings: _openSettings,
               onPickDate: () => _pickDate(selectedDay),
+              outfit: outfit,
             ),
           ),
           const SizedBox(height: 10),
@@ -904,11 +911,13 @@ class _Masthead extends StatelessWidget {
     required this.userName,
     required this.onSettings,
     required this.onPickDate,
+    required this.outfit,
   });
 
   final String userName;
   final VoidCallback onSettings;
   final VoidCallback onPickDate;
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -970,7 +979,7 @@ class _Masthead extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const _AvatarBadge(),
+                    _AvatarBadge(outfit: outfit),
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(
@@ -1056,7 +1065,9 @@ class _Masthead extends StatelessWidget {
 }
 
 class _AvatarBadge extends StatelessWidget {
-  const _AvatarBadge();
+  const _AvatarBadge({required this.outfit});
+
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -1093,11 +1104,10 @@ class _AvatarBadge extends StatelessWidget {
           ),
         ],
       ),
-      child: const Center(
-        child: Icon(
-          MingCuteIcons.mgc_calendar_line,
-          size: 25,
-          color: FaroColors.purpleInk,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: FaroAvatar(outfit: outfit, size: 52),
         ),
       ),
     );

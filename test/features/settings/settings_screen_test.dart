@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:vessel_app/app/theme.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/settings/models/settings_state.dart';
@@ -13,6 +15,7 @@ import 'package:vessel_app/features/settings/services/preferences_service.dart';
 import 'package:vessel_app/features/settings/view/settings_screen.dart';
 import 'package:vessel_app/features/settings/view/widgets/faro_settings_primitives.dart';
 import 'package:vessel_app/features/settings/viewmodel/settings_vm.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 import '../../helpers/pump_app.dart';
@@ -103,8 +106,11 @@ void main() {
       expect(find.text('Ajustes'), findsOneWidget);
       expect(find.text('Configuración y gestión de bitácora.'), findsOneWidget);
 
-      // Profile card data.
+      // Profile card data with the shared FaroAvatar.
       expect(find.text('Capitán Barbosa'), findsOneWidget);
+      final avatar = tester.widget<FaroAvatar>(find.byType(FaroAvatar));
+      expect(avatar.size, 68);
+      expect(avatar.outfit.bodyId, 'body_fem');
       expect(
         find.text('50 años • Cumpleaños: 10/04/1975'),
         findsOneWidget,
@@ -136,6 +142,75 @@ void main() {
       expect(find.text('Restablecer de Fábrica'), findsOneWidget);
       expect(find.text('Acerca de la Bitácora'), findsOneWidget);
       expect(find.text('v1.0.0'), findsOneWidget);
+    });
+
+
+    testWidgets('tapping the profile avatar pushes /settings/avatar',
+        (tester) async {
+      final router = GoRouter(
+        initialLocation: '/settings',
+        routes: [
+          GoRoute(
+            path: '/settings',
+            builder: (context, state) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: '/settings/avatar',
+            builder: (context, state) =>
+                const Scaffold(body: Text('Vestidor')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final effectiveState = SettingsState(
+        userProfile: await db.userProfileDao.getUserProfile(),
+        dbSizeBytes: 2048,
+        isLoading: false,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            dbProvider.overrideWithValue(db),
+            preferencesServiceProvider.overrideWithValue(
+              PreferencesService(
+                documentsDirectoryProvider: () async => tempDir,
+              ),
+            ),
+            backupServiceProvider.overrideWithValue(
+              BackupService(
+                documentsDirectoryProvider: () async => tempDir,
+              ),
+            ),
+            settingsVmProvider.overrideWith(
+              () => _StateSettingsVm(effectiveState),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final tapTarget = find.byKey(
+        const ValueKey<String>('settings_avatar_tap'),
+      );
+      expect(tapTarget, findsOneWidget);
+      final size = tester.getSize(tapTarget);
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+
+      await tester.tap(tapTarget);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Vestidor'), findsOneWidget);
+      expect(
+        GoRouterState.of(tester.element(find.text('Vestidor'))).uri.path,
+        '/settings/avatar',
+      );
     });
 
     testWidgets('shows budget validation error in a shaking AppAlert',

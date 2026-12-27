@@ -3,9 +3,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey, SystemUiOverlayStyle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
+import 'package:vessel_app/features/rewards/models/reward_event.dart';
+import 'package:vessel_app/features/rewards/rewards_providers.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
+import 'package:vessel_app/shared/ui/credit_toast.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 class _ShellDestination {
@@ -48,7 +52,7 @@ const List<_ShellDestination> _destinations = <_ShellDestination>[
   ),
 ];
 
-class SalomonShell extends StatefulWidget {
+class SalomonShell extends ConsumerStatefulWidget {
   const SalomonShell({
     super.key,
     required this.child,
@@ -57,10 +61,10 @@ class SalomonShell extends StatefulWidget {
   final Widget child;
 
   @override
-  State<SalomonShell> createState() => _SalomonShellState();
+  ConsumerState<SalomonShell> createState() => _SalomonShellState();
 }
 
-class _SalomonShellState extends State<SalomonShell> {
+class _SalomonShellState extends ConsumerState<SalomonShell> {
   bool _isVisible = true;
 
   int _getCurrentIndex(BuildContext context) {
@@ -93,6 +97,11 @@ class _SalomonShellState extends State<SalomonShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<RewardEvent?>(rewardFeedProvider, (prev, next) {
+      if (next != null && next != prev) {
+        showCreditToast(context, next);
+      }
+    });
     final currentIndex = _getCurrentIndex(context);
     final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final bottomInset = MediaQuery.paddingOf(context).bottom;

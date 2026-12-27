@@ -4,6 +4,9 @@ import 'package:flutter/services.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/avatar_providers.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 import '../models/settings_state.dart';
@@ -89,6 +92,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(settingsVmProvider);
+    final outfit =
+        ref.watch(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
     final brightness = Theme.of(context).brightness;
     final padding = MediaQuery.paddingOf(context);
 
@@ -133,7 +138,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     '${state.userProfile?.fullName ?? 'Capitán'}|'
                                     '${state.userProfile?.age ?? 0}|'
                                     '${_formatBirthday(state.userProfile?.birthday)}',
-                                child: _buildProfileCard(context, state),
+                                child: _buildProfileCard(context, state, outfit),
                               ),
                             ),
                           ),
@@ -343,7 +348,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, SettingsState state) {
+  Widget _buildProfileCard(
+    BuildContext context,
+    SettingsState state,
+    AvatarOutfit outfit,
+  ) {
     final user = state.userProfile;
     final name = user?.fullName ?? 'Capitán';
     final age = user?.age ?? 0;
@@ -361,7 +370,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       borderColor: FaroColors.paper.withValues(alpha: 0.94),
       child: Row(
         children: <Widget>[
-          const FaroSettingsAvatar(size: 68),
+          Semantics(
+            button: true,
+            label: 'Personalizar avatar',
+            child: GestureDetector(
+              key: const ValueKey<String>('settings_avatar_tap'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.push('/settings/avatar'),
+              child: FaroSettingsAvatar(size: 68, outfit: outfit),
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1382,10 +1400,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     String? errorField;
     int errorTrigger = 0;
 
+    final outfit =
+        ref.read(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
     await FaroSettingsSheet.show<void>(
       context,
       title: 'Editar perfil del capitán',
-      leading: const FaroSettingsSheetAvatar(),
+      leading: FaroSettingsSheetAvatar(outfit: outfit),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (modalContext, setModalState) {

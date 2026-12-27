@@ -8,6 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/dashboard/view/widgets/faro_ui.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/avatar_providers.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 import 'package:vessel_app/shared/ui/press_scale.dart';
@@ -224,6 +228,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen>
     final padding = MediaQuery.paddingOf(context);
     final brightness = Theme.of(context).brightness;
     final now = DateTime.now();
+    final outfit =
+        ref.watch(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.of(brightness),
@@ -252,6 +258,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen>
                         dateLabel: _formatDateEyebrow(now),
                         greeting: _greetingFor(now.hour),
                         onSettings: _openSettings,
+                        outfit: outfit,
                       ),
                     ),
                   ),
@@ -389,6 +396,7 @@ class _DiaryMasthead extends StatelessWidget {
     required this.dateLabel,
     required this.greeting,
     required this.onSettings,
+    required this.outfit,
   });
 
   final String userName;
@@ -396,6 +404,7 @@ class _DiaryMasthead extends StatelessWidget {
   final String dateLabel;
   final String greeting;
   final VoidCallback onSettings;
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -466,7 +475,7 @@ class _DiaryMasthead extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const _DiaryAvatar(),
+                    _DiaryAvatar(outfit: outfit),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -607,7 +616,9 @@ class _DiaryMasthead extends StatelessWidget {
 }
 
 class _DiaryAvatar extends StatelessWidget {
-  const _DiaryAvatar();
+  const _DiaryAvatar({required this.outfit});
+
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -649,11 +660,10 @@ class _DiaryAvatar extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Center(
-              child: Icon(
-                MingCuteIcons.mgc_quill_pen_line,
-                size: 26,
-                color: FaroColors.purpleInk,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: FaroAvatar(outfit: outfit, size: 52),
               ),
             ),
           ),

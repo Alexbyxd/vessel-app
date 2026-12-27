@@ -11,6 +11,7 @@ import 'package:vessel_app/features/dashboard/view/widgets/faro_loading.dart';
 import 'package:vessel_app/features/diary/view/diary_screen.dart';
 import 'package:vessel_app/features/diary/view/views/diary_shared.dart';
 import 'package:vessel_app/features/diary/viewmodel/diary_vm.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -185,6 +186,9 @@ void main() {
       await _pumpReadyData(tester, _state());
 
       expect(find.text('Diario'), findsOneWidget);
+      final avatar = tester.widget<FaroAvatar>(find.byType(FaroAvatar));
+      expect(avatar.size, 52);
+      expect(avatar.outfit.bodyId, 'body_fem');
       expect(find.text('Tu bitácora de viaje interior.'), findsOneWidget);
       expect(find.textContaining('Alex Vance'), findsOneWidget);
 
