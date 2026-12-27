@@ -9,6 +9,8 @@ import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/focus/view/focus_screen.dart';
 import 'package:vessel_app/features/focus/view/widgets/faro_focus_primitives.dart';
 import 'package:vessel_app/features/focus/viewmodel/focus_vm.dart';
+import 'package:vessel_app/features/focus/widgets/vessel_travel_widget.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/app_alert.dart';
 import 'package:vessel_app/shared/ui/app_button.dart';
 import 'package:vessel_app/shared/ui/arc_gauge.dart';
@@ -244,8 +246,14 @@ void main() {
       expect(find.text('—'), findsOneWidget);
       expect(find.text('Aún sin sesiones'), findsOneWidget);
 
-      // Avatar card.
+      // Avatar card: masthead 48 + card 78, both with the shared FaroAvatar.
+      final avatars = tester
+          .widgetList<FaroAvatar>(find.byType(FaroAvatar))
+          .map((avatar) => avatar.size)
+          .toList();
+      expect(avatars, containsAll(<double>[48, 78]));
       expect(find.text('AVATAR PIXEL-ART'), findsOneWidget);
+      expect(find.byType(VesselTravelWidget), findsWidgets);
       expect(find.text('Tu capitán en la travesía'), findsOneWidget);
       expect(
         find.text('Este velero te acompaña en cada bloque de enfoque.'),
@@ -599,6 +607,19 @@ void main() {
 
       expect(find.text('Fecha del zarpe'), findsOneWidget);
       expect(find.text('2026-12-20'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<FaroAvatar>(find.byType(FaroAvatar))
+            .any((avatar) => avatar.size == 140),
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(VesselTravelWidget),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Tiempo navegado'), findsOneWidget);
       expect(find.text('25 min (Planeado: 25 min)'), findsOneWidget);
       expect(find.text('Tiempo de descanso en puerto'), findsOneWidget);

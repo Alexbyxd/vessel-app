@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/features/dashboard/view/widgets/faro_ui.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/avatar_providers.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
-class FaroHeader extends StatelessWidget {
+class FaroHeader extends ConsumerWidget {
   const FaroHeader({
     super.key,
     required this.userName,
@@ -16,7 +21,9 @@ class FaroHeader extends StatelessWidget {
   final VoidCallback onAvatarTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final outfit =
+        ref.watch(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
     final cleanName = userName.trim().isEmpty ? 'Capitán' : userName.trim();
     final today = faroSpanishDate(DateTime.now());
 
@@ -28,7 +35,7 @@ class FaroHeader extends StatelessWidget {
           semanticLabel: 'Ajustes y perfil',
           scale: 0.96,
           onTap: onAvatarTap,
-          child: const _AvatarBadge(),
+          child: _AvatarBadge(outfit: outfit),
         ),
         const SizedBox(width: 11),
         Expanded(
@@ -63,7 +70,9 @@ class FaroHeader extends StatelessWidget {
 }
 
 class _AvatarBadge extends StatelessWidget {
-  const _AvatarBadge();
+  const _AvatarBadge({required this.outfit});
+
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -93,47 +102,13 @@ class _AvatarBadge extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: CustomPaint(
-          size: const Size(28, 28),
-          painter: const _SmileyFacePainter(),
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: FaroAvatar(outfit: outfit, size: 46),
         ),
       ),
     );
   }
-}
-
-class _SmileyFacePainter extends CustomPainter {
-  const _SmileyFacePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.shortestSide / 32;
-    canvas.save();
-    canvas.scale(scale, scale);
-    final center = const Offset(16, 16);
-    final fill = Paint()..color = FaroColors.butter;
-    canvas.drawCircle(center, 12, fill);
-
-    final stroke = Paint()
-      ..color = FaroColors.faceInk
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, 12, stroke);
-
-    final eye = Paint()..color = FaroColors.faceInk;
-    canvas.drawCircle(const Offset(11.6, 14), 1.5, eye);
-    canvas.drawCircle(const Offset(20.4, 14), 1.5, eye);
-
-    final smile = Path()
-      ..moveTo(11, 19.4)
-      ..cubicTo(13.4, 23.6, 18.6, 23.6, 21, 19.4);
-    canvas.drawPath(smile, stroke);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _SmileyFacePainter oldDelegate) => false;
 }
 
 class _LikeBell extends StatefulWidget {

@@ -13,6 +13,7 @@ import 'package:vessel_app/features/finance/view/finance_screen.dart';
 import 'package:vessel_app/features/finance/view/goals_archipelago_screen.dart';
 import 'package:vessel_app/features/finance/view/transactions_bitacora_screen.dart';
 import 'package:vessel_app/features/finance/viewmodel/finance_vm.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
 
 import '../../helpers/pump_app.dart';
@@ -204,6 +205,9 @@ void main() {
 
       // Masthead: avatar, title, greeting, date eyebrow, glass add button.
       expect(find.text('Finanzas'), findsOneWidget);
+      final avatar = tester.widget<FaroAvatar>(find.byType(FaroAvatar));
+      expect(avatar.size, 46);
+      expect(avatar.outfit.bodyId, 'body_fem');
       final eyebrow = tester.widget<Text>(
         find.byKey(const ValueKey('finance_date_eyebrow')),
       );

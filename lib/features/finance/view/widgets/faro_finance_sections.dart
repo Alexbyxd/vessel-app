@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ming_cute_icons/ming_cute_icons.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/dashboard/view/widgets/faro_loading.dart';
@@ -10,13 +11,17 @@ import 'package:vessel_app/features/finance/view/widgets/faro_finance_common.dar
 import 'package:vessel_app/features/finance/view/widgets/faro_finance_primitives.dart';
 import 'package:vessel_app/features/finance/viewmodel/finance_vm.dart';
 import 'package:vessel_app/features/finance/widgets/nautical_savings_progress.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/avatar_providers.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 // -----------------------------------------------------------------------------
 // Masthead
 // -----------------------------------------------------------------------------
 
-class FaroFinanceMasthead extends StatelessWidget {
+class FaroFinanceMasthead extends ConsumerWidget {
   const FaroFinanceMasthead({
     super.key,
     required this.userName,
@@ -27,14 +32,16 @@ class FaroFinanceMasthead extends StatelessWidget {
   final VoidCallback onAddTransaction;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final outfit =
+        ref.watch(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
     final now = DateTime.now();
     final cleanName = userName.trim().isEmpty ? 'Capitán' : userName.trim();
     final greeting = '${faroFinanceGreeting(now)} $cleanName';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        const _FaroFinanceAvatar(),
+        _FaroFinanceAvatar(outfit: outfit),
         const SizedBox(width: 11),
         Expanded(
           child: Column(
@@ -162,7 +169,9 @@ class FaroFinanceMasthead extends StatelessWidget {
 }
 
 class _FaroFinanceAvatar extends StatelessWidget {
-  const _FaroFinanceAvatar();
+  const _FaroFinanceAvatar({required this.outfit});
+
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -192,43 +201,13 @@ class _FaroFinanceAvatar extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: CustomPaint(
-          size: const Size(28, 28),
-          painter: const _FaroSmileyPainter(),
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: FaroAvatar(outfit: outfit, size: 46),
         ),
       ),
     );
   }
-}
-
-class _FaroSmileyPainter extends CustomPainter {
-  const _FaroSmileyPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.shortestSide / 32;
-    canvas.save();
-    canvas.scale(scale, scale);
-    const center = Offset(16, 16);
-    canvas.drawCircle(center, 12, Paint()..color = FaroColors.butter);
-    final stroke = Paint()
-      ..color = FaroColors.faceInk
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, 12, stroke);
-    final eye = Paint()..color = FaroColors.faceInk;
-    canvas.drawCircle(const Offset(11.6, 14), 1.5, eye);
-    canvas.drawCircle(const Offset(20.4, 14), 1.5, eye);
-    final smile = Path()
-      ..moveTo(11, 19.4)
-      ..cubicTo(13.4, 23.6, 18.6, 23.6, 21, 19.4);
-    canvas.drawPath(smile, stroke);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _FaroSmileyPainter oldDelegate) => false;
 }
 
 // -----------------------------------------------------------------------------

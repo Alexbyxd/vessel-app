@@ -9,6 +9,7 @@ import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/features/dashboard/view/dashboard_screen.dart';
 import 'package:vessel_app/features/dashboard/viewmodel/dashboard_vm.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/faro_tokens.dart';
 
 import '../../helpers/pump_app.dart';
@@ -211,6 +212,9 @@ void main() {
       expect(find.text('Tu puerto hoy'), findsOneWidget);
       expect(find.text('EN TIEMPO REAL'), findsOneWidget);
       expect(find.bySemanticsLabel('Ajustes y perfil'), findsOneWidget);
+      final avatar = tester.widget<FaroAvatar>(find.byType(FaroAvatar));
+      expect(avatar.size, 46);
+      expect(avatar.outfit.bodyId, 'body_fem');
       handle.dispose();
     });
 

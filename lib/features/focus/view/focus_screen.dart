@@ -10,6 +10,10 @@ import 'package:vessel_app/features/dashboard/view/widgets/faro_ui.dart';
 import 'package:vessel_app/features/focus/view/widgets/faro_focus_primitives.dart';
 import 'package:vessel_app/features/focus/viewmodel/focus_vm.dart';
 import 'package:vessel_app/features/focus/widgets/vessel_travel_widget.dart';
+import 'package:vessel_app/shared/avatar/avatar_catalog.dart';
+import 'package:vessel_app/shared/avatar/avatar_composer.dart';
+import 'package:vessel_app/shared/avatar/avatar_providers.dart';
+import 'package:vessel_app/shared/avatar/faro_avatar.dart';
 import 'package:vessel_app/shared/ui/app_alert.dart';
 import 'package:vessel_app/shared/ui/app_button.dart';
 import 'package:vessel_app/shared/ui/app_system_ui.dart';
@@ -81,6 +85,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     final padding = MediaQuery.paddingOf(context);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final outfit =
+        ref.watch(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.of(brightness),
@@ -103,7 +109,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                   children: <Widget>[
                     FaroReveal(
                       index: 0,
-                      child: _buildMasthead(context, state),
+                      child: _buildMasthead(context, state, outfit),
                     ),
                     const SizedBox(height: 8),
                     FaroReveal(index: 1, child: _buildBadges()),
@@ -118,7 +124,13 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                       ),
                     ),
                     const SizedBox(height: 10),
-                    ..._buildDataSections(context, state, vm, reduceMotion),
+                    ..._buildDataSections(
+                      context,
+                      state,
+                      vm,
+                      reduceMotion,
+                      outfit,
+                    ),
                     const SizedBox(height: 8),
                   ],
                 ),
@@ -134,7 +146,11 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
   // Masthead & chips
   // ---------------------------------------------------------------------------
 
-  Widget _buildMasthead(BuildContext context, FocusState state) {
+  Widget _buildMasthead(
+    BuildContext context,
+    FocusState state,
+    AvatarOutfit outfit,
+  ) {
     final userName = (state.userProfile?.fullName.trim().isNotEmpty ?? false)
         ? state.userProfile!.fullName.trim()
         : 'Capitán';
@@ -193,7 +209,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const _AvatarBadge(),
+                    _AvatarBadge(outfit: outfit),
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(
@@ -630,6 +646,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     FocusState state,
     FocusVm vm,
     bool reduceMotion,
+    AvatarOutfit outfit,
   ) {
     if (_isLoading) {
       return <Widget>[
@@ -656,7 +673,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     return <Widget>[
       FaroReveal(index: 3, child: _buildStats(state, todaySessions)),
       const SizedBox(height: 10),
-      FaroReveal(index: 4, child: _buildAvatarCard(state)),
+      FaroReveal(index: 4, child: _buildAvatarCard(state, outfit)),
       const SizedBox(height: 10),
       if (state.phase == FocusPhase.idle) ...<Widget>[
         FaroReveal(index: 5, child: _buildSliders(state, vm)),
@@ -796,7 +813,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     );
   }
 
-  Widget _buildAvatarCard(FocusState state) {
+  Widget _buildAvatarCard(FocusState state, AvatarOutfit outfit) {
     return Semantics(
       container: true,
       label: 'Avatar pixel-art de tu velero',
@@ -835,6 +852,15 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                     sinkingProgress: _sinkingController.value,
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 78,
+              height: 78,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: FaroAvatar(outfit: outfit, size: 78),
               ),
             ),
             const SizedBox(width: 12),
@@ -1271,6 +1297,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     final dateStr = faroFocusFormatDate(session.timestamp);
     final statusColor =
         wasCompleted ? FaroColors.mintInk : FaroColors.pinkInk;
+    final outfit =
+        ref.read(avatarOutfitProvider).value ?? defaultOutfit('body_fem');
 
     showDialog<void>(
       context: context,
@@ -1316,24 +1344,44 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                         children: <Widget>[
                           SizedBox(
                             height: 140,
-                            child: ClipRRect(
-                              borderRadius:
-                                  BorderRadius.circular(FaroRadii.squircle),
-                              child: ColoredBox(
-                                color: wasCompleted
-                                    ? FaroColors.mint.withValues(alpha: 0.55)
-                                    : FaroColors.pinkSoft
-                                        .withValues(alpha: 0.55),
-                                child: VesselTravelWidget(
-                                  phase: wasCompleted
-                                      ? FocusPhase.rest
-                                      : FocusPhase.study,
-                                  isPaused: false,
-                                  isSinking: !wasCompleted,
-                                  sinkingProgress:
-                                      wasCompleted ? 0.0 : 1.0,
+                            child: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      FaroRadii.squircle,
+                                    ),
+                                    child: ColoredBox(
+                                      color: wasCompleted
+                                          ? FaroColors.mint
+                                              .withValues(alpha: 0.55)
+                                          : FaroColors.pinkSoft
+                                              .withValues(alpha: 0.55),
+                                      child: VesselTravelWidget(
+                                        phase: wasCompleted
+                                            ? FocusPhase.rest
+                                            : FocusPhase.study,
+                                        isPaused: false,
+                                        isSinking: !wasCompleted,
+                                        sinkingProgress:
+                                            wasCompleted ? 0.0 : 1.0,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 10),
+                                SizedBox(
+                                  width: 140,
+                                  height: 140,
+                                  child: FittedBox(
+                                    fit: BoxFit.contain,
+                                    child: FaroAvatar(
+                                      outfit: outfit,
+                                      size: 140,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -1602,7 +1650,9 @@ class _HeroPalette {
 }
 
 class _AvatarBadge extends StatelessWidget {
-  const _AvatarBadge();
+  const _AvatarBadge({required this.outfit});
+
+  final AvatarOutfit outfit;
 
   @override
   Widget build(BuildContext context) {
@@ -1630,11 +1680,10 @@ class _AvatarBadge extends StatelessWidget {
           ),
         ],
       ),
-      child: const Center(
-        child: Icon(
-          Icons.explore_rounded,
-          size: 25,
-          color: FaroColors.purpleInk,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: FaroAvatar(outfit: outfit, size: 48),
         ),
       ),
     );
