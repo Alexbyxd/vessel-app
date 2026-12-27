@@ -86,9 +86,10 @@ class _AvatarPurchaseSheetState extends State<_AvatarPurchaseSheet> {
   @override
   Widget build(BuildContext context) {
     final piece = widget.piece;
-    final after = widget.balance - piece.price;
     final shortfall = piece.price - widget.balance;
     final canAfford = shortfall <= 0;
+    // Si el saldo no alcanza no hay compra: el saldo después queda igual.
+    final after = canAfford ? widget.balance - piece.price : widget.balance;
     final previewOutfit = outfitWithSlot(widget.outfit, piece.slot, piece.id);
 
     return Semantics(
@@ -218,8 +219,9 @@ class _AvatarPurchaseSheetState extends State<_AvatarPurchaseSheet> {
               ),
               const SizedBox(height: 14),
               Semantics(
-                label:
-                    'Saldo antes ${widget.balance} créditos, saldo después $after créditos',
+                label: canAfford
+                    ? 'Saldo antes ${widget.balance} créditos, saldo después $after créditos'
+                    : 'Saldo antes ${widget.balance} créditos, no alcanza para desbloquear',
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,

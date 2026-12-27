@@ -181,6 +181,9 @@ void main() {
 
       expect(find.text('Ficha de compra'), findsOneWidget);
       expect(find.text('Te faltan 23 créditos'), findsOneWidget);
+      // Sin saldo no hay compra: el «Saldo después» queda igual, nunca negativo.
+      expect(find.text('-11'), findsNothing);
+      expect(find.text('12'), findsWidgets);
       expect(
         tester.widget<FilledButton>(
           find.byKey(const ValueKey<String>('avatar_purchase_unlock')),
