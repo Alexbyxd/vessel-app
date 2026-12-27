@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>07 · Motion — equipar, slot y catálogo — Sam · Avatar Faro Pastel</title>
+<!-- Avatar Faro Pastel · lámina de motion 1/3 (T3 · S12, S14, S17).
+     Demos compactas 430×932, cada una se auto-reproduce y tiene «Reproducir»:
+       1 · Equipar una pieza: state 180 ms de crossfade en la capa del sprite +
+           bounce 420 ms del chip de la pieza + press 140 ms (.96) del chip.
+       2 · Cambiar de slot: state 180 ms de la tab activa + stagger 60 ms de la grilla +
+           page 420 ms FadeInUp 8 px.
+       3 · Abrir el catálogo: page 420 ms FadeInUp 8 px + stagger 60 ms por tarjeta.
+     Avatar chibi 32×48 indexado (AV32) dibujado con JS desde strings a rects SVG crispEdges y la
+     paleta declarada en design/system.md. Solo tokens de design/system.md; sin URLs externas;
+     prefers-reduced-motion: reduce → todo en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78); --ink-soft:rgba(43,44,49,.72);
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6; --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --spark:#ffd58a; --face-ink:#7a5a2e;
+    --track:#f2f0e0; --paper-pill:#f4f0dc; --paper-warm:#f2f1da; --container-highest:#e7e5cb;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms; --bounce:420ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:29px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;min-height:44px;height:44px;padding:0 12px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#ffffff;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:0}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--purple-ink);box-shadow:0 10px 18px -12px rgba(75,63,134,.95);
+    min-height:44px;height:44px;padding:0 12px}
+  .replay-all::after{inset:0}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr;
+    grid-template-rows:1.12fr 1fr 1.04fr;
+    gap:8px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 10px 8px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;min-height:44px;height:auto}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7.4px;line-height:9.5px;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:11px;line-height:13px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:16px;overflow:hidden;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:5px;flex:none;height:16px}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;font-size:7px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- sprites 32×48 ---------- */
+  .sprite{display:block;shape-rendering:crispEdges}
+
+  /* ---------- 1 · equipar una pieza ---------- */
+  @keyframes equipFade{0%{opacity:0}100%{opacity:1}}
+  @keyframes chipPress{0%{transform:scale(1)}50%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes chipBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .eq-stage{display:flex;align-items:center;gap:12px;padding:8px 11px;
+    background:
+      radial-gradient(130px 110px at 16% 50%, rgba(217,215,251,.72), transparent 74%),
+      radial-gradient(120px 100px at 100% 100%, rgba(253,227,184,.52), transparent 76%),
+      var(--cream)}
+  .eq-preview{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none}
+  .eq-avatar{position:relative;width:78px;height:116px;border-radius:16px;display:grid;place-items:center;
+    background:linear-gradient(180deg,var(--paper),var(--paper-pill));
+    border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 10px 18px -14px rgba(43,44,49,.55)}
+  .eq-avatar .sprite{position:absolute;width:64px;height:96px}
+  .eq-avatar .piece{opacity:1}
+  #equip.run .eq-avatar .piece{animation:equipFade var(--state) var(--ease) both}
+  .eq-name{font-size:7.4px;font-weight:850;letter-spacing:.01em;color:var(--purple-ink);
+    background:rgba(122,131,195,.14);padding:2px 6px;border-radius:999px;white-space:nowrap}
+  .eq-pieces{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;flex:1}
+  .eq-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;height:44px;padding:0 12px;border-radius:999px;border:0;
+    font-size:8px;font-weight:850;cursor:pointer;color:var(--ink-soft);background:var(--paper-pill);
+    box-shadow:0 6px 10px -9px rgba(43,44,49,.5);white-space:nowrap;
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease),color var(--state) var(--ease)}
+  .eq-chip .chip-in{display:inline-block}
+  .eq-chip.done{color:var(--mint-ink);background:rgba(205,233,223,.7)}
+  .eq-chip.selected{color:var(--purple-ink);background:var(--lav);
+    box-shadow:inset 0 0 0 1px rgba(128,127,213,.55),0 8px 12px -10px rgba(128,127,213,.9)}
+  #equip.run .eq-chip.selected{animation:chipPress var(--press) var(--ease) both}
+  #equip.run .eq-chip.selected .chip-in{animation:chipBounce var(--bounce) var(--ease-bounce) var(--press) both}
+  .eq-hint{font-size:7.2px;line-height:1.25;font-weight:750;color:var(--muted);max-width:140px}
+
+  /* ---------- 2 · cambiar de slot ---------- */
+  @keyframes fadeInUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+  @keyframes tabOff{
+    0%{background-color:var(--lav);color:var(--purple-ink)}
+    100%{background-color:var(--paper-pill);color:var(--ink-soft)}
+  }
+  @keyframes tabOn{
+    0%{background-color:var(--paper-pill);color:var(--ink-soft);box-shadow:inset 0 0 0 1px rgba(43,44,49,.06)}
+    100%{background-color:var(--lav);color:var(--purple-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(128,127,213,.42)}
+  }
+  .slot-stage{padding:7px 9px;display:flex;flex-direction:column;gap:7px}
+  .slots{display:flex;gap:4px;flex:none;min-width:0}
+  .slot-tab{display:inline-flex;align-items:center;justify-content:center;height:20px;padding:0 8px;border-radius:999px;
+    font-size:7.8px;font-weight:850;white-space:nowrap;color:var(--ink-soft);background:var(--paper-pill);
+    border:1px solid rgba(43,44,49,.06)}
+  .slot-tab.on{background:var(--lav);color:var(--purple-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(128,127,213,.42)}
+  #slot.run .slot-tab.tops{animation:tabOff var(--state) var(--ease) both}
+  #slot.run .slot-tab.bottoms{animation:tabOn var(--state) var(--ease) both}
+  .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;min-height:0;flex:1}
+  .slot-item{display:flex;align-items:center;gap:5px;min-width:0;padding:4px 6px;border-radius:11px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);box-shadow:0 6px 10px -10px rgba(43,44,49,.45);overflow:hidden}
+  #slot.run .slot-item{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i) * var(--stagger))}
+  .sw{width:14px;height:14px;flex:none;border-radius:5px;border:1px solid rgba(43,44,49,.12)}
+  .sw.jean{background:var(--purple-ink)}
+  .sw.caqui{background:var(--apricot)}
+  .sw.falda{background:var(--pink)}
+  .sw.short{background:var(--orange)}
+  .sw.puerto{background:var(--lav-deep)}
+  .sw.pollera{background:var(--mint-deep)}
+  .slot-item .itxt{display:grid;gap:0;min-width:0}
+  .slot-item strong{font-size:7.4px;line-height:9px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot-item small{font-size:6.2px;line-height:8px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- 3 · abrir el catálogo ---------- */
+  .cat-stage{padding:7px 9px;background:
+    radial-gradient(150px 110px at 100% 0%, rgba(205,233,223,.55), transparent 76%),
+    var(--paper-pill)}
+  .cat-panel{height:100%;display:flex;flex-direction:column;gap:6px;min-height:0}
+  #catalog.run .cat-panel{animation:fadeInUp var(--page) var(--ease) both}
+  .cat-head{display:flex;align-items:center;gap:6px;flex:none;height:20px}
+  .cat-head strong{font-size:9.5px;font-weight:900;letter-spacing:-.02em}
+  .cat-head .count{font-size:6.8px;font-weight:800;color:var(--muted);white-space:nowrap}
+  .cat-head .filter{margin-left:auto;display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;
+    font-size:6.4px;font-weight:850;color:var(--purple-ink);background:var(--lav);white-space:nowrap}
+  .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:5px;flex:1;min-height:0}
+  .cat-card{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:0;
+    padding:4px 6px;border-radius:11px;background:var(--paper);border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5);overflow:hidden}
+  #catalog.run .cat-card{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i) * var(--stagger))}
+  .cat-card .toprow{display:flex;align-items:center;gap:4px;min-width:0}
+  .cat-card .sw{width:12px;height:16px;border-radius:4px}
+  .cat-card .lock{width:10px;height:10px;margin-left:auto;color:var(--muted)}
+  .cat-card .lock .ic{width:10px;height:10px;stroke-width:2.2}
+  .cat-card .check{margin-left:auto;width:11px;height:11px;border-radius:50%;display:grid;place-items:center;
+    background:var(--mint);color:var(--mint-ink)}
+  .cat-card .check .ic{width:7px;height:7px;stroke-width:2.8}
+  .cat-card strong{font-size:7.2px;line-height:8px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cat-card small{font-size:6.1px;line-height:7px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cat-card.exclusive small{color:var(--purple-ink)}
+
+  /* ---------- reduced motion: todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active,.eq-chip:active{transform:none}
+    .eq-avatar .piece{opacity:1}
+    #equip.run .eq-chip.selected{transform:none}
+    #equip.run .eq-chip.selected .chip-in{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.4" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/><path d="M12 14v2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">07 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir las tres demos de equipar, cambiar de slot y abrir el catálogo">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Equipar, slot y catálogo</h1>
+    <p>Vestidor: probá una pieza, cambiá de slot y abrí el catálogo completo.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">state 180 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">press 140 ms</span>
+      <span class="cap">stagger 60 ms</span>
+      <span class="cap">page 420 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Equipar una pieza -->
+    <section class="card" aria-labelledby="t-equip">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + bounce + press</span>
+          <h2 id="t-equip">Equipar una pieza</h2>
+        </div>
+        <button class="replay" type="button" data-run="equip" aria-label="Reproducir equipar el Hoodie Negro sobre el avatar con crossfade de 180 milisegundos, rebote del chip y press de 140 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage eq-stage" id="equip" role="img"
+        aria-label="Vestidor con el avatar chibi 32 por 48 (Capitana con el outfit por defecto) y la lista de tops. Al equipar el Hoodie Negro, la capa de la prenda aparece con un crossfade de state en 180 milisegundos, el chip de la pieza hace press a .96 en 140 milisegundos y rebota 1 a 1.16 a 1 con bounce en 420 milisegundos. Estado final: Hoodie Negro puesto y chip seleccionado.">
+        <div class="eq-preview" aria-hidden="true">
+          <div class="eq-avatar">
+            <svg class="sprite base" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="body_fem,bottom_jeans_gris,shoes_zapatillas"></svg>
+            <svg class="sprite piece" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="top_hoodie_negro"></svg>
+            <svg class="sprite" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="hair_largo_castano,eyewear_lentes"></svg>
+          </div>
+          <span class="eq-name">Hoodie Negro equipado</span>
+        </div>
+        <div class="eq-pieces" aria-hidden="true">
+          <button class="eq-chip done" type="button" tabindex="-1"><span class="chip-in">Remera Blanca</span></button>
+          <button class="eq-chip selected" type="button" tabindex="-1"><svg class="ic" style="width:10px;height:10px"><use href="#i-check"/></svg><span class="chip-in">Hoodie Negro · 10</span></button>
+          <button class="eq-chip" type="button" tabindex="-1"><span class="chip-in">Camisa de Faro · 30</span></button>
+          <span class="eq-hint">Tocá una pieza del slot y se prueba al toque sobre el avatar.</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms crossfade de la capa</span>
+        <span class="spec">bounce 420 ms del chip 1 → 1.16 → 1</span>
+        <span class="spec">press 140 ms .96</span>
+      </div>
+    </section>
+
+    <!-- 2 · Cambiar de slot -->
+    <section class="card" aria-labelledby="t-slot">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + stagger + page</span>
+          <h2 id="t-slot">Cambiar de slot</h2>
+        </div>
+        <button class="replay" type="button" data-run="slot" aria-label="Reproducir el cambio de slot de Tops a Pantalones con state de 180 milisegundos, stagger de 60 milisegundos y page de 420 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage slot-stage" id="slot" role="img"
+        aria-label="Vestidor con tabs de slot Tops, Pantalones, Calzado y Extras. Al cambiar a Pantalones, la tab activa cambia con state en 180 milisegundos y la grilla de seis piezas entra con FadeInUp de 8 píxeles y page de 420 milisegundos, escalonada cada 60 milisegundos. Estado final: tab Pantalones activa con la grilla completa.">
+        <div class="slots" aria-hidden="true">
+          <span class="slot-tab tops" role="tab">Tops</span>
+          <span class="slot-tab bottoms on" role="tab">Pantalones</span>
+          <span class="slot-tab" role="tab">Calzado</span>
+          <span class="slot-tab" role="tab">Extras</span>
+        </div>
+        <div class="slot-grid" aria-hidden="true">
+          <div class="slot-item" style="--i:0"><span class="sw jean"></span><span class="itxt"><strong>Jean Azul</strong><small>común · 5</small></span></div>
+          <div class="slot-item" style="--i:1"><span class="sw caqui"></span><span class="itxt"><strong>Pantalón Caqui</strong><small>común · 5</small></span></div>
+          <div class="slot-item" style="--i:2"><span class="sw falda"></span><span class="itxt"><strong>Falda Marinera</strong><small>raro · 25</small></span></div>
+          <div class="slot-item" style="--i:3"><span class="sw short"></span><span class="itxt"><strong>Short de Verano</strong><small>común · 0</small></span></div>
+          <div class="slot-item" style="--i:4"><span class="sw puerto"></span><span class="itxt"><strong>Pantalón de Puerto</strong><small>raro · 20</small></span></div>
+          <div class="slot-item" style="--i:5"><span class="sw pollera"></span><span class="itxt"><strong>Pollera de Faro</strong><small>raro · 30</small></span></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms de la tab activa</span>
+        <span class="spec">stagger 60 ms por pieza</span>
+        <span class="spec">page 420 ms FadeInUp 8 px</span>
+      </div>
+    </section>
+
+    <!-- 3 · Abrir el catálogo -->
+    <section class="card" aria-labelledby="t-catalog">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">page + stagger</span>
+          <h2 id="t-catalog">Abrir el catálogo</h2>
+        </div>
+        <button class="replay" type="button" data-run="catalog" aria-label="Reproducir la apertura del catálogo de piezas con page de 420 milisegundos y stagger de 60 milisegundos por tarjeta">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage cat-stage" id="catalog" role="img"
+        aria-label="Catálogo de piezas del vestidor con cuarenta y cinco piezas en seis slots. El panel entra con FadeInUp de 8 píxeles y page de 420 milisegundos, y cada tarjeta de pieza entra escalonada cada 60 milisegundos. Estado final: grilla completa visible con piezas bloqueadas, precios y la pieza equipada.">
+        <div class="cat-panel" aria-hidden="true">
+          <div class="cat-head">
+            <strong>Catálogo</strong>
+            <span class="count">45 piezas · 6 slots</span>
+            <span class="filter">Filtro: Tops</span>
+          </div>
+          <div class="cat-grid">
+            <div class="cat-card" style="--i:0">
+              <div class="toprow"><span class="sw" style="background:var(--paper);border-color:rgba(43,44,49,.18)"></span><span class="check"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <strong>Remera Blanca</strong><small>común · 0 · puesta</small>
+            </div>
+            <div class="cat-card" style="--i:1">
+              <div class="toprow"><span class="sw" style="background:var(--purple-ink)"></span></div>
+              <strong>Polera de Marinero</strong><small>común · 5</small>
+            </div>
+            <div class="cat-card" style="--i:2">
+              <div class="toprow"><span class="sw" style="background:var(--lav-deep)"></span></div>
+              <strong>Buzo Lavanda</strong><small>raro · 25</small>
+            </div>
+            <div class="cat-card" style="--i:3">
+              <div class="toprow"><span class="sw" style="background:var(--mint-deep)"></span><span class="lock"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+              <strong>Camisa de Faro</strong><small>raro · 30</small>
+            </div>
+            <div class="cat-card exclusive" style="--i:4">
+              <div class="toprow"><span class="sw" style="background:var(--purple-ink)"></span><span class="lock"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+              <strong>Polera Monster High</strong><small>exclusivo · 180</small>
+            </div>
+            <div class="cat-card" style="--i:5">
+              <div class="toprow"><span class="sw" style="background:var(--orange-deep)"></span><span class="lock"><svg class="ic"><use href="#i-lock"/></svg></span></div>
+              <strong>Campera de Tormenta</strong><small>épico · 70</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms FadeInUp 8 px</span>
+        <span class="spec">stagger 60 ms por tarjeta de pieza</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+
+  function paintPieces(el, list){
+    var html = '';
+    list.split(',').forEach(function(id){
+      var rows = AV32.pieces[id];
+      if(!rows) return;
+      for(var y = 0; y < rows.length; y++){
+        var row = rows[y];
+        for(var x = 0; x < row.length; x++){
+          var ch = row.charAt(x);
+          if(ch !== '0'){
+            var color = AV32.pal[parseInt(ch, 16)];
+            if(color) html += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + color + '"/>';
+          }
+        }
+      }
+    });
+    el.innerHTML = html;
+  }
+
+  document.querySelectorAll('[data-pieces]').forEach(function(el){
+    paintPieces(el, el.getAttribute('data-pieces'));
+  });
+
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['equip','slot','catalog'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 100 + i * 140);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

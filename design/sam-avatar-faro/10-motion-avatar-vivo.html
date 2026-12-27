@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>10 · Motion — avatar vivo, caras y reduced motion — Sam · Avatar Faro Pastel</title>
+<!-- Avatar Faro Pastel · lámina de motion (T11 · S20, S17).
+     Avatar chibi 32×48 por capas (AV32) dibujado con rects SVG crispEdges a 2× (64×96).
+     Orden de capas: body → overlay de cara (eyes_blink/eyes_happy/face_sad) → bottom → top →
+     shoes → hair → eyewear.
+     Demos compactas, cada una con «Reproducir» y su class="spec-row":
+       1 · Idle y parpadeo: respiración de 1 art px en bucle de 2.4 s (s) + parpadeo cada 4 s
+           cambiando a eyes_blink durante 180 ms (state).
+       2 · Caras: miniaturas 2× con eyes_blink, eyes_happy y face_sad sobre el outfit por defecto.
+       3 · Celebrar / desbloquear: overlay eyes_happy + salto de 3 art px con spring 520 ms +
+           destellos spark con stagger 60 ms.
+       4 · Tormenta: overlay face_sad + shake horizontal de ±1 art px con state 180 ms repetido
+           dentro de bounce 420 ms + inclinación de 2°.
+       5 · Navegando: bob vertical de 1 art px en bucle de 1.6 s (s) con el Capitán (body_masc).
+       6 · Reduced motion: pose base con ojos abiertos y las caras fijas.
+     Solo tokens de design/system.md; sin URLs externas; prefers-reduced-motion: reduce →
+     pose base sin animación corporal y caras de estado fijas. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78); --ink-soft:rgba(43,44,49,.72);
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6; --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --spark:#ffd58a; --face-ink:#7a5a2e;
+    --track:#f2f0e0; --paper-pill:#f4f0dc; --paper-warm:#f2f1da; --container-highest:#e7e5cb;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --spring:520ms;
+    --art:2px;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --ease-spring:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:8px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:3px 0 0;font-size:18px;line-height:1.06;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:9.5px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:17px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:17px;padding:0 7px;border-radius:999px;font-size:7.6px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+
+  /* ---------- botones: todo control clicable ≥ 44 px de alto ---------- */
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;
+    min-height:44px;height:44px;padding:0 11px;border-radius:999px;border:0;cursor:pointer;
+    font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#ffffff;background:var(--purple-ink);
+    box-shadow:0 8px 14px -10px rgba(75,63,134,.95);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:10px;height:10px;stroke-width:2.4}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1.02fr 1.08fr 1.02fr 1.02fr;
+    gap:7px;padding:6px 14px 9px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:5px 9px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card.wide{grid-column:1 / -1}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;min-height:44px;height:44px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7px;line-height:9px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10.4px;line-height:12.6px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{position:relative;flex:1;min-height:0;margin-top:4px;border-radius:16px;overflow:hidden;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px;flex:none;height:15px}
+  .spec{display:inline-flex;align-items:center;height:15px;padding:0 6px;border-radius:999px;font-size:6.6px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- sprites 32×48 a escala entera (2× = 64×96) ---------- */
+  .sprite{display:block;shape-rendering:crispEdges}
+  .avatar{position:relative;display:block;flex:none}
+  .av2x{width:64px;height:96px}
+  .avatar .sprite{position:absolute;inset:0;width:100%;height:100%;shape-rendering:crispEdges}
+  .face{opacity:0}
+  .face.on{opacity:1}
+  .avwrap{position:relative}
+  .floor{position:absolute;left:50%;bottom:-2px;width:38px;height:5px;margin-left:-19px;border-radius:50%;
+    background:rgba(43,44,49,.10)}
+  .tagmini{position:absolute;left:6px;top:5px;z-index:2;display:inline-flex;align-items:center;height:12px;padding:0 5px;
+    border-radius:999px;font-size:6.4px;font-weight:800;white-space:nowrap;color:var(--muted);
+    background:var(--paper);border:1px solid rgba(43,44,49,.10);max-width:calc(100% - 12px);overflow:hidden;
+    text-overflow:ellipsis}
+  .solo{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding-top:8px}
+  .spark{position:absolute;width:12px;height:12px;opacity:0;pointer-events:none;color:var(--spark);
+    filter:drop-shadow(0 2px 4px rgba(238,141,63,.55))}
+  .spark svg{display:block;width:100%;height:100%;fill:currentColor}
+
+  /* ---------- keyframes ---------- */
+  /* respiración / bob: 1 art px (--art) en pasos enteros */
+  @keyframes breath{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(var(--art) * -1))}}
+  /* parpadeo: opaco 4.5 % del ciclo de 4 s (180 ms) */
+  @keyframes blinkCycle{0%,95%{opacity:0}95.01%,99.5%{opacity:1}99.51%,100%{opacity:0}}
+  @keyframes faceIn{0%{opacity:0}100%{opacity:1}}
+  @keyframes jump3{
+    0%{transform:translateY(0)}
+    32%{transform:translateY(calc(var(--art) * -3))}
+    64%{transform:translateY(0)}
+    100%{transform:translateY(0)}
+  }
+  @keyframes sparkFly{
+    0%{opacity:0;transform:translate(0,0) scale(.4) rotate(0deg)}
+    38%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(16deg)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.85) rotate(34deg)}
+  }
+  /* tormenta: shake de ±1 art px con state 180 ms repetido dos veces dentro del bounce 420 ms */
+  @keyframes stormShake{
+    0%{transform:translateX(0)}
+    25%{transform:translateX(calc(var(--art) * -1))}
+    75%{transform:translateX(calc(var(--art) * 1))}
+    100%{transform:translateX(0)}
+  }
+  @keyframes stormTilt{
+    0%{transform:rotate(0deg)}
+    40%{transform:rotate(2deg)}
+    80%{transform:rotate(2deg)}
+    100%{transform:rotate(0deg)}
+  }
+  @keyframes chipHi{
+    0%{background-color:var(--lav);color:var(--purple-ink);box-shadow:inset 0 0 0 1px rgba(128,127,213,.5)}
+    100%{background-color:var(--paper);color:var(--muted);box-shadow:inset 0 0 0 1px rgba(43,44,49,0)}
+  }
+
+  /* ---------- escenarios ---------- */
+  .live-stage{background:
+    radial-gradient(140px 120px at 22% 44%, rgba(217,215,251,.70), transparent 74%),
+    radial-gradient(120px 100px at 100% 100%, rgba(253,227,184,.50), transparent 76%),
+    var(--cream)}
+  .navi-stage{background:
+    radial-gradient(140px 110px at 20% 50%, rgba(205,233,223,.70), transparent 76%),
+    radial-gradient(120px 100px at 100% 100%, rgba(201,198,246,.55), transparent 76%),
+    var(--cream)}
+  .navi-stage::after{content:"";position:absolute;left:0;right:0;bottom:7px;height:2px;z-index:0;
+    background:linear-gradient(90deg,rgba(47,143,115,0),rgba(47,143,115,.32),rgba(47,143,115,0))}
+  .face-stage{background:
+    radial-gradient(180px 120px at 50% 0%, rgba(217,215,251,.55), transparent 76%),
+    var(--paper-pill)}
+  .celebrate-stage{background:
+    radial-gradient(140px 120px at 24% 46%, rgba(253,227,184,.72), transparent 74%),
+    radial-gradient(130px 110px at 100% 100%, rgba(205,233,223,.55), transparent 76%),
+    var(--cream)}
+  .storm-stage{background:
+    radial-gradient(140px 120px at 30% 44%, rgba(201,198,246,.70), transparent 74%),
+    radial-gradient(120px 100px at 100% 100%, rgba(43,44,49,.10), transparent 76%),
+    var(--cream)}
+  .calm-stage{background:
+    radial-gradient(200px 120px at 50% 0%, rgba(205,233,223,.50), transparent 78%),
+    var(--paper-pill)}
+
+  /* ---------- filas de caras (miniaturas 2× rotuladas) ---------- */
+  .faces-row{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px}
+  .fcell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+  .frow{display:inline-flex;align-items:center;gap:3px;height:11px;padding:0 5px;border-radius:999px;
+    font-size:6.2px;line-height:11px;font-weight:800;white-space:nowrap;color:var(--muted);
+    background:var(--paper);border:1px solid rgba(43,44,49,.10)}
+  .frow b{font-weight:900;color:var(--purple-ink)}
+  .frow i{font-style:normal;font-weight:800;color:var(--muted)}
+
+  /* ---------- 1 · Idle y parpadeo ---------- */
+  #idle.run .avatar{animation:breath 2.4s ease-in-out infinite}
+  #idle.run .face.blink{animation:blinkCycle 4s linear infinite}
+
+  /* ---------- 5 · Navegando (Capitán) ---------- */
+  #navi.run .avatar{animation:breath 1.6s ease-in-out infinite}
+
+  /* ---------- 2 · Caras ---------- */
+  #faces.run .frow{animation:chipHi var(--state) var(--ease) both;animation-delay:calc(var(--i) * var(--stagger))}
+
+  /* ---------- 3 · Celebrar / desbloquear ---------- */
+  #celebrate.run .avatar{animation:jump3 var(--spring) var(--ease-spring) both}
+  #celebrate.run .face.on{animation:faceIn var(--state) var(--ease) both}
+  #celebrate.run .spark{animation:sparkFly var(--page) var(--ease) both;
+    animation-delay:calc(var(--i) * var(--stagger))}
+
+  /* ---------- 4 · Tormenta ---------- */
+  #storm.run .shake{animation:stormShake var(--state) var(--ease) 2 both}
+  #storm.run .avatar{animation:stormTilt var(--bounce) var(--ease-bounce) both}
+  #storm.run .face.on{animation:faceIn var(--state) var(--ease) both}
+
+  /* ---------- 6 · Reduced motion ---------- */
+  #calm.run .frow{animation:chipHi var(--state) var(--ease) both;animation-delay:calc(var(--i) * var(--stagger))}
+
+  /* ---------- prefers-reduced-motion: pose base, caras fijas ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active{transform:none}
+    .avatar,.shake{transform:none}
+    .face{opacity:0}
+    .face.on{opacity:1}
+    .spark{opacity:0}
+    .frow{background:var(--paper);color:var(--muted);box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">10 · Motion</span>
+      <button class="replay" type="button" data-run="all" aria-label="Reproducir las seis demos de avatar vivo: reposo y parpadeo, caras, celebrar, tormenta, navegando y reduced motion">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Avatar vivo y caras</h1>
+    <p>Respiración, parpadeo, caras de estado y la pose base cuando pedís menos movimiento.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">idle 2.4 s</span>
+      <span class="cap">parpadeo 4 s</span>
+      <span class="cap">state 180 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">spring 520 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Idle y parpadeo -->
+    <section class="card" aria-labelledby="t-idle">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">idle · parpadeo</span>
+          <h2 id="t-idle">Reposo</h2>
+        </div>
+        <button class="replay" type="button" data-run="idle" aria-label="Reproducir el avatar en reposo: respira subiendo y bajando un píxel de arte en un bucle de 2.4 segundos y parpadea cada 4 segundos cambiando el overlay de cara a eyes_blink durante 180 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage live-stage" id="idle" role="img"
+        aria-label="Avatar chibi 32 por 48 a 2 aumentos, la Capitana con el outfit por defecto: pelo largo castaño, lentes cuadrados, hoodie negro, jean gris y zapatillas. En reposo respira subiendo y bajando un píxel de arte en un bucle de 2.4 segundos; cada 4 segundos el overlay eyes_blink tapa los ojos durante 180 milisegundos y vuelve a los ojos abiertos. Estado final: pose base con los ojos abiertos.">
+        <span class="tagmini" aria-hidden="true">Capitana · outfit por defecto</span>
+        <div class="solo" aria-hidden="true">
+          <div class="avwrap">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face blink" viewBox="0 0 32 48" data-pieces="eyes_blink"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="floor"></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">s 2.4 s · 1 art px</span>
+        <span class="spec">s 4 s · 180 ms blink</span>
+      </div>
+    </section>
+
+    <!-- 5 · Navegando (Capitán) -->
+    <section class="card" aria-labelledby="t-navi">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">bob · 1.6 s</span>
+          <h2 id="t-navi">Navegando</h2>
+        </div>
+        <button class="replay" type="button" data-run="navi" aria-label="Reproducir al Capitán navegando: bob vertical de un píxel de arte en un bucle de 1.6 segundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage navi-stage" id="navi" role="img"
+        aria-label="Avatar chibi 32 por 48 a 2 aumentos, el Capitán con la base body_masc y el pelo corto oscuro, hoodie negro, jean gris y zapatillas. Mientras hay una sesión de enfoque activa el avatar navega con un bob vertical de un píxel de arte en un bucle de 1.6 segundos. Estado final: pose base, avatar quieto.">
+        <span class="tagmini" aria-hidden="true">Capitán · body_masc + hair_corto_oscuro</span>
+        <div class="solo" aria-hidden="true">
+          <div class="avwrap">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_masc"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_corto_oscuro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="floor"></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">s 1.6 s · bob 1 art px</span>
+        <span class="spec">body_masc</span>
+      </div>
+    </section>
+
+    <!-- 2 · Caras -->
+    <section class="card wide" aria-labelledby="t-faces">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">frames de cara · eyes_blink · eyes_happy · face_sad</span>
+          <h2 id="t-faces">Caras</h2>
+        </div>
+        <button class="replay" type="button" data-run="faces" aria-label="Reproducir las tres caras de estado: parpadeo con eyes_blink, festejo con eyes_happy y tristeza con face_sad, cada una sobre el outfit por defecto, resaltadas con state de 180 milisegundos y stagger de 60 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage face-stage" id="faces" role="img"
+        aria-label="Tres miniaturas a 2 aumentos del avatar con el outfit por defecto de la Capitana, cada una con un overlay de cara distinto justo después de la base: eyes_blink con los ojos cerrados y rotulada Parpadeo, eyes_happy con los ojos en arco y la boca abierta rotulada Feliz, y face_sad con las cejas caídas y la boca hacia abajo rotulada Triste. Estado final: las tres caras fijas y rotuladas.">
+        <div class="faces-row" aria-hidden="true">
+          <div class="fcell" style="--i:0">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="eyes_blink"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>eyes_blink</b><i>Parpadeo</i></span>
+          </div>
+          <div class="fcell" style="--i:1">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="eyes_happy"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>eyes_happy</b><i>Feliz</i></span>
+          </div>
+          <div class="fcell" style="--i:2">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="face_sad"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>face_sad</b><i>Triste</i></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms · chip de cada cara</span>
+        <span class="spec">stagger 60 ms por cara</span>
+        <span class="spec">overlay justo después de body</span>
+      </div>
+    </section>
+
+    <!-- 3 · Celebrar / desbloquear -->
+    <section class="card" aria-labelledby="t-celebrate">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">spring · spark</span>
+          <h2 id="t-cel">Celebrar</h2>
+        </div>
+        <button class="replay" type="button" data-run="celebrate" aria-label="Reproducir el festejo por desbloquear una pieza: overlay eyes_happy, salto de 3 píxeles de arte con spring de 520 milisegundos y cuatro destellos spark escalonados cada 60 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage celebrate-stage" id="celebrate" role="img"
+        aria-label="Avatar chibi 32 por 48 a 2 aumentos con el overlay eyes_happy y las manos arriba (arms_up) puestos. Al desbloquear o celebrar, la cara feliz aparece con state en 180 milisegundos, el avatar salta 3 píxeles de arte con spring en 520 milisegundos y cuatro destellos spark salen escalonados cada 60 milisegundos. Estado final: cara feliz visible, avatar en reposo y sin destellos.">
+        <span class="tagmini" aria-hidden="true">eyes_happy + arms_up</span>
+        <div class="solo" aria-hidden="true">
+          <div class="avwrap">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="eyes_happy"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro_arms_up"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="arms_up"></svg>
+            </div>
+            <span class="floor"></span>
+            <span class="spark" style="left:-10px;top:2px;--dx:-8px;--dy:-8px;--i:0"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+            <span class="spark" style="right:-8px;top:8px;--dx:8px;--dy:-8px;--i:1"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+            <span class="spark" style="right:-10px;bottom:26px;--dx:9px;--dy:7px;--i:2"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+            <span class="spark" style="left:-8px;bottom:22px;--dx:-9px;--dy:8px;--i:3"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">spring 520 ms · 3 art px</span>
+        <span class="spec">spark 60 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Tormenta -->
+    <section class="card" aria-labelledby="t-storm">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state · bounce</span>
+          <h2 id="t-storm">Tormenta</h2>
+        </div>
+        <button class="replay" type="button" data-run="storm" aria-label="Reproducir la racha perdida: overlay face_sad, shake horizontal de un píxel de arte para cada lado con state de 180 milisegundos repetido dentro de bounce de 420 milisegundos e inclinación de 2 grados">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage storm-stage" id="storm" role="img"
+        aria-label="Avatar chibi 32 por 48 a 2 aumentos con el overlay face_sad puesto. Al caer la racha de 7 días el avatar se sacude de un píxel de arte para cada lado con state en 180 milisegundos repetido dentro del bounce de 420 milisegundos y se inclina 2 grados. Estado final: cara triste visible y avatar quieto en su pose base.">
+        <span class="tagmini" aria-hidden="true">face_sad · ±1 art px · 2°</span>
+        <div class="solo" aria-hidden="true">
+          <div class="shake">
+            <div class="avwrap">
+              <div class="avatar av2x">
+                <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+                <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="face_sad"></svg>
+                <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+                <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+                <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+                <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+                <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+              </div>
+              <span class="floor"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">state 180 ms ×2</span>
+        <span class="spec">bounce 420 ms · 2°</span>
+      </div>
+    </section>
+
+    <!-- 6 · Reduced motion -->
+    <section class="card wide" aria-labelledby="t-calm">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">prefers-reduced-motion: reduce</span>
+          <h2 id="t-calm">Reduced motion</h2>
+        </div>
+        <button class="replay" type="button" data-run="calm" aria-label="Reproducir la vista con movimiento reducido: pose base con los ojos abiertos y las tres caras de estado fijas, sin respiración, sin parpadeo y sin destellos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage calm-stage" id="calm" role="img"
+        aria-label="Vista con prefers-reduced-motion reduce: el avatar queda en su pose base con los ojos abiertos y sin animación corporal, y las tres caras de estado se muestran fijas sobre el mismo outfit por defecto: eyes_blink, eyes_happy y face_sad. Estado final: pose base quieta y las caras fijas visibles.">
+        <span class="tagmini" aria-hidden="true">sin animación corporal · pose base</span>
+        <div class="faces-row" aria-hidden="true">
+          <div class="fcell" style="--i:0">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>pose base</b><i>ojos abiertos</i></span>
+          </div>
+          <div class="fcell" style="--i:1">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="eyes_blink"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>eyes_blink</b><i>fija</i></span>
+          </div>
+          <div class="fcell" style="--i:2">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="eyes_happy"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>eyes_happy</b><i>fija</i></span>
+          </div>
+          <div class="fcell" style="--i:3">
+            <div class="avatar av2x">
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="body_fem"></svg>
+              <svg class="sprite face on" viewBox="0 0 32 48" data-pieces="face_sad"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="bottom_jeans_gris"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="top_hoodie_negro"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="shoes_zapatillas"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="hair_largo_castano"></svg>
+              <svg class="sprite" viewBox="0 0 32 48" data-pieces="eyewear_lentes"></svg>
+            </div>
+            <span class="frow"><b>face_sad</b><i>fija</i></span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">prefers-reduced-motion: reduce</span>
+        <span class="spec">state 180 ms · énfasis del chip</span>
+        <span class="spec">caras fijas · ojos abiertos</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+
+  function paint(el, list){
+    var html = '';
+    (list || '').split(',').forEach(function(id){
+      var rows = AV32.pieces[id];
+      if(!rows) return;
+      for(var y = 0; y < rows.length; y++){
+        var row = rows[y];
+        for(var x = 0; x < row.length; x++){
+          var ch = row.charAt(x);
+          if(ch !== '0'){
+            var color = AV32.pal[parseInt(ch, 16)];
+            if(color) html += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + color + '"/>';
+          }
+        }
+      }
+    });
+    el.innerHTML = html;
+  }
+
+  document.querySelectorAll('[data-pieces]').forEach(function(el){
+    paint(el, el.getAttribute('data-pieces'));
+  });
+
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['idle','faces','celebrate','storm','navi','calm'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function runAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 120 + i * 160);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ runAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    runAll();
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        runAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

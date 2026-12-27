@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1354, initial-scale=1">
+<title>Avatar en superficies · Sam · Faro Pastel</title>
+<!-- Avatar pixel-art compartido (T3 · S1/S3/S4/S13/S15/S17).
+     Lámina 1354×964 con 3 frames 430×932 sin scroll.
+     A · Dashboard 46 (Capitana) y Finanzas 46 (Capitán) + paleta indexada + cobertura.
+     B · Enfoque 48 y Agenda 52 (Capitán), Diario 52 (Capitana).
+     C · Ajustes 68/44 (Capitana) y Enfoque 78/140 a 2× y 3× (Capitán) con el velero al lado.
+     Sprite chibi 32×48 por capas (objeto canónico AV32: mapas de 48 filas de 32 chars hex 0–f,
+     dos cuerpos base), paleta de design/system.md, SVG rects con shape-rendering="crispEdges"
+     y escalas enteras (1× 32×48 · 2× 64×96 · 3× 96×144).
+     Sin URLs externas ni assets nuevos; CSS y SVG inline.
+     prefers-reduced-motion deja todo quieto y visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78);
+    --container:#f2f0e0; --container-high:#f4f0dc; --line:#e7e5cb;
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6;
+    --apricot:#f7c9a6; --apricot-deep:#f3c9a9; --spark:#ffd58a; --face-ink:#7a5a2e;
+    --paper-warm:#f2f1da; --paper-pill:#f4f0dc;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms; --bounce:420ms;
+    --sheet:420ms; --spring:520ms; --sheen:1500ms; --live:1000ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-sheet:cubic-bezier(.05,.7,.1,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{width:1354px;height:964px;overflow:hidden;background:var(--paper-pill);font-family:var(--f);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color:var(--ink)}
+  .board{display:flex;gap:16px;padding:16px}
+  .frame{position:relative;width:430px;height:932px;border-radius:26px;overflow:hidden;
+    background:var(--cream);isolation:isolate;flex:none;box-shadow:0 18px 34px -26px rgba(43,44,49,.45)}
+  .cap{position:absolute;left:0;right:0;top:0;z-index:40;padding:8px 14px;font-size:10px;line-height:13px;
+    font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#ffffff;background:rgba(43,44,49,.78)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  :focus-visible{outline:3px solid var(--lav-deep);outline-offset:2px}
+
+  .screen{position:absolute;inset:0;z-index:1;padding:48px 14px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:11px;
+    background:
+      radial-gradient(280px 250px at 100% 0%, rgba(217,215,251,.94), rgba(217,215,251,.30) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(250px 220px at 0% 4%, rgba(249,214,224,.6), rgba(249,214,224,0) 76%),
+      radial-gradient(230px 220px at 92% 36%, rgba(247,215,176,.52), rgba(247,215,176,0) 76%),
+      radial-gradient(270px 240px at 0% 100%, rgba(205,233,223,.94), rgba(205,233,223,.44) 44%, rgba(205,233,223,0) 78%),
+      radial-gradient(290px 250px at 100% 100%, rgba(253,227,184,.9), rgba(253,227,184,.4) 46%, rgba(253,227,184,0) 78%),
+      var(--cream)}
+  .lede{margin:0;font-size:11px;line-height:15px;font-weight:700;color:rgba(43,44,49,.72)}
+  .lede b{font-weight:850;color:var(--ink)}
+  .surf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+  .s-name{font-size:9.5px;line-height:12px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+  .s-meta{font-size:9px;line-height:12px;font-weight:800;letter-spacing:.02em;color:var(--muted);text-align:right}
+  .s-meta b{color:var(--purple-ink)}
+
+  /* ---------- avatar compartido: contenedores por superficie ---------- */
+  .ava-wrap{position:relative;flex:none;display:grid;place-items:center;overflow:visible;z-index:1}
+  .faro-avatar{display:block;shape-rendering:crispEdges;image-rendering:pixelated;overflow:visible}
+  .px-tag{position:absolute;z-index:4;right:-8px;top:-7px;padding:1.5px 5px;border-radius:999px;
+    background:var(--ink);color:#ffffff;font-size:7.5px;line-height:10px;font-weight:850;letter-spacing:.02em;
+    white-space:nowrap;box-shadow:0 2px 5px -2px rgba(43,44,49,.55)}
+  .c46{width:46px;height:46px;border-radius:50%;
+    background:linear-gradient(135deg, var(--butter-soft), var(--apricot));
+    border:2.5px solid var(--paper);
+    box-shadow:0 0 0 1.5px var(--apricot-deep), 0 8px 16px -10px rgba(43,44,49,.18)}
+  .c46 .faro-avatar{position:relative;top:-1px}
+  .c44{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(140deg, var(--butter), var(--apricot));border:2.5px solid var(--paper);
+    box-shadow:0 0 0 1.5px var(--apricot)}
+  .c44 .faro-avatar{position:relative;top:-2px}
+  .c48{width:48px;height:48px;border-radius:18px;
+    background:linear-gradient(140deg, var(--lav) 0%, var(--mint) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 1px rgba(255,255,255,.85), 0 10px 20px -14px rgba(128,127,213,.7)}
+  .c52s{width:52px;height:52px;border-radius:20px;
+    background:linear-gradient(140deg, var(--paper) 0%, var(--lav) 58%, var(--mint) 100%);
+    border:2px solid rgba(255,255,255,.94);
+    box-shadow:0 0 0 3px rgba(243,201,169,.9), 0 12px 20px -14px rgba(110,120,188,.9)}
+  .c52c{width:52px;height:52px;border-radius:50%;
+    background:linear-gradient(140deg, var(--paper) 0%, var(--lav) 58%, var(--mint) 100%);
+    border:2px solid rgba(255,255,255,.96);
+    box-shadow:0 0 14px 2px rgba(247,201,166,.75), 0 10px 18px -12px rgba(128,127,213,.55)}
+  .spark-dot{position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;
+    background:var(--spark);border:2px solid var(--paper);z-index:2;
+    animation:sparkBounce var(--bounce) var(--ease) infinite}
+
+  /* ---------- Frame A: headers ---------- */
+  .panel{position:relative;border-radius:28px;padding:14px;border:1px solid rgba(255,255,255,.92);
+    background:linear-gradient(160deg, rgba(255,255,255,.86), rgba(255,255,255,.54));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55)}
+  .head-row{display:flex;align-items:center;gap:11px}
+  .who{min-width:0;flex:1}
+  .who h1{margin:0;font-size:20px;line-height:22px;font-weight:850;letter-spacing:-.02em;color:var(--ink)}
+  .who h2{margin:0;font-size:24px;line-height:26px;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .harmony{display:flex;align-items:center;gap:4px;margin:3px 0 0;font-size:11px;line-height:15px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .harmony b{color:var(--ink);font-weight:850}
+  .harmony .ic{width:13px;height:13px;color:var(--orange-deep);stroke-width:2.4}
+  .bell{position:relative;width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4)}
+  .bell .ic{width:19px;height:19px;stroke-width:2.2}
+  .bell .dot{position:absolute;right:9px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--pink);
+    border:1.5px solid var(--paper);animation:dotPulse var(--live) ease-in-out infinite}
+  .dash-snippet{margin-top:12px;display:flex;align-items:center;justify-content:space-between}
+  .dash-snippet span{font-size:13px;line-height:17px;font-weight:850;letter-spacing:-.01em;color:var(--ink)}
+  .live-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .live-pill i{width:5px;height:5px;border-radius:50%;background:var(--mint-deep);box-shadow:0 0 0 3px rgba(205,233,223,.55)}
+  .hero-mini{position:relative;overflow:hidden;margin-top:9px;height:96px;border-radius:26px;padding:12px 14px;color:#ffffff;
+    background:linear-gradient(160deg, var(--purple) 0%, var(--purple-deep) 62%, var(--purple-deepest) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 22px 34px -22px rgba(102,111,176,.9)}
+  .hero-mini .eyebrow{font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.86}
+  .hero-mini .score{margin-top:4px;font-size:34px;line-height:34px;font-weight:900;letter-spacing:-.05em}
+  .hero-mini .score small{font-size:18px;font-weight:800;color:var(--purple-tint);margin-left:2px}
+  .hero-mini .state{position:absolute;left:126px;top:28px;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;
+    border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30);
+    font-size:9px;font-weight:800;color:var(--ink)}
+  .hero-mini .state svg{width:11px;height:11px;stroke-width:2.6;color:var(--purple-ink)}
+  .hero-mini .waves{position:absolute;right:10px;bottom:8px;width:118px;height:42px;opacity:.9}
+  .fin-title-row{display:flex;align-items:center;gap:6px}
+  .fin-ico{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--lav);color:var(--purple-ink);flex:none}
+  .fin-ico .ic{width:14px;height:14px;stroke-width:2.2}
+  .fin-greet{margin:4px 0 0;font-size:12px;line-height:16px;font-weight:800;color:rgba(43,44,49,.76)}
+  .fin-eyebrow{margin:2px 0 0;font-size:9px;line-height:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(43,44,49,.78)}
+  .plus-btn{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.52));
+    border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4)}
+  .plus-btn .ic{width:20px;height:20px;stroke-width:2.4}
+  .fin-strip{display:flex;gap:8px;margin-top:11px}
+  .fin-cell{flex:1;border-radius:16px;padding:8px 10px;background:rgba(242,240,224,.78);
+    border:1px solid rgba(231,229,203,.9)}
+  .fin-cell small{display:block;font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .fin-cell b{display:block;margin-top:2px;font-size:13px;line-height:16px;font-weight:900;letter-spacing:-.02em;color:var(--ink)}
+
+  .palette-card{border-radius:24px;padding:11px 12px;background:var(--paper);border:1px solid rgba(231,229,203,.9);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .palette-card h3{margin:0;font-size:10px;line-height:13px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+  .palette-card p{margin:3px 0 8px;font-size:9.5px;line-height:13px;font-weight:700;color:var(--muted)}
+  .palette{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 5px}
+  .sw{display:grid;gap:2px;justify-items:center}
+  .sw i{display:block;width:100%;height:15px;border-radius:5px;border:1px solid rgba(43,44,49,.12)}
+  .sw.trans i{background:repeating-conic-gradient(var(--container) 0 25%, var(--paper) 0 50%) 0 0/8px 8px}
+  .sw b{font-size:7.5px;line-height:9px;font-weight:850;color:var(--ink)}
+  .sw .sw-hex{font-size:6.5px;line-height:8px;font-weight:700;color:var(--muted);letter-spacing:-.02em}
+  .cover-card{border-radius:24px;padding:10px 12px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55)}
+  .cover-card h3{margin:0 0 7px;font-size:9.5px;line-height:12px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+  .cover-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .cover-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:10px;
+    background:rgba(242,240,224,.78);border:1px solid rgba(231,229,203,.8);font-size:9px;line-height:12px;font-weight:750;color:rgba(43,44,49,.78)}
+  .cover-row b{font-weight:850;color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* ---------- Frame B: mastheads ---------- */
+  .mast{position:relative;overflow:hidden;border-radius:28px;padding:12px 14px;border:1px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55)}
+  .mast.focus{background:linear-gradient(135deg, rgba(217,215,251,.78) 0%, rgba(205,233,223,.28) 58%, rgba(255,255,255,.42) 100%)}
+  .mast.diary{background:linear-gradient(140deg, rgba(255,255,255,.96) 0%, rgba(217,215,251,.84) 56%, rgba(205,233,223,.66) 100%)}
+  .mast.agenda{background:linear-gradient(140deg, rgba(217,215,251,.92) 0%, rgba(255,255,255,.9) 52%, rgba(205,233,223,.88) 100%)}
+  .mast .halo{position:absolute;pointer-events:none;border-radius:50%}
+  .mast.diary .halo{right:-22px;top:-26px;width:112px;height:112px;background:rgba(255,213,138,.42)}
+  .mast.agenda .halo-a{right:-28px;top:-34px;width:128px;height:128px;background:rgba(255,213,138,.42)}
+  .mast.agenda .halo-b{right:-30px;bottom:-38px;width:170px;height:104px;background:rgba(205,233,223,.48)}
+  .mast-row{position:relative;z-index:1;display:flex;align-items:flex-start;gap:11px}
+  .mast-copy{min-width:0;flex:1}
+  .mast .micro{display:block;font-size:9.5px;line-height:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--purple-ink)}
+  .mast h2{margin:2px 0 0;font-size:30px;line-height:30px;font-weight:900;letter-spacing:-.035em;color:var(--ink)}
+  .mast .greet{margin:4px 0 0;font-size:12px;line-height:15px;font-weight:800;color:var(--ink)}
+  .mast .sub{margin:1px 0 0;font-size:11px;line-height:15px;font-weight:700;color:rgba(43,44,49,.66)}
+  .mast-actions{display:flex;flex-direction:column;gap:8px;flex:none}
+  .glass-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.55);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4)}
+  .glass-btn.sq{border-radius:14px}
+  .glass-btn .ic{width:19px;height:19px;stroke-width:2.1}
+  .surf-note{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:12px;background:rgba(255,255,255,.58);
+    border:1px dashed rgba(43,44,49,.18);font-size:9px;line-height:12px;font-weight:750;color:rgba(43,44,49,.7)}
+  .surf-note code{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;font-size:8.5px;color:var(--purple-ink);white-space:nowrap}
+  .motion-card{border-radius:24px;padding:11px 12px;background:var(--paper);border:1px solid rgba(231,229,203,.9);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .motion-card h3{margin:0 0 6px;font-size:10px;line-height:13px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+  .motion-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .motion-item{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:10px;
+    background:rgba(242,240,224,.75);border:1px solid rgba(231,229,203,.8);font-size:8.5px;line-height:11px;font-weight:750;color:rgba(43,44,49,.76)}
+  .motion-item b{font-size:8px;font-weight:850;letter-spacing:.02em;color:var(--purple-ink);white-space:nowrap}
+
+  /* ---------- Frame C: Ajustes + Enfoque ---------- */
+  .settings-ring{width:76px;height:76px;flex:none;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(from 30deg, var(--apricot) 0%, var(--lav) 30%, var(--apricot-deep) 56%, var(--lav-deep) 82%, var(--apricot) 100%);
+    box-shadow:0 8px 16px -10px rgba(128,127,213,.28)}
+  .c68{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(140deg, var(--paper) 0%, var(--lav) 58%, var(--mint) 100%);
+    border:2px solid rgba(255,255,255,.96);box-shadow:0 12px 20px -14px rgba(128,127,213,.9)}
+  .ring-spark{position:absolute;right:1px;top:1px;width:13px;height:13px;border-radius:50%;background:var(--spark);
+    border:2px solid var(--paper);box-shadow:0 3px 6px -4px rgba(238,141,63,.55);
+    animation:sparkBounce var(--bounce) var(--ease) infinite}
+  .profile-card{position:relative;overflow:hidden;border-radius:28px;padding:13px 14px;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(140deg, rgba(255,255,255,.96) 0%, rgba(217,215,251,.5) 42%, rgba(247,201,166,.44) 72%, rgba(205,233,223,.56) 100%);
+    border:1px solid rgba(255,255,255,.94);box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55)}
+  .profile-copy{min-width:0;flex:1}
+  .profile-copy h2{margin:0;font-size:23px;line-height:24px;font-weight:900;letter-spacing:-.04em;color:var(--ink)}
+  .profile-meta{display:flex;align-items:center;gap:4px;margin:6px 0 0;font-size:10.5px;line-height:14px;font-weight:700;color:rgba(43,44,49,.68)}
+  .meta-ico{width:18px;height:18px;flex:none;border-radius:6px;display:grid;place-items:center;background:linear-gradient(140deg, var(--lav), var(--paper));color:var(--purple-ink)}
+  .meta-ico .ic{width:11px;height:11px;stroke-width:2.2}
+  .edit-btn{width:50px;height:50px;flex:none;border-radius:16px;display:grid;place-items:center;color:var(--paper);
+    background:linear-gradient(140deg, var(--purple-deep), var(--purple-ink));border:1px solid rgba(255,255,255,.72);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 12px 20px -14px rgba(75,63,134,.8)}
+  .sheet-panel{position:relative;overflow:hidden;border-radius:24px 24px 20px 20px;padding:10px 12px 12px;
+    background:linear-gradient(180deg, var(--paper), rgba(255,255,255,.94));
+    border:1px solid rgba(231,229,203,.9);box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .sheet-grab{width:34px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 8px}
+  .sheet-head{display:flex;align-items:center;gap:10px}
+  .sheet-head h2{margin:0;flex:1;min-width:0;font-size:22px;line-height:24px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .sheet-close{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--container);color:var(--ink);flex:none}
+  .sheet-close .ic{width:16px;height:16px;stroke-width:2.3}
+  .field-preview{margin-top:9px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:14px;background:var(--container);border:1px solid rgba(231,229,203,.9)}
+  .field-preview small{display:block;font-size:8.5px;line-height:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .field-preview b{font-size:11px;line-height:14px;font-weight:750;color:var(--ink)}
+  .focus-card{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;border-radius:28px;
+    background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.9));
+    border:1px solid rgba(231,229,203,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55)}
+  .vessel-frame{position:relative;width:78px;height:110px;flex:none;border-radius:22px;padding:5px;background:var(--paper);
+    border:1.5px solid rgba(231,229,203,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 18px -16px rgba(43,44,49,.55)}
+  .vessel-scene{width:100%;height:100%;border-radius:16px;overflow:hidden;display:grid;place-items:center;
+    background:linear-gradient(180deg, var(--purple-tint) 0%, var(--mint) 58%, var(--cream) 100%)}
+  .vessel-scene .faro-avatar{display:block}
+  .focus-txt{min-width:0;flex:1}
+  .focus-txt .micro{display:block;font-size:9px;line-height:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .focus-txt h2{margin:2px 0 0;font-size:15px;line-height:17px;font-weight:850;letter-spacing:-.02em;color:var(--ink)}
+  .focus-txt p{margin:2px 0 0;font-size:10px;line-height:13px;font-weight:700;color:var(--muted)}
+  .focus140{position:relative;overflow:hidden;height:164px;border-radius:28px;padding:8px 10px;display:flex;align-items:center;gap:10px;
+    background:linear-gradient(160deg, var(--paper) 0%, rgba(217,215,251,.42) 58%, rgba(205,233,223,.55) 100%);
+    border:1px solid rgba(255,255,255,.94);box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55)}
+  .focus140 .sea-bg{position:absolute;left:0;right:0;bottom:0;height:58px;pointer-events:none;
+    background:linear-gradient(180deg, rgba(128,127,213,.16), rgba(47,143,115,.18))}
+  .ava-agent{position:relative;flex:none;z-index:1}
+  .peana{perspective:520px;flex:none;position:relative;z-index:1}
+  .peana-in{transform-style:preserve-3d;animation:peana3d 7s ease-in-out infinite alternate}
+  .peana-in .faro-avatar{filter:drop-shadow(0 8px 8px rgba(43,44,49,.16))}
+  .boat-bob{transform-box:fill-box;transform-origin:50% 82%;animation:boatBob 3.4s ease-in-out infinite alternate}
+  .focus140 .copy{position:relative;z-index:1;min-width:0;flex:1}
+  .focus140 .copy .micro{display:block;font-size:9px;line-height:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--purple-ink)}
+  .focus140 .copy h2{margin:3px 0 0;font-size:17px;line-height:19px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  .focus140 .copy p{margin:3px 0 0;font-size:9.5px;line-height:12.5px;font-weight:700;color:rgba(43,44,49,.68)}
+  .boat-wrap{position:relative;z-index:1;flex:none;width:60px;height:74px;display:grid;place-items:center}
+  .group-label{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .group-label span{font-size:9px;line-height:12px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:rgba(43,44,49,.56)}
+  .group-label i{flex:1;height:1px;background:rgba(43,44,49,.12)}
+  .c-note{border-radius:20px;padding:10px 12px;background:rgba(255,255,255,.62);border:1px dashed rgba(43,44,49,.18);
+    font-size:9.5px;line-height:14px;font-weight:700;color:rgba(43,44,49,.7)}
+  .c-note b{color:var(--ink);font-weight:850}
+
+  /* ---------- motion: recetas Faro Pastel ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+  @keyframes revealUp{from{opacity:1;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes sparkBounce{0%,100%{transform:scale(1)}45%{transform:scale(1.16)}}
+  @keyframes dotPulse{0%,100%{opacity:.45;transform:scale(.82)}50%{opacity:1;transform:scale(1.08)}}
+  @keyframes peana3d{from{transform:rotateY(-9deg) rotateX(1.5deg)}to{transform:rotateY(9deg) rotateX(-1.5deg)}}
+  @keyframes boatBob{from{transform:translateY(-1.5px) rotate(-1.8deg)}to{transform:translateY(1.5px) rotate(1.8deg)}}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+    .peana-in{transform:none}
+    .boat-bob,.spark-dot,.ring-spark,.bell .dot{transform:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 4.2a5.6 5.6 0 0 0-5.6 5.6c0 4.2-1.6 5.6-2.2 6.2h15.6c-.6-.6-2.2-2-2.2-6.2A5.6 5.6 0 0 0 12 4.2z"/><path d="M10 19.2a2.1 2.1 0 0 0 4 0"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 3.5 6.4 13h4.6l-1 7.5L17.6 11h-4.8z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.6" y="6.6" width="16.8" height="12.8" rx="4"/><path d="M3.6 10.4h16.8M15.6 14.8h2.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2.2M12 18.2v2.2M4.6 12h2.2M17.2 12h2.2M6.8 6.8l1.6 1.6M15.6 15.6l1.6 1.6M17.2 6.8l-1.6 1.6M8.4 15.6l-1.6 1.6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.6 19.4h3.2L18.6 8.6l-3.2-3.2L4.6 16.2z"/><path d="M14.2 6.6l3.2 3.2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.8v2M12 18.2v2M4.8 12h2M17.2 12h2M6.9 6.9l1.5 1.5M15.6 15.6l1.5 1.5M17.1 6.9l-1.5 1.5M8.4 15.6l-1.5 1.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.4 12.8 4.4 4.4 8.8-9.6"/></symbol>
+</svg>
+
+<div class="board">
+  <!-- ==================== FRAME A · Dashboard 46 + Finanzas 46 ==================== -->
+  <section class="frame frame-a" aria-label="Superficies A: headers de Dashboard y Finanzas con avatar 46">
+    <header class="cap">A · Superficies I — Dashboard 46 · Finanzas 46</header>
+    <div class="screen">
+      <p class="lede reveal" style="--i:0">El mismo <b>FaroAvatar 32×48</b> reemplaza los avatares hardcodeados. <b>Capitana</b> y <b>Capitán</b> son los dos cuerpos base del sprite: Dashboard 46 muestra a la Capitana y Finanzas 46 al Capitán.</p>
+
+      <section class="reveal" style="--i:1" aria-label="Header de Dashboard con avatar 46 de la Capitana">
+        <div class="surf-head"><span class="s-name">Dashboard · header</span><span class="s-meta"><b>Capitana</b> · 46 px · 1× · aro apricot</span></div>
+        <div class="panel" style="margin-top:6px">
+          <div class="head-row">
+            <span class="ava-wrap c46" role="img" aria-label="Avatar pixel-art de la Capitana, 32×48 a 1×">
+              <svg class="faro-avatar" data-outfit="capitana" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              <span class="px-tag">46 px · 1×</span>
+            </span>
+            <div class="who">
+              <h1>Hola, Capitana 👋</h1>
+              <p class="harmony"><svg class="ic"><use href="#i-bolt"/></svg>Armonía: <b>78%</b> · domingo, 20 de diciembre</p>
+            </div>
+            <span class="bell" role="img" aria-label="Notificaciones">
+              <svg class="ic"><use href="#i-bell"/></svg><i class="dot"></i>
+            </span>
+          </div>
+          <div class="dash-snippet">
+            <span>Tu puerto hoy</span>
+            <span class="live-pill"><i></i>EN TIEMPO REAL</span>
+          </div>
+          <div class="hero-mini">
+            <span class="eyebrow">Nivel de armonía</span>
+            <div class="score">78<small>%</small></div>
+            <span class="state"><svg class="ic"><use href="#i-check"/></svg>Tranquilo y calmo</span>
+            <svg class="waves" viewBox="0 0 118 42" aria-hidden="true" focusable="false">
+              <path d="M2 24q12-9 24 0t24 0 24 0 24 0 18 0v16H2z" fill="#cde9df" opacity=".5"/>
+              <path d="M6 31q11-7 22 0t22 0 22 0 22 0 16 0v9H6z" fill="#d9d7fb" opacity=".62"/>
+              <path d="M0 24q12-9 24 0t24 0 24 0 24 0 18 0" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity=".55"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="reveal" style="--i:2" aria-label="Header de Finanzas con avatar 46 del Capitán">
+        <div class="surf-head"><span class="s-name">Finanzas · header</span><span class="s-meta"><b>Capitán</b> · 46 px · 1× · aro apricot</span></div>
+        <div class="panel" style="margin-top:6px">
+          <div class="head-row">
+            <span class="ava-wrap c46" role="img" aria-label="Avatar pixel-art del Capitán, 32×48 a 1×">
+              <svg class="faro-avatar" data-outfit="capitan" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              <span class="px-tag">46 px · 1×</span>
+            </span>
+            <div class="who">
+              <div class="fin-title-row">
+                <span class="fin-ico" aria-hidden="true"><svg class="ic"><use href="#i-wallet"/></svg></span>
+                <h2>Finanzas</h2>
+              </div>
+              <p class="fin-greet">Buenas tardes, Capitán</p>
+              <p class="fin-eyebrow">Domingo · 20 de diciembre</p>
+            </div>
+            <span class="plus-btn" role="img" aria-label="Nueva transacción"><svg class="ic"><use href="#i-plus"/></svg></span>
+          </div>
+          <div class="fin-strip">
+            <div class="fin-cell"><small>Gastos de hoy</small><b>Bs. 125,00</b></div>
+            <div class="fin-cell"><small>Este mes</small><b>Bs. 2.140,50</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="palette-card reveal" style="--i:3" aria-label="Paleta indexada del avatar 32×48">
+        <h3>Paleta indexada 0–15</h3>
+        <p>Mapa de 48 filas de 32 chars (hex 0–f) por capa · 16 índices de design/system.md.</p>
+        <div class="palette" id="palette" aria-hidden="true"></div>
+      </section>
+
+      <section class="cover-card reveal" style="--i:4" aria-label="Cobertura de superficies del avatar">
+        <h3>Cobertura S13 · superficies reemplazadas</h3>
+        <div class="cover-grid">
+          <div class="cover-row"><span>Dashboard · Capitana</span><b>46 px</b></div>
+          <div class="cover-row"><span>Finanzas · Capitán</span><b>46 px</b></div>
+          <div class="cover-row"><span>Enfoque · Capitán</span><b>48 px</b></div>
+          <div class="cover-row"><span>Diario · Capitana</span><b>52 px</b></div>
+          <div class="cover-row"><span>Agenda · Capitán</span><b>52 px</b></div>
+          <div class="cover-row"><span>Ajustes · Capitana</span><b>68 / 44 px</b></div>
+          <div class="cover-row"><span>Enfoque card · Capitán</span><b>78 px · 2×</b></div>
+          <div class="cover-row"><span>Enfoque + velero · Capitán</span><b>140 px · 3×</b></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ==================== FRAME B · Enfoque 48 · Diario 52 · Agenda 52 ==================== -->
+  <section class="frame frame-b" aria-label="Superficies B: badges de Enfoque 48 y Agenda 52 del Capitán, Diario 52 de la Capitana">
+    <header class="cap">B · Superficies II — Enfoque 48 · Diario 52 · Agenda 52</header>
+    <div class="screen">
+      <p class="lede reveal" style="--i:0">Cada superficie conserva su forma y su medida: <b>Enfoque 48 squircle</b> y <b>Agenda 52 circular</b> llevan al <b>Capitán</b>; <b>Diario 52 squircle</b> lleva a la <b>Capitana</b>. Los tres badges dibujan el sprite a 1×.</p>
+
+      <section class="reveal" style="--i:1" aria-label="Badge de Enfoque con avatar 48 squircle del Capitán">
+        <div class="surf-head"><span class="s-name">Enfoque · masthead</span><span class="s-meta"><b>Capitán</b> · 48 px · 1× · squircle 18</span></div>
+        <div class="mast focus" style="margin-top:6px">
+          <div class="mast-row">
+            <span class="ava-wrap c48" role="img" aria-label="Avatar pixel-art del Capitán, 32×48 a 1×">
+              <svg class="faro-avatar" data-outfit="capitan" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              <span class="px-tag">48 px · 1×</span>
+            </span>
+            <div class="mast-copy">
+              <span class="micro">Marea de enfoque</span>
+              <h2>Enfoque</h2>
+              <p class="greet">Buenas tardes, Capitán</p>
+              <p class="sub">Tu faro de concentración.</p>
+            </div>
+            <span class="glass-btn" role="img" aria-label="Ajustes"><svg class="ic"><use href="#i-settings"/></svg></span>
+          </div>
+        </div>
+        <div class="surf-note" style="margin-top:7px"><span>Reemplaza <code>_AvatarBadge</code> de 48 en el masthead · radio 18</span></div>
+      </section>
+
+      <section class="reveal" style="--i:2" aria-label="Badge de Diario con avatar 52 squircle de la Capitana">
+        <div class="surf-head"><span class="s-name">Diario · masthead</span><span class="s-meta"><b>Capitana</b> · 52 px · 1× · squircle 20 · spark</span></div>
+        <div class="mast diary" style="margin-top:6px">
+          <span class="halo" aria-hidden="true"></span>
+          <div class="mast-row">
+            <span class="ava-wrap c52s" role="img" aria-label="Avatar pixel-art de la Capitana, 32×48 a 1×">
+              <svg class="faro-avatar" data-outfit="capitana" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              <span class="spark-dot" aria-hidden="true"></span>
+              <span class="px-tag">52 px · 1×</span>
+            </span>
+            <div class="mast-copy">
+              <span class="micro">Domingo · 20 de diciembre</span>
+              <h2>Diario</h2>
+              <p class="greet">Buenas tardes, Capitana</p>
+              <p class="sub">Tu bitácora de viaje interior.</p>
+            </div>
+            <span class="glass-btn sq" role="img" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg></span>
+          </div>
+        </div>
+        <div class="surf-note" style="margin-top:7px"><span>Reemplaza <code>_DiaryAvatar</code> de 52 · conserva el punto spark</span></div>
+      </section>
+
+      <section class="reveal" style="--i:3" aria-label="Badge de Agenda con avatar 52 circular del Capitán">
+        <div class="surf-head"><span class="s-name">Agenda · masthead</span><span class="s-meta"><b>Capitán</b> · 52 px · 1× · circular · halo apricot</span></div>
+        <div class="mast agenda" style="margin-top:6px">
+          <span class="halo-a" aria-hidden="true"></span>
+          <span class="halo-b" aria-hidden="true"></span>
+          <div class="mast-row">
+            <span class="ava-wrap c52c" role="img" aria-label="Avatar pixel-art del Capitán, 32×48 a 1×">
+              <svg class="faro-avatar" data-outfit="capitan" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              <span class="px-tag">52 px · 1×</span>
+            </span>
+            <div class="mast-copy">
+              <span class="micro">Domingo · 20 de diciembre</span>
+              <h2>Agenda</h2>
+              <p class="greet">Buenas tardes, Capitán</p>
+              <p class="sub">Organizá tu día de manera consciente.</p>
+            </div>
+            <div class="mast-actions">
+              <span class="glass-btn" role="img" aria-label="Elegir fecha"><svg class="ic"><use href="#i-cal"/></svg></span>
+              <span class="glass-btn" role="img" aria-label="Ajustes"><svg class="ic"><use href="#i-gear"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <div class="surf-note" style="margin-top:7px"><span>Reemplaza <code>_AvatarBadge</code> de 52 en Agenda · mantiene círculo</span></div>
+      </section>
+
+      <section class="motion-card reveal" style="--i:4" aria-label="Motion y accesibilidad del avatar">
+        <h3>Motion compartido · reduced motion deja todo quieto</h3>
+        <div class="motion-list">
+          <div class="motion-item"><span>Press botón</span><b>press 140 ms · .96</b></div>
+          <div class="motion-item"><span>Aro / chip</span><b>state 180 ms</b></div>
+          <div class="motion-item"><span>Spark del badge</span><b>bounce 420 ms</b></div>
+          <div class="motion-item"><span>Entrada de card</span><b>page 420 ms + 60 ms</b></div>
+          <div class="motion-item"><span>Dot de campana</span><b>live 1000 ms</b></div>
+          <div class="motion-item"><span>Preferencia</span><b>sin animación</b></div>
+        </div>
+        <p style="margin:8px 0 0;font-size:9.5px;line-height:13px;font-weight:700;color:var(--muted)">El avatar se dibuja con rects SVG y <code>shape-rendering="crispEdges"</code>: 32×48 a 1× dentro de badges de 44–52 px, sin filtro ni antialias.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- ==================== FRAME C · Ajustes 68/44 + Enfoque 78/140 ==================== -->
+  <section class="frame frame-c" aria-label="Superficies C: Ajustes 68 y 44 de la Capitana, Enfoque 78 y 140 del Capitán">
+    <header class="cap">C · Superficies III — Ajustes 68/44 · Enfoque 78/140</header>
+    <div class="screen">
+      <p class="lede reveal" style="--i:0">Ajustes estrena <b>68</b> y <b>44</b> con la <b>Capitana</b>. En Enfoque, el <b>Capitán</b> va a <b>2×</b> en la card de <b>78</b> y a <b>3×</b> en la card de <b>140</b>, con el velero al lado.</p>
+
+      <div class="group-label reveal" style="--i:1"><span>Ajustes</span><i></i></div>
+
+      <section class="reveal" style="--i:2" aria-label="Tarjeta de perfil de Ajustes con avatar 68 de la Capitana">
+        <div class="surf-head"><span class="s-name">Ajustes · tarjeta de perfil</span><span class="s-meta"><b>Capitana</b> · 68 px · 1× · aro 76 · spark</span></div>
+        <div class="profile-card" style="margin-top:6px">
+          <span class="settings-ring ava-wrap" role="img" aria-label="Avatar pixel-art de la Capitana, 32×48 a 1×">
+            <span class="c68">
+              <svg class="faro-avatar" data-outfit="capitana" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+            </span>
+            <span class="ring-spark" aria-hidden="true"></span>
+            <span class="px-tag">68 px · 1×</span>
+          </span>
+          <div class="profile-copy">
+            <h2>Capitana</h2>
+            <p class="profile-meta">
+              <span class="meta-ico" aria-hidden="true"><svg class="ic"><use href="#i-cal"/></svg></span>
+              32 años • Cumpleaños: 15/06/1993
+            </p>
+          </div>
+          <span class="edit-btn" role="img" aria-label="Editar perfil de la capitana"><svg class="ic"><use href="#i-edit"/></svg></span>
+        </div>
+      </section>
+
+      <section class="reveal" style="--i:3" aria-label="Hoja de edición de perfil con avatar 44 de la Capitana">
+        <div class="surf-head"><span class="s-name">Ajustes · hoja «Editar perfil»</span><span class="s-meta"><b>Capitana</b> · 44 px · 1× · aro apricot</span></div>
+        <div class="sheet-panel" style="margin-top:6px">
+          <div class="sheet-grab" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <span class="ava-wrap c44" role="img" aria-label="Avatar pixel-art de la Capitana, 32×48 a 1×">
+              <svg class="faro-avatar" data-outfit="capitana" data-scale="1" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              <span class="px-tag">44 px · 1×</span>
+            </span>
+            <h2>Editar perfil de la capitana</h2>
+            <span class="sheet-close" role="img" aria-label="Cerrar"><svg class="ic"><use href="#i-close"/></svg></span>
+          </div>
+          <div class="field-preview"><div><small>Nombre completo</small><b>Capitana</b></div></div>
+        </div>
+      </section>
+
+      <div class="group-label reveal" style="--i:4"><span>Enfoque</span><i></i></div>
+
+      <section class="reveal" style="--i:5" aria-label="Card de Enfoque con avatar 78 del Capitán a 2×">
+        <div class="surf-head"><span class="s-name">Enfoque · card avatar</span><span class="s-meta"><b>Capitán</b> · <b>78 px</b> · 2× (64×96) · squircle</span></div>
+        <div class="focus-card" style="margin-top:6px">
+          <div class="vessel-frame">
+            <div class="vessel-scene" role="img" aria-label="Avatar pixel-art del Capitán, 64×96 a 2×">
+              <svg class="faro-avatar" data-outfit="capitan" data-scale="2" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+            </div>
+            <span class="px-tag" style="right:-5px;top:-5px">78 px · 2×</span>
+          </div>
+          <div class="focus-txt">
+            <span class="micro">Avatar pixel-art · 2×</span>
+            <h2>Tu capitán en la travesía</h2>
+            <p>Tu capitán te acompaña en cada bloque de enfoque.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="reveal" style="--i:6" aria-label="Card de Enfoque de 140 con avatar del Capitán a 3× y velero">
+        <div class="surf-head"><span class="s-name">Enfoque · card 140</span><span class="s-meta"><b>Capitán</b> · <b>140 px</b> · 3× (96×144) · + velero · 3D CSS</span></div>
+        <div class="focus140" style="margin-top:6px">
+          <span class="sea-bg" aria-hidden="true"></span>
+          <div class="ava-agent">
+            <div class="peana" aria-hidden="true">
+              <div class="peana-in">
+                <svg class="faro-avatar" data-outfit="capitan" data-scale="3" viewBox="0 0 32 48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+              </div>
+            </div>
+            <span class="px-tag">140 px · 3×</span>
+          </div>
+          <div class="boat-wrap" role="img" aria-label="Velero pixel-art">
+            <svg class="boat-bob" viewBox="0 0 60 74" width="60" height="74" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+              <rect x="29" y="6" width="2" height="30" fill="#2b2c31"/>
+              <rect x="31" y="6" width="7" height="2" fill="#ec6a85"/>
+              <rect x="18" y="12" width="11" height="3" fill="#ffffff"/>
+              <rect x="15" y="15" width="14" height="3" fill="#fde3b8"/>
+              <rect x="12" y="18" width="17" height="3" fill="#ffffff"/>
+              <rect x="9" y="21" width="20" height="3" fill="#fde3b8"/>
+              <rect x="7" y="24" width="22" height="3" fill="#ffffff"/>
+              <rect x="33" y="12" width="8" height="3" fill="#f9d6e0"/>
+              <rect x="33" y="15" width="11" height="3" fill="#ffffff"/>
+              <rect x="33" y="18" width="14" height="3" fill="#f9d6e0"/>
+              <rect x="33" y="21" width="17" height="3" fill="#ffffff"/>
+              <rect x="33" y="24" width="20" height="3" fill="#f9d6e0"/>
+              <rect x="11" y="30" width="38" height="3" fill="#2b2c31"/>
+              <rect x="13" y="33" width="34" height="3" fill="#f8a65f"/>
+              <rect x="17" y="36" width="26" height="3" fill="#ee8d3f"/>
+              <rect x="22" y="39" width="16" height="2" fill="#2b2c31"/>
+              <rect x="24" y="27" width="4" height="3" fill="#fde3b8"/>
+              <rect x="36" y="27" width="4" height="3" fill="#fde3b8"/>
+              <rect x="4" y="42" width="52" height="2" fill="#ffffff" opacity=".7"/>
+              <rect x="12" y="47" width="36" height="2" fill="#ffffff" opacity=".5"/>
+            </svg>
+          </div>
+          <div class="copy">
+            <span class="micro">Enfoque · con velero</span>
+            <h2>Tu capitán y su velero</h2>
+            <p>El velero convive al lado del avatar en la card de 140 px. Peana 3D CSS con rotación lenta; en reduced motion queda fija.</p>
+          </div>
+        </div>
+      </section>
+
+      <p class="c-note reveal" style="--i:7"><b>Chequeo de tokens:</b> el sprite usa solo los 16 índices de <b>AV32</b> y los dos cuerpos base; todos los contenedores toman colores de <b>design/system.md</b>; sin URLs externas ni assets nuevos (S15). El mismo <b>FaroAvatar</b> cubre todas las superficies de S13.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+</script>
+<script>
+(function(){
+  'use strict';
+  var ORDER = ['body','bottom','top','shoes','hair','eyewear','hat','accessory'];
+  var OUTFITS = {
+    capitana: {
+      body: 'body_fem', bottom: 'bottom_jeans_gris', top: 'top_hoodie_negro',
+      shoes: 'shoes_zapatillas', hair: 'hair_largo_castano', eyewear: 'eyewear_lentes',
+      hat: null, accessory: null
+    },
+    capitan: {
+      body: 'body_masc', bottom: 'bottom_jeans_gris', top: 'top_hoodie_negro',
+      shoes: 'shoes_zapatillas', hair: 'hair_corto_oscuro', eyewear: 'eyewear_lentes',
+      hat: null, accessory: null
+    }
+  };
+
+  function pieceRows(id){
+    var rows = AV32.pieces[id];
+    if (!rows || rows.length !== AV32.H) throw new Error('Pieza inválida: ' + id);
+    for (var y = 0; y < AV32.H; y++){
+      if (rows[y].length !== AV32.W) throw new Error('Fila inválida: ' + id + ' #' + y);
+    }
+    return rows;
+  }
+
+  function compose(outfit){
+    var grid = [];
+    for (var y = 0; y < AV32.H; y++) grid.push(new Array(AV32.W).fill(0));
+    ORDER.forEach(function(slot){
+      var id = outfit[slot];
+      if (!id) return;
+      var rows = pieceRows(id);
+      for (var y = 0; y < AV32.H; y++){
+        for (var x = 0; x < AV32.W; x++){
+          var ch = rows[y].charAt(x);
+          var idx = parseInt(ch, 16);
+          if (isNaN(idx) || idx < 0 || idx > 15) throw new Error('Índice inválido: ' + id + ' #' + y + ':' + x);
+          if (idx !== 0) grid[y][x] = idx;
+        }
+      }
+    });
+    return grid;
+  }
+
+  function paint(svg, rows, scale){
+    var ns = svg.namespaceURI;
+    var w = AV32.W * scale;
+    var h = AV32.H * scale;
+    svg.setAttribute('viewBox', '0 0 ' + AV32.W + ' ' + AV32.H);
+    svg.setAttribute('width', String(w));
+    svg.setAttribute('height', String(h));
+    svg.style.width = w + 'px';
+    svg.style.height = h + 'px';
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    for (var y = 0; y < AV32.H; y++){
+      for (var x = 0; x < AV32.W; x++){
+        var idx = rows[y][x];
+        if (idx === 0) continue;
+        var rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', String(x));
+        rect.setAttribute('y', String(y));
+        rect.setAttribute('width', '1');
+        rect.setAttribute('height', '1');
+        rect.setAttribute('fill', AV32.pal[idx]);
+        svg.appendChild(rect);
+      }
+    }
+  }
+
+  var avatars = document.querySelectorAll('svg.faro-avatar');
+  for (var i = 0; i < avatars.length; i++){
+    var svg = avatars[i];
+    var outfit = OUTFITS[svg.getAttribute('data-outfit')];
+    if (!outfit) throw new Error('Outfit desconocido');
+    var scale = parseInt(svg.getAttribute('data-scale'), 10) || 1;
+    paint(svg, compose(outfit), scale);
+  }
+
+  var pal = document.getElementById('palette');
+  if (pal){
+    for (var p = 0; p < AV32.pal.length; p++){
+      var sw = document.createElement('span');
+      sw.className = 'sw' + (p === 0 ? ' trans' : '');
+      var chip = document.createElement('i');
+      if (p > 0) chip.style.background = AV32.pal[p];
+      var label = document.createElement('b');
+      label.textContent = p;
+      var hex = document.createElement('span');
+      hex.className = 'sw-hex';
+      hex.textContent = p === 0 ? '—' : AV32.pal[p];
+      sw.appendChild(chip);
+      sw.appendChild(label);
+      sw.appendChild(hex);
+      pal.appendChild(sw);
+    }
+  }
+})();
+</script>
+</body>
+</html>

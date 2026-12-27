@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>09 · Motion — recompensas y créditos — Sam · Avatar Faro Pastel</title>
+<!-- Avatar Faro Pastel · lámina de motion 3/3 (T3 · S14, S17).
+     Demos compactas 430×932, cada una se auto-reproduce y tiene «Reproducir»:
+       1 · Toast de créditos «+2 créditos · Bitácora»: sheet 420 ms de la pill de vidrio +
+           contador con bars 700 ms + icono con bounce 420 ms; cierre sheet-close 260 ms.
+       2 · Saldo del header del vestidor: bars 700 ms del número + state 180 ms del chip.
+       3 · Anillo de racha de 7 días: ring 700 ms cubic-bezier(.2,.9,.3,1.15) + stagger 60 ms días.
+       4 · Movimientos (historial de créditos): page 420 ms + stagger 60 ms por fila +
+           state 180 ms de cada fila al entrar.
+       5 · Peana 3D del avatar: rotación CSS 3D rotateY en bucle lento en segundos;
+           con prefers-reduced-motion queda en pose fija.
+     Avatar chibi 32×48 indexado (AV32) con rects SVG crispEdges armado por JS desde strings.
+     Solo tokens de design/system.md; sin URLs externas; prefers-reduced-motion: reduce →
+     todo en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78); --ink-soft:rgba(43,44,49,.72);
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6; --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --spark:#ffd58a; --face-ink:#7a5a2e;
+    --track:#f2f0e0; --paper-pill:#f4f0dc; --paper-warm:#f2f1da; --container-highest:#e7e5cb;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --sheet:420ms; --close:260ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bars:cubic-bezier(.2,.9,.3,1.15);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:29px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#ffffff;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--lav-deep);box-shadow:0 10px 18px -12px rgba(128,127,213,.95)}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1.02fr .86fr 1.3fr;
+    grid-template-areas:"toast toast" "saldo racha" "mov ped";
+    gap:8px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-toast{grid-area:toast}.card-saldo{grid-area:saldo}.card-racha{grid-area:racha}
+  .card-mov{grid-area:mov}.card-ped{grid-area:ped}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;height:27px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7px;line-height:9px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10.4px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-toast .card-title h2{font-size:11px;line-height:13px}
+  .card .replay{height:24px;padding:0 7px;font-size:8px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:16px;overflow:hidden;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:wrap;row-gap:3px;overflow:visible;margin-top:5px;flex:none;min-height:16px}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:999px;font-size:6.5px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+  .card-toast .spec{font-size:7px;padding:0 6px}
+
+  .sprite{display:block;shape-rendering:crispEdges}
+
+  /* ---------- 1 · toast de créditos ---------- */
+  @keyframes toastCycle{
+    0%{opacity:0;transform:translateY(-120%)}
+    17.5%{opacity:1;transform:translateY(0)}
+    70%{opacity:1;transform:translateY(0)}
+    80.83%{opacity:0;transform:translateY(-120%)}
+    82.5%{opacity:0;transform:translateY(-120%)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+  .toast-stage{background:
+    radial-gradient(160px 100px at 100% 100%, rgba(205,233,223,.55), transparent 76%),
+    var(--cream)}
+  .toast-bg{position:absolute;inset:0;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+  .toast-bg .tb-head{display:flex;align-items:center;gap:6px}
+  .toast-bg .tb-head strong{font-size:9px;font-weight:900;letter-spacing:-.02em}
+  .toast-bg .tb-head span{margin-left:auto;font-size:6.4px;font-weight:800;color:var(--muted)}
+  .toast-bg .tb-card{flex:1;border-radius:11px;background:var(--paper);border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 8px 14px -13px rgba(43,44,49,.45);padding:7px 8px;display:flex;flex-direction:column;gap:5px}
+  .toast-bg .tb-card b{font-size:7.6px;font-weight:850;color:var(--ink-soft)}
+  .toast-bg .tb-card i{display:block;height:5px;border-radius:999px;background:var(--paper-pill)}
+  .toast-bg .tb-card i.short{width:62%}
+  .toast-pill{position:absolute;left:9px;right:9px;top:8px;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:14px;
+    background:rgba(255,255,255,.82);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 18px -14px rgba(43,44,49,.7)}
+  #toast.run .toast-pill{animation:toastCycle 2400ms var(--ease-sheet) both}
+  .toast-ico{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;
+    color:var(--mint-ink);background:var(--mint);border:1px solid rgba(255,255,255,.9)}
+  .toast-ico .ic{width:14px;height:14px;stroke-width:2.2}
+  #toast.run .toast-ico{animation:iconBounce var(--bounce) var(--ease-bars) both}
+  .toast-txt{display:grid;gap:0;min-width:0;flex:1}
+  .toast-txt strong{font-size:9px;line-height:11px;font-weight:900;letter-spacing:-.02em;color:var(--mint-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toast-txt small{font-size:6.4px;line-height:8px;font-weight:750;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toast-bal{flex:none;display:grid;justify-items:end;gap:0;padding-left:7px;border-left:1px solid rgba(43,44,49,.09)}
+  .toast-bal small{font-size:5.6px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .toast-bal b{font-size:10.4px;line-height:11px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+  @keyframes iconBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+  /* ---------- 2 · saldo del header ---------- */
+  @keyframes chipState{
+    0%{background-color:var(--paper-pill);color:var(--ink-soft);box-shadow:inset 0 0 0 1px rgba(43,44,49,.06)}
+    100%{background-color:var(--lav);color:var(--purple-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(128,127,213,.42)}
+  }
+  .saldo-stage{padding:9px;display:flex;flex-direction:column;justify-content:center;gap:8px;
+    background:
+      radial-gradient(130px 100px at 0% 0%, rgba(217,215,251,.55), transparent 76%),
+      radial-gradient(120px 100px at 100% 100%, rgba(253,227,184,.45), transparent 76%),
+      var(--cream)}
+  .saldo-head{display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:13px;
+    background:rgba(255,255,255,.56);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.6)}
+  .saldo-back{width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+    background:rgba(255,255,255,.72);border:1px solid rgba(43,44,49,.08)}
+  .saldo-back .ic{width:10px;height:10px;stroke-width:2.6}
+  .saldo-title{display:grid;gap:0;min-width:0;flex:1}
+  .saldo-title strong{font-size:9px;line-height:10px;font-weight:900;letter-spacing:-.03em}
+  .saldo-title small{font-size:5.8px;line-height:7px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .saldo-chip{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 7px;border-radius:999px;
+    font-size:7.2px;font-weight:850;color:var(--purple-ink);background:var(--lav);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(128,127,213,.42);white-space:nowrap}
+  .saldo-chip .coin{width:7px;height:7px;border-radius:50%;background:var(--spark);border:1px solid var(--orange-deep);flex:none}
+  .saldo-chip b{font-size:9px;font-weight:900;letter-spacing:-.03em}
+  #saldo.run .saldo-chip{animation:chipState var(--state) var(--ease) both}
+  .saldo-mini{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .saldo-mini .mini{display:grid;gap:1px;padding:5px 3px;border-radius:10px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);box-shadow:0 6px 10px -9px rgba(43,44,49,.4);text-align:center}
+  .saldo-mini .mini small{font-size:5.6px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .saldo-mini .mini b{font-size:9px;font-weight:900;letter-spacing:-.02em}
+
+  /* ---------- 3 · anillo de racha ---------- */
+  @keyframes ringFill{0%{stroke-dashoffset:201.06}100%{stroke-dashoffset:0}}
+  @keyframes dayPop{0%{opacity:0;transform:translateY(8px) scale(.6)}60%{opacity:1;transform:translateY(0) scale(1.12)}100%{opacity:1;transform:none}}
+  .racha-stage{padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    background:
+      radial-gradient(120px 110px at 50% 35%, rgba(253,227,184,.6), transparent 74%),
+      var(--cream)}
+  .ring-wrap{position:relative;width:88px;height:88px;flex:none}
+  .ring-svg{display:block;width:88px;height:88px}
+  .ring-track{fill:none;stroke:var(--track);stroke-width:8}
+  .ring-fill{fill:none;stroke:var(--orange-deep);stroke-width:8;stroke-linecap:round;
+    stroke-dasharray:201.06;stroke-dashoffset:0}
+  #racha.run .ring-fill{animation:ringFill var(--ring) var(--ease-bars) both}
+  .ring-center{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:0}
+  .ring-center strong{font-size:22px;line-height:20px;font-weight:900;letter-spacing:-.05em}
+  .ring-center small{font-size:6.2px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .days{display:flex;gap:4px;align-items:center;justify-content:center}
+  .day{width:19px;height:24px;border-radius:9px;display:grid;place-items:center;align-content:center;gap:1px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.06);font-size:6.8px;font-weight:850;color:var(--ink-soft);
+    box-shadow:0 5px 8px -8px rgba(43,44,49,.5)}
+  .day i{display:block;width:5px;height:5px;border-radius:50%;background:var(--orange-deep)}
+  .day.done{background:var(--butter-soft);color:var(--face-ink)}
+  .day.done i{background:var(--mint-deep)}
+  #racha.run .day{animation:dayPop var(--bounce) var(--ease-bars) both;
+    animation-delay:calc(var(--i) * var(--stagger))}
+
+  /* ---------- 4 · movimientos ---------- */
+  @keyframes fadeInUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+  @keyframes rowState{0%{opacity:0;background-color:var(--paper-pill)}100%{opacity:1;background-color:var(--paper)}}
+  .mov-stage{padding:7px 8px;display:flex;flex-direction:column;gap:5px;background:var(--paper-pill)}
+  .mov-head{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;padding:0 2px}
+  .mov-head strong{font-size:8.6px;font-weight:900;letter-spacing:-.02em}
+  .mov-head span{font-size:6.2px;font-weight:800;color:var(--muted)}
+  .mov-list{display:flex;flex-direction:column;gap:4px;min-height:0;flex:1}
+  .mv-row{display:flex;align-items:center;gap:6px;min-height:0;flex:1;padding:4px 6px;border-radius:10px;background:var(--paper);
+    border:1px solid rgba(43,44,49,.05);box-shadow:0 5px 9px -9px rgba(43,44,49,.42);overflow:hidden}
+  #mov.run .mv-row{animation:fadeInUp var(--page) var(--ease) both;animation-delay:calc(var(--i) * var(--stagger))}
+  .mv-body{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+  #mov.run .mv-body{animation:rowState var(--state) var(--ease) both;animation-delay:calc(var(--i) * var(--stagger))}
+  .mv-ico{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;
+    background:var(--lav);color:var(--purple-ink)}
+  .mv-ico.mint{background:var(--mint);color:var(--mint-ink)}
+  .mv-ico.butter{background:var(--butter);color:var(--face-ink)}
+  .mv-ico.pink{background:var(--pink-soft);color:var(--pink-ink)}
+  .mv-ico .ic{width:10px;height:10px;stroke-width:2.4}
+  .mv-txt{display:grid;gap:0;min-width:0;flex:1}
+  .mv-txt strong{font-size:7.4px;line-height:9px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mv-txt small{font-size:5.8px;line-height:7px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mv-amt{flex:none;font-size:7.6px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;color:var(--mint-ink)}
+  .mv-amt.debit{color:var(--pink-ink)}
+
+  /* ---------- 5 · peana 3D del avatar ---------- */
+  @keyframes pedSpin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+  .ped-stage{display:flex;align-items:center;justify-content:center;perspective:240px;
+    background:
+      radial-gradient(120px 110px at 50% 32%, rgba(217,215,251,.62), transparent 74%),
+      radial-gradient(120px 90px at 50% 100%, rgba(253,227,184,.62), transparent 78%),
+      var(--cream)}
+  .ped-scene{position:relative;width:128px;height:160px;display:flex;align-items:center;justify-content:center;
+    transform-style:preserve-3d}
+  .ped-3d{position:relative;width:64px;height:96px;margin-top:-16px;transform-style:preserve-3d;
+    transform:rotateY(-16deg)}
+  #ped.run .ped-3d{animation:pedSpin 16s linear infinite}
+  .ped-face{position:absolute;inset:0;display:grid;place-items:center;
+    -webkit-backface-visibility:hidden;backface-visibility:hidden}
+  .ped-face.back{transform:rotateY(180deg)}
+  .ped-face .sprite{position:absolute;width:64px;height:96px}
+  .ped-base{position:absolute;left:50%;bottom:6px;width:98px;height:30px;margin-left:-49px;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 38%, var(--butter) 0%, var(--apricot) 48%, var(--orange-deep) 100%);
+    border:1px solid rgba(255,255,255,.6);
+    box-shadow:inset 0 3px 6px rgba(255,255,255,.55),0 12px 18px -12px rgba(43,44,49,.55);
+    transform:rotateX(58deg)}
+  .ped-base::after{content:"";position:absolute;left:16px;right:16px;top:9px;bottom:9px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.42)}
+  .ped-tag{position:absolute;left:6px;top:6px;display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:999px;
+    font-size:6.2px;font-weight:850;color:var(--purple-ink);background:rgba(255,255,255,.72);
+    border:1px solid rgba(43,44,49,.08)}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .toast-pill{background:var(--paper)}
+    .saldo-head{background:var(--paper)}
+  }
+
+  /* ---------- reduced motion: todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active{transform:none}
+    .toast-pill{opacity:1;transform:none}
+    .toast-ico{transform:none}
+    .saldo-chip{background:var(--lav);color:var(--purple-ink)}
+    .ring-fill{stroke-dashoffset:0}
+    .day{opacity:1;transform:none}
+    .mv-row{opacity:1;transform:none;background:var(--paper)}
+    .mv-body{opacity:1}
+    .ped-3d{animation:none;transform:rotateY(-16deg)}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><path d="M12 8.2v7.6M9.6 10.4h4.2a1.7 1.7 0 0 1 0 3.4H9.8"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M18.4 5.6c-6 1-9.6 5-10.6 9.4L6 18.6l3.6-1.8c4.4-1 8.4-4.6 8.8-11.2z"/><path d="M6 18.6 4.4 20"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.6"/><path d="M12 7.8V12l2.8 1.8"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4.2" y="5.6" width="15.6" height="14.6" rx="4"/><path d="M4.2 10.4h15.6M8.6 3.4v3.6M15.4 3.4v3.6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.4" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">09 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir las cinco demos de recompensas, saldo, racha, movimientos y peana 3D">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Recompensas y créditos</h1>
+    <p>Toast de créditos, saldo, racha de 7 días, movimientos y peana 3D del avatar.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">bars 700 ms</span>
+      <span class="cap">ring 700 ms</span>
+      <span class="cap">stagger 60 ms</span>
+      <span class="cap">sheet-close 260 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Toast de créditos -->
+    <section class="card card-toast" aria-labelledby="t-toast">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet + bars + bounce + sheet-close</span>
+          <h2 id="t-toast">Toast de créditos «+2 créditos · Bitácora»</h2>
+        </div>
+        <button class="replay" type="button" data-run="toast" aria-label="Reproducir el toast de dos créditos de Bitácora con sheet de 420 milisegundos, contador de saldo con bars de 700 milisegundos, rebote del icono y cierre de 260 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage toast-stage" id="toast" role="group"
+        aria-label="Pantalla de Bitácora con el toast de vidrio +2 créditos · Bitácora. La pill entra con sheet de 420 milisegundos, el saldo se cuenta de 140 a 142 con bars de 700 milisegundos, el icono rebota 1 a 1.16 a 1 con bounce de 420 milisegundos y el cierre usa sheet-close de 260 milisegundos. Estado final: toast visible con el saldo final 142, anunciado con aria-live.">
+        <div class="toast-bg" aria-hidden="true">
+          <div class="tb-head"><strong>Bitácora</strong><span>Hoy · 12 may</span></div>
+          <div class="tb-card"><b>Entrada de hoy</b><i></i><i class="short"></i><i></i></div>
+        </div>
+        <div class="toast-pill" role="status" aria-live="polite">
+          <span class="toast-ico"><svg class="ic"><use href="#i-spark"/></svg></span>
+          <span class="toast-txt">
+            <strong>+2 créditos · Bitácora</strong>
+            <small>Nueva entrada en tu diario</small>
+          </span>
+          <span class="toast-bal">
+            <small>Saldo</small>
+            <b class="count" data-from="140" data-to="142">142</b>
+          </span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">toast sheet 420 ms · cierre sheet-close 260 ms</span>
+        <span class="spec">contador bars 700 ms · icono bounce 420 ms</span>
+      </div>
+    </section>
+
+    <!-- 2 · Saldo del header -->
+    <section class="card card-saldo" aria-labelledby="t-saldo">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">bars + state</span>
+          <h2 id="t-saldo">Saldo del header</h2>
+        </div>
+        <button class="replay" type="button" data-run="saldo" aria-label="Reproducir el saldo del header del vestidor con contador bars de 700 milisegundos y chip con state de 180 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage saldo-stage" id="saldo" role="img"
+        aria-label="Header de vidrio del vestidor con el título Vestidor, subtítulo Avatar y créditos, y el chip de saldo en 142 créditos. Al cambiar el saldo, el número se cuenta con bars de 700 milisegundos y el chip cruza su estado con state de 180 milisegundos. Estado final: saldo 142 quieto en el chip activo.">
+        <div class="saldo-head" aria-hidden="true">
+          <span class="saldo-back"><svg class="ic"><use href="#i-arrow"/></svg></span>
+          <span class="saldo-title"><strong>Vestidor</strong><small>Avatar y créditos</small></span>
+          <span class="saldo-chip"><span class="coin"></span><b class="count" data-from="140" data-to="142">142</b><span>créditos</span></span>
+        </div>
+        <div class="saldo-mini" aria-hidden="true">
+          <span class="mini"><small>Ganados hoy</small><b>+4 créditos</b></span>
+          <span class="mini"><small>Racha</small><b>7 días</b></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">bars 700 ms del número</span>
+        <span class="spec">state 180 ms del chip</span>
+      </div>
+    </section>
+
+    <!-- 3 · Anillo de racha de 7 días -->
+    <section class="card card-racha" aria-labelledby="t-racha">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ring + stagger</span>
+          <h2 id="t-racha">Anillo de racha</h2>
+        </div>
+        <button class="replay" type="button" data-run="racha" aria-label="Reproducir el anillo de racha de 7 días con ring de 700 milisegundos y días escalonados cada 60 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage racha-stage" id="racha" role="img"
+        aria-label="Anillo de racha de 7 días. El arco naranja se completa con ring de 700 milisegundos y curva cubic-bezier(.2,.9,.3,1.15), y los siete días L M X J V S D entran escalonados cada 60 milisegundos. Estado final: anillo completo con el número 7 y los siete días visibles.">
+        <div class="ring-wrap" aria-hidden="true">
+          <svg class="ring-svg" viewBox="0 0 88 88" shape-rendering="geometricPrecision">
+            <circle class="ring-track" cx="44" cy="44" r="32"/>
+            <circle class="ring-fill" cx="44" cy="44" r="32" transform="rotate(-90 44 44)"/>
+          </svg>
+          <div class="ring-center"><strong>7</strong><small>días</small></div>
+        </div>
+        <div class="days" aria-hidden="true">
+          <span class="day done" style="--i:0">L<i></i></span>
+          <span class="day done" style="--i:1">M<i></i></span>
+          <span class="day done" style="--i:2">X<i></i></span>
+          <span class="day done" style="--i:3">J<i></i></span>
+          <span class="day done" style="--i:4">V<i></i></span>
+          <span class="day done" style="--i:5">S<i></i></span>
+          <span class="day done" style="--i:6">D<i></i></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">ring 700 ms cubic-bezier(.2,.9,.3,1.15)</span>
+        <span class="spec">stagger 60 ms días</span>
+      </div>
+    </section>
+
+    <!-- 4 · Movimientos -->
+    <section class="card card-mov" aria-labelledby="t-mov">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">page + stagger + state</span>
+          <h2 id="t-mov">Movimientos</h2>
+        </div>
+        <button class="replay" type="button" data-run="mov" aria-label="Reproducir el historial de movimientos con page de 420 milisegundos, stagger de 60 milisegundos por fila y state de 180 milisegundos al entrar">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage mov-stage" id="mov" role="img"
+        aria-label="Historial de movimientos de créditos con cinco filas: dos créditos por Bitácora, un crédito por Enfoque de 25 minutos, un crédito por Agenda, dos créditos por Bitácora de ayer y menos 180 créditos por la Polera Monster High. Cada fila entra con FadeInUp de 8 píxeles y page de 420 milisegundos, escalonada cada 60 milisegundos, con state de 180 milisegundos al entrar. Estado final: lista completa visible.">
+        <div class="mov-head" aria-hidden="true"><strong>Movimientos</strong><span>Últimos 5</span></div>
+        <div class="mov-list" aria-hidden="true">
+          <div class="mv-row" style="--i:0"><span class="mv-body">
+            <span class="mv-ico mint"><svg class="ic"><use href="#i-quill"/></svg></span>
+            <span class="mv-txt"><strong>Bitácora</strong><small>Hoy · entrada nueva</small></span>
+            <span class="mv-amt">+2 créditos</span>
+          </span></div>
+          <div class="mv-row" style="--i:1"><span class="mv-body">
+            <span class="mv-ico"><svg class="ic"><use href="#i-focus"/></svg></span>
+            <span class="mv-txt"><strong>Enfoque · 25 min</strong><small>Hoy · sesión completada</small></span>
+            <span class="mv-amt">+1 crédito</span>
+          </span></div>
+          <div class="mv-row" style="--i:2"><span class="mv-body">
+            <span class="mv-ico butter"><svg class="ic"><use href="#i-cal"/></svg></span>
+            <span class="mv-txt"><strong>Agenda</strong><small>Ayer · actividad completada</small></span>
+            <span class="mv-amt">+1 crédito</span>
+          </span></div>
+          <div class="mv-row" style="--i:3"><span class="mv-body">
+            <span class="mv-ico mint"><svg class="ic"><use href="#i-quill"/></svg></span>
+            <span class="mv-txt"><strong>Bitácora</strong><small>10 may · entrada nueva</small></span>
+            <span class="mv-amt">+2 créditos</span>
+          </span></div>
+          <div class="mv-row" style="--i:4"><span class="mv-body">
+            <span class="mv-ico pink"><svg class="ic"><use href="#i-lock"/></svg></span>
+            <span class="mv-txt"><strong>Polera Monster High</strong><small>10 may · desbloqueo</small></span>
+            <span class="mv-amt debit">−180</span>
+          </span></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">page 420 ms FadeInUp 8 px</span>
+        <span class="spec">stagger 60 ms por fila</span>
+        <span class="spec">state 180 ms al entrar</span>
+      </div>
+    </section>
+
+    <!-- 5 · Peana 3D del avatar -->
+    <section class="card card-ped" aria-labelledby="t-ped">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">rotateY en segundos</span>
+          <h2 id="t-ped">Peana 3D</h2>
+        </div>
+        <button class="replay" type="button" data-run="ped" aria-label="Reproducir la peana 3D del avatar con rotación CSS 3D lenta en bucle y pose fija con reduced motion">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage ped-stage" id="ped" role="img"
+        aria-label="Avatar chibi 32 por 48 de pie sobre una peana 3D pastel. El avatar gira con rotateY en un bucle lento de 16 segundos, con dos caras para que se vea de frente y de espaldas. Con prefers-reduced-motion queda quieto en su pose fija de pie.">
+        <span class="ped-tag" aria-hidden="true">rotateY 16 s (s)</span>
+        <div class="ped-scene" aria-hidden="true">
+          <div class="ped-3d">
+            <div class="ped-face front">
+              <svg class="sprite" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="body_fem,bottom_jeans_gris,top_hoodie_negro,shoes_zapatillas,hair_largo_castano,eyewear_lentes"></svg>
+            </div>
+            <div class="ped-face back">
+              <svg class="sprite" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="body_fem,bottom_jeans_gris,top_hoodie_negro,shoes_zapatillas,hair_largo_castano,eyewear_lentes"></svg>
+            </div>
+          </div>
+          <span class="ped-base"></span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">rotateY 16 s (s) en bucle lento</span>
+        <span class="spec">reduced: pose fija de pie</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+
+  function paintPieces(el, list){
+    var html = '';
+    list.split(',').forEach(function(id){
+      var rows = AV32.pieces[id];
+      if(!rows) return;
+      for(var y = 0; y < rows.length; y++){
+        var row = rows[y];
+        for(var x = 0; x < row.length; x++){
+          var ch = row.charAt(x);
+          if(ch !== '0'){
+            var color = AV32.pal[parseInt(ch, 16)];
+            if(color) html += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + color + '"/>';
+          }
+        }
+      }
+    });
+    el.innerHTML = html;
+  }
+
+  document.querySelectorAll('[data-pieces]').forEach(function(el){
+    paintPieces(el, el.getAttribute('data-pieces'));
+  });
+
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['toast','saldo','racha','mov','ped'];
+
+  function setCount(el, value){
+    el.textContent = String(value);
+  }
+
+  function countUp(scopeId){
+    if(mq && mq.matches) return;
+    var scope = document.getElementById(scopeId);
+    if(!scope) return;
+    var els = scope.querySelectorAll('.count');
+    if(!els.length) return;
+    var start = null;
+    var duration = 700;
+    els.forEach(function(el){
+      var from = parseInt(el.getAttribute('data-from'), 10);
+      var to = parseInt(el.getAttribute('data-to'), 10);
+      if(isNaN(from) || isNaN(to)) return;
+      setCount(el, from);
+      function step(now){
+        if(start === null) start = now;
+        var t = Math.min(1, (now - start) / duration);
+        var eased = 1 - Math.pow(1 - t, 3);
+        setCount(el, Math.round(from + (to - from) * eased));
+        if(t < 1 && scope.classList.contains('run')){
+          requestAnimationFrame(step);
+        } else if(t >= 1){
+          setCount(el, to);
+        }
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+    if(id === 'toast' || id === 'saldo'){ countUp(id); }
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 100 + i * 140);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+      if(id === 'toast' || id === 'saldo'){
+        el.querySelectorAll('.count').forEach(function(c){
+          setCount(c, c.getAttribute('data-to'));
+        });
+      }
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

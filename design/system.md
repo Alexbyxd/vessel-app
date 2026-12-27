@@ -316,3 +316,62 @@ Contrato de animación del feature Splash (pantalla de espera del faro). Cada en
 | Salida a `/onboarding` o `/home` (2800 ms) | Transición `page` 420 ms: el faro escala 1 → 1.18 y se desvanece mientras la pantalla siguiente entra con `state` 180 ms (`context.go`) | Pantalla destino activa sin animación |
 | Pausa / reanudación (ciclo de vida) | `AppLifecycleState` pausa todos los `AnimationController` y los reanuda desde la misma fase con `state` 180 ms; sin saltos | Pose estática de espera |
 | Sin gestos (pantalla de espera) | No hay swipe/tap: la única salida es el temporizador de 2800 ms y el perfil; `SystemUiOverlayStyle` transparente fijo | Sin interacción requerida |
+
+## Avatar pixel-art chibi 32×48 (paleta indexada)
+
+Sprite chibi de **32×48 art px** (S4): cabeza grande (ocupa las filas 4–22), cuerpo corto. **Dos cuerpos base por género**: `body_fem` («Capitana», pelo largo ondulado y lentes como la referencia del usuario) y `body_masc` («Capitán», versión chico). El cuerpo es fijo —no se edita ni se escala—; se cambia la base, el pelo, la ropa y los accesorios.
+
+Cada pieza es un mapa de píxeles indexado: `0` = transparente y `1`–`15` = esta paleta (15 tonos: 3 de piel, 1 pizarra nuevo y 2 de tela nuevos). El mapa canónico de los artboards es `AV32` (32 columnas × 48 filas, un dígito hex por píxel).
+
+| Índice | Uso | Hex | Origen |
+| --- | --- | --- | --- |
+| 0 | transparente | — | — |
+| 1 | tinta, contorno, pelo oscuro, hoodie y zapatillas negras | `#2b2c31` | `on-surface` |
+| 2 | piel clara | `#f7d7b0` | `peach` |
+| 3 | piel media / sombra | `#f3c9a9` | `apricot-deep` |
+| 4 | piel morena | `#dfa878` | nuevo `avatar-skin-tan` |
+| 5 | gris pizarra: pantalón, pliegues, brillo del pelo oscuro | `#4a4a52` | nuevo `avatar-slate` |
+| 6 | castaño (pelo, cuero) | `#7a5a2e` | `face-ink` |
+| 7 | blanco: ojos, suela, remera, ropa interior | `#ffffff` | `surface-container-lowest` |
+| 8 | rubio / brillo | `#ffd58a` | `spark` |
+| 9 | rosa: rubor, boca, acentos | `#ec6a85` | `pink` |
+| 10 | durazno: ropa cálida | `#f8a65f` | `orange` |
+| 11 | lavanda: ropa fría | `#807fd5` | `lavender-deep` |
+| 12 | morado: exclusivo | `#4b3f86` | `purple-ink` |
+| 13 | verde menta: ropa | `#2f8f73` | `mint-deep` |
+| 14 | marino: jean | `#3a4a7a` | nuevo `avatar-navy` |
+| 15 | rojo óxido: pelo rojo, acentos | `#b8563f` | nuevo `avatar-rust` |
+
+Frames de pose y expresión en `AV32`: overlays de cara `eyes_blink` (parpadeo), `eyes_happy` (celebrar) y `face_sad` (tormenta), que van justo después de `body`; y **`arms_up`** (brazos levantados con manos arriba, piel media `3`), que va **arriba de todo** (después de `eyewear`), junto con las variantes de top `top_hoodie_negro_arms_up` y `top_remera_blanca_arms_up` (el torso sin las mangas caídas, para que la manga no quede colgando). Un top sin variante `_arms_up` usa su mapa normal como fallback. El resto del movimiento del cuerpo se hace con transforms en pasos de art pixel.
+
+Escalas enteras y tamaños de uso: **1× = 32×48** (badges 44/46/48/52 y hoja 44), **2× = 64×96** (miniaturas de la grilla del catálogo y card 68/78), **3× = 96×144** (preview del vestidor), **6× = 192×288** (lámina de anatomía). Render sin antialias (`shape-rendering="crispEdges"` / `FilterQuality.none`), art pixel siempre entero.
+
+Capas de atrás hacia adelante: `body` → `bottom` → `top` → `shoes` → `hair` → `eyewear` → `hat` → `accessory`.
+
+## Motion · Avatar y créditos (capa de animación)
+
+Contrato de animación del feature Avatar por capas y créditos. Cada entrada nombra el gesto, el token y el estado final que debe verse con `prefers-reduced-motion: reduce`.
+
+| Gesto | Receta | Estado final (reduced motion) |
+| --- | --- | --- |
+| Equipar una pieza | `state` 180 ms de crossfade en la capa del sprite + `bounce` 420 ms del chip de la pieza + `press` 140 ms `.96` del chip | Pieza puesta, chip seleccionado, sin escala |
+| Cambiar de slot | `state` 180 ms de la tab activa + `stagger` 60 ms por pieza de la grilla + `page` 420 ms FadeInUp 8 px | Slot activo con su grilla completa |
+| Abrir el catálogo | `page` 420 ms FadeInUp 8 px + `stagger` 60 ms por tarjeta de pieza | Grilla visible |
+| Pieza bloqueada (candado + precio) | Candado con `state` 180 ms al enfocar + `bounce` 420 ms del chip de precio al abrir su ficha | Candado y precio visibles, en reposo |
+| Desbloquear una pieza | `press` 140 ms del botón → `bounce` 420 ms (candado → check) → `stagger` 60 ms de los destellos `spark` | Pieza desbloqueada con su check |
+| Compra sin saldo suficiente | ErrorShake 420 ms (8 px → 0) del botón + `aria-invalid` + snack `sheet` 420 ms | Botón con su error y snack visible |
+| Ficha de compra | `sheet` 420 ms `cubic-bezier(.05,.7,.1,1)` translateY 100 % → 0, scrim 180 ms; cierre `sheet-close` 260 ms | Ficha abierta con su precio |
+| Toast de créditos «+X créditos · razón» | `sheet` 420 ms de la pill de vidrio + contador con `bars` 700 ms del saldo + icono con `bounce` 420 ms; cierre `sheet-close` 260 ms; `aria-live` | Toast visible con el saldo final, sin contador |
+| Saldo de créditos en el header del vestidor | `bars` 700 ms del número al cambiar + `state` 180 ms del chip | Saldo final quieto |
+| Anillo de racha de 7 días | `ring` 700 ms `cubic-bezier(.2,.9,.3,1.15)` del arco + `stagger` 60 ms de los días | Anillo completo con su número final |
+| Movimientos (historial de créditos) | `page` 420 ms + `stagger` 60 ms por fila; cada fila `state` 180 ms al entrar | Lista completa visible |
+| Avatar grande en el vestidor (peana 3D) | Rotación CSS 3D `rotateY` en bucle lento (segundos) + `bounce` 420 ms al equipar | Avatar de pie en pose fija |
+| Press general | `press` 140 ms: `.96` botones de ícono y chips, `.985` tarjetas y filas | Sin escala |
+| Scroll del catálogo | La grilla scrollea bajo el header de vidrio con `state` 180 ms del blur/sombra | Contenido desplazado, header fijo |
+| Avatar en reposo (idle) | Respiración: el sprite sube y baja 1 art px en bucle de 2.4 s (`s`) con `easeInOut`; la cabeza oscila ±1 art px con `state` 180 ms | Avatar quieto en su pose base |
+| Parpadeo | Cada 4 s (`s`) se cambia el overlay de cara a `eyes_blink` durante 180 ms (`state`) y vuelve a los ojos abiertos | Ojos abiertos |
+| Equipar en vivo | La capa nueva entra con opacidad 0 → 1 en `state` 180 ms y cae 2 art px → 0 con `bounce` 420 ms; el avatar entero hace un saltito de 3 art px con `spring` 520 ms; destellos `spark` con `stagger` 60 ms | Prenda puesta, avatar en reposo |
+| Desbloquear / celebrar | Overlays `eyes_happy` y `arms_up` (con el top `_arms_up`) durante `bounce` 420 ms + salto de 3 art px con `spring` 520 ms + destellos `stagger` 60 ms | Cara feliz y manos arriba visibles, avatar en reposo |
+| Racha perdida / tormenta | Overlay `face_sad` + shake horizontal de ±1 art px con `state` 180 ms repetido dentro de `bounce` 420 ms e inclinación de 2° | Cara triste visible, avatar quieto |
+| Navegando (enfoque activo) | Bob vertical de 1 art px en bucle de 1.6 s (`s`) | Avatar en su pose base |
+| Reduced motion | Sin animación corporal: pose base con ojos abiertos; las caras de estado se muestran fijas | Pose base estática |

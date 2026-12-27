@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Créditos y movimientos — Sam · Faro Pastel</title>
+<!-- Mockup «Créditos y movimientos» del vestidor (design/sam-avatar-faro/06).
+     Sistema: Faro Pastel (design/system.md) + tabla «Motion · Avatar y créditos».
+     Contenido: saldo con número grande y chip «Ganaste 5 esta semana»; anillo de racha de 7 días
+     (7 segmentos, `ring` + `stagger`); bloque «Cómo ganás créditos» con la economía real de S8
+     (topes por día/semana y meta de ahorro); lista «Movimientos» con 6 entradas del libro
+     (S9: una recompensa por source_key, el saldo es la suma del libro) y una compra (−35).
+     Artboard único 430×932 sin scroll. Solo tokens de design/system.md (incluida la paleta
+     indexada del avatar). Sin URLs externas. Copy rioplatense hardcodeado (S16).
+     Focus visible, aria-labels y prefers-reduced-motion (todo salta al estado final). -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78);
+    --container:#f2f0e0; --container-high:#f4f0dc; --container-highest:#e7e5cb;
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6; --spark:#ffd58a; --face-ink:#7a5a2e;
+    --paper-warm:#f2f1da; --paper-pill:#f4f0dc;
+    /* paleta indexada del avatar (design/system.md · Avatar pixel-art chibi 32×48) */
+    --av-navy:#3a4a7a; --av-rust:#b8563f; --av-tan:#dfa878;
+    --press:140ms; --state:180ms; --page:420ms; --container-t:480ms; --stagger:60ms;
+    --bars:700ms; --ring:700ms; --bounce:420ms; --spring:520ms; --sheen:1500ms;
+    --ease:cubic-bezier(.2,0,0,1); --ease-ring:cubic-bezier(.2,.9,.3,1.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    padding:14px 16px 0; display:flex; flex-direction:column; gap:12px;
+    background:
+      radial-gradient(280px 250px at 100% 0%, rgba(217,215,251,.95), rgba(217,215,251,.32) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(240px 210px at 0% 6%, rgba(249,214,224,.66), rgba(249,214,224,0) 76%),
+      radial-gradient(250px 220px at 92% 42%, rgba(247,215,176,.5), rgba(247,215,176,0) 76%),
+      radial-gradient(280px 250px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.46) 44%, rgba(205,233,223,0) 78%),
+      radial-gradient(300px 260px at 100% 100%, rgba(253,227,184,.92), rgba(253,227,184,.44) 46%, rgba(253,227,184,0) 78%),
+      var(--cream);
+  }
+  .defs{position:absolute; width:0; height:0; overflow:hidden}
+  .ic{width:18px; height:18px; flex:none; fill:none; stroke:currentColor;
+      stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+  .ic.solid{fill:currentColor; stroke:none}
+  :focus-visible{outline:2px solid var(--purple-ink); outline-offset:2px; border-radius:14px}
+
+  /* ---------- motion (tokens de design/system.md · Motion · Avatar y créditos) ---------- */
+  .enter{animation:revealUp var(--page) var(--ease) both; animation-delay:calc(var(--i,0) * 60ms)}
+  /* FadeInUp: el desplazamiento de 8 px se anima y el contenido nunca depende de la opacidad,
+     así el artboard se lee completo en cualquier instante de la coreografía. */
+  @keyframes revealUp{from{translate:0 8px} to{translate:0 0}}
+  @keyframes sheenSweep{
+    0%{opacity:0; transform:translateX(-70%) rotate(12deg)}
+    26%{opacity:1}
+    100%{opacity:0; transform:translateX(70%) rotate(12deg)}
+  }
+  @keyframes ringFill{
+    0%{stroke-width:5; transform:scale(.94)}
+    60%{stroke-width:6.6; transform:scale(1.02)}
+    100%{stroke-width:6; transform:scale(1)}
+  }
+  @keyframes coinSpin{
+    0%{transform:rotateX(12deg) rotateY(0deg)}
+    100%{transform:rotateX(12deg) rotateY(360deg)}
+  }
+  @keyframes sparkTwinkle{0%,100%{opacity:.5; transform:scale(.86)} 50%{opacity:1; transform:scale(1.1)}}
+  @keyframes numPop{0%{transform:scale(.94)} 55%{transform:scale(1.06)} 100%{transform:scale(1)}}
+
+  /* ---------- masthead: volver + título + avatar 46 con aro apricot ---------- */
+  .masthead{display:flex; align-items:center; gap:11px; height:46px; flex:none}
+  .back{
+    width:44px; height:44px; flex:none; display:grid; place-items:center; padding:0; cursor:pointer;
+    color:var(--ink); border-radius:999px;
+    background:rgba(255,255,255,.55);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 8px 16px -12px rgba(43,44,49,.4);
+    transition:transform var(--press) var(--ease);
+  }
+  .back:active{transform:scale(.96)}
+  .back .ic{width:19px; height:19px; stroke-width:2.3}
+  .who{flex:1; min-width:0}
+  .who .eyebrow{
+    margin:0; font-size:10px; line-height:13px; font-weight:800; letter-spacing:.18em;
+    text-transform:uppercase; color:rgba(43,44,49,.78);
+  }
+  .who h1{
+    margin:1px 0 0; font-size:25px; line-height:1; font-weight:900; letter-spacing:-.035em;
+  }
+  .ava{
+    position:relative; width:46px; height:46px; flex:none; border-radius:50%; overflow:hidden;
+    display:grid; place-items:center;
+    background:linear-gradient(160deg, var(--butter-soft), var(--apricot));
+    box-shadow:0 0 0 2.5px var(--paper), 0 0 0 4px var(--peach), 0 8px 16px -10px rgba(43,44,49,.45);
+  }
+  .sprite{display:block; width:32px; height:48px; shape-rendering:crispEdges}
+
+  /* ---------- card de saldo: hero suave radio 32 ---------- */
+  .saldo{
+    position:relative; flex:none; overflow:hidden; isolation:isolate;
+    border-radius:32px; padding:15px 17px 15px;
+    color:var(--paper);
+    background:linear-gradient(150deg, var(--purple) 0%, var(--purple-deep) 52%, var(--purple-deepest) 100%);
+    box-shadow:0 22px 34px -22px rgba(102,111,176,.9), inset 0 1px 0 rgba(255,255,255,.36);
+  }
+  .saldo::before{
+    content:""; position:absolute; z-index:0; right:-40px; top:-58px; width:168px; height:168px;
+    border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(141,149,214,.75) 0%, rgba(141,149,214,0) 70%);
+  }
+  .saldo::after{
+    content:""; position:absolute; z-index:0; left:-30px; bottom:-74px; width:150px; height:150px;
+    border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(255,213,138,.26) 0%, rgba(255,213,138,0) 72%);
+  }
+  .saldo > *{position:relative; z-index:1}
+  .sheen{
+    position:absolute; z-index:0; top:-40%; bottom:-40%; left:0; width:46%; pointer-events:none;
+    background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.2) 50%, rgba(255,255,255,0));
+    animation:sheenSweep var(--sheen) var(--ease) 180ms both;
+  }
+  .saldo-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+  .saldo-label{
+    margin:0; padding-top:3px; font-size:10px; line-height:13px; font-weight:800;
+    letter-spacing:.18em; text-transform:uppercase; color:rgba(255,255,255,.86);
+  }
+  .coin-stage{width:42px; height:42px; flex:none; perspective:220px; margin:-4px -2px 0 0}
+  .coin{
+    width:42px; height:42px; display:grid; place-items:center; border-radius:50%;
+    transform-style:preserve-3d;
+    background:linear-gradient(148deg, var(--spark) 0%, var(--orange) 58%, var(--orange-deep) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 8px 16px -10px rgba(43,44,49,.6);
+    animation:coinSpin 7s linear infinite;
+  }
+  .coin-ring{
+    width:30px; height:30px; display:grid; place-items:center; border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.72); color:var(--face-ink);
+  }
+  .coin-ring .ic{width:15px; height:15px}
+  .saldo-num{
+    margin:2px 0 0; display:flex; align-items:baseline; gap:8px;
+    font-size:46px; line-height:44px; font-weight:900; letter-spacing:-.05em;
+  }
+  .saldo-num #saldo{display:inline-block; animation:numPop var(--bars) var(--ease) both; animation-delay:260ms}
+  .saldo-unit{font-size:13px; line-height:16px; font-weight:750; letter-spacing:0; color:rgba(255,255,255,.86)}
+  .chip-hero{
+    display:inline-flex; align-items:center; gap:6px; height:28px; margin-top:9px;
+    padding:0 12px 0 8px; border-radius:999px; white-space:nowrap;
+    font-size:10.5px; line-height:14px; font-weight:800; letter-spacing:.012em; color:var(--paper);
+    background:rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(10px) saturate(150%); backdrop-filter:blur(10px) saturate(150%);
+    border:1px solid rgba(255,255,255,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .chip-hero .ic{width:12px; height:12px; color:var(--spark); animation:sparkTwinkle 1000ms ease-in-out infinite}
+
+  /* ---------- card de racha: anillo de 7 días (`ring` + `stagger`) ---------- */
+  .racha{
+    flex:none; display:flex; align-items:center; gap:13px; padding:12px 14px;
+    border-radius:28px; background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55), inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .ring-wrap{position:relative; width:72px; height:72px; flex:none}
+  .ring{display:block; width:72px; height:72px}
+  .ring .rail{fill:none; stroke:var(--container); stroke-width:6}
+  .ring .seg{
+    fill:none; stroke:var(--orange-deep); stroke-width:6; stroke-linecap:round;
+    transform-box:fill-box; transform-origin:center;
+    animation:ringFill var(--ring) var(--ease-ring) both;
+    animation-delay:calc(var(--i,0) * 60ms + 180ms);
+  }
+  .ring-center{
+    position:absolute; inset:0; display:grid; place-content:center; justify-items:center;
+    line-height:1; pointer-events:none;
+  }
+  .ring-center b{font-size:20px; font-weight:900; letter-spacing:-.045em}
+  .ring-center span{
+    margin-top:2px; font-size:8.5px; font-weight:800; letter-spacing:.1em;
+    text-transform:uppercase; color:rgba(43,44,49,.78);
+  }
+  .racha-txt{flex:1; min-width:0}
+  .racha-txt h2{margin:0; font-size:15px; line-height:20px; font-weight:850; letter-spacing:-.015em}
+  .racha-txt p{margin:2px 0 0; font-size:11px; line-height:15px; font-weight:650; color:rgba(43,44,49,.78)}
+  .bonus{
+    display:inline-flex; align-items:center; gap:5px; height:24px; margin-top:7px; padding:0 10px 0 7px;
+    border-radius:999px; background:var(--butter); color:var(--ink);
+    font-size:10.5px; line-height:14px; font-weight:850; letter-spacing:.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .bonus .ic{width:11px; height:11px; color:var(--orange-deep)}
+
+  /* ---------- bloque «Cómo ganás créditos» (economía real de S8) ---------- */
+  .ganas{
+    flex:none; padding:12px 14px 10px; border-radius:28px; background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55), inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .sec{margin:0; font-size:15px; line-height:20px; font-weight:850; letter-spacing:-.015em}
+  .ganas ul{list-style:none; margin:6px 0 0; padding:0}
+  .ganas li{display:flex; align-items:center; gap:8px; height:27px}
+  .gi{width:22px; height:22px; flex:none; border-radius:8px; display:grid; place-items:center}
+  .gi .ic{width:13px; height:13px; stroke-width:2.4}
+  .gi.lav{background:var(--lav); color:var(--purple-ink)}
+  .gi.tint{background:var(--purple-tint); color:var(--purple-deep)}
+  .gi.pink{background:var(--pink-soft); color:var(--pink-ink)}
+  .gi.mint{background:var(--mint); color:var(--mint-ink)}
+  .gi.butter{background:var(--butter); color:var(--orange-deep)}
+  .gl{flex:1; min-width:0; font-size:11.5px; line-height:16px; font-weight:750; white-space:nowrap}
+  .gv{
+    flex:none; font-size:10.5px; line-height:14px; font-weight:800; letter-spacing:-.005em;
+    color:rgba(43,44,49,.78); white-space:nowrap;
+  }
+
+  /* ---------- lista «Movimientos» (libro de créditos, S9) ---------- */
+  .moves{
+    flex:none; padding:12px 10px 6px; border-radius:28px; background:var(--paper);
+    border:1px solid rgba(43,44,49,.06);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55), inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .moves-h{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 6px 4px}
+  .link{
+    display:inline-flex; align-items:center; gap:1px; min-height:44px; min-width:44px; padding:10px 9px; margin:-10px -9px -10px 0;
+    border:0; border-radius:10px; background:none; cursor:pointer; font-family:inherit;
+    font-size:11px; line-height:15px; font-weight:800; color:var(--purple-ink);
+    transition:transform var(--press) var(--ease), color var(--state) var(--ease);
+  }
+  .link:active{transform:scale(.96)}
+  .link .ic{width:13px; height:13px; stroke-width:2.4; transition:transform var(--state) var(--ease)}
+  .moves ul{list-style:none; margin:0; padding:0}
+  .moves li + li{border-top:1px solid rgba(43,44,49,.08)}
+  .moves li{
+    animation:revealUp var(--page) var(--ease) both;
+    animation-delay:calc(var(--i,0) * 60ms + 180ms);
+  }
+  .mrow{
+    display:flex; align-items:center; gap:10px; width:100%; height:46px; padding:0 6px;
+    border:0; border-radius:14px; background:none; cursor:pointer; font-family:inherit;
+    text-align:left; color:var(--ink);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .mrow:active{transform:scale(.985); background:var(--paper-warm)}
+  .msq{width:32px; height:32px; flex:none; border-radius:11px; display:grid; place-items:center}
+  .msq .ic{width:17px; height:17px; stroke-width:2.1}
+  .msq.lav{background:var(--lav); color:var(--purple-ink)}
+  .msq.tint{background:var(--purple-tint); color:var(--purple-deep)}
+  .msq.pink{background:var(--pink-soft); color:var(--pink-ink)}
+  .msq.mint{background:var(--mint); color:var(--mint-ink)}
+  .msq.butter{background:var(--butter); color:var(--orange-deep)}
+  .msq.pill{background:var(--paper-pill); color:var(--ink)}
+  .mtxt{flex:1; min-width:0}
+  .mrz{display:block; font-size:11.5px; line-height:15px; font-weight:750;
+       white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mdt{display:block; margin-top:1px; font-size:10px; line-height:13px; font-weight:800;
+       letter-spacing:.02em; color:rgba(43,44,49,.78)}
+  .mamt{flex:none; font-size:13.5px; line-height:18px; font-weight:900; letter-spacing:-.01em}
+  .mamt.pos{color:var(--mint-ink)}
+  .mamt.neg{color:var(--ink)}
+
+  /* ---------- pie: libro de créditos ---------- */
+  .foot{
+    margin-top:auto; flex:none; padding:0 10px 14px;
+    display:flex; align-items:flex-start; justify-content:center; gap:7px;
+  }
+  .foot .ic{width:14px; height:14px; margin-top:1px; color:var(--mint-deep); stroke-width:2.3}
+  .foot p{
+    margin:0; max-width:356px; font-size:10.5px; line-height:14px; font-weight:700;
+    color:rgba(43,44,49,.78);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .back{background:var(--paper)}
+    .chip-hero{background:var(--purple-deepest)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    .enter{translate:0}
+    .sheen{display:none}
+    .coin{transform:rotateX(12deg) rotateY(0deg)}
+    .chip-hero .ic{opacity:1; transform:none}
+    .ring .seg{stroke-width:6; transform:none}
+    .saldo-num #saldo{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- masthead: volver al vestidor + título + avatar chibi 32×48 en aro apricot -->
+  <header class="masthead enter" style="--i:0" aria-label="Cabecera de créditos">
+    <button class="back" type="button" aria-label="Volver al vestidor">
+      <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev"/></svg>
+    </button>
+    <div class="who">
+      <p class="eyebrow">Vestidor</p>
+      <h1>Créditos</h1>
+    </div>
+    <div class="ava" role="img" aria-label="Tu avatar Capitana: pelo largo castaño, lentes, hoodie negro, jean gris y zapatillas">
+      <!-- Avatar pixel-art chibi 32×48 por capas (design/system.md · «Avatar pixel-art chibi 32×48»).
+           Outfit por defecto sobre body_fem («Capitana»): bottom_jeans_gris, top_hoodie_negro,
+           shoes_zapatillas, hair_largo_castano y eyewear_lentes. El objeto AV32 (32×48, un dígito
+           hex por píxel y paleta indexada de 15 tonos) se copia verbatim y se renderiza abajo con
+           rects SVG en crispEdges a escala entera 1× (32×48 CSS px). -->
+      <svg class="sprite" id="avatar" viewBox="0 0 32 48" width="32" height="48" shape-rendering="crispEdges" aria-hidden="true" focusable="false"></svg>
+    </div>
+  </header>
+
+  <!-- card de saldo: hero suave radio 32 con «128 créditos» y chip «Ganaste 5 esta semana» -->
+  <section class="saldo enter" style="--i:1" aria-label="Saldo de créditos">
+    <span class="sheen" aria-hidden="true"></span>
+    <div class="saldo-top">
+      <p class="saldo-label">Saldo disponible</p>
+      <div class="coin-stage" aria-hidden="true">
+        <span class="coin">
+          <span class="coin-ring">
+            <svg class="ic solid" aria-hidden="true" focusable="false"><use href="#i-spark"/></svg>
+          </span>
+        </span>
+      </div>
+    </div>
+    <p class="saldo-num"><span id="saldo">128</span><span class="saldo-unit">créditos</span></p>
+    <span class="chip-hero">
+      <svg class="ic solid" aria-hidden="true" focusable="false"><use href="#i-spark"/></svg>
+      Ganaste 5 esta semana
+    </span>
+  </section>
+
+  <!-- anillo de racha de 7 días: 7 segmentos (uno por día) con `ring` + `stagger` 60 ms -->
+  <section class="racha enter" style="--i:2" aria-label="Racha de 7 días">
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 72 72" role="img" aria-label="Racha de 7 días: 7 de 7 días completados" focusable="false">
+        <circle class="rail" cx="36" cy="36" r="28"/>
+        <path class="seg" style="--i:0" pathLength="100" d="M40.86 8.43A28 28 0 0 1 54.53 15.01"/>
+        <path class="seg" style="--i:1" pathLength="100" d="M60.59 22.61A28 28 0 0 1 63.97 37.40"/>
+        <path class="seg" style="--i:2" pathLength="100" d="M61.80 46.88A28 28 0 0 1 52.34 58.73"/>
+        <path class="seg" style="--i:3" pathLength="100" d="M43.58 62.95A28 28 0 0 1 28.42 62.95"/>
+        <path class="seg" style="--i:4" pathLength="100" d="M19.66 58.73A28 28 0 0 1 10.20 46.88"/>
+        <path class="seg" style="--i:5" pathLength="100" d="M8.03 37.40A28 28 0 0 1 11.41 22.61"/>
+        <path class="seg" style="--i:6" pathLength="100" d="M17.47 15.01A28 28 0 0 1 31.14 8.43"/>
+      </svg>
+      <span class="ring-center" aria-hidden="true"><b>7</b><span>días</span></span>
+    </div>
+    <div class="racha-txt">
+      <h2>Racha de 7 días</h2>
+      <p>Completaste la semana a bordo.</p>
+      <span class="bonus">
+        <svg class="ic solid" aria-hidden="true" focusable="false"><use href="#i-spark"/></svg>
+        +5 créditos
+      </span>
+    </div>
+  </section>
+
+  <!-- economía real de S8: por acción, con topes diarios y semanales -->
+  <section class="ganas enter" style="--i:3" aria-labelledby="t-ganas">
+    <h2 class="sec" id="t-ganas">Cómo ganás créditos</h2>
+    <ul>
+      <li aria-label="Enfoque completado · 1 por cada 10 min (máx 6)">
+        <span class="gi tint" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-timer"/></svg></span>
+        <span class="gl">Enfoque completado</span>
+        <span class="gv">1 por cada 10 min (máx 6)</span>
+      </li>
+      <li aria-label="Diario nuevo · 2 (1 por día)">
+        <span class="gi lav" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-book"/></svg></span>
+        <span class="gl">Diario nuevo</span>
+        <span class="gv">2 (1 por día)</span>
+      </li>
+      <li aria-label="Actividad completada · 1 (máx 8 por día)">
+        <span class="gi pink" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-check"/></svg></span>
+        <span class="gl">Actividad completada</span>
+        <span class="gv">1 (máx 8 por día)</span>
+      </li>
+      <li aria-label="Transacción registrada · 1 (1 por día)">
+        <span class="gi mint" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-swap"/></svg></span>
+        <span class="gl">Transacción registrada</span>
+        <span class="gv">1 (1 por día)</span>
+      </li>
+      <li aria-label="Meta de ahorro · 25">
+        <span class="gi mint" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-goal"/></svg></span>
+        <span class="gl">Meta de ahorro</span>
+        <span class="gv">25</span>
+      </li>
+      <li aria-label="Racha de 7 días · +5">
+        <span class="gi butter" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-flame"/></svg></span>
+        <span class="gl">Racha de 7 días</span>
+        <span class="gv">+5</span>
+      </li>
+    </ul>
+  </section>
+
+  <!-- libro de créditos: cada recompensa se registra una sola vez por source_key (S9) -->
+  <section class="moves enter" style="--i:4" aria-labelledby="t-moves">
+    <header class="moves-h">
+      <h2 class="sec" id="t-moves">Movimientos</h2>
+      <button class="link" type="button" aria-label="Ver todo el historial de movimientos">
+        Ver todo
+        <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chev-r"/></svg>
+      </button>
+    </header>
+    <ul role="list" aria-label="Movimientos de créditos, del más nuevo al más viejo">
+      <li style="--i:0">
+        <button class="mrow" type="button" aria-label="+2 créditos · Bitácora nueva · 27 dic">
+          <span class="msq lav" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-book"/></svg></span>
+          <span class="mtxt"><span class="mrz">Bitácora nueva</span><span class="mdt">27 dic</span></span>
+          <span class="mamt pos">+2</span>
+        </button>
+      </li>
+      <li style="--i:1">
+        <button class="mrow" type="button" aria-label="+3 créditos · Sesión de enfoque 30 min · 26 dic">
+          <span class="msq tint" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-timer"/></svg></span>
+          <span class="mtxt"><span class="mrz">Sesión de enfoque 30 min</span><span class="mdt">26 dic</span></span>
+          <span class="mamt pos">+3</span>
+        </button>
+      </li>
+      <li style="--i:2">
+        <button class="mrow" type="button" aria-label="+1 crédito · Actividad completada · 26 dic">
+          <span class="msq pink" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-check"/></svg></span>
+          <span class="mtxt"><span class="mrz">Actividad completada</span><span class="mdt">26 dic</span></span>
+          <span class="mamt pos">+1</span>
+        </button>
+      </li>
+      <li style="--i:3">
+        <button class="mrow" type="button" aria-label="+25 créditos · Meta completada · 25 dic">
+          <span class="msq mint" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-goal"/></svg></span>
+          <span class="mtxt"><span class="mrz">Meta completada</span><span class="mdt">25 dic</span></span>
+          <span class="mamt pos">+25</span>
+        </button>
+      </li>
+      <li style="--i:4">
+        <button class="mrow" type="button" aria-label="+5 créditos · Racha de 7 días · 24 dic">
+          <span class="msq butter" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-flame"/></svg></span>
+          <span class="mtxt"><span class="mrz">Racha de 7 días</span><span class="mdt">24 dic</span></span>
+          <span class="mamt pos">+5</span>
+        </button>
+      </li>
+      <li style="--i:5">
+        <button class="mrow" type="button" aria-label="−35 créditos · Buzo de Marea · 23 dic">
+          <span class="msq pill" aria-hidden="true"><svg class="ic" focusable="false"><use href="#i-shirt"/></svg></span>
+          <span class="mtxt"><span class="mrz">Buzo de Marea</span><span class="mdt">23 dic</span></span>
+          <span class="mamt neg">−35</span>
+        </button>
+      </li>
+    </ul>
+  </section>
+
+  <footer class="foot" aria-label="Cómo se calcula tu saldo">
+    <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg>
+    <p>Una recompensa por vez. El saldo suma tus movimientos.</p>
+  </footer>
+</div>
+
+<!-- íconos inline (stroke: currentColor) -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M14.4 6 8.4 12l6 6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.6 6 15.6 12l-6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5.4 5.6a2 2 0 0 1 2-2h9.2a2 2 0 0 1 2 2v13.2H7.6a2.2 2.2 0 0 1-2.2-2.2z"/><path d="M9 8.6h6"/><path d="M9 12h4"/><path d="M5.4 16.8h13.2"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.4"/><path d="M12 9.2v4.2l2.8 1.8"/><path d="M9.6 3.6h4.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="4.6" y="4.6" width="14.8" height="14.8" rx="4.4"/><path d="M8.6 12.2l2.4 2.4 4.6-5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4.8 8.8h12.4l-2.8-2.8"/><path d="M19.2 15.2H6.8l2.8 2.8"/></symbol>
+  <symbol id="i-goal" viewBox="0 0 24 24"><path d="M6.8 19.6V4.8"/><path d="M6.8 5.8h10.4l-2.5 3.7 2.5 3.7H6.8"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.6c3.3 3 5.4 5.5 5.4 8.8a5.4 5.4 0 0 1-10.8 0c0-1.7.7-3 2-4.4.3 1.4 1 2.2 2 2.6.1-2.5.6-4.8 1.4-7z"/></symbol>
+  <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M9.2 4.6 5.4 6.4l1.5 3.1 1.9-.9v9.8h6.4v-9.8l1.9.9 1.5-3.1-3.8-1.8a3 3 0 0 1-6 0z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.8l6.6 2.4v5.2c0 4-2.6 6.6-6.6 8.8-4-2.2-6.6-4.8-6.6-8.8V6.2z"/><path d="M9 12.2l2.2 2.2 4-4.4"/></symbol>
+</svg>
+
+<script>
+/* AV32 (32×48, design/system.md · «Avatar pixel-art chibi 32×48»): objeto canónico copiado verbatim.
+   Cada pieza es un mapa indexado de 48 filas × 32 columnas; 0 = transparente y 1..f = AV32.pal. */
+const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+
+/* Render del avatar del masthead: capas body → bottom → top → shoes → hair → eyewear
+   (design/system.md), cada pieza desde AV32.pieces[id] en rects SVG crispEdges a 1× (32×48). */
+(function () {
+  var svg = document.getElementById('avatar');
+  if (!svg || typeof AV32 === 'undefined') return;
+  var outfit = ['body_fem', 'bottom_jeans_gris', 'top_hoodie_negro', 'shoes_zapatillas', 'hair_largo_castano', 'eyewear_lentes'];
+  var out = [];
+  for (var i = 0; i < outfit.length; i++) {
+    var rows = AV32.pieces[outfit[i]];
+    if (!rows) continue;
+    for (var y = 0; y < AV32.H && y < rows.length; y++) {
+      var row = rows[y];
+      var x = 0;
+      while (x < AV32.W && x < row.length) {
+        var ch = row.charAt(x);
+        var idx = parseInt(ch, 16);
+        if (!idx) { x++; continue; }
+        var start = x;
+        while (x < row.length && row.charAt(x) === ch) x++;
+        out.push('<rect x="' + start + '" y="' + y + '" width="' + (x - start) + '" height="1" fill="' + AV32.pal[idx] + '"/>');
+      }
+    }
+  }
+  svg.innerHTML = out.join('');
+})();
+
+/* Contador del saldo con el token `bars` (700 ms): 123 → 128, el +5 de esta semana.
+   Con prefers-reduced-motion el número queda en su estado final (128). */
+(function () {
+  var num = document.getElementById('saldo');
+  if (!num) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { num.textContent = '128'; return; }
+  var from = 123, to = 128, dur = 700, delay = 260, t0 = null;
+  function step(t) {
+    if (t0 === null) t0 = t;
+    var p = Math.min(1, (t - t0) / dur);
+    var eased = 1 - Math.pow(1 - p, 3);
+    num.textContent = String(Math.round(from + (to - from) * eased));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  function start() { requestAnimationFrame(step); }
+  if (window.requestAnimationFrame) { setTimeout(start, delay); }
+})();
+</script>
+</body>
+</html>
