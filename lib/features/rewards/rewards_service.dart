@@ -18,17 +18,14 @@ class RewardsService {
     required String reason,
     required String sourceKey,
   }) async {
-    if (await _db.creditEntryDao.hasSourceKey(sourceKey)) return null;
-
     final timestamp = _now();
-    await _db.creditEntryDao.insertEntry(
-      CreditEntriesCompanion.insert(
-        amount: amount,
-        reason: reason,
-        sourceKey: sourceKey,
-        createdAt: timestamp,
-      ),
+    final inserted = await _insertOnce(
+      amount: amount,
+      reason: reason,
+      sourceKey: sourceKey,
+      createdAt: timestamp,
     );
+    if (!inserted) return null;
 
     await _maybeAwardStreak(timestamp);
 
@@ -36,40 +33,117 @@ class RewardsService {
     return RewardEvent(amount: amount, reason: reason, balance: balance);
   }
 
+  /// Paga una actividad completada: 1 crédito por actividad, con tope diario.
+  ///
+  /// La comprobación del tope y el alta corren en una sola transacción, así
+  /// dos finalizaciones concurrentes no pueden pasar el tope a la vez.
+  Future<RewardEvent?> awardActivity({
+    required int activityId,
+    required String reason,
+  }) async {
+    final timestamp = _now();
+    final sourceKey = 'activity:$activityId';
+
+    final inserted = await _inTransaction(() async {
+      if (await _db.creditEntryDao.hasSourceKey(sourceKey)) return false;
+      final startOfDay = DateTime(
+        timestamp.year,
+        timestamp.month,
+        timestamp.day,
+      );
+      final todayEntries = await _db.creditEntryDao.entriesSince(startOfDay);
+      final rewardedToday = todayEntries
+          .where((entry) =>
+              entry.sourceKey.startsWith('activity:') && entry.amount > 0)
+          .length;
+      if (rewardedToday >= maxActivitiesPerDay) return false;
+      await _db.creditEntryDao.insertEntry(
+        CreditEntriesCompanion.insert(
+          amount: creditsForActivity,
+          reason: reason,
+          sourceKey: sourceKey,
+          createdAt: timestamp,
+        ),
+      );
+      return true;
+    });
+    if (!inserted) return null;
+
+    await _maybeAwardStreak(timestamp);
+
+    final balance = await _db.creditEntryDao.balance();
+    return RewardEvent(
+      amount: creditsForActivity,
+      reason: reason,
+      balance: balance,
+    );
+  }
+
+  /// Inserta el movimiento una sola vez: check + insert dentro de una
+  /// transacción, y si el índice único igual choca (otra conexión ganó la
+  /// carrera), devuelve false en vez de propagar la excepción.
+  Future<bool> _insertOnce({
+    required int amount,
+    required String reason,
+    required String sourceKey,
+    required DateTime createdAt,
+  }) async {
+    final companion = CreditEntriesCompanion.insert(
+      amount: amount,
+      reason: reason,
+      sourceKey: sourceKey,
+      createdAt: createdAt,
+    );
+    return _inTransaction(() async {
+      if (await _db.creditEntryDao.hasSourceKey(sourceKey)) return false;
+      await _db.creditEntryDao.insertEntry(companion);
+      return true;
+    });
+  }
+
+  Future<bool> _inTransaction(Future<bool> Function() action) async {
+    try {
+      return await _db.transaction(action);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<int> balance() => _db.creditEntryDao.balance();
 
   Future<void> _maybeAwardStreak(DateTime now) async {
     final current = DateTime(now.year, now.month, now.day);
     final weekKey = 'streak:${_isoWeekKey(current)}';
-    if (await _db.creditEntryDao.hasSourceKey(weekKey)) return;
 
-    final since = DateTime(
-      current.year,
-      current.month,
-      current.day - (streakDays - 1),
-    );
-    final entries = await _db.creditEntryDao.entriesSince(since);
-    final activeDays = <DateTime>{
-      for (final entry in entries)
-        DateTime(
-          entry.createdAt.year,
-          entry.createdAt.month,
-          entry.createdAt.day,
-        ),
-    };
+    final eligible = await _inTransaction(() async {
+      if (await _db.creditEntryDao.hasSourceKey(weekKey)) return false;
+      final since = DateTime(
+        current.year,
+        current.month,
+        current.day - (streakDays - 1),
+      );
+      final entries = await _db.creditEntryDao.entriesSince(since);
+      final activeDays = <DateTime>{
+        for (final entry in entries)
+          DateTime(
+            entry.createdAt.year,
+            entry.createdAt.month,
+            entry.createdAt.day,
+          ),
+      };
+      for (var offset = 0; offset < streakDays; offset++) {
+        final day = DateTime(current.year, current.month, current.day - offset);
+        if (!activeDays.contains(day)) return false;
+      }
+      return true;
+    });
+    if (!eligible) return;
 
-    for (var offset = 0; offset < streakDays; offset++) {
-      final day = DateTime(current.year, current.month, current.day - offset);
-      if (!activeDays.contains(day)) return;
-    }
-
-    await _db.creditEntryDao.insertEntry(
-      CreditEntriesCompanion.insert(
-        amount: creditsForStreak,
-        reason: 'Racha de 7 días',
-        sourceKey: weekKey,
-        createdAt: now,
-      ),
+    await _insertOnce(
+      amount: creditsForStreak,
+      reason: 'Racha de 7 días',
+      sourceKey: weekKey,
+      createdAt: now,
     );
   }
 

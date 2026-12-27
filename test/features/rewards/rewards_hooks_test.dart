@@ -58,7 +58,7 @@ void main() {
 
       var entries = await db.creditEntryDao.allEntries();
       expect(entries, hasLength(1));
-      expect(entries.single.sourceKey, 'diary:2026-05-04');
+      expect(entries.single.sourceKey, 'diary:${_isoDate(DateTime.now())}');
       expect(entries.single.amount, creditsForDiary);
       expect(container.read(rewardFeedProvider)!.amount, creditsForDiary);
 
@@ -212,6 +212,50 @@ void main() {
         entries.where((e) => e.sourceKey == 'activity:${ids.first}'),
         hasLength(1),
       );
+    });
+
+    test('Agenda: updateActivity con isCompleted paga una sola vez', () async {
+      await container.read(calendarVmProvider.future);
+      final vm = container.read(calendarVmProvider.notifier);
+      final future = DateTime.now().add(const Duration(hours: 5));
+
+      expect(
+        await vm.addActivity(title: 'Ya hecha', time: future),
+        isTrue,
+      );
+      final state = await container.read(calendarVmProvider.future);
+      final id = state.activities.single.id;
+
+      expect(
+        await vm.updateActivity(
+          id: id,
+          title: 'Ya hecha',
+          description: '',
+          time: future,
+          isCompleted: true,
+        ),
+        isTrue,
+      );
+      var entries = await db.creditEntryDao.allEntries()
+          .then((all) => all.where((e) => e.sourceKey == 'activity:$id'));
+      expect(entries, hasLength(1));
+      expect(entries.single.amount, creditsForActivity);
+
+      // Editar de nuevo manteniéndola completada no paga dos veces.
+      expect(
+        await vm.updateActivity(
+          id: id,
+          title: 'Ya hecha (editada)',
+          description: '',
+          time: future,
+          isCompleted: true,
+        ),
+        isTrue,
+      );
+      entries = await db.creditEntryDao.allEntries()
+          .then((all) => all.where((e) => e.sourceKey == 'activity:$id'));
+      expect(entries, hasLength(1));
+      expect(await db.creditEntryDao.balance(), creditsForActivity);
     });
   });
 }
