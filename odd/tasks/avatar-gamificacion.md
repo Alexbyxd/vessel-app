@@ -96,18 +96,22 @@ Exclusivas con guiño de marca (S6): Polera Monster High (180), Gorra Pirata del
 
 ## Tasks
 
-- T1 — Inventario de hooks, superficies y convenciones (hecho: `gentle-ai-explore`, ver tabla arriba). Specs: S8, S13. Route: explore. Commit: —.
-- T2 — Doc ODD (este archivo), paleta indexada del avatar y tabla «Motion · Avatar y créditos» en `design/system.md`, `sam-avatar-faro` en `design/motion_audit.py`. Specs: S3, S4, S15, S17. Route: inline. Commit: —
-- T3 — Artboards en `design/sam-avatar-faro/` (vestidor, catálogo con candados, exclusivas, avatar en superficies, anatomía 16×24 con 3D, movimientos/racha, 3 láminas de motion). Specs: S1, S5, S6, S7, S12, S13, S14, S17. Route: writers en background (superficies disjuntas). Commit: —
-- T4 — Verificación de mockups (capturas headless, tokens, `motion_audit.py`), `design.json`, canvas y ronda de comentarios. Specs: S17. Route: inline. Commit: —
-- T5 — Núcleo del avatar: `AvatarSlot`, `AvatarPiece` (validación 16×24 + paleta), compositor y `FaroAvatar` pixel-perfect (24→140 px) + tests. Specs: S1, S3, S4, S13. Route: worker/inline. Commit: —
-- T6 — Catálogo: ≥ 40 piezas 16×24 en Dart + validación + tests. Specs: S5, S6, S10. Route: worker. Commit: —
-- T7 — DB v6 (`avatarJson`, `credit_entries`, `owned_avatar_items`) + `RewardsService` idempotente + hooks en los 4 VM + tests. Specs: S7, S8, S9, S11. Route: worker. Commit: —
-- T8 — Vestidor: ruta `/settings/avatar`, UI (preview, tabs, catálogo, candado/precio, desbloquear, equipar, saldo, movimientos) + tests. Specs: S7, S10, S12, S16. Route: worker. Commit: —
-- T9 — Reemplazo de los 8 avatares hardcodeados por `FaroAvatar` + toast de recompensa + tests actualizados. Specs: S13, S14. Route: worker. Commit: —
-- T10 — Gate (`flutter analyze`, `flutter test --concurrency=1`), docs ODD, commits por unidad, PR. Specs: S18. Route: inline. Commit: —
+- T1 — Inventario de hooks, superficies y convenciones (hecho: `gentle-ai-explore`). Specs: S8, S13. Route: explore. Commit: —.
+- T2 — Doc ODD, paleta del avatar y tabla «Motion · Avatar y créditos» en `design/system.md`, `sam-avatar-faro` en `design/motion_audit.py`. Specs: S3, S4, S15, S17. Route: inline. Commit: `f20552a`.
+- T3 — Artboards en `design/sam-avatar-faro/` (11 láminas 32×48, dos bases, frames de cara y `arms_up`, 3 láminas de motion, design.json). Specs: S1, S5, S6, S7, S12, S13, S14, S17, S20. Route: writers. Commit: `f20552a`.
+- T4 — Verificación de mockups (capturas headless, tokens, `motion_audit.py`), `design.json`, canvas y 34 comentarios aplicados en 4 rondas. Specs: S17. Route: inline. Commit: `f20552a`.
+- T5 — Núcleo del avatar: `AvatarSlot`, `AvatarPiece` (validación 32×48, recolor, `rowsArmsUp`), 20 mapas AV32, catálogo de 47, compositor, `FaroAvatar`, `AvatarAnimator`, `avatarOutfitProvider` y los 4 tonos de avatar en `FaroColors`/`DESIGN.md` + 37 tests. Specs: S1–S6, S10, S13, S20. Route: worker. Commit: `ef1a987`.
+- T6 — Catálogo de 45 prendas + 2 cuerpos (absorbido por T5). Specs: S5, S6, S10. Commit: `ef1a987`.
+- T7 — DB v6 (`avatarJson`, `credit_entries`, `owned_avatar_items`), `RewardsService` idempotente con racha, reglas de economía y hooks en los 4 VM + 22 tests. Specs: S7, S8, S9, S11. Route: worker. Commit: `74c6132`.
+- T8 — Vestidor `/settings/avatar`: `AvatarVm`, pantalla (preview 3×, switch de cuerpo, tabs, grilla con candado/precio, ficha de compra, movimientos), ruta hija + 13 tests. Specs: S7, S10, S12, S16. Route: worker. Commit: `f838202`.
+- T9 — 8 avatares hardcodeados reemplazados por `FaroAvatar`, tap del avatar de Ajustes a `/settings/avatar`, toast de créditos en `SalomonShell` + tests actualizados. Specs: S13, S14. Route: worker. Commit: `a0dee22`.
+- T10 — Gate (`flutter analyze` sin issues, `flutter test --concurrency=1` 396/396), docs ODD y commits por unidad (hecho). PR, push y merge: decisión del usuario. Specs: S18. Route: inline. Commit: docs.
+- T11 — Láminas `10-motion-avatar-vivo.html` y `11-motion-equipar-en-vivo.html`. Specs: S20, S17. Route: writers. Commit: `f20552a`.
+- T12 — `AvatarAnimator` (absorbido por T5, `lib/shared/avatar/avatar_animator.dart`). Specs: S20. Commit: `ef1a987`.
 
 ## Log
+
+- **L8 (implementación).** «vale implementalo». Implementado y commiteado en la rama `feat/avatar-gamificacion-faro`: `f20552a` (diseño), `ef1a987` (núcleo + catálogo + animador), `74c6132` (DB v6 + créditos + hooks), `f838202` (vestidor + ruta), `a0dee22` (8 superficies + toast). Gate: `flutter analyze` sin issues y `flutter test --concurrency=1` 396/396. Cortes de unidad: los artboards y `avatar_maps.dart` (20 mapas) son datos y explican el volumen del slice. Pendiente: push + PR + merge (decisión del usuario) y verificación en device (Waydroid sin `adb`).
 
 - **L1 (pedido, literal).** «perfecto iremos con la gamificacion y pixelart. Quiero que primero investigues todas las librerias de pixel art para incorporar quiero que sea muy interactivos. luego yo elijo y dehi empezaremos la planificacion de la gamificacion y en que cosas afectara»
 - **L2 (contexto de avatar, literal).** «antes de responder te dare mas contexto de como quiero el avatar podras personalizarlo como tu quieras, habra uno por defecto. En si quiero como roblox viste pueden cambiar su ropa, lentes ,etc. y algunas predas andan bloqueadas porque neceitan creditos aca podemos poner la gamificacion que ganes puntos y compres cosas. y por eso la personalizacion del avatar solo sera cambiar de ropa, accesorios, cabello y demas del tamaño del cuerpo no que se mantenga simple como los juegos 8-bit»
