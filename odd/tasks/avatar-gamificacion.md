@@ -47,12 +47,52 @@ Nombres, rareza y precio que comparten artboards e implementación. Rareza → p
 | `bottom` (6) | **Jean Gris** · común 5 · Jean Azul · común 5 · Pantalón Caqui · común 5 · Falda Marinera · raro 25 · Short de Verano · común 0 · Pantalón de Puerto · raro 20 · Pollera de Faro · raro 30 |
 | `top` (10) | **Hoodie Negro** · común 10 · Remera Blanca · común 0 · Polera de Marinero · común 5 · Camisa de Lino · común 10 · Buzo Lavanda · raro 25 · Camisa de Faro · raro 30 · Chaqueta de Puerto · épico 60 · Campera de Tormenta · épico 70 · **Polera Monster High** · exclusivo 180 · Buzo de Marea · raro 35 · Chaleco Salvavidas · común 10 |
 | `shoes` (5) | Zapatillas Blancas · común 0 · Botas de Puerto · raro 20 · Zapatos de Cubierta · común 10 · Sandalias de Arena · común 5 · Botas de Sirena · exclusivo 140 |
-| `hair` (8) | **Largo Castaño** · común 0 · **Corto Oscuro** · común 0 · Flequillo Rubio · común 10 · Cola de Caballo · raro 20 · Rizado Rojo · raro 25 · Ondulado Marino · raro 30 · Corto Canoso · común 10 · Calvo con Barba · común 0 |
+| `hair` (8) | **Largo Castaño** · común 0 · **Corto Oscuro** · común 0 · Flequillo Rubio · común 10 · Cola de Caballo · raro 20 · Rizado Rojo · raro 25 · Ondulado Marino · raro 30 · Corto Canoso · común 10 · Largo Azabache · común 0 |
 | `eyewear` (5) | **Lentes Cuadrados** · común 10 · Lentes Redondos · común 10 · Lentes de Sol Retro · raro 20 · Antiparras de Puerto · raro 25 · Parche Pirata · épico 60 · Lentes de Faro · raro 30 |
 | `hat` (5) | Gorra de Cubierta · común 10 · Gorro de Lana · común 5 · Sombrero de Pescador · raro 20 · Bandana Roja · común 10 · **Gorra Pirata del Muelle** · exclusivo 150 |
 | `accessory` (6) | Collar de Ancla · común 10 · **Bufanda del Faro** · exclusivo 120 · Mochila de Puerto · raro 25 · Bandera Pirata · raro 30 · Aretes de Perla · raro 20 · Pañuelo del Capitán · común 5 |
 
 Exclusivas con guiño de marca (S6): Polera Monster High (180), Gorra Pirata del Muelle (150), Botas de Sirena (140), Bufanda del Faro (120).
+
+## Arquitectura y contrato de implementación
+
+### `lib/shared/avatar/` (núcleo, sin dependencias de features)
+- `avatar_types.dart` — `enum AvatarSlot { body, hair, top, bottom, shoes, eyewear, hat, accessory }` (el orden del enum es el orden de capas de atrás hacia adelante: body, bottom, top, shoes, hair, eyewear, hat, accessory), `enum AvatarFace { neutral, blink, happy, sad }`, `enum AvatarRarity { comun, raro, epico, exclusivo }`, `avatarGridWidth = 32`, `avatarGridHeight = 48`, `avatarPalette` (16 colores: índice 0 transparente + los 15 de `design/system.md`, mapeados a `FaroColors` y a los 4 tonos de avatar `avatarSkinTan #dfa878`, `avatarSlate #4a4a52`, `avatarNavy #3a4a7a`, `avatarRust #b8563f` que se agregan a `FaroColors` en `lib/shared/ui/faro_tokens.dart`, incluidos en `FaroColors.all`).
+- `avatar_maps.dart` — los **20 mapas** de `AV32` como `const Map<String, List<String>>` (48 filas × 32 chars hex). Los mapas canónicos están en `/tmp/av32/avatar32.js` (claves: body_fem, body_masc, hair_largo_castano, hair_corto_oscuro, top_hoodie_negro, top_remera_blanca, top_hoodie_negro_arms_up, top_remera_blanca_arms_up, bottom_jeans_gris, bottom_jean_azul, shoes_zapatillas, eyewear_lentes, hat_gorra, hat_gorro, acc_bufanda, acc_collar, arms_up, eyes_blink, eyes_happy, face_sad); generar el Dart desde ese JS, no re-tipear a mano.
+- `avatar_piece.dart` — `class AvatarPiece { String id; AvatarSlot slot; String name; AvatarRarity rarity; int price; String mapId; int? recolorFrom; int? recolorTo; }` con `List<String> get rows` (mapa base con el recolor aplicado) y `List<String> get rowsArmsUp` (usa `mapId + '_arms_up'` si existe y le aplica el mismo recolor; si no existe, devuelve `rows`); `validate()` lanza si una fila no mide 32 o tiene un char fuera de `0123456789abcdef`.
+- `avatar_catalog.dart` — `const List<AvatarPiece> avatarCatalog` con **47 entradas** (2 cuerpos + 45 prendas, ver tabla abajo), `Map<String, AvatarPiece> get avatarCatalogById`, `AvatarOutfit defaultOutfit(String bodyId)`.
+- `avatar_composer.dart` — `class AvatarOutfit { String bodyId; String? hairId, topId, bottomId, shoesId, eyewearId, hatId, accessoryId; }` con `toJson()` → `{"body":"body_fem","hair":"hair_largo_castano",...}` (solo slots con valor), `AvatarOutfit.fromJson(Map<String,dynamic>, {String fallbackBody})` que ignora ids desconocidos y cae al outfit por defecto, y `List<AvatarPiece> composeLayers(AvatarOutfit, {AvatarFace face = AvatarFace.neutral, bool armsUp = false})` que devuelve las piezas en orden de pintado (body → overlay de cara si no es neutral → bottom → top (o su `_arms_up`) → shoes → hair → eyewear → hat → accessory → `arms_up` si corresponde).
+- `faro_avatar.dart` — `class FaroAvatar extends StatelessWidget { final AvatarOutfit outfit; final double size; /* alto = size * 48 / 32 */ final AvatarFace face; final bool armsUp; final String? semanticLabel; }`, `CustomPaint` con un painter que dibuja `drawRect` por píxel con los colores de la paleta (sin antialias, `isAntiAlias = false`), cachea el mapa aplanado, y `Semantics` con label («Avatar de Capitana» / «Avatar de Capitán»).
+- `avatar_animator.dart` — `class AvatarAnimator extends StatefulWidget` con `enum AvatarAnimation { none, idle, equip, celebrate, storm, sail }`, `final AvatarAnimation animation; final VoidCallback? onFinished;` y los mismos `outfit/size/face`. Implementa la tabla «Motion · Avatar y créditos»: idle (respiración 1 art px, bucle 2.4 s + parpadeo `eyes_blink` 180 ms cada 4 s), equip (la capa nueva entra 0 → 1 en `state` 180 ms + cae 2 art px, el avatar salta 3 art px con `spring` 520 ms), celebrate (`eyes_happy` + `arms_up` + salto 3 art px `spring` 520 ms), storm (`face_sad` + shake ±1 art px `state` 180 ms + inclinación 2° en `bounce` 420 ms), sail (bob 1 art px en 1.6 s). Todo en art px enteros; con `MediaQuery.of(context).disableAnimations` true queda en pose base (ojos abiertos) y llama `onFinished`.
+
+### `lib/database/` (v6)
+- `UserProfiles.avatarJson` TEXT nullable.
+- `CreditEntries(id autoincrement, amount INT, reason TEXT, sourceKey TEXT UNIQUE, createdAt TEXT ISO8601)` — libro de movimientos; el saldo es `SUM(amount)`.
+- `OwnedAvatarItems(itemId TEXT PRIMARY KEY, unlockedAt TEXT ISO8601)`.
+- `schemaVersion => 6` con `if (from < 6) { addColumn(userProfiles, userProfiles.avatarJson); createTable(creditEntries); createTable(ownedAvatarItems); }`.
+- DAOs nuevos: `credit_entry_dao.dart` (`insertEntry`, `balance()`, `allEntries()`, `hasSourceKey`), `owned_avatar_dao.dart` (`ownedIds`, `own`, `isOwned`); regenerar `database.g.dart` con `dart run build_runner build --delete-conflicting-outputs`.
+
+### `lib/features/rewards/`
+- `models/reward_event.dart` — `class RewardEvent { int amount; String reason; int balance; }`.
+- `credit_rules.dart` — `int creditsForFocus(int plannedSeconds) => (plannedSeconds ~/ 600).clamp(1, 6)`, `creditsForDiary = 2`, `creditsForActivity = 1`, `creditsForTransaction = 1`, `creditsForGoal = 25`, `creditsForStreak = 5`, tope diario de actividades 8, racha = 7 días calendario consecutivos con al menos un movimiento.
+- `rewards_service.dart` — `class RewardsService { RewardsService(AppDatabase db); Future<RewardEvent?> award({required int amount, required String reason, required String sourceKey}); Future<int> balance(); }` idempotente por `sourceKey` (si ya existe no inserta y devuelve null), y tras insertar evalúa la racha (sourceKey `streak:<ISO year-Www>`, +5 créditos).
+- `rewards_providers.dart` — `rewardsServiceProvider` y `rewardFeedProvider = StateProvider<RewardEvent?>`; los 4 VM hacen `final ev = await ref.read(rewardsServiceProvider).award(...); if (ev != null) ref.read(rewardFeedProvider.notifier).state = ev;`.
+
+### Hooks (llaves `sourceKey`)
+| Fuente | Punto | sourceKey | Créditos |
+| --- | --- | --- | --- |
+| Enfoque | `focus_vm.dart` al insertar la sesión con `wasCompleted: true` | `focus:<sessionId>` | `creditsForFocus(plannedDurationSecs)` |
+| Diario | `diary_vm.dart` `addEntry` | `diary:<yyyy-MM-dd>` | 2 (1 por día) |
+| Agenda | `calendar_vm.dart` `toggleActivityCompletion` al pasar a completada | `activity:<id>` | 1, máx 8 por día (`activity:<yyyy-MM-dd>:<n>`) |
+| Finanzas | `finance_vm.dart` `addTransaction` | `transaction:<yyyy-MM-dd>` | 1 (1 por día) |
+| Meta | `finance_vm.dart` cuando una meta alcanza `targetAmount` | `goal:<goalId>` | 25 |
+| Racha | `RewardsService` | `streak:<ISO year-Www>` | 5 |
+
+### `lib/features/avatar/` (vestidor) y superficies
+- `viewmodel/avatar_vm.dart` — `AvatarVm extends Notifier<AvatarState>` (patrón de `SettingsVm`): `load()`, `equip(slot, itemId)`, `setBody(bodyId)`, `unlock(itemId)` (falla con mensaje si no alcanza el saldo), `balance`, `owned`, `outfit`, `entries`, `openSlot`.
+- `view/avatar_screen.dart` — ruta `/settings/avatar` (subruta de `/settings` en `lib/app/router.dart`, `parentNavigatorKey` no; igual que `calendar/new`): masthead «Vestidor» + saldo, preview 3× con switch «Capitana»/«Capitán» (`AvatarAnimator` en `idle`), tabs de slot con contador, grilla de piezas 2× con estados equipado / candado+precio / desbloquear (opacidad .42 en bloqueadas), hoja de compra «Desbloquear por N créditos» con saldo antes → después, pestaña «Movimientos» con el libro de créditos.
+- `view/widgets/credit_toast.dart` — pill de vidrio «+X créditos · motivo» (`aria-live`/`Semantics`), mostrada desde `SalomonShell` con `ref.listen(rewardFeedProvider, ...)`.
+- Superficies a reemplazar por `FaroAvatar`: `faro_header.dart` (46, Dashboard), `faro_finance_sections.dart` (46), `focus_screen.dart` (48 y la card 78/140), `diary_screen.dart` (52), `calendar_screen.dart` (52), `faro_settings_primitives.dart` (`FaroSettingsAvatar` 68 y `FaroSettingsSheetAvatar` 44), y en `settings_screen.dart` la tarjeta de perfil abre `/settings/avatar` con `context.push`.
 
 ## Tasks
 
