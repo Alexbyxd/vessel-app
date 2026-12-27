@@ -119,7 +119,7 @@ class DiaryVm extends AsyncNotifier<DiaryState> {
           date: date,
         ),
       );
-      await _awardDiaryEntry(date);
+      await _awardDiaryEntry();
       await refresh();
       return true;
     } catch (e) {
@@ -159,9 +159,12 @@ class DiaryVm extends AsyncNotifier<DiaryState> {
     }
   }
 
-  Future<void> _awardDiaryEntry(DateTime date) async {
+  Future<void> _awardDiaryEntry() async {
     try {
-      final day = _formatIsoDate(date);
+      // La llave usa el día de creación del crédito (no la fecha de la
+      // entrada) para que cargar entradas retroactivas no acumule premios
+      // de días distintos en el mismo día.
+      final day = _formatIsoDate(DateTime.now());
       final ev = await ref.read(rewardsServiceProvider).award(
             amount: creditsForDiary,
             reason: 'Entrada de diario',

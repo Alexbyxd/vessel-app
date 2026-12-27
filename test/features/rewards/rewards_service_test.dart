@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vessel_app/database/database.dart';
+import 'package:vessel_app/features/rewards/credit_rules.dart';
 import 'package:vessel_app/features/rewards/rewards_service.dart';
 
 void main() {
@@ -150,6 +151,33 @@ void main() {
         entries.where((e) => e.sourceKey.startsWith('streak:')),
         isEmpty,
       );
+    });
+  });
+
+  group('RewardsService.awardActivity', () {
+    late AppDatabase db;
+
+    setUp(() => db = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('paga una vez por actividad y respeta el tope diario de 8', () async {
+      final service = RewardsService(db, now: () => DateTime(2026, 3, 10, 12));
+
+      for (var id = 1; id <= maxActivitiesPerDay + 2; id++) {
+        await service.awardActivity(activityId: id, reason: 'Actividad completada');
+      }
+
+      final entries = await db.creditEntryDao.allEntries();
+      final activityEntries =
+          entries.where((e) => e.sourceKey.startsWith('activity:'));
+      expect(activityEntries, hasLength(maxActivitiesPerDay));
+      expect(await service.balance(), maxActivitiesPerDay * creditsForActivity);
+
+      // Repetir una ya pagada devuelve null y no inserta nada nuevo.
+      final again =
+          await service.awardActivity(activityId: 1, reason: 'Actividad completada');
+      expect(again, isNull);
+      expect(await service.balance(), maxActivitiesPerDay * creditsForActivity);
     });
   });
 }

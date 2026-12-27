@@ -6,7 +6,6 @@ import 'package:alarm/alarm.dart' as alarm_pkg;
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/core/alarm_service.dart';
-import 'package:vessel_app/features/rewards/credit_rules.dart';
 import 'package:vessel_app/features/rewards/rewards_providers.dart';
 import 'alarm_schedule.dart';
 
@@ -279,23 +278,9 @@ class CalendarVm extends AsyncNotifier<CalendarState> {
 
   Future<void> _maybeAwardActivityCompletion(int id) async {
     try {
-      final db = ref.read(dbProvider);
-      final sourceKey = 'activity:$id';
-      if (await db.creditEntryDao.hasSourceKey(sourceKey)) return;
-
-      final now = DateTime.now();
-      final startOfDay = DateTime(now.year, now.month, now.day);
-      final todayEntries = await db.creditEntryDao.entriesSince(startOfDay);
-      final rewardedToday = todayEntries
-          .where((entry) =>
-              entry.sourceKey.startsWith('activity:') && entry.amount > 0)
-          .length;
-      if (rewardedToday >= maxActivitiesPerDay) return;
-
-      final ev = await ref.read(rewardsServiceProvider).award(
-            amount: creditsForActivity,
+      final ev = await ref.read(rewardsServiceProvider).awardActivity(
+            activityId: id,
             reason: 'Actividad completada',
-            sourceKey: sourceKey,
           );
       if (ev != null && ref.mounted) {
         ref.read(rewardFeedProvider.notifier).state = ev;
