@@ -6,6 +6,8 @@ import 'package:alarm/alarm.dart' as alarm_pkg;
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/core/providers.dart';
 import 'package:vessel_app/core/alarm_service.dart';
+import 'package:vessel_app/features/rewards/credit_rules.dart';
+import 'package:vessel_app/features/rewards/rewards_providers.dart';
 import 'alarm_schedule.dart';
 
 export 'alarm_schedule.dart' show CalendarAlarm, PlannedAlarm, planCalendarAlarms, hasAlarms;
@@ -238,8 +240,10 @@ class CalendarVm extends AsyncNotifier<CalendarState> {
       
       if (!(isCompleted ?? false)) {
         await _scheduleAlarmsForActivity(id, title.trim(), time, alarmsJson);
+      } else {
+        await _maybeAwardActivityCompletion(id);
       }
-      
+
       await refresh();
       return true;
     } catch (e) {
@@ -257,6 +261,7 @@ class CalendarVm extends AsyncNotifier<CalendarState> {
       
       if (newStatus) {
         await _cancelAlarmsForActivity(id);
+        await _maybeAwardActivityCompletion(id);
       } else {
         final query = db.select(db.activities)..where((t) => t.id.equals(id));
         final activity = await query.getSingleOrNull();
@@ -269,6 +274,34 @@ class CalendarVm extends AsyncNotifier<CalendarState> {
     } catch (e) {
       _setError('Error al cambiar el estado de la actividad: $e');
       return false;
+    }
+  }
+
+  Future<void> _maybeAwardActivityCompletion(int id) async {
+    try {
+      final db = ref.read(dbProvider);
+      final sourceKey = 'activity:$id';
+      if (await db.creditEntryDao.hasSourceKey(sourceKey)) return;
+
+      final now = DateTime.now();
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final todayEntries = await db.creditEntryDao.entriesSince(startOfDay);
+      final rewardedToday = todayEntries
+          .where((entry) =>
+              entry.sourceKey.startsWith('activity:') && entry.amount > 0)
+          .length;
+      if (rewardedToday >= maxActivitiesPerDay) return;
+
+      final ev = await ref.read(rewardsServiceProvider).award(
+            amount: creditsForActivity,
+            reason: 'Actividad completada',
+            sourceKey: sourceKey,
+          );
+      if (ev != null && ref.mounted) {
+        ref.read(rewardFeedProvider.notifier).state = ev;
+      }
+    } catch (_) {
+      // Los créditos son un extra: nunca rompen la actividad.
     }
   }
 

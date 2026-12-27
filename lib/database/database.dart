@@ -14,6 +14,8 @@ import 'daos/monthly_budget_dao.dart';
 import 'daos/diary_entry_dao.dart';
 import 'daos/focus_session_dao.dart';
 import 'daos/alarm_dao.dart';
+import 'daos/credit_entry_dao.dart';
+import 'daos/owned_avatar_dao.dart';
 
 part 'database.g.dart';
 
@@ -39,6 +41,7 @@ class UserProfiles extends Table {
   IntColumn get age =>
       integer().customConstraint('NOT NULL CHECK (age >= 0)')();
   TextColumn get birthday => text().map(const Iso8601DateTimeConverter())();
+  TextColumn get avatarJson => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -174,6 +177,28 @@ class Alarms extends Table {
   IntColumn get alarmPluginId => integer().nullable()();
 }
 
+// 12. CreditEntries
+class CreditEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get amount =>
+      integer().customConstraint('NOT NULL CHECK (amount <> 0)')();
+  TextColumn get reason =>
+      text().customConstraint('NOT NULL CHECK (length(reason) > 0)')();
+  TextColumn get sourceKey => text().customConstraint(
+        'NOT NULL UNIQUE CHECK (length(source_key) > 0)',
+      )();
+  TextColumn get createdAt => text().map(const Iso8601DateTimeConverter())();
+}
+
+// 13. OwnedAvatarItems
+class OwnedAvatarItems extends Table {
+  TextColumn get itemId => text()();
+  TextColumn get unlockedAt => text().map(const Iso8601DateTimeConverter())();
+
+  @override
+  Set<Column> get primaryKey => {itemId};
+}
+
 @DriftDatabase(
   tables: [
     UserProfiles,
@@ -187,6 +212,8 @@ class Alarms extends Table {
     SavingsGoals,
     SavingsAllocations,
     Alarms,
+    CreditEntries,
+    OwnedAvatarItems,
   ],
   daos: [
     UserProfileDao,
@@ -199,13 +226,15 @@ class Alarms extends Table {
     DiaryEntryDao,
     FocusSessionDao,
     AlarmDao,
+    CreditEntryDao,
+    OwnedAvatarDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -221,6 +250,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 5) {
             await m.addColumn(activities, activities.alarmsJson);
+          }
+          if (from < 6) {
+            await m.addColumn(userProfiles, userProfiles.avatarJson);
+            await m.createTable(creditEntries);
+            await m.createTable(ownedAvatarItems);
           }
         },
       );
@@ -257,6 +291,12 @@ class AppDatabase extends _$AppDatabase {
   @override
   // ignore: overridden_fields
   late final AlarmDao alarmDao = AlarmDao(this);
+  @override
+  // ignore: overridden_fields
+  late final CreditEntryDao creditEntryDao = CreditEntryDao(this);
+  @override
+  // ignore: overridden_fields
+  late final OwnedAvatarDao ownedAvatarDao = OwnedAvatarDao(this);
 }
 
 // SQLite connection runner

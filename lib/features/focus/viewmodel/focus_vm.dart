@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/core/providers.dart';
+import 'package:vessel_app/features/rewards/credit_rules.dart';
+import 'package:vessel_app/features/rewards/rewards_providers.dart';
 
 enum FocusPhase { idle, study, rest }
 
@@ -184,7 +186,7 @@ class FocusVm extends Notifier<FocusState> {
         final actualSecs = plannedSecs; // equal on success
         final restSecs = state.restMinutes * 60;
 
-        await db.focusSessionDao.insertFocusSession(
+        final sessionId = await db.focusSessionDao.insertFocusSession(
           FocusSessionsCompanion.insert(
             plannedDurationSecs: plannedSecs,
             actualDurationSecs: actualSecs,
@@ -193,6 +195,7 @@ class FocusVm extends Notifier<FocusState> {
             timestamp: DateTime.now(),
           ),
         );
+        await _awardCompletedSession(sessionId, plannedSecs);
 
         if (!ref.mounted) return;
         state = state.copyWith(
@@ -203,6 +206,21 @@ class FocusVm extends Notifier<FocusState> {
         );
         await loadHistory();
       }
+    }
+  }
+
+  Future<void> _awardCompletedSession(int sessionId, int plannedSecs) async {
+    try {
+      final ev = await ref.read(rewardsServiceProvider).award(
+            amount: creditsForFocus(plannedSecs),
+            reason: 'Sesión de enfoque completada',
+            sourceKey: 'focus:$sessionId',
+          );
+      if (ev != null && ref.mounted) {
+        ref.read(rewardFeedProvider.notifier).state = ev;
+      }
+    } catch (_) {
+      // Los créditos son un extra: nunca rompen la sesión de enfoque.
     }
   }
 }
