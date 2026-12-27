@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>Vestidor · Faro Pastel — Sam</title>
+<!-- Pantalla Vestidor dentro de Faro Pastel (design/system.md).
+     Anatomía real de una pantalla de la app (ruta /settings/avatar):
+     masthead de vidrio (volver, Vestidor, Armá tu look de cubierta, saldo
+     128 créditos); card blanca radio 32 con avatar chibi 3× (96×144) sobre
+     peana suave, nombre del outfit, switch de cuerpo Capitana / Capitán y
+     ayuda; tabs de slot en pills con contador de piezas (Ropa activa en
+     lavender-deep); grilla de 4 columnas de Ropa con mini-preview 2×
+     (64×96) compuesta sobre el cuerpo base, nombre, estado Equipado /
+     precio con candado + Desbloquear y chip Exclusivo; footer de vidrio con
+     saldo y botón Listo.
+     Sprite chibi 32×48 por capas (S4): objeto AV32 canónico (32 columnas ×
+     48 filas, paleta indexada de 16, 10 piezas) renderizado en rects SVG
+     con shape-rendering="crispEdges" en escalas enteras. Capas de atrás hacia
+     adelante: body → bottom → top → shoes → hair → eyewear → hat → accessory.
+     Artboard 430×932 exacto, sin scroll interno ni de documento.
+     Solo tokens Faro; SVG/CSS inline; sin URLs externas; reduced-motion y
+     focus-visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78);
+    --container:#f2f0e0; --container-high:#f4f0dc; --container-highest:#e7e5cb;
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074;
+    --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6;
+    --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --spark:#ffd58a; --face-ink:#7a5a2e;
+    --paper-warm:#f2f1da; --paper-pill:#f4f0dc;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --spring:520ms; --sheen:1500ms;
+    --ease:cubic-bezier(.2,0,0,1); --spring-ease:cubic-bezier(.3,1.28,.52,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:430px;height:932px;overflow:hidden}
+  body{
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    padding:12px 16px 14px;
+    display:flex; flex-direction:column; gap:8px;
+    background:
+      radial-gradient(280px 250px at 100% 0%, rgba(217,215,251,.92), rgba(217,215,251,.32) 46%, rgba(217,215,251,0) 78%),
+      radial-gradient(240px 220px at 0% 6%, rgba(249,214,224,.62), rgba(249,214,224,0) 76%),
+      radial-gradient(235px 220px at 92% 38%, rgba(247,215,176,.5), rgba(247,215,176,0) 76%),
+      radial-gradient(280px 250px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.5) 42%, rgba(205,233,223,0) 78%),
+      radial-gradient(300px 270px at 100% 100%, rgba(253,227,184,.92), rgba(253,227,184,.44) 46%, rgba(253,227,184,0) 78%),
+      var(--cream);
+  }
+  .backdrop-waves{position:absolute; left:0; width:430px; pointer-events:none; z-index:0}
+  .wave-top{top:0; height:214px; opacity:.56}
+  .wave-bottom{bottom:0; height:250px; opacity:.58}
+  .stage > *:not(.backdrop-waves){position:relative; z-index:1}
+  .ic{width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--purple-ink); outline-offset:2px}
+  button{font-family:inherit; cursor:pointer}
+
+  /* ---------- motion ---------- */
+  .reveal{animation:revealUp var(--page) var(--ease) both; animation-delay:calc(var(--i,0)*var(--stagger))}
+  @keyframes revealUp{from{transform:translateY(8px)}to{transform:translateY(0)}}
+  @keyframes avatarTurn{from{transform:rotateY(-6deg)}to{transform:rotateY(6deg)}}
+  @keyframes checkPop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes sheenSweep{
+    0%{opacity:0;transform:translateX(-70%) rotate(16deg)}
+    22%{opacity:.9}
+    100%{opacity:0;transform:translateX(70%) rotate(16deg)}
+  }
+  @keyframes lockPulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .sheen-sweep{
+    position:absolute; inset:-40% -60%; z-index:0; pointer-events:none; opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.24) 44%, rgba(255,255,255,.42) 50%, rgba(255,255,255,.24) 56%, rgba(255,255,255,0) 100%);
+    transform:translateX(-70%) rotate(16deg);
+    animation:sheenSweep var(--sheen) var(--ease) 420ms both;
+  }
+
+  /* ---------- masthead de vidrio ---------- */
+  .head{
+    position:relative; overflow:hidden; flex:none; height:74px;
+    display:flex; align-items:center; gap:9px; padding:10px 11px; border-radius:28px;
+    background:
+      radial-gradient(150px 100px at 92% 0%, rgba(255,213,138,.36), rgba(255,213,138,0) 72%),
+      radial-gradient(150px 100px at 0% 100%, rgba(205,233,223,.38), rgba(205,233,223,0) 72%),
+      rgba(255,255,255,.58);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55), 0 0 0 1px rgba(255,255,255,.32);
+  }
+  .head > *:not(.sheen-sweep){position:relative; z-index:1}
+  .back-btn{
+    width:44px; height:44px; flex:none; padding:0; border-radius:14px;
+    display:grid; place-items:center; color:var(--ink);
+    background:linear-gradient(150deg, rgba(255,255,255,.88), rgba(242,240,224,.78));
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(43,44,49,.06), 0 8px 14px -12px rgba(43,44,49,.45);
+    transition:transform var(--press) var(--ease), background var(--state) var(--ease);
+  }
+  .back-btn .ic{width:20px; height:20px; stroke-width:2.3}
+  .back-btn:hover{background:linear-gradient(150deg, var(--paper), rgba(217,215,251,.82))}
+  .back-btn:active{transform:scale(.96)}
+  .head-copy{flex:1; min-width:0}
+  .head-copy h1{margin:0; font-size:30px; line-height:30px; font-weight:900; letter-spacing:-.035em; color:var(--ink)}
+  .head-copy p{margin:3px 0 0; font-size:11px; line-height:14px; font-weight:700; color:rgba(43,44,49,.68); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .balance-chip{
+    flex:none; height:38px; padding:0 10px 0 5px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:6px;
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,240,220,.8));
+    border:1px solid rgba(255,255,255,.94); color:var(--ink);
+    font-size:11px; line-height:14px; font-weight:850; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(43,44,49,.05), 0 9px 15px -13px rgba(43,44,49,.5);
+  }
+  .coin-badge{
+    width:26px; height:26px; flex:none; border-radius:9px; display:grid; place-items:center;
+    background:linear-gradient(150deg, var(--butter) 0%, var(--spark) 62%, var(--orange) 130%);
+    color:var(--face-ink); border:1px solid rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 5px 9px -7px rgba(238,141,63,.8);
+  }
+  .coin-badge .ic{width:15px; height:15px; stroke-width:2.1}
+
+  /* ---------- card de preview ---------- */
+  .preview-card{
+    position:relative; overflow:hidden; flex:none; height:184px;
+    display:flex; align-items:center; gap:10px;
+    padding:6px 12px 6px 8px; border-radius:32px;
+    background:
+      radial-gradient(190px 140px at 96% -6%, rgba(255,213,138,.44), rgba(255,213,138,0) 72%),
+      radial-gradient(180px 140px at 0% 108%, rgba(205,233,223,.46), rgba(205,233,223,0) 74%),
+      radial-gradient(150px 120px at 92% 108%, rgba(217,215,251,.5), rgba(217,215,251,0) 74%),
+      linear-gradient(148deg, var(--paper) 0%, rgba(255,255,255,.95) 52%, rgba(217,215,251,.3) 100%);
+    border:1px solid rgba(255,255,255,.94);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 18px 32px -24px rgba(102,111,176,.68), 0 10px 18px -18px rgba(43,44,49,.42);
+  }
+  .avatar-stage{
+    position:relative; width:112px; height:168px; flex:none;
+    display:grid; place-items:center; perspective:640px;
+  }
+  .stage-glow{
+    position:absolute; inset:8px 2px 16px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(closest-side, rgba(255,213,138,.4), rgba(217,215,251,.24) 56%, rgba(217,215,251,0) 78%);
+    filter:blur(3px);
+  }
+  .pedestal{
+    position:absolute; left:50%; bottom:4px; transform:translateX(-50%);
+    width:104px; height:22px; border-radius:50%; pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.86) 0%, rgba(221,224,255,.88) 38%, rgba(217,215,251,.82) 62%, rgba(247,201,166,.36) 84%, rgba(247,201,166,0) 100%);
+    box-shadow:0 9px 14px -8px rgba(102,111,176,.62), inset 0 1px 0 rgba(255,255,255,.92);
+  }
+  .pedestal::after{
+    content:""; position:absolute; inset:6px 18px; border-radius:50%;
+    background:rgba(255,255,255,.6); filter:blur(1px);
+  }
+  .avatar-3d{
+    position:relative; z-index:2; width:96px; height:144px;
+    transform-style:preserve-3d;
+    animation:avatarTurn 8s ease-in-out infinite alternate;
+    filter:drop-shadow(0 9px 8px rgba(43,44,49,.18));
+  }
+  .avatar-3d svg{display:block; width:96px; height:144px; shape-rendering:crispEdges}
+  .outfit-info{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:5px}
+  .eyebrow{
+    margin:0; font-size:9.5px; line-height:12px; font-weight:800;
+    letter-spacing:.18em; text-transform:uppercase; color:rgba(43,44,49,.78);
+  }
+  .outfit-name{margin:0; font-size:26px; line-height:28px; font-weight:900; letter-spacing:-.03em; color:var(--ink)}
+  .body-switch{
+    display:inline-flex; align-items:center; gap:5px; padding:3px; border-radius:999px;
+    background:rgba(242,240,224,.86); border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.92);
+  }
+  .body-pill{
+    min-height:44px; height:44px; min-width:44px; padding:0 14px; border-radius:999px; border:1px solid transparent;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:transparent; color:rgba(43,44,49,.68);
+    font-size:10.5px; line-height:14px; font-weight:850; letter-spacing:-.005em; white-space:nowrap;
+    transition:background var(--state) var(--ease), color var(--state) var(--ease),
+      border-color var(--state) var(--ease), transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .body-pill:hover{color:var(--ink)}
+  .body-pill:active{transform:scale(.96)}
+  .body-pill.is-active{
+    background:linear-gradient(150deg, var(--lav-deep) 0%, var(--lav-deep) 58%, var(--purple-deep) 100%);
+    border-color:rgba(255,255,255,.42); color:var(--paper);
+    box-shadow:0 0 0 3px rgba(128,127,213,.18), inset 0 1px 0 rgba(255,255,255,.42), 0 8px 13px -10px rgba(102,111,176,.95);
+  }
+  .outfit-hint{margin:1px 0 0; font-size:10.5px; line-height:14px; font-weight:650; color:rgba(43,44,49,.78)}
+
+  /* ---------- tabs de slot ---------- */
+  .slot-tabs{
+    flex:none; height:48px; display:flex; align-items:center; gap:6px;
+    padding:2px; overflow-x:auto; overflow-y:hidden;
+    scrollbar-width:none; -ms-overflow-style:none;
+    -webkit-mask-image:linear-gradient(90deg, #2b2c31 0, #2b2c31 calc(100% - 28px), rgba(43,44,49,0) 100%);
+    mask-image:linear-gradient(90deg, #2b2c31 0, #2b2c31 calc(100% - 28px), rgba(43,44,49,0) 100%);
+  }
+  .slot-tabs::-webkit-scrollbar{display:none}
+  .slot-tab{
+    flex:none; min-height:44px; height:44px; padding:0 10px 0 13px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+    background:linear-gradient(180deg, rgba(255,255,255,.88), rgba(242,240,224,.74));
+    border:1px solid rgba(43,44,49,.08); color:var(--ink);
+    font-size:11px; line-height:14px; font-weight:800; letter-spacing:-.005em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 7px 12px -11px rgba(43,44,49,.45);
+    transition:background var(--state) var(--ease), color var(--state) var(--ease),
+      border-color var(--state) var(--ease), transform var(--press) var(--ease), box-shadow var(--state) var(--ease);
+  }
+  .slot-tab:active{transform:scale(.96)}
+  .slot-count{
+    min-width:20px; height:20px; padding:0 5px; border-radius:999px;
+    display:inline-grid; place-items:center;
+    background:var(--container-high); color:rgba(43,44,49,.82);
+    font-size:9px; line-height:10px; font-weight:850; font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72);
+  }
+  .slot-tab.is-active{
+    background:linear-gradient(150deg, var(--lav-deep) 0%, var(--lav-deep) 58%, var(--purple-deep) 100%);
+    border-color:rgba(255,255,255,.42); color:var(--paper);
+    box-shadow:0 0 0 3px rgba(128,127,213,.2), inset 0 1px 0 rgba(255,255,255,.42), 0 10px 16px -12px rgba(102,111,176,.95);
+  }
+  .slot-tab.is-active .slot-count{background:rgba(255,255,255,.24); color:var(--paper); box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+  /* ---------- grilla del catálogo ---------- */
+  .catalog{
+    flex:1; min-height:0; display:grid; gap:8px;
+    grid-template-columns:repeat(4, minmax(0,1fr));
+    grid-template-rows:repeat(3, minmax(0,1fr));
+    overflow:hidden;
+  }
+  .piece{
+    position:relative; min-width:0; height:100%; padding:4px 4px 5px;
+    border-radius:18px; border:1px solid rgba(255,255,255,.96);
+    display:flex; flex-direction:column; gap:3px; text-align:center; color:var(--ink);
+    background:linear-gradient(158deg, var(--paper) 0%, rgba(255,255,255,.94) 52%, rgba(242,240,224,.72) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 14px 24px -22px rgba(43,44,49,.55);
+    transition:transform var(--press) var(--ease), border-color var(--state) var(--ease),
+      box-shadow var(--state) var(--ease), background var(--state) var(--ease);
+  }
+  .piece:hover{border-color:rgba(128,127,213,.36); box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 26px -20px rgba(102,111,176,.62)}
+  .piece:active{transform:scale(.985)}
+  .piece-preview{
+    position:relative; height:96px; flex:none; overflow:hidden;
+    display:grid; place-items:center; border-radius:14px;
+    background:
+      radial-gradient(72px 38px at 50% 102%, rgba(217,215,251,.78), rgba(217,215,251,0) 74%),
+      linear-gradient(180deg, rgba(221,224,255,.4), rgba(255,255,255,.18));
+  }
+  .piece-preview .sprite{display:block; width:64px; height:96px; position:relative; z-index:1}
+  .piece-preview .sprite svg{display:block; width:64px; height:96px; shape-rendering:crispEdges}
+  .piece-name{
+    height:22px; display:flex; align-items:center; justify-content:center;
+    padding:0 1px; font-size:9px; line-height:11px; font-weight:800; letter-spacing:-.01em;
+    color:var(--ink); overflow:hidden; text-wrap:balance;
+  }
+  .piece-foot{
+    margin-top:auto; height:20px; min-width:0;
+    display:flex; align-items:center; justify-content:center; gap:3px;
+  }
+  .price-chip{
+    height:20px; padding:0 4px 0 3px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:2px;
+    background:rgba(242,240,224,.92); border:1px solid rgba(43,44,49,.08);
+    color:rgba(43,44,49,.78); font-size:9px; line-height:12px; font-weight:850;
+    font-variant-numeric:tabular-nums;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .price-chip .ic{width:9px; height:9px; stroke-width:2.5; flex:none; transition:transform var(--state) var(--ease)}
+  .unlock{font-size:7.5px; line-height:10px; font-weight:850; letter-spacing:-.01em; color:var(--purple-ink); white-space:nowrap}
+  .status-equipped{
+    height:22px; padding:0 8px 0 6px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:4px;
+    background:var(--mint); border:1px solid rgba(47,143,115,.24); color:var(--mint-ink);
+    font-size:9px; line-height:11px; font-weight:850; letter-spacing:.01em; white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.72), 0 6px 10px -9px rgba(47,143,115,.7);
+  }
+  .status-equipped .ic{width:11px; height:11px; stroke-width:2.8; animation:checkPop var(--bounce) var(--ease) both}
+  .piece.is-equipped{
+    background:linear-gradient(155deg, var(--paper) 0%, rgba(217,215,251,.55) 60%, rgba(221,224,255,.72) 100%);
+    border-color:rgba(128,127,213,.44);
+    box-shadow:0 0 0 3px rgba(128,127,213,.16), inset 0 1px 0 rgba(255,255,255,.95), 0 14px 22px -18px rgba(102,111,176,.8);
+  }
+  .piece.is-exclusive{
+    background:linear-gradient(155deg, var(--paper) 0%, rgba(249,214,224,.52) 46%, rgba(221,224,255,.62) 100%);
+    border-color:rgba(75,63,134,.34);
+    box-shadow:0 0 0 3px rgba(75,63,134,.1), inset 0 1px 0 rgba(255,255,255,.95), 0 14px 22px -18px rgba(75,63,134,.65);
+  }
+  .exclusive-badge{
+    position:absolute; z-index:2; left:3px; top:3px; height:15px; padding:0 4px; border-radius:999px;
+    display:inline-flex; align-items:center;
+    background:linear-gradient(145deg, var(--purple-ink) 0%, var(--purple-deep) 100%);
+    color:var(--paper); border:1px solid rgba(255,255,255,.42);
+    font-size:7px; line-height:9px; font-weight:900; letter-spacing:.04em; text-transform:uppercase;
+    box-shadow:0 5px 9px -7px rgba(75,63,134,.9);
+  }
+  .piece:focus-visible .price-chip .ic{animation:lockPulse var(--state) var(--ease)}
+
+  /* ---------- footer de vidrio ---------- */
+  .foot{
+    position:relative; overflow:hidden; flex:none; height:56px;
+    display:flex; align-items:center; gap:10px; padding:6px 7px 6px 14px; border-radius:24px;
+    background:linear-gradient(158deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.46) 100%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(43,44,49,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), 0 16px 30px -24px rgba(43,44,49,.55), 0 8px 16px -14px rgba(102,111,176,.7);
+  }
+  .foot > *:not(.pill-sheen){position:relative; z-index:1}
+  .pill-sheen{
+    position:absolute; z-index:0; top:-60%; bottom:-60%; left:0; width:34%; pointer-events:none; opacity:0;
+    background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55) 50%, rgba(255,255,255,0));
+    animation:sheenSweep var(--sheen) var(--ease) 520ms both;
+  }
+  .foot-balance{flex:1; min-width:0; display:flex; align-items:center; gap:8px}
+  .foot-balance .coin-badge{width:30px; height:30px; border-radius:10px}
+  .foot-balance-copy{display:grid; gap:1px}
+  .foot-balance-label{font-size:8.5px; line-height:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:rgba(43,44,49,.58)}
+  .foot-balance-value{font-size:13px; line-height:16px; font-weight:900; letter-spacing:-.01em; color:var(--ink); font-variant-numeric:tabular-nums}
+  .btn-done{
+    flex:none; height:44px; padding:0 16px 0 12px; border-radius:999px;
+    display:inline-flex; align-items:center; gap:7px;
+    background:linear-gradient(145deg, var(--ink) 0%, rgba(43,44,49,.92) 100%);
+    border:1px solid rgba(255,255,255,.24); color:var(--paper);
+    font-size:13px; line-height:16px; font-weight:900; letter-spacing:-.01em;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 12px 20px -14px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease), filter var(--state) var(--ease);
+  }
+  .btn-done .btn-ico{
+    width:24px; height:24px; flex:none; border-radius:8px; display:grid; place-items:center;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.22); color:var(--paper);
+  }
+  .btn-done .btn-ico .ic{width:13px; height:13px; stroke-width:2.6}
+  .btn-done:hover{filter:brightness(1.08)}
+  .btn-done:active{transform:scale(.96)}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .head,.foot{background:var(--paper)}
+    .balance-chip{background:var(--paper)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important; transition:none!important}
+    .reveal{transform:none}
+    .avatar-3d{transform:none}
+    .sheen-sweep,.pill-sheen{display:none}
+    .back-btn:active,.slot-tab:active,.piece:active,.btn-done:active,.body-pill:active{transform:none}
+    .piece:focus-visible .price-chip .ic{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4l1.35 2.9 3.15.4-2.3 2.15.6 3.1L12 14.4l-2.8 1.55.6-3.1-2.3-2.15 3.15-.4z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.4" y="10.4" width="13.2" height="9.4" rx="2.8"/><path d="M8.6 10.4V8.2a3.4 3.4 0 0 1 6.8 0v2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+</svg>
+
+<div class="stage">
+  <svg class="backdrop-waves wave-top" viewBox="0 0 430 214" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 0h430v84c-62 24-132 24-198 4S98 64 0 88z" fill="var(--lav)" opacity=".42"/>
+    <path d="M0 0h430v52c-70 18-142 14-210-2S92 40 0 60z" fill="var(--mint)" opacity=".38"/>
+    <path d="M0 74c78-22 148-20 214 2s138 22 216-2v24c-72 22-142 22-208 0S78 76 0 98z" fill="var(--pink-soft)" opacity=".3"/>
+  </svg>
+  <svg class="backdrop-waves wave-bottom" viewBox="0 0 430 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 250h430v-82c-68-24-140-24-206-2s-138 20-224-6z" fill="var(--mint)" opacity=".52"/>
+    <path d="M0 250h430v-50c-74-20-146-18-212 4s-134 22-218-4z" fill="var(--peach)" opacity=".42"/>
+    <path d="M0 214c72 20 140 20 206 0s138-20 224 4v32H0z" fill="var(--lav)" opacity=".34"/>
+  </svg>
+
+  <!-- ============ masthead de vidrio ============ -->
+  <header class="head reveal" style="--i:0">
+    <span class="sheen-sweep" aria-hidden="true"></span>
+    <button class="back-btn" type="button" aria-label="Volver a Ajustes" title="Volver a Ajustes">
+      <svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>
+    </button>
+    <div class="head-copy">
+      <h1>Vestidor</h1>
+      <p>Armá tu look de cubierta</p>
+    </div>
+    <span class="balance-chip" role="status" aria-label="Saldo actual: 128 créditos">
+      <span class="coin-badge" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+      128 créditos
+    </span>
+  </header>
+
+  <main style="display:flex;flex-direction:column;gap:8px;min-height:0;flex:1">
+    <!-- ============ preview en vivo 3× (96×144) ============ -->
+    <section class="preview-card reveal" style="--i:1" aria-label="Vista previa de tu avatar">
+      <div class="avatar-stage">
+        <span class="stage-glow" aria-hidden="true"></span>
+        <span class="pedestal" aria-hidden="true"></span>
+        <div class="avatar-3d" id="avatar-main" role="img"
+             aria-label="Capitana con Traje de Cubierta: Hoodie Negro, Jean Gris, Zapatillas, pelo Largo Castaño y Lentes Cuadrados"></div>
+      </div>
+      <div class="outfit-info">
+        <p class="eyebrow">Outfit actual</p>
+        <h2 class="outfit-name">Traje de Cubierta</h2>
+        <div class="body-switch" role="group" aria-label="Elegí el cuerpo base">
+          <button class="body-pill is-active" type="button" data-body="body_fem" aria-pressed="true">Capitana</button>
+          <button class="body-pill" type="button" data-body="body_masc" aria-pressed="false">Capitán</button>
+        </div>
+        <p class="outfit-hint">Tocá una prenda para probarla en tu avatar.</p>
+      </div>
+    </section>
+
+    <!-- ============ tabs de slot (pills scrolleables) ============ -->
+    <div class="slot-tabs reveal" style="--i:2" role="tablist" aria-label="Elegí un slot para personalizar">
+      <button class="slot-tab" type="button" role="tab" aria-selected="false" aria-label="Pelo, 8 piezas">Pelo <span class="slot-count" aria-hidden="true">8</span></button>
+      <button class="slot-tab is-active" type="button" role="tab" aria-selected="true" aria-label="Ropa, 10 piezas, slot activo">Ropa <span class="slot-count" aria-hidden="true">10</span></button>
+      <button class="slot-tab" type="button" role="tab" aria-selected="false" aria-label="Pantalón, 6 piezas">Pantalón <span class="slot-count" aria-hidden="true">6</span></button>
+      <button class="slot-tab" type="button" role="tab" aria-selected="false" aria-label="Zapatos, 5 piezas">Zapatos <span class="slot-count" aria-hidden="true">5</span></button>
+      <button class="slot-tab" type="button" role="tab" aria-selected="false" aria-label="Lentes, 5 piezas">Lentes <span class="slot-count" aria-hidden="true">5</span></button>
+      <button class="slot-tab" type="button" role="tab" aria-selected="false" aria-label="Sombrero, 5 piezas">Sombrero <span class="slot-count" aria-hidden="true">5</span></button>
+      <button class="slot-tab" type="button" role="tab" aria-selected="false" aria-label="Accesorio, 6 piezas">Accesorio <span class="slot-count" aria-hidden="true">6</span></button>
+    </div>
+
+    <!-- ============ grilla 4 columnas · Ropa (10 piezas) ============ -->
+    <section class="catalog reveal" style="--i:3" aria-label="Ropa, 10 piezas en el catálogo">
+      <h2 class="sr-only">Ropa · 10 piezas</h2>
+
+      <button class="piece is-equipped" type="button" aria-pressed="true"
+              aria-label="Hoodie Negro, equipado. Precio 10 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_hoodie_negro"></span></span>
+        <span class="piece-name">Hoodie Negro</span>
+        <span class="piece-foot">
+          <span class="status-equipped"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Equipado</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Remera Blanca por 0 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_remera_blanca"></span></span>
+        <span class="piece-name">Remera Blanca</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>0</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Polera de Marinero por 5 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_polera_marinero"></span></span>
+        <span class="piece-name">Polera de Marinero</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>5</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Camisa de Lino por 10 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_camisa_lino"></span></span>
+        <span class="piece-name">Camisa de Lino</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>10</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Buzo Lavanda por 25 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_buzo_lavanda"></span></span>
+        <span class="piece-name">Buzo Lavanda</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>25</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Buzo de Marea por 35 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_buzo_marea"></span></span>
+        <span class="piece-name">Buzo de Marea</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>35</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Camisa de Faro por 30 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_camisa_faro"></span></span>
+        <span class="piece-name">Camisa de Faro</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>30</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Chaqueta de Puerto por 60 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_chaqueta_puerto"></span></span>
+        <span class="piece-name">Chaqueta de Puerto</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>60</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece" type="button" aria-label="Desbloquear Campera de Tormenta por 70 créditos">
+        <span class="piece-preview" aria-hidden="true"><span class="sprite" data-piece="top_campera_tormenta"></span></span>
+        <span class="piece-name">Campera de Tormenta</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>70</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+
+      <button class="piece is-exclusive" type="button"
+              aria-label="Desbloquear Polera Monster High, pieza exclusiva, por 180 créditos">
+        <span class="piece-preview" aria-hidden="true">
+          <span class="exclusive-badge">Exclusivo</span>
+          <span class="sprite" data-piece="top_polera_monster_high"></span>
+        </span>
+        <span class="piece-name">Polera Monster High</span>
+        <span class="piece-foot">
+          <span class="price-chip"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>180</span>
+          <span class="unlock">Desbloquear</span>
+        </span>
+      </button>
+    </section>
+  </main>
+
+  <!-- ============ footer de vidrio ============ -->
+  <footer class="foot reveal" style="--i:4" aria-label="Saldo y acción principal">
+    <span class="pill-sheen" aria-hidden="true"></span>
+    <div class="foot-balance">
+      <span class="coin-badge" aria-hidden="true"><svg class="ic"><use href="#i-coin"/></svg></span>
+      <span class="foot-balance-copy">
+        <span class="foot-balance-label">Saldo</span>
+        <span class="foot-balance-value">128 créditos</span>
+      </span>
+    </div>
+    <button class="btn-done" type="button" aria-label="Listo, guardar el outfit y volver a Ajustes">
+      <span class="btn-ico" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+      Listo
+    </button>
+  </footer>
+</div>
+
+<script>
+/* Objeto canónico AV32 (32×48, paleta indexada de 16, 10 piezas), copiado verbatim. */
+const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+(function(){
+  'use strict';
+
+  /* Paleta indexada del avatar chibi 32×48 (design/system.md). 0 = transparente.
+     Composición por capas: body → bottom → top → shoes → hair → eyewear → hat → accessory. */
+  /* Namespace del SVG inline del documento (sin URLs externas). */
+  var NS = document.querySelector('svg').namespaceURI;
+
+  var BODY_LABELS = { body_fem: 'Capitana', body_masc: 'Capitán' };
+  var BODY_FEM_LAYERS = ['body_fem', 'bottom_jeans_gris', 'top_hoodie_negro', 'shoes_zapatillas', 'hair_largo_castano', 'eyewear_lentes'];
+  var BODY_MASC_LAYERS = ['body_masc', 'bottom_jeans_gris', 'top_hoodie_negro', 'shoes_zapatillas', 'hair_corto_oscuro', 'eyewear_lentes'];
+  var currentBody = 'body_fem';
+
+  if (typeof AV32 === 'undefined' || AV32.W !== 32 || AV32.H !== 48 || !AV32.pieces) {
+    throw new Error('AV32 inválido');
+  }
+
+  /* Las piezas de Ropa sin mapa propio en AV32 se pintan recoloreando la remera o el hoodie. */
+  var TOP_RECOLOR = {
+    top_polera_marinero: ['top_remera_blanca', 14],
+    top_camisa_lino: ['top_remera_blanca', 10],
+    top_buzo_lavanda: ['top_remera_blanca', 11],
+    top_buzo_marea: ['top_remera_blanca', 13],
+    top_camisa_faro: ['top_remera_blanca', 6],
+    top_chaqueta_puerto: ['top_hoodie_negro', 14],
+    top_campera_tormenta: ['top_hoodie_negro', 13],
+    top_polera_monster_high: ['top_remera_blanca', 9]
+  };
+
+  function pieceRows(id){
+    var base = AV32.pieces[id];
+    if (base) return base;
+    var spec = TOP_RECOLOR[id];
+    if (!spec) return null;
+    var src = AV32.pieces[spec[0]];
+    if (!src) return null;
+    var from = spec[0] === 'top_hoodie_negro' ? '1' : '7';
+    var to = spec[1].toString(16);
+    return src.map(function(row){ return row.split(from).join(to); });
+  }
+
+  function composeRows(layers){
+    var rows = [];
+    for (var y = 0; y < AV32.H; y++) rows.push(new Array(AV32.W).fill('0'));
+    for (var l = 0; l < layers.length; l++){
+      var piece = layers[l] && pieceRows(layers[l]);
+      if (!piece) continue;
+      for (var y2 = 0; y2 < AV32.H; y2++){
+        var row = piece[y2];
+        if (!row || row.length !== AV32.W) throw new Error('Fila inválida en ' + layers[l] + ' #' + y2);
+        for (var x = 0; x < AV32.W; x++){
+          var v = row.charAt(x);
+          if (v !== '0') rows[y2][x] = v;
+        }
+      }
+    }
+    return rows;
+  }
+
+  function renderSprite(container, layers, scale){
+    var rows = composeRows(layers);
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + AV32.W + ' ' + AV32.H);
+    svg.setAttribute('width', String(AV32.W * scale));
+    svg.setAttribute('height', String(AV32.H * scale));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    for (var y = 0; y < AV32.H; y++){
+      for (var x = 0; x < AV32.W; x++){
+        var idx = parseInt(rows[y][x], 16);
+        if (!idx) continue;
+        var rect = document.createElementNS(NS, 'rect');
+        rect.setAttribute('x', String(x));
+        rect.setAttribute('y', String(y));
+        rect.setAttribute('width', '1');
+        rect.setAttribute('height', '1');
+        rect.setAttribute('fill', AV32.pal[idx]);
+        svg.appendChild(rect);
+      }
+    }
+    container.textContent = '';
+    container.appendChild(svg);
+  }
+
+  function mainLayers(){
+    return currentBody === 'body_masc' ? BODY_MASC_LAYERS : BODY_FEM_LAYERS;
+  }
+
+  function renderMain(){
+    var main = document.getElementById('avatar-main');
+    if (!main) return;
+    renderSprite(main, mainLayers(), 3);
+    main.setAttribute('aria-label', BODY_LABELS[currentBody] +
+      (currentBody === 'body_masc' ? ' con Traje de Cubierta: Hoodie Negro, Jean Gris, Zapatillas, pelo Corto Oscuro y Lentes Cuadrados' : ' con Traje de Cubierta: Hoodie Negro, Jean Gris, Zapatillas, pelo Largo Castaño y Lentes Cuadrados'));
+  }
+
+  function renderGrid(){
+    var sprites = document.querySelectorAll('.piece .sprite[data-piece]');
+    for (var i = 0; i < sprites.length; i++){
+      var pieceId = sprites[i].dataset.piece;
+      /* Respeta el orden de capas: bottom → top → shoes → hair → eyewear. */
+      var layers = [currentBody, 'bottom_jeans_gris', pieceId, 'shoes_zapatillas', 'hair_largo_castano', 'eyewear_lentes'];
+      renderSprite(sprites[i], layers, 2);
+    }
+  }
+
+  function setBody(body){
+    if (!AV32.pieces[body]) return;
+    currentBody = body;
+    var pills = document.querySelectorAll('.body-pill[data-body]');
+    for (var i = 0; i < pills.length; i++){
+      var active = pills[i].dataset.body === currentBody;
+      pills[i].classList.toggle('is-active', active);
+      pills[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    renderMain();
+    renderGrid();
+  }
+
+  var pills = document.querySelectorAll('.body-pill[data-body]');
+  for (var p = 0; p < pills.length; p++){
+    pills[p].addEventListener('click', function(){ setBody(this.dataset.body); });
+  }
+
+  renderMain();
+  renderGrid();
+})();
+</script>
+</body>
+</html>

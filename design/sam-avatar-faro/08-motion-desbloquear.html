@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=430, initial-scale=1">
+<title>08 · Motion — candado, desbloqueo y compra — Sam · Avatar Faro Pastel</title>
+<!-- Avatar Faro Pastel · lámina de motion 2/3 (T3 · S7, S12, S14, S17).
+     Demos compactas 430×932, cada una se auto-reproduce y tiene «Reproducir»:
+       1 · Pieza bloqueada: candado con state 180 ms al enfocar + bounce 420 ms del chip de precio.
+       2 · Desbloquear: press 140 ms del botón → bounce 420 ms (candado → check) →
+           stagger 60 ms de los destellos spark.
+       3 · Ficha de compra: sheet 420 ms translateY 100 % → 0, scrim 180 ms,
+           cierre sheet-close 260 ms (ciclo de 2400 ms).
+       4 · Compra sin saldo: ErrorShake 420 ms (8 px → 0) del botón + aria-invalid +
+           snack sheet 420 ms.
+     Avatar chibi 32×48 indexado (AV32) con rects SVG crispEdges armado por JS desde strings.
+     Solo tokens de design/system.md; sin URLs externas; prefers-reduced-motion: reduce →
+     todo en su estado final visible. -->
+<style>
+  :root{
+    --f: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --cream:#fcfee8; --paper:#ffffff; --ink:#2b2c31; --muted:rgba(43,44,49,.78); --ink-soft:rgba(43,44,49,.72);
+    --purple:#7a83c3; --purple-deep:#6e78bc; --purple-deepest:#666fb0; --purple-soft:#8d95d6;
+    --purple-ink:#4b3f86; --purple-tint:#dde0ff;
+    --lav:#d9d7fb; --lav-deep:#807fd5; --lav-stream:#c9c6f6; --lav-stream-deep:#bbb8f4;
+    --peach:#f7d7b0; --orange:#f8a65f; --orange-hot:#f6933f; --orange-deep:#ee8d3f;
+    --pink:#ec6a85; --pink-soft:#f9d6e0; --pink-ink:#b8465f; --rose:#e8617f;
+    --green:#388074; --mint:#cde9df; --mint-deep:#2f8f73; --mint-ink:#1f6b50;
+    --butter:#fde3b8; --butter-soft:#fce1a6; --apricot:#f7c9a6; --apricot-deep:#f3c9a9;
+    --spark:#ffd58a; --face-ink:#7a5a2e;
+    --track:#f2f0e0; --paper-pill:#f4f0dc; --paper-warm:#f2f1da; --container-highest:#e7e5cb;
+    --press:140ms; --state:180ms; --page:420ms; --stagger:60ms;
+    --bounce:420ms; --sheet:420ms; --close:260ms;
+    --ease:cubic-bezier(.2,0,0,1);
+    --ease-bounce:cubic-bezier(.2,.9,.3,1.15);
+    --ease-sheet:cubic-bezier(.05,.7,.1,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    width:430px; height:932px; overflow:hidden;
+    background:var(--cream); color:var(--ink);
+    font-family:var(--f); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .art{
+    position:relative; width:430px; height:932px; overflow:hidden; isolation:isolate;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(280px 260px at 0% 100%, rgba(205,233,223,.95), rgba(205,233,223,.55) 40%, rgba(205,233,223,0) 78%),
+      radial-gradient(280px 260px at 100% 100%, rgba(247,215,176,.95), rgba(247,215,176,.55) 40%, rgba(247,215,176,0) 78%),
+      radial-gradient(240px 200px at 100% 0%, rgba(249,214,224,.55), transparent 70%),
+      radial-gradient(220px 190px at 0% 22%, rgba(217,215,251,.45), transparent 72%),
+      var(--cream);
+  }
+  .ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- cabecera de la lámina ---------- */
+  .top{position:relative;z-index:3;flex:none;padding:10px 16px 0}
+  .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:29px}
+  .tag{display:inline-flex;align-items:center;height:21px;padding:0 9px;border-radius:999px;font-size:8.5px;font-weight:850;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--purple-ink);background:rgba(122,131,195,.14)}
+  .top h1{margin:5px 0 0;font-size:19px;line-height:1.08;font-weight:900;letter-spacing:-.035em}
+  .top p{margin:2px 0 0;font-size:10px;line-height:1.25;font-weight:700;color:var(--ink-soft)}
+  .caps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px;height:19px;overflow:hidden}
+  .cap{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:8px;font-weight:800;
+    white-space:nowrap;color:var(--ink-soft);background:var(--paper);border:1px solid rgba(43,44,49,.10);
+    box-shadow:0 6px 12px -10px rgba(43,44,49,.5)}
+  .replay{position:relative;flex:none;display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:999px;
+    border:0;cursor:pointer;font-size:8.5px;font-weight:850;letter-spacing:.01em;color:#ffffff;background:var(--ink);
+    box-shadow:0 8px 14px -10px rgba(43,44,49,.9);
+    transition:transform var(--press) var(--ease),background var(--state) var(--ease)}
+  .replay::after{content:"";position:absolute;inset:-8px -3px}
+  .replay:active{transform:scale(.96)}
+  .replay .ic{width:9px;height:9px;stroke-width:2.4}
+  .replay-all{background:var(--purple-ink);box-shadow:0 10px 18px -12px rgba(75,63,134,.95);
+    min-height:44px;height:44px;padding:0 12px}
+  .replay-all::after{inset:0}
+  .replay-all::after{content:"";position:absolute;inset:-6px -2px}
+
+  /* ---------- grilla de demos 2×2 ---------- */
+  main{position:relative;z-index:2;flex:1;min-height:0;display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr 1fr;
+    gap:8px;padding:7px 14px 11px}
+  .card{display:flex;flex-direction:column;min-height:0;min-width:0;padding:7px 9px 8px;border-radius:22px;
+    background:var(--paper);border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 16px 30px -24px rgba(43,44,49,.55)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;height:27px}
+  .card-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .micro{font-size:7px;line-height:9px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:var(--purple-ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-title h2{margin:0;font-size:10.4px;line-height:12px;font-weight:850;letter-spacing:-.015em;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .replay{height:24px;padding:0 7px;font-size:8px}
+  .stage{position:relative;flex:1;min-height:0;margin-top:5px;border-radius:16px;overflow:hidden;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .spec-row{display:flex;gap:4px;flex-wrap:wrap;overflow:visible;row-gap:3px;margin-top:5px;flex:none;min-height:16px}
+  .spec{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:999px;font-size:6.5px;font-weight:800;
+    white-space:nowrap;flex:none;color:var(--ink-soft);background:var(--paper);
+    border:1px solid rgba(43,44,49,.10);overflow:hidden;text-overflow:ellipsis}
+
+  .sprite{display:block;shape-rendering:crispEdges}
+
+  /* ---------- 1 · pieza bloqueada: candado + precio ---------- */
+  @keyframes focusRing{
+    0%{border-color:rgba(43,44,49,.06);box-shadow:0 0 0 0 rgba(128,127,213,0),0 8px 14px -12px rgba(43,44,49,.5)}
+    100%{border-color:var(--lav-deep);box-shadow:0 0 0 3px rgba(128,127,213,.22),0 8px 14px -12px rgba(43,44,49,.5)}
+  }
+  @keyframes lockState{
+    0%{opacity:.35;transform:scale(.78) rotate(-6deg)}
+    100%{opacity:1;transform:scale(1) rotate(0deg)}
+  }
+  @keyframes chipBounce{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  .locked-stage{padding:9px;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(120px 110px at 100% 0%, rgba(249,214,224,.6), transparent 76%),
+      radial-gradient(130px 120px at 0% 100%, rgba(217,215,251,.55), transparent 78%),
+      var(--cream)}
+  .locked-card{width:100%;display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:15px;background:var(--paper);
+    border:1px solid var(--lav-deep);
+    box-shadow:0 0 0 3px rgba(128,127,213,.22),0 8px 14px -12px rgba(43,44,49,.5)}
+  #locked.run .locked-card{animation:focusRing var(--state) var(--ease) both}
+  .locked-avatar{position:relative;width:40px;height:56px;flex:none;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(180deg,var(--paper-pill),var(--cream));border:1px solid rgba(43,44,49,.07)}
+  .locked-avatar .sprite{width:32px;height:48px}
+  .locked-avatar .lock-badge{position:absolute;right:-5px;bottom:-4px;width:23px;height:23px;border-radius:50%;
+    display:grid;place-items:center;color:var(--purple-ink);background:var(--lav);
+    border:1.5px solid var(--paper);box-shadow:0 6px 10px -8px rgba(43,44,49,.7)}
+  .locked-avatar .lock-badge .ic{width:12px;height:12px;stroke-width:2.2}
+  #locked.run .lock-badge{animation:lockState var(--state) var(--ease) both}
+  .locked-info{display:grid;gap:3px;min-width:0;flex:1}
+  .locked-info .rarity{display:inline-flex;align-items:center;align-self:flex-start;height:15px;padding:0 5px;border-radius:999px;
+    font-size:6.2px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--purple-ink);background:var(--lav)}
+  .locked-info strong{font-size:9.5px;line-height:11px;font-weight:900;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .locked-info small{font-size:6.6px;line-height:9px;font-weight:750;color:var(--muted)}
+  .price-chip{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;height:21px;padding:0 7px;border-radius:999px;
+    font-size:7.4px;font-weight:900;color:#ffffff;background:var(--purple-ink);
+    box-shadow:0 8px 12px -9px rgba(75,63,134,.9)}
+  .price-chip .dot{width:5px;height:5px;border-radius:50%;background:var(--spark)}
+  #locked.run .price-chip{animation:chipBounce var(--bounce) var(--ease-bounce) var(--state) both}
+
+  /* ---------- 2 · desbloquear ---------- */
+  @keyframes pressTap{0%{transform:scale(1)}50%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes lockOut{
+    0%{opacity:1;transform:scale(1)}
+    45%{opacity:1;transform:scale(1.16)}
+    100%{opacity:0;transform:scale(1)}
+  }
+  @keyframes lockIn{
+    0%{opacity:0;transform:scale(.4)}
+    45%{opacity:1;transform:scale(1.16)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes labelSwapOut{0%{opacity:1}100%{opacity:0}}
+  @keyframes labelSwapIn{0%{opacity:0}100%{opacity:1}}
+  @keyframes sparkleBurst{
+    0%{opacity:0;transform:translate(0,0) scale(.4) rotate(0deg)}
+    40%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(18deg)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.85) rotate(42deg)}
+  }
+  .unlock-stage{padding:9px;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(140px 120px at 20% 40%, rgba(205,233,223,.65), transparent 76%),
+      radial-gradient(130px 110px at 100% 100%, rgba(253,227,184,.5), transparent 76%),
+      var(--cream)}
+  .unlock-card{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:7px;border-radius:15px;
+    background:var(--paper);border:1px solid rgba(43,44,49,.07);box-shadow:0 8px 16px -14px rgba(43,44,49,.55)}
+  .unlock-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .unlock-avatar{position:relative;width:36px;height:52px;flex:none;border-radius:10px;display:grid;place-items:center;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.06)}
+  .unlock-avatar .sprite{width:32px;height:48px}
+  .unlock-info{display:grid;gap:2px;min-width:0;flex:1}
+  .unlock-info strong{font-size:9.2px;line-height:10px;font-weight:900;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .unlock-info small{font-size:6.3px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .unlock-btn{position:relative;width:100%;height:24px;padding:0;border:0;border-radius:999px;
+    cursor:pointer;background:var(--lav-deep);color:#ffffff;font-size:7.3px;font-weight:850;white-space:nowrap;
+    box-shadow:0 8px 12px -10px rgba(128,127,213,.95);overflow:hidden}
+  .unlock-btn span{position:absolute;inset:0;display:grid;place-items:center;padding:0 8px;white-space:nowrap}
+  .unlock-btn .u-do{opacity:0}
+  .unlock-btn .u-done{opacity:1}
+  #unlock.run .unlock-btn{animation:pressTap var(--press) var(--ease) both}
+  #unlock.run .unlock-btn .u-do{animation:labelSwapOut var(--state) var(--ease) var(--press) both}
+  #unlock.run .unlock-btn .u-done{animation:labelSwapIn var(--state) var(--ease) var(--press) both}
+  .unlock-badge{position:relative;width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;
+    color:var(--mint-ink);background:var(--mint);border:1.5px solid var(--paper);
+    box-shadow:0 8px 12px -10px rgba(31,107,80,.8)}
+  .unlock-badge .ic{position:absolute;width:12px;height:12px;stroke-width:2.4}
+  .unlock-badge .badge-lock{opacity:0;color:var(--muted);background:var(--paper)}
+  .unlock-badge .badge-check{opacity:1}
+  #unlock.run .unlock-badge .badge-lock{animation:lockOut var(--bounce) var(--ease-bounce) var(--press) both}
+  #unlock.run .unlock-badge .badge-check{animation:lockIn var(--bounce) var(--ease-bounce) var(--press) both}
+  .spark{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;opacity:0;pointer-events:none;
+    color:var(--spark);filter:drop-shadow(0 2px 4px rgba(238,141,63,.55))}
+  .spark svg{display:block;width:100%;height:100%;fill:currentColor;stroke:0}
+  #unlock.run .spark{animation:sparkleBurst var(--page) var(--ease) both;
+    animation-delay:calc(var(--press) + var(--i) * var(--stagger))}
+
+  /* ---------- 3 · ficha de compra: sheet · scrim · sheet-close ---------- */
+  @keyframes sheetCycle{
+    0%{opacity:0;transform:translateY(100%)}
+    17.5%{opacity:1;transform:translateY(0)}
+    70%{opacity:1;transform:translateY(0)}
+    80.83%{opacity:0;transform:translateY(100%)}
+    82.5%{opacity:0;transform:translateY(100%)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+  @keyframes scrimCycle{
+    0%{opacity:0}
+    7.5%{opacity:1}
+    70%{opacity:1}
+    80.83%{opacity:0}
+    82.5%{opacity:0}
+    90%{opacity:1}
+    100%{opacity:1}
+  }
+  .sheet-stage{background:var(--cream)}
+  .app-bg{position:absolute;inset:0;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
+  .app-bg .bg-head{display:flex;align-items:center;gap:5px;font-size:7.4px;font-weight:900;letter-spacing:-.01em}
+  .app-bg .bg-back{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:var(--paper);
+    border:1px solid rgba(43,44,49,.08)}
+  .app-bg .bg-back .ic{width:8px;height:8px;stroke-width:2.6}
+  .app-bg .bg-pill{margin-left:auto;height:15px;display:inline-flex;align-items:center;padding:0 6px;border-radius:999px;
+    font-size:6.2px;font-weight:850;color:var(--purple-ink);background:var(--lav)}
+  .app-bg .bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1}
+  .app-bg .bg-tile{border-radius:10px;background:var(--paper);border:1px solid rgba(43,44,49,.05);
+    box-shadow:0 5px 9px -8px rgba(43,44,49,.4)}
+  .sheet-scrim{position:absolute;inset:0;background:rgba(43,44,49,.24);opacity:1;
+    -webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
+  #sheetdemo.run .sheet-scrim{animation:scrimCycle 2400ms var(--ease) both}
+  .buy-sheet{position:absolute;left:6px;right:6px;bottom:6px;border-radius:15px;background:var(--paper);padding:8px 9px 9px;
+    display:flex;flex-direction:column;gap:6px;opacity:1;transform:translateY(0);
+    border:1px solid rgba(255,255,255,.86);box-shadow:0 16px 26px -18px rgba(43,44,49,.85),inset 0 1px 0 rgba(255,255,255,.95)}
+  #sheetdemo.run .buy-sheet{animation:sheetCycle 2400ms var(--ease-sheet) both}
+  .buy-sheet .grip{width:26px;height:3px;border-radius:999px;background:var(--container-highest);align-self:center;flex:none}
+  .buy-sheet .sheet-head{display:flex;align-items:center;gap:6px}
+  .buy-sheet .sheet-av{width:36px;height:52px;flex:none;border-radius:8px;display:grid;place-items:center;
+    background:var(--paper-pill);border:1px solid rgba(43,44,49,.06)}
+  .buy-sheet .sheet-av .sprite{width:32px;height:48px}
+  .buy-sheet .sheet-txt{display:grid;gap:1px;min-width:0;flex:1}
+  .buy-sheet .sheet-txt strong{font-size:8.4px;line-height:9.5px;font-weight:900;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .buy-sheet .sheet-txt small{font-size:6.2px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .buy-sheet .sheet-price{flex:none;display:inline-flex;align-items:center;gap:3px;height:19px;padding:0 6px;
+    border-radius:999px;font-size:7px;font-weight:900;color:#ffffff;background:var(--purple-ink)}
+  .buy-sheet .sheet-price .dot{width:5px;height:5px;border-radius:50%;background:var(--spark)}
+  .buy-sheet .sheet-balance{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:6.8px;font-weight:800;
+    color:var(--ink-soft);padding:5px 7px;border-radius:9px;background:var(--paper-pill)}
+  .buy-sheet .sheet-balance b{color:var(--ink);font-weight:900}
+  .buy-sheet .sheet-btns{display:flex;gap:6px}
+  .buy-sheet .sheet-btns span{flex:1;height:23px;border-radius:999px;display:grid;place-items:center;font-size:7.2px;font-weight:850;
+    color:var(--ink);background:var(--paper-pill)}
+  .buy-sheet .sheet-btns span.primary{color:#ffffff;background:var(--lav-deep)}
+
+  /* ---------- 4 · compra sin saldo ---------- */
+  @keyframes errorShake{
+    0%{transform:translateX(0)}
+    12%{transform:translateX(-8px)}
+    24%{transform:translateX(8px)}
+    36%{transform:translateX(-6.5px)}
+    48%{transform:translateX(6.5px)}
+    60%{transform:translateX(-4px)}
+    72%{transform:translateX(4px)}
+    86%{transform:translateX(-1.5px)}
+    100%{transform:translateX(0)}
+  }
+  @keyframes snackIn{0%{opacity:0;transform:translateY(10px) scale(.96)}100%{opacity:1;transform:none}}
+  .nosaldo-stage{padding:8px 9px;display:flex;flex-direction:column;justify-content:center;gap:7px;
+    background:
+      radial-gradient(130px 100px at 100% 0%, rgba(249,214,224,.55), transparent 76%),
+      var(--cream)}
+  .ns-panel{border-radius:14px;background:var(--paper);padding:8px 9px;display:flex;flex-direction:column;gap:6px;
+    border:1px solid rgba(43,44,49,.07);box-shadow:0 10px 18px -16px rgba(43,44,49,.5)}
+  .ns-row{display:flex;align-items:center;gap:7px}
+  .ns-swatch{width:28px;height:36px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--purple-ink);
+    color:var(--paper);font-size:6px;font-weight:900;letter-spacing:.04em}
+  .ns-txt{display:grid;gap:1px;min-width:0;flex:1}
+  .ns-txt strong{font-size:8.4px;line-height:9.5px;font-weight:900;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ns-txt small{font-size:6.2px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ns-price{margin-left:auto;flex:none;font-size:8.4px;font-weight:900;color:var(--purple-ink);white-space:nowrap}
+  .ns-balance{display:flex;align-items:center;justify-content:space-between;font-size:6.8px;font-weight:800;color:var(--ink-soft);
+    padding:4px 7px;border-radius:9px;background:var(--paper-pill)}
+  .ns-balance b{color:var(--ink);font-weight:900}
+  .ns-balance .short{color:var(--pink-ink);font-weight:900}
+  .buy-btn{width:100%;height:26px;border:0;border-radius:999px;cursor:pointer;font-size:7.8px;font-weight:900;color:#ffffff;
+    background:var(--purple-ink);
+    box-shadow:0 0 0 2px rgba(184,70,95,.55),0 8px 14px -11px rgba(75,63,134,.95)}
+  .buy-btn[aria-invalid="true"]{background:var(--ink)}
+  #nosaldo.run .buy-btn{animation:errorShake var(--page) var(--ease) both}
+  .ns-snack{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;
+    background:rgba(255,255,255,.82);border:1px solid rgba(43,44,49,.08);
+    -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 16px -14px rgba(43,44,49,.7)}
+  .ns-snack .sn-ico{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:var(--pink-soft);color:var(--pink-ink)}
+  .ns-snack .sn-ico .ic{width:10px;height:10px;stroke-width:2.4}
+  .ns-snack span{font-size:6.9px;line-height:1.15;font-weight:850;color:var(--pink-ink);overflow:hidden}
+  #nosaldo.run .ns-snack{animation:snackIn var(--sheet) var(--ease-sheet) both}
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+    .ns-snack{background:var(--paper)}
+    .sheet-scrim{background:rgba(43,44,49,.42)}
+  }
+
+  /* ---------- reduced motion: todo en estado final visible ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .replay:active,.unlock-btn:active,.buy-btn:active{transform:none}
+    .locked-card{border-color:var(--lav-deep);box-shadow:0 0 0 3px rgba(128,127,213,.22),0 8px 14px -12px rgba(43,44,49,.5)}
+    .lock-badge{opacity:1;transform:none}
+    .price-chip{transform:none}
+    .unlock-btn .u-do{opacity:0}
+    .unlock-btn .u-done{opacity:1}
+    .unlock-badge .badge-lock{opacity:0}
+    .unlock-badge .badge-check{opacity:1;transform:none}
+    .spark{opacity:0}
+    .sheet-scrim{opacity:1}
+    .buy-sheet{opacity:1;transform:none}
+    .ns-snack{opacity:1;transform:none}
+    .buy-btn{transform:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.4" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/><path d="M12 14v2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 9.6 17 19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.6a1.8 1.8 0 0 1 1.6.9l7.2 12.4a1.8 1.8 0 0 1-1.6 2.7H4.8a1.8 1.8 0 0 1-1.6-2.7L10.4 5.5A1.8 1.8 0 0 1 12 4.6z"/><path d="M12 9.6v4M12 16.2h.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.6c1 6.2 3.2 8.4 9.4 9.4-6.2 1-8.4 3.2-9.4 9.4-1-6.2-3.2-8.4-9.4-9.4 6.2-1 8.4-3.2 9.4-9.4z"/></symbol>
+</svg>
+
+<div class="art">
+  <header class="top">
+    <div class="eyebrow">
+      <span class="tag">08 · Motion</span>
+      <button class="replay replay-all" type="button" data-run="all" aria-label="Reproducir las cuatro demos de candado, desbloqueo, ficha de compra y compra sin saldo">
+        <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir todo
+      </button>
+    </div>
+    <h1>Candado, desbloqueo y compra</h1>
+    <p>Pieza bloqueada, desbloqueo con check, ficha de compra y compra sin saldo.</p>
+    <div class="caps" aria-label="Recetas de esta lámina">
+      <span class="cap">state 180 ms</span>
+      <span class="cap">press 140 ms</span>
+      <span class="cap">bounce 420 ms</span>
+      <span class="cap">sheet 420 ms</span>
+      <span class="cap">sheet-close 260 ms</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1 · Pieza bloqueada: candado + precio -->
+    <section class="card" aria-labelledby="t-locked">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">state + bounce</span>
+          <h2 id="t-locked">Candado y precio</h2>
+        </div>
+        <button class="replay" type="button" data-run="locked" aria-label="Reproducir el foco de la pieza bloqueada con su candado y el rebote del chip de precio">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage locked-stage" id="locked" role="img"
+        aria-label="Tarjeta de la pieza exclusiva Polera Monster High, con el avatar chibi 32 por 48 del Capitán (cuerpo base masculino con hoodie negro y jean gris), candado y precio de 180 créditos. Al enfocar, el candado y el anillo de foco cambian con state en 180 milisegundos y el chip de precio rebota 1 a 1.16 a 1 con bounce en 420 milisegundos. Estado final: candado y precio visibles, en reposo.">
+        <div class="locked-card" aria-hidden="true">
+          <div class="locked-avatar">
+            <svg class="sprite" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="body_masc,bottom_jeans_gris,top_hoodie_negro,shoes_zapatillas,hair_corto_oscuro"></svg>
+            <span class="lock-badge"><svg class="ic"><use href="#i-lock"/></svg></span>
+          </div>
+          <div class="locked-info">
+            <span class="rarity">Exclusiva</span>
+            <strong>Polera Monster High</strong>
+            <small>Guiño de marca · raro de conseguir</small>
+            <span class="price-chip"><span class="dot"></span>180 créditos</span>
+          </div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">candado state 180 ms al enfocar</span>
+        <span class="spec">chip de precio bounce 420 ms</span>
+      </div>
+    </section>
+
+    <!-- 2 · Desbloquear una pieza -->
+    <section class="card" aria-labelledby="t-unlock">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">press · bounce · spark</span>
+          <h2 id="t-unlock">Desbloquear</h2>
+        </div>
+        <button class="replay" type="button" data-run="unlock" aria-label="Reproducir el desbloqueo de la pieza con press de 140 milisegundos, bounce del candado a check en 420 milisegundos y destellos spark escalonados cada 60 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage unlock-stage" id="unlock" role="img"
+        aria-label="Pieza Polera Monster High a punto de desbloquearse. El botón Desbloquear hace press a .96 durante 140 milisegundos, el candado se convierte en check con bounce en 420 milisegundos y cuatro destellos spark salen escalonados cada 60 milisegundos. Estado final: pieza desbloqueada con su check.">
+        <div class="unlock-card" aria-hidden="true">
+          <div class="unlock-top">
+            <div class="unlock-avatar">
+              <svg class="sprite" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="body_fem,bottom_jeans_gris,top_hoodie_negro,shoes_zapatillas,hair_largo_castano,eyewear_lentes"></svg>
+            </div>
+            <div class="unlock-info">
+              <strong>Polera Monster High</strong>
+              <small>Exclusiva · 180</small>
+            </div>
+            <span class="unlock-badge">
+              <svg class="ic badge-lock"><use href="#i-lock"/></svg>
+              <svg class="ic badge-check"><use href="#i-check"/></svg>
+              <span class="spark" style="--dx:-24px;--dy:-22px;--i:0"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+              <span class="spark" style="--dx:22px;--dy:-26px;--i:1"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+              <span class="spark" style="--dx:-26px;--dy:18px;--i:2"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+              <span class="spark" style="--dx:24px;--dy:20px;--i:3"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></span>
+            </span>
+          </div>
+          <button class="unlock-btn" type="button" tabindex="-1">
+            <span class="u-do">Desbloquear · 180</span>
+            <span class="u-done">Desbloqueada</span>
+          </button>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">press 140 ms · bounce 420 ms</span>
+        <span class="spec">candado → check · stagger 60 ms spark</span>
+      </div>
+    </section>
+
+    <!-- 3 · Ficha de compra: sheet + scrim + sheet-close -->
+    <section class="card" aria-labelledby="t-sheet">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">sheet · scrim · close</span>
+          <h2 id="t-sheet">Ficha de compra</h2>
+        </div>
+        <button class="replay" type="button" data-run="sheetdemo" aria-label="Reproducir la ficha de compra: apertura con sheet de 420 milisegundos, scrim de 180 milisegundos y cierre con sheet-close de 260 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage sheet-stage" id="sheetdemo" role="img"
+        aria-label="Vestidor atenuado con la ficha de compra de la Polera Monster High. La ficha entra desde abajo con sheet de 420 milisegundos translateY de 100 por ciento a 0 y scrim de 180 milisegundos; se cierra con sheet-close de 260 milisegundos y vuelve a abrirse. Estado final: ficha abierta con su precio de 180 créditos.">
+        <div class="app-bg" aria-hidden="true">
+          <div class="bg-head">
+            <span class="bg-back"><svg class="ic"><use href="#i-arrow"/></svg></span>
+            <span>Vestidor</span>
+            <span class="bg-pill">Saldo 140</span>
+          </div>
+          <div class="bg-grid">
+            <span class="bg-tile"></span><span class="bg-tile"></span><span class="bg-tile"></span>
+            <span class="bg-tile"></span><span class="bg-tile"></span><span class="bg-tile"></span>
+          </div>
+        </div>
+        <span class="sheet-scrim" aria-hidden="true"></span>
+        <div class="buy-sheet" aria-hidden="true">
+          <span class="grip"></span>
+          <div class="sheet-head">
+            <span class="sheet-av">
+              <svg class="sprite" viewBox="0 0 32 48" shape-rendering="crispEdges" data-pieces="body_fem,bottom_jeans_gris,top_hoodie_negro,shoes_zapatillas,hair_largo_castano,eyewear_lentes"></svg>
+            </span>
+            <span class="sheet-txt">
+              <strong>Polera Monster High</strong>
+              <small>Exclusiva · marca</small>
+            </span>
+            <span class="sheet-price"><span class="dot"></span>180</span>
+          </div>
+          <div class="sheet-balance"><span>Tu saldo</span><b>140 créditos · faltan 40</b></div>
+          <div class="sheet-btns"><span>Cancelar</span><span class="primary">Comprar</span></div>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">sheet 420 ms translateY 100 % → 0</span>
+        <span class="spec">scrim 180 ms</span>
+        <span class="spec">sheet-close 260 ms</span>
+      </div>
+    </section>
+
+    <!-- 4 · Compra sin saldo: ErrorShake + snack -->
+    <section class="card" aria-labelledby="t-nosaldo">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="micro">ErrorShake + snack</span>
+          <h2 id="t-nosaldo">Compra sin saldo</h2>
+        </div>
+        <button class="replay" type="button" data-run="nosaldo" aria-label="Reproducir la compra sin saldo suficiente con ErrorShake de 420 milisegundos en el botón y snack sheet de 420 milisegundos">
+          <svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Reproducir
+        </button>
+      </div>
+      <div class="stage nosaldo-stage" id="nosaldo" role="img"
+        aria-label="Ficha de compra de la Polera Monster High con saldo de 140 créditos y precio de 180. Al intentar comprar, el botón Comprar tiembla con ErrorShake de 420 milisegundos de 8 píxeles a 0, queda con aria-invalid y aparece el snack de vidrio Saldo insuficiente, te faltan 40 créditos con sheet de 420 milisegundos. Estado final: botón con su error y snack visible.">
+        <div class="ns-panel">
+          <div class="ns-row">
+            <span class="ns-swatch" aria-hidden="true">MH</span>
+            <span class="ns-txt">
+              <strong>Polera Monster High</strong>
+              <small>Exclusiva · marca</small>
+            </span>
+            <span class="ns-price">180</span>
+          </div>
+          <div class="ns-balance"><span>Tu saldo</span><span><b>140 créditos</b> · <span class="short">faltan 40</span></span></div>
+          <button class="buy-btn" type="button" aria-invalid="true" tabindex="-1">Comprar por 180 créditos</button>
+        </div>
+        <div class="ns-snack" role="status" aria-live="polite">
+          <span class="sn-ico"><svg class="ic"><use href="#i-alert"/></svg></span>
+          <span>Saldo insuficiente. Te faltan 40 créditos para esta pieza.</span>
+        </div>
+      </div>
+      <div class="spec-row">
+        <span class="spec">ErrorShake 420 ms · 8 px → 0 · aria-invalid</span>
+        <span class="spec">snack sheet 420 ms</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+const AV32={W:32,H:48,pal:["#00000000", "#2b2c31", "#f7d7b0", "#f3c9a9", "#dfa878", "#4a4a52", "#7a5a2e", "#ffffff", "#ffd58a", "#ec6a85", "#f8a65f", "#807fd5", "#4b3f86", "#2f8f73", "#3a4a7a", "#b8563f"],pieces:{"arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000300000000000000000000300000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00333330000000000000000003333300", "00033300000000000000000000333000", "00033300000000000000000000333000", "00033300000000000000000000333000", "00003330000000000000000003330000", "00003330000000000000000003330000", "00000333000000000000000033300000", "00000333000000000000000033300000", "00000033300000000000000333000000", "00000033300000000000000333000000", "00000003330000000000003330000000", "00000003330000000000003330000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000111155111100000000000", "00000000000551155115500000000000", "00000000000155555555100000000000", "00000000000155555555100000000000", "00000000000111111111100000000000", "00000000000111111111100000000000", "00000000000555555555500000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca_arms_up": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000000777222277700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_blink": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "eyes_happy": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000002212222221220000000000", "00000000002121222212120000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000922900000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "face_sad": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001110000001110000000000", "00000000000001000010000000000000", "00000000002222222222220000000000", "00000000001111222211110000000000", "00000000002222222222220000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000009000090000000000000", "00000000000000999900000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_fem": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022171222217122000000000", "00000000022111222211122000000000", "00000000022222222222222000000000", "00000000099222222222299000000000", "00000000000222299222200000000000", "00000000000022222222000000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000000222222222200000000000", "00000000000222222222200000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "body_masc": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000002222220000000000000", "00000000000022222222000000000000", "00000000000222222222200000000000", "00000000002222222222220000000000", "00000000022222222222222000000000", "00000000022222222222222000000000", "00000000021111222211112000000000", "00000000022222222222222000000000", "00000000022112222221122000000000", "00000000022172222227122000000000", "00000000022112222221122000000000", "00000000022222222222222000000000", "00000000002222222222220000000000", "00000000000222111122200000000000", "00000000022222222222222000000000", "00000000000002333320000000000000", "00000000000000333300000000000000", "00000000002222222222220000000000", "00000000002222222222220000000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000222222222222222200000000", "00000000333777777777733300000000", "00000000333777777777733300000000", "00000000000777777777700000000000", "00000000000077700777000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000022200222000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_largo_castano": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000066000000000000000", "00000000000066666666000000000000", "00000000000666666666600000000000", "00000000006655566666660000000000", "00000000066666666666666000000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000000666666666666666600000000", "00000666666666666666666666600000", "00000666666000000000066666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066666000000000066666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000666660000000000006666600000", "00000066660000000000006666000000", "00000066660000000000006666000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "hair_corto_oscuro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000011111111000000000000", "00000000000155555551100000000000", "00000000001111111111110000000000", "00000000011111111111111000000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000000111111111111111100000000", "00000001111111111111111110000000", "00000001111000000000011110000000", "00000001110000000000001110000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000110000000000001100000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001000000000010000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_hoodie_negro": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000111111111100000000000", "00000000011115555551111000000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111111155111111110000000", "00000001111551155115511110000000", "00000001111155555555111110000000", "00000001111155555555111110000000", "00000005555111111111155550000000", "00000005555111111111155550000000", "00000000055555555555555000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "top_remera_blanca": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000777222277700000000000", "00000000077777222277777000000000", "00000000077777222277777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000077777777777777000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000777777777700000000000", "00000000000111111111100000000000", "00000000000777777777700000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jeans_gris": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000005555555555550000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000555500555500000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "bottom_jean_azul": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "0000000000eeeeeeeeeeee0000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000eeee00eeee00000000000", "00000000000111100111100000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"], "shoes_zapatillas": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111111111110000000000", "00000000001115111151110000000000", "00000000001111111111110000000000", "00000000007777777777770000000000"], "eyewear_lentes": ["00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000001111000011110000000000", "00000000111701111117011100000000", "00000000001001000010010000000000", "00000000001001000010010000000000", "00000000001111000011110000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000", "00000000000000000000000000000000"]}};
+
+  function paintPieces(el, list){
+    var html = '';
+    list.split(',').forEach(function(id){
+      var rows = AV32.pieces[id];
+      if(!rows) return;
+      for(var y = 0; y < rows.length; y++){
+        var row = rows[y];
+        for(var x = 0; x < row.length; x++){
+          var ch = row.charAt(x);
+          if(ch !== '0'){
+            var color = AV32.pal[parseInt(ch, 16)];
+            if(color) html += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + color + '"/>';
+          }
+        }
+      }
+    });
+    el.innerHTML = html;
+  }
+
+  document.querySelectorAll('[data-pieces]').forEach(function(el){
+    paintPieces(el, el.getAttribute('data-pieces'));
+  });
+
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var demos = ['locked','unlock','sheetdemo','nosaldo'];
+
+  function replay(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove('run');
+    void el.offsetWidth;
+    el.classList.add('run');
+  }
+
+  function replayAll(){
+    demos.forEach(function(id, i){
+      setTimeout(function(){ replay(id); }, 100 + i * 140);
+    });
+  }
+
+  document.querySelectorAll('[data-run]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var id = btn.getAttribute('data-run');
+      if(id === 'all'){ replayAll(); } else { replay(id); }
+    });
+  });
+
+  function settleReduced(){
+    demos.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add('run');
+    });
+  }
+
+  if(mq && mq.matches){
+    settleReduced();
+  } else {
+    setTimeout(replayAll, 500);
+  }
+
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', function(e){
+      if(e.matches){
+        settleReduced();
+      } else {
+        replayAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

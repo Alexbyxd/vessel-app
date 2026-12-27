@@ -1,0 +1,45 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 0
+    },
+    "01-vestidor-principal.html": {
+      "x": 1520,
+      "y": 0
+    },
+    "02-catalogo-candados.html": {
+      "x": 2039,
+      "y": 45
+    },
+    "03-exclusivas-marca.html": {
+      "x": 3442,
+      "y": 37
+    },
+    "04-avatar-superficies.html": {
+      "x": 4898,
+      "y": 0
+    },
+    "05-anatomia-sprite.html": {
+      "x": 6332,
+      "y": 0
+    },
+    "06-movimientos-racha.html": {
+      "x": 6842,
+      "y": 0
+    },
+    "07-motion-equipar.html": {
+      "x": 7352,
+      "y": 0
+    },
+    "08-motion-desbloquear.html": {
+      "x": 7862,
+      "y": 0
+    },
+    "09-motion-recompensas.html": {
+      "x": 8372,
+      "y": 0
+    }
+  }
+}

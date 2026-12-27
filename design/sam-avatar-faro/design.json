@@ -1,0 +1,84 @@
+{
+  "title": "Sam · Avatar pixel-art chibi 32×48 por capas y créditos (Faro Pastel)",
+  "brief": "Mockup del avatar por capas estilo Roblox y su gamificación: sprite chibi 32×48 con renderer propio (mapas de píxeles indexados en Dart, paleta 0–15 de design/system.md), dos cuerpos base por género (body_fem «Capitana», tomada de la referencia del usuario, y body_masc «Capitán»), 45 piezas en 7 slots, 4 exclusivas con guiño de marca, moneda «créditos» ganada con el progreso real (enfoque, diario, agenda, finanzas, meta, racha) y gastada en desbloquear prendas. Animación 2D del avatar: transforms por capa en pasos de art pixel + 3 overlays de cara (eyes_blink, eyes_happy, face_sad) en AV32. Escalas enteras: 1×=32×48 (badges 44–52), 2×=64×96 (miniaturas), 3×=96×144 (preview del vestidor), 6×=192×288 (anatomía).",
+  "feature": "odd/tasks/avatar-gamificacion.md",
+  "artboards": [
+    {
+      "file": "01-vestidor-principal.html",
+      "title": "01 · Vestidor — preview 3× con switch Capitana/Capitán, tabs de slot, grilla de 10 prendas con candado/precio y saldo",
+      "tradeoff": "430×932 sin scroll: las prendas de Ropa sin mapa propio en AV32 se dibujan recoloreando la remera o el hoodie.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "02-catalogo-candados.html",
+      "title": "02 · Catálogo — pieza bloqueada, ficha de compra de vidrio y estado sin saldo suficiente",
+      "tradeoff": "Tres frames 430×932 en lienzo 1354×964; previews 3× y miniaturas 2×.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "03-exclusivas-marca.html",
+      "title": "03 · Exclusivas con guiño de marca — Polera Monster High 180, Gorra Pirata 150, Botas de Sirena 140, Bufanda del Faro 120",
+      "tradeoff": "Tres frames 430×932: vitrina 2×2, preview 3× con peana 3D y escalera de rareza S10.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "04-avatar-superficies.html",
+      "title": "04 · FaroAvatar 32×48 en las superficies reales — Dashboard 46, Finanzas 46, Enfoque 48, Diario 52, Agenda 52, Ajustes 68/44, Enfoque 78/140",
+      "tradeoff": "Tres frames 430×932: Capitana en Dashboard/Diario/Ajustes y Capitán en Finanzas/Enfoque/Agenda; badges a 1×, cards 78 a 2× y 140 a 3×.",
+      "width": 1354,
+      "height": 964
+    },
+    {
+      "file": "05-anatomia-sprite.html",
+      "title": "05 · Anatomía del chibi 32×48 — grilla 6× y cotas, 8 capas, dos cuerpos base, paleta 0–15, tamaños 1×/2×/3× y peana 3D",
+      "tradeoff": "Lámina documental 430×932; hat y accessory se rotulan «Sin pieza canónica»; la peana 3D usa rotateY en vaivén lento con pose fija en reduced motion.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "06-movimientos-racha.html",
+      "title": "06 · Créditos y movimientos — saldo, cómo ganás créditos, racha de 7 días y libro de movimientos",
+      "tradeoff": "430×932 con el outfit de la Capitana a 1× en el masthead y las 6 filas reales de movimientos.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "07-motion-equipar.html",
+      "title": "07 · Motion — equipar pieza, cambio de slot y apertura del catálogo",
+      "tradeoff": "Demos compactas con «Reproducir»: state 180 ms, bounce 420 ms, press 140 ms, stagger 60 ms, page 420 ms.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "08-motion-desbloquear.html",
+      "title": "08 · Motion — candado y precio, desbloqueo, ficha de compra y compra sin saldo",
+      "tradeoff": "Incluye el ciclo abrir/cerrar del sheet (420/260 ms), el ErrorShake de 420 ms y la tarjeta bloqueada con la base Capitán.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "09-motion-recompensas.html",
+      "title": "09 · Motion — toast de créditos, saldo del header, anillo de racha, movimientos y peana 3D",
+      "tradeoff": "El contador del saldo corre con bars 700 ms; la peana 3D gira en segundos y queda quieta en reduced motion.",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "10-motion-avatar-vivo.html",
+      "title": "10 · Motion — avatar vivo: idle con parpadeo, navegando, las 3 caras, celebrar, tormenta y reduced motion",
+      "tradeoff": "Seis demos compactas con «Reproducir»; los bucles van en segundos (2.4s, 4s, 1.6s) y los gestos en tokens (state 180, bounce 420, spring 520, stagger 60).",
+      "width": 430,
+      "height": 932
+    },
+    {
+      "file": "11-motion-equipar-en-vivo.html",
+      "title": "11 · Motion — equipar en vivo: la capa entra con fade y caída, cambio de prenda, desbloqueo con eyes_happy y reduced motion",
+      "tradeoff": "La demo estrella lleva la timeline anotada (0 / 180 / 420 / 520 ms); el desbloqueo suma saldo con bars 700 ms.",
+      "width": 430,
+      "height": 932
+    }
+  ]
+}
