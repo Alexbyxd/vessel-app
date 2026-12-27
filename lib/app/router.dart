@@ -11,6 +11,7 @@ import 'package:vessel_app/features/calendar/view/calendar_screen.dart';
 import 'package:vessel_app/features/calendar/view/activity_form_screen.dart';
 import 'package:vessel_app/features/splash/view/splash_screen.dart';
 import 'package:vessel_app/features/settings/view/settings_screen.dart';
+import 'package:vessel_app/features/avatar/view/avatar_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Nota T6: no se hace watch(dbProvider) acá a propósito; el redirect
@@ -56,6 +57,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         name: 'settings',
         builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'avatar',
+            name: 'settings-avatar',
+            builder: (context, state) => const AvatarScreen(),
+          ),
+        ],
       ),
       ShellRoute(
         builder: (context, state, child) {
