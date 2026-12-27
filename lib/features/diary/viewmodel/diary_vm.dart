@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/core/providers.dart';
+import 'package:vessel_app/features/rewards/credit_rules.dart';
+import 'package:vessel_app/features/rewards/rewards_providers.dart';
 
 class DiaryState {
   final List<DiaryEntry> entries;
@@ -117,6 +119,7 @@ class DiaryVm extends AsyncNotifier<DiaryState> {
           date: date,
         ),
       );
+      await _awardDiaryEntry(date);
       await refresh();
       return true;
     } catch (e) {
@@ -154,6 +157,28 @@ class DiaryVm extends AsyncNotifier<DiaryState> {
       _setError('Error al actualizar la entrada: $e');
       return false;
     }
+  }
+
+  Future<void> _awardDiaryEntry(DateTime date) async {
+    try {
+      final day = _formatIsoDate(date);
+      final ev = await ref.read(rewardsServiceProvider).award(
+            amount: creditsForDiary,
+            reason: 'Entrada de diario',
+            sourceKey: 'diary:$day',
+          );
+      if (ev != null && ref.mounted) {
+        ref.read(rewardFeedProvider.notifier).state = ev;
+      }
+    } catch (_) {
+      // Los créditos son un extra: nunca rompen el guardado del diario.
+    }
+  }
+
+  String _formatIsoDate(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
   }
 
   Future<bool> deleteEntry(int id) async {

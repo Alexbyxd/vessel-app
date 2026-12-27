@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import 'package:vessel_app/database/database.dart';
 import 'package:vessel_app/core/providers.dart';
+import 'package:vessel_app/features/rewards/credit_rules.dart';
+import 'package:vessel_app/features/rewards/rewards_providers.dart';
 
 class FinanceState {
   final Balance balances;
@@ -402,6 +404,7 @@ class FinanceVm extends AsyncNotifier<FinanceState> {
         }
       }
 
+      final timestamp = DateTime.now();
       await db.transactionDao.createTransactionAndUpdateBalance(
         TransactionsCompanion.insert(
           categoryId: categoryId,
@@ -409,8 +412,13 @@ class FinanceVm extends AsyncNotifier<FinanceState> {
           type: type,
           paymentMethod: paymentMethod,
           description: Value(description),
-          timestamp: DateTime.now(),
+          timestamp: timestamp,
         ),
+      );
+      await _awardReward(
+        amount: creditsForTransaction,
+        reason: 'Transacción registrada',
+        sourceKey: 'transaction:${_formatIsoDate(timestamp)}',
       );
       // T6: solo cambian transacciones+balances; no re-leer goals ni perfil.
       final balances = await db.balanceDao.getBalances();
@@ -533,6 +541,16 @@ class FinanceVm extends AsyncNotifier<FinanceState> {
       final balances = await db.balanceDao.getBalances();
       final updatedGoals = await db.savingsDao.getGoals();
       await _patchState(balances: balances, goals: updatedGoals);
+      for (final goal in updatedGoals) {
+        if (goal.id == goalId && goal.savedAmount >= goal.targetAmount) {
+          await _awardReward(
+            amount: creditsForGoal,
+            reason: 'Meta de ahorro alcanzada',
+            sourceKey: 'goal:$goalId',
+          );
+          break;
+        }
+      }
       return null;
     } catch (e) {
       if (e is StateError && e.message.contains('Insufficient balance')) {
@@ -661,6 +679,31 @@ class FinanceVm extends AsyncNotifier<FinanceState> {
     } catch (e) {
       return 'Error al retirar fondos: $e';
     }
+  }
+
+  Future<void> _awardReward({
+    required int amount,
+    required String reason,
+    required String sourceKey,
+  }) async {
+    try {
+      final ev = await ref.read(rewardsServiceProvider).award(
+            amount: amount,
+            reason: reason,
+            sourceKey: sourceKey,
+          );
+      if (ev != null && ref.mounted) {
+        ref.read(rewardFeedProvider.notifier).state = ev;
+      }
+    } catch (_) {
+      // Los créditos son un extra: nunca rompen la operación financiera.
+    }
+  }
+
+  String _formatIsoDate(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
   }
 
   Future<String?> deleteSavingsGoal(int goalId) async {
