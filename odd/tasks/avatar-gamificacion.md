@@ -112,6 +112,17 @@ Exclusivas con guiño de marca (S6): Polera Monster High (180), Gorra Pirata del
 - T14 — Verificación en device Waydroid (release APK sobre `master`, `adb` + `waydroid`). Specs: S18. Route: inline. Commit: docs.
 - T15 — Defecto encontrado en device: la ficha de compra mostraba «Saldo después» negativo cuando el saldo no alcanza. Corregido: con saldo insuficiente el saldo después queda igual (sin compra) y el lector de pantalla lo dice. Specs: S7, S12. Route: inline. Commit: este.
 
+## Pendientes para otra sesión (fuera de esta tanda)
+
+Estado: el alcance de S1–S20 quedó en `master` (401 tests, review nativa aprobada, verificado en Waydroid). Lo que sigue NO está implementado y necesita su propia feature/doc:
+
+1. **Mascota reactiva** (era S19): conectar `AvatarAnimator` (`celebrate`, `storm`, `sail`) a estados derivados que ya existen — `pazMentalScore`, sesión de enfoque activa, meta cumplida — sin estado persistido nuevo. Hoy el animador solo se usa en `idle` en el vestidor.
+2. **Racha como UI**: el bono `+5` se paga y se ve en «Movimientos», pero no hay anillo/indicador de racha en pantalla (estaba en el mockup `design/sam-avatar-faro/06-movimientos-racha.html`).
+3. **Niveles / XP / misiones diarias**: eran la opción «C» del doc parked, descartada al elegir alcance; no están en las specs.
+4. **Sección «Cómo ganás créditos»** (mockup 06): no tiene pantalla propia.
+
+Referencias útiles: `lib/shared/avatar/avatar_animator.dart` (ya tiene los gestos), `lib/features/dashboard/viewmodel/dashboard_vm.dart:229-280` (`pazMentalScore`), `lib/features/rewards/credit_rules.dart`, `design/sam-avatar-faro/{06-movimientos-racha,10-motion-avatar-vivo}.html`.
+
 ## Log
 
 - **L1 (pedido, literal).** «perfecto iremos con la gamificacion y pixelart. Quiero que primero investigues todas las librerias de pixel art para incorporar quiero que sea muy interactivos. luego yo elijo y dehi empezaremos la planificacion de la gamificacion y en que cosas afectara»
