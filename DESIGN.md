@@ -42,6 +42,10 @@ colors:
   face-ink: '#7a5a2e'
   paper-warm: '#f2f1da'
   paper-pill: '#f4f0dc'
+  avatar-skin-tan: '#dfa878'
+  avatar-slate: '#4a4a52'
+  avatar-navy: '#3a4a7a'
+  avatar-rust: '#b8563f'
 typography:
   display-score:
     fontFamily: Plus Jakarta Sans

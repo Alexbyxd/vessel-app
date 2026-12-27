@@ -61,6 +61,12 @@ class FaroColors {
   static const paperWarm = Color(0xFFF2F1DA);
   static const paperPill = Color(0xFFF4F0DC);
 
+  // Avatar pixel-art
+  static const avatarSkinTan = Color(0xFFDFA878);
+  static const avatarSlate = Color(0xFF4A4A52);
+  static const avatarNavy = Color(0xFF3A4A7A);
+  static const avatarRust = Color(0xFFB8563F);
+
   /// Todos los colores declarados en `app/DESIGN.md` (para el test de contrato).
   static const all = <String, Color>{
     'surface': surface,
@@ -102,6 +108,10 @@ class FaroColors {
     'face-ink': faceInk,
     'paper-warm': paperWarm,
     'paper-pill': paperPill,
+    'avatar-skin-tan': avatarSkinTan,
+    'avatar-slate': avatarSlate,
+    'avatar-navy': avatarNavy,
+    'avatar-rust': avatarRust,
   };
 }
 
